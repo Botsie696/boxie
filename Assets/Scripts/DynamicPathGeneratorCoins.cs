@@ -137,6 +137,14 @@ public partial class DynamicPathGenerator
     /// <summary>Coins laid on the track and not collected yet, drawn or not.</summary>
     public int CoinsOnTrack => coins.Count;
 
+    /// <summary>Coins sitting on one leg right now (challenges count a leg's coins as it is finalized, before any pickup).</summary>
+    public int CoinsOnSegment(Segment seg)
+    {
+        int n = 0;
+        for (int i = 0; i < coins.Count; i++) if (coins[i].segment == seg) n++;
+        return n;
+    }
+
     /// <summary>The runner's coin counter, once coins are in play.</summary>
     public CoinCollector Coins => coinCollector;
 

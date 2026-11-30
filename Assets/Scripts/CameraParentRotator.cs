@@ -278,6 +278,28 @@ public partial class CameraParentRotator : MonoBehaviour
         ModeAdoptCurrentPose();   // A / B restart from the opening pose (no-op in C)
     }
 
+    /// <summary>
+    /// 3.12 revive (Revive312): the runner was put back on the start of the leg it died on. Modes A / B / D / E keep their
+    /// own angle, zoom and lead and just carry the shot back with the runner (same framing relative to it as on the last
+    /// live frame before the death); mode C opens on the runner's zone as SnapToPlayerZone does.
+    /// </summary>
+    public void PrepareForRevive()
+    {
+        if (player == null || pathGen == null || boomCamera == null) return;
+        if (activeMode == CameraMode.C_Original || feelProfile == null || !modeInit) { SnapToPlayerZone(); return; }
+        Vector3 now = player.transform.position;
+        mFocus += now - modeRunner;
+        modeRunner = now;
+        emOff = emVel = Vector3.zero;
+        emergencyActive = false;
+        // D / E derive the focus from the route each frame: cut straight to the new target instead of the slow
+        // teleport spring (which runs on scaled time, and the revive starts at 0.1x). Revive312 eases the frame over.
+        rlHavePrevTarget = false;
+        rlBlending = false;
+        spInit = false;
+        rSlide = rSlideVel = Vector3.zero;
+    }
+
     void LateUpdate()
     {
         if (player == null || pathGen == null || boomCamera == null) return;
@@ -383,6 +405,16 @@ public partial class CameraParentRotator : MonoBehaviour
     /// Travels between two shots on a single SmootherStep, which has zero velocity AND zero
     /// acceleration at both ends, so the move eases in and settles without a jolt.
     /// </summary>
+    /// <summary>Keeps the path inside the far clip plane: a big zone can need a long pull-back (optimalBoom = its
+    /// extent + 10), and the far half of the zone lies beyond the focus. Only ever raises the far plane, and only
+    /// when the pull-back gets near it, so ordinary play (boom ~60) never changes.</summary>
+    void EnsureFarPlane(float boom)
+    {
+        if (boomCamera == null) return;
+        float need = boom + 140f;
+        if (boomCamera.farClipPlane < need) boomCamera.farClipPlane = need;
+    }
+
     void TickTransition()
     {
         if (targetZone == null) { FinishTransition(); return; }
@@ -395,7 +427,10 @@ public partial class CameraParentRotator : MonoBehaviour
         baseFocus = Vector3.Lerp(fromFocus, targetZone.optimalFocus, t);
         baseYaw = Mathf.LerpAngle(fromYaw, targetZone.optimalCameraYaw, t);
         baseOrtho = Mathf.Lerp(fromOrtho, activeTargetOrtho, t);
-        baseBoom = Mathf.Max(fromBoom, targetZone.optimalBoom);
+        // Ease the pull-back to the new shot's own (never below it: it clears the near plane). It used to be
+        // Max(fromBoom, target) - a ratchet that only ever grew, so after a few hundred legs (levels 11+) the
+        // path and the runner ended up past the far clip plane and vanished.
+        baseBoom = Mathf.Max(targetZone.optimalBoom, Mathf.Lerp(fromBoom, targetZone.optimalBoom, t * t));
 
         if (transitionTimer >= duration) FinishTransition();
     }
@@ -666,6 +701,7 @@ public partial class CameraParentRotator : MonoBehaviour
         focus += right * shift.x + up * shift.y;
 
         transform.SetPositionAndRotation(focus - forward * baseBoom, Quaternion.Euler(0f, yaw, 0f));
+        EnsureFarPlane(baseBoom);
 
         boomCamera.transform.localPosition = ShakeOffset(dt);
         boomCamera.transform.localRotation = Quaternion.Euler(isometricTiltX, 0f, 0f);

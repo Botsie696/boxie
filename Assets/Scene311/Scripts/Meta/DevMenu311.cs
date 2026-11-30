@@ -41,36 +41,7 @@ public class DevMenu311 : MonoBehaviour
 
     void Draw(int id)
     {
-        var meta = MetaSystems311.Instance;
         var skill = SkillProfile311.Instance;
-        var notes = Notifications311.Instance;
-        var ui = FindFirstObjectByType<MetaUI311>();
-        GUILayout.Label("now " + MetaClock311.LocalNow.ToString("yyyy-MM-dd HH:mm") + "  offset " + MetaClock311.DevOffset.TotalHours.ToString("0") + "h" +
-                        (meta != null && meta.ClockRolledBack ? "  CLOCK BACK" : ""));
-        if (meta != null)
-        {
-            GUILayout.Label("streak " + meta.Data.streak + "  last claim " + meta.Data.lastClaimDay + "  daily " + (meta.DailyAvailable ? "READY" : "taken") +
-                            "  claimable " + meta.ClaimableCount + "  coins " + SaveSystem.Coins);
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("+1 hour")) meta.DevShiftClock(TimeSpan.FromHours(1));
-            if (GUILayout.Button("+1 day")) meta.DevShiftClock(TimeSpan.FromDays(1));
-            if (GUILayout.Button("+1 week")) meta.DevShiftClock(TimeSpan.FromDays(7));
-            GUILayout.EndHorizontal();
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("clock back 1 day")) meta.DevShiftClock(TimeSpan.FromDays(-1));
-            if (GUILayout.Button("clear offset")) meta.DevShiftClock(-MetaClock311.DevOffset);
-            GUILayout.EndHorizontal();
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("complete a mission")) meta.DevCompleteMission();
-            if (GUILayout.Button("reset meta save")) meta.DevReset();
-            GUILayout.EndHorizontal();
-            GUILayout.BeginHorizontal();
-            if (ui != null && GUILayout.Button("daily card")) ui.DevShowDaily();
-            if (ui != null && GUILayout.Button("hub")) ui.OpenHub(0);
-            if (ui != null && GUILayout.Button("soft prompt")) ui.DevShowPrompt();
-            GUILayout.EndHorizontal();
-            if (GUILayout.Button("trigger prompt condition (day-2 / L3)")) meta.DevTriggerPrompt();
-        }
         if (skill != null)
         {
             GUILayout.Space(8);
@@ -84,23 +55,6 @@ public class DevMenu311 : MonoBehaviour
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("apply tier/mercy")) { skill.ForceTier(forceTier, forceMercy); status = "applied: the next run / level uses it"; }
             if (GUILayout.Button("reset skill profile")) { skill.ResetProfile(); status = "skill reset"; }
-            GUILayout.EndHorizontal();
-        }
-        if (notes != null)
-        {
-            GUILayout.Space(8);
-            GUILayout.Label("notifications: " + (notes.IsOn ? "ON" : "off") + "  permission " + (meta != null ? meta.Data.permission : -1) +
-                            "  usual hour " + notes.UsualHour() + (notes.Supported ? "" : "  (no OS here)"));
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("fire test (10 s)")) notes.FireTest();
-            if (GUILayout.Button("log plan"))
-            {
-                int n = notes.BuildPlan(out var p);
-                var sb = new System.Text.StringBuilder("[Notifications311] plan:\n");
-                for (int i = 0; i < n; i++) sb.Append(p[i].at.ToString("ddd yyyy-MM-dd HH:mm")).Append("  ").Append(p[i].title).Append(" / ").Append(p[i].text).Append('\n');
-                Debug.Log(sb.ToString());
-                status = n + " planned (see log)";
-            }
             GUILayout.EndHorizontal();
         }
         GUILayout.Label(status);

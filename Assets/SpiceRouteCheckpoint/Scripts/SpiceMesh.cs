@@ -19,6 +19,13 @@ public class SpiceMesh
     public float seed;
     public int VertexCount => v.Count;
 
+    /// <summary>Empties the kit so it can be filled again (keeps its list capacity; MobilePerf312 reuses one kit).</summary>
+    public void Clear()
+    {
+        v.Clear(); n.Clear(); c.Clear(); uv.Clear(); t.Clear();
+        seed = 0f;
+    }
+
     public Bounds Bounds
     {
         get

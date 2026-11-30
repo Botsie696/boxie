@@ -35,4 +35,4 @@ MonoBehaviour:
     runwayMargin: 0.15
     wipeDelay: 0
     wipeDuration: 0
-  scheduleProfile: {fileID: 11400000, guid: 50f26f59140bd88448d61780cf051934, type: 2}
+  scheduleProfile: {fileID: 11400000, guid: 044b9f22a6e94b9c9cd3b2131d01d979, type: 2}

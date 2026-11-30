@@ -39,12 +39,29 @@ public class RunnerPowerFX : MonoBehaviour
     public bool Active { get; private set; }
     public bool MagnetOn => Active && !pickupFrozen;
 
+    // ---- Early boost (EarlyBoostOffer): the same autopilot bought at the run start, for a fixed number of legs ----
+    /// <summary>True while the autopilot running is an early boost (bought), not a diamond pickup.</summary>
+    public bool EarlyBoost { get; private set; }
+    /// <summary>-1 while no countdown runs; otherwise what is left of it, 1 -> 0 (early boost: over its last leg).</summary>
+    public float CountdownLeft => Active ? countLeft : -1f;
+    /// <summary>Current autopilot speed factor (1 = normal).</summary>
+    public float SpeedFactor => Active ? factor : 1f;
+    /// <summary>Raised when an autopilot ends (true = handed back on a live run).</summary>
+    public event System.Action<bool> Ended;
+    private float earlyMult = 2f, earlyZoom = 1.18f, slowSpan = -1f, lastLegSpan = -1f, countLeft = -1f;
+    private int earlyFirstHandover, earlySlowLegs = 2;
+
     private CubeRailRunner player;
     private RunnerBoostFX boostFx;
     private RunnerTrailFX trailFx;
     private Color col = new Color(0.55f, 0.95f, 1f, 1f);
 
     private int endSerial;
+    // fast mode on the track: the legs it drives are painted as race legs (RaceLeg.hlsl via _RaceLegs) - this replaced the
+    // old screen-edge flash / glow, which looked bad and also fired at the start of a level (run-start BOOST)
+    static readonly int RaceLegsId = Shader.PropertyToID("_RaceLegs");
+    private int raceFrom = -1;
+    private float raceAmt, raceTarget;
     private float activeTime, rampT, factor = 1f, initialRemain = 1f, remainSec = 99f;
     private float tintAmount;
     private bool pickupFrozen;
@@ -95,6 +112,8 @@ public class RunnerPowerFX : MonoBehaviour
         if (player != null) player.AutoInputIgnored += OnTapIgnored;
     }
 
+    void OnDisable() { raceAmt = raceTarget = 0f; Shader.SetGlobalVector(RaceLegsId, Vector4.zero); }
+
     void OnDestroy()
     {
         if (player != null) { player.AutoInputIgnored -= OnTapIgnored; player.PowerAuto = false; player.PowerSpeedFactor = 1f; }
@@ -114,17 +133,48 @@ public class RunnerPowerFX : MonoBehaviour
     public void Begin(Vector3 at, int diamondSerial)
     {
         if (Active || player == null || gen == null) return;
+        EarlyBoost = false;
+        StartAuto(at, diamondSerial + gen.powerAutoLegs, gen.powerColor);
+    }
+
+    /// <summary>
+    /// Early boost (bought at the run start): the autopilot drives the leg the runner is on and the next legs - 1 after it
+    /// at speedMult, easing back to normal over the last slowLegs, counting down over the very last one, then hands
+    /// control back on the first safe leg after them. False when it cannot start now.
+    /// </summary>
+    public bool BeginEarlyBoost(int legs, float speedMult, int slowLegs, Color color, float zoom = 1.18f)
+    {
+        if (Active || player == null || gen == null || player.IsGameOver || !player.IsRunning) return false;
+        int ps = gen.PlayerSerial;
+        if (ps < 0) return false;
+        EarlyBoost = true;
+        earlyMult = Mathf.Max(1f, speedMult);
+        earlyZoom = Mathf.Max(1f, zoom);
+        earlySlowLegs = Mathf.Max(1, slowLegs);
+        earlyFirstHandover = ps + Mathf.Max(2, legs);
+        gen.BeginEarlyBoostQuiet(ps);   // legs laid from now on: no obstacles, twists, bridges, boosts, portals or decoys
+        StartAuto(transform.position, earlyFirstHandover - 1, color);
+        return true;
+    }
+
+    float Mult => EarlyBoost ? earlyMult : gen.powerSpeedMultiplier;
+
+    void StartAuto(Vector3 at, int fallbackEnd, Color color)
+    {
         if (boostFx == null) boostFx = GetComponent<RunnerBoostFX>();
         if (trailFx == null) trailFx = GetComponent<RunnerTrailFX>();
-        col = gen.powerColor;
+        col = color;
         EnsureWorldFx();
         EnsureHud();
 
         Active = true;
-        endSerial = diamondSerial + gen.powerAutoLegs;   // fallback until the handover leg is laid
+        endSerial = fallbackEnd;   // fallback until the handover leg is laid
+        slowSpan = lastLegSpan = -1f;
+        countLeft = -1f;
         handoverPicked = false;
         TryPickHandover(gen.PlayerSerial);
-        SetEdgeColor(new Color(0.8f, 1f, 1f));
+        raceFrom = gen.PlayerSerial;
+        raceTarget = 1f;
         activeTime = 0f; rampT = 0f; factor = 1f; initialRemain = 1f; remainSec = 99f;
         lastSerial = gen.PlayerSerial;
         hasPending = false;
@@ -140,6 +190,7 @@ public class RunnerPowerFX : MonoBehaviour
 
         Haptics.MediumImpact();
         Haptics.LightImpact();
+        GameAudio.Play(Sfx.PowerUp);
         flash = 1f;
         Shatter(at);
         StartMotes(at);
@@ -161,9 +212,13 @@ public class RunnerPowerFX : MonoBehaviour
     void End(bool handOver)
     {
         Active = false;
+        countLeft = -1f;
+        Ended?.Invoke(handOver);
+        EarlyBoost = false;
         player.PowerAuto = false;
         player.PowerSpeedFactor = 1f;
         gen.PowerZoom = 1f;
+        raceTarget = 0f;
         if (boostFx != null) { boostFx.externalOn = false; boostFx.externalFlicker = 0f; }
         if (handOver) meterOutT = 0f; else meterRoot.gameObject.SetActive(false);
         foreach (Transform l in lights) l.gameObject.SetActive(false);
@@ -171,12 +226,12 @@ public class RunnerPowerFX : MonoBehaviour
 
         // Wordless handover: ring + sparks, an edge-glow breath, chevron burst, haptic, tap hint, buffered tap.
         Haptics.MediumImpact();
+        GameAudio.Play(Sfx.PowerEnd);
         Vector3 p = transform.position;
         EmitShards(p, Mathf.Max(8, shardCount / 2), 4f, 0.6f);
         if (boostFx != null) boostFx.PowerRing(10f, 0.55f, 0.9f);
         if (trailFx != null) trailFx.SmallBurst(col, 6f);
         breathT = 0f;
-        SetEdgeColor(new Color(1f, 0.85f, 0.3f));   // guidance yellow
         var arrows = FindFirstObjectByType<TurnFaceArrows>();
         if (arrows != null) arrows.Burst(1f);
         ShowTapHint();
@@ -215,6 +270,11 @@ public class RunnerPowerFX : MonoBehaviour
 
         float dt = Time.unscaledDeltaTime;
         if (Active && !pickupFrozen) TickAuto(Time.deltaTime);
+        // race legs: fade in as fast mode starts (the legs ahead light up), fade out after the hand-over
+        raceAmt = Mathf.MoveTowards(raceAmt, raceTarget, dt / (raceTarget > raceAmt ? 0.35f : 0.8f));
+        if (raceAmt > 0f || raceTarget > 0f)
+            Shader.SetGlobalVector(RaceLegsId, new Vector4(raceFrom, endSerial, raceAmt, Time.time));
+        else if (raceFrom >= 0) { Shader.SetGlobalVector(RaceLegsId, Vector4.zero); raceFrom = -1; }
         if (hudRoot != null) UpdateHud(dt);
         UpdateWorldFx(dt);
     }
@@ -232,20 +292,42 @@ public class RunnerPowerFX : MonoBehaviour
         if (activeTime < 0.6f) initialRemain = Mathf.Max(initialRemain, remainSec);
 
         // Speed: ease up (ease-in) at the start, ease down so it is back to 1 as the last driven leg ends.
-        rampT = Mathf.Min(1f, rampT + dt / Mathf.Max(0.05f, gen.powerRampSeconds));
-        float mult = gen.powerSpeedMultiplier;
+        rampT = Mathf.Min(1f, rampT + dt / Mathf.Max(0.05f, EarlyBoost ? 0.6f : gen.powerRampSeconds));
+        float mult = Mult;
         float up = 1f + (mult - 1f) * rampT * rampT;
         float s = Mathf.Clamp01(remainSec / Mathf.Max(0.3f, gen.powerSlowSeconds));
+        bool counting;
+        float k;
+        if (EarlyBoost)
+        {
+            // Early boost: the slow-down is spread over the last earlySlowLegs legs (by distance), the countdown over the last leg.
+            float remainDist = Mathf.Max(0f, RemainingDistance(ps) - player.forwardSpeed * 0.1f);
+            if (handoverPicked && slowSpan < 0f)
+            {
+                slowSpan = SpanOf(endSerial - earlySlowLegs + 1, endSerial);
+                lastLegSpan = SpanOf(endSerial, endSerial);
+            }
+            s = slowSpan > 0f ? Mathf.Clamp01(remainDist / slowSpan) : 1f;
+            counting = lastLegSpan > 0f && remainDist <= lastLegSpan;
+            countLeft = counting ? Mathf.Clamp01(remainDist / lastLegSpan) : -1f;
+            k = counting ? 1f - countLeft : 0f;
+        }
+        else
+        {
+            float cdN = Mathf.Max(0.6f, gen.powerCountdownSeconds);
+            counting = remainSec <= cdN;
+            countLeft = counting ? Mathf.Clamp01(remainSec / cdN) : -1f;
+            k = counting ? 1f - remainSec / cdN : 0f;
+        }
         float down = 1f + (mult - 1f) * (s * s * (3f - 2f * s));
         factor = Mathf.Min(up, down);
         player.PowerSpeedFactor = factor;
 
-        gen.PowerZoom = Mathf.Max(1f, gen.powerCameraZoom);
+        gen.PowerZoom = EarlyBoost
+            ? Mathf.Lerp(1f, earlyZoom, Mathf.Clamp01((factor - 1f) / Mathf.Max(0.01f, mult - 1f)))
+            : Mathf.Max(1f, gen.powerCameraZoom);
 
         // Countdown: pips blink out 3-2-1, the aura flickers faster, the speed lines thin.
-        float cd = Mathf.Max(0.6f, gen.powerCountdownSeconds);
-        bool counting = remainSec <= cd;
-        float k = counting ? 1f - remainSec / cd : 0f;
         if (boostFx != null)
         {
             boostFx.externalFlicker = counting ? Mathf.Lerp(5f, 16f, k) : 0f;
@@ -260,6 +342,12 @@ public class RunnerPowerFX : MonoBehaviour
             if (trailFx != null) trailFx.SmallBurst(col, 4f);
         }
 
+        if (EarlyBoost)
+            for (int s2 = ps; s2 <= endSerial + 1; s2++)
+            {
+                DynamicPathGenerator.Segment seg = gen.SegmentBySerial(s2);
+                if (seg != null && seg.rotate312) seg.rotateDone312 = true;   // no twist while the boost drives
+            }
         Steer();
         UpdateRunway();
     }
@@ -278,15 +366,43 @@ public class RunnerPowerFX : MonoBehaviour
             DynamicPathGenerator.Segment seg = gen.SegmentBySerial(s);
             if (seg == null) return;   // not laid yet: try again next frame
             float startDist = dist + gen.cubeSize;
-            if (startDist >= need && gen.PowerLegSafe(seg))
+            bool farEnough = EarlyBoost ? s >= earlyFirstHandover : startDist >= need;
+            if (farEnough && gen.PowerLegSafe(seg))
             {
                 handoverPicked = true;
                 endSerial = s - 1;
-                gen.PowerMarkHandover(s);
+                if (EarlyBoost) gen.EndEarlyBoostQuietAt(s); else gen.PowerMarkHandover(s);
                 return;
             }
             dist = startDist + Vector3.Distance(seg.startPosition, seg.endPosition);
         }
+    }
+
+    // Distance to the end of the last driven leg, summed over the legs still to cross.
+    float RemainingDistance(int ps)
+    {
+        float dist = 0f;
+        for (int s = ps; s <= endSerial; s++)
+        {
+            DynamicPathGenerator.Segment seg = gen.SegmentBySerial(s);
+            if (seg == null) { dist += 40f * gen.cubeSize; continue; }
+            if (s == ps) dist += Mathf.Max(0f, Vector3.Dot(seg.endPosition - transform.position, seg.direction));
+            else dist += Vector3.Distance(seg.startPosition, seg.endPosition) + gen.cubeSize;
+        }
+        return dist;
+    }
+
+    // Full length of legs a..b as crossed (each leg plus the riser onto it). -1 while one is not laid.
+    float SpanOf(int a, int b)
+    {
+        float d = 0f;
+        for (int s = a; s <= b; s++)
+        {
+            DynamicPathGenerator.Segment seg = gen.SegmentBySerial(s);
+            if (seg == null) return -1f;
+            d += Vector3.Distance(seg.startPosition, seg.endPosition) + gen.cubeSize;
+        }
+        return Mathf.Max(0.01f, d);
     }
 
     // Seconds to the end of the last driven leg, summed over the legs still to cross.
@@ -367,7 +483,7 @@ public class RunnerPowerFX : MonoBehaviour
         Camera cam = Camera.main;
         Quaternion face = cam != null ? cam.transform.rotation : Quaternion.identity;
         Vector3 want = player.SideNormal(player.currentSideIndex);
-        float fade = Mathf.Clamp01(remainSec / Mathf.Max(0.3f, gen.powerCountdownSeconds));   // the chase thins out at the end
+        float fade = countLeft >= 0f ? countLeft : 1f;   // the chase thins out at the end
         float rate = Mathf.Lerp(7f, 15f, fade);
         float size = gen.cubeSize * 1.9f;
 
@@ -595,6 +711,9 @@ public class RunnerPowerFX : MonoBehaviour
 
     void BuildEdges()
     {
+        // The screen-edge flash / glow is gone (the user: it looked bad, also at the start of a level). Fast mode now shows
+        // on the track itself - the driven legs become race legs (RaceLeg.hlsl). edges[] stays empty (null-checked).
+        if (edges != null) return;
         // left, right, top, bottom: stepped plain rects fading inward.
         for (int i = 0; i < 4; i++)
         {
@@ -730,11 +849,11 @@ public class RunnerPowerFX : MonoBehaviour
             float shown = Mathf.Min(frac, Mathf.Clamp01(arrivedFrac));
             meterShown = Mathf.MoveTowards(meterShown, shown, dt * 3f);
             meterFill.sizeDelta = new Vector2(meterShown * (meterRoot.sizeDelta.x - 8f), meterFill.sizeDelta.y);
-            bool counting = remainSec <= gen.powerCountdownSeconds;
+            bool counting = countLeft >= 0f;
             // The ring/bar warns with a bright, pulsing edge as the last moments drain.
             float pulse = counting ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 22f) : 0.85f;
             meterFillImage.color = Color.Lerp(col, Color.white, counting ? pulse : 0.2f);
-            int lit = counting ? Mathf.Clamp(Mathf.CeilToInt(remainSec / (gen.powerCountdownSeconds / 3f)), 0, 3) : 3;
+            int lit = counting ? Mathf.Clamp(Mathf.CeilToInt(countLeft * 3f), 0, 3) : 3;
             for (int i = 0; i < 3; i++) pips[i].color = i < lit ? Color.white : new Color(1f, 1f, 1f, 0.15f);
         }
 

@@ -15,6 +15,10 @@ public class SaveData
     public List<string> ownedSkins = new List<string> { SaveSystem.DefaultSkin };
     public string equippedSkin = SaveSystem.DefaultSkin;
     public SaveSettings settings = new SaveSettings();
+    [UnityEngine.Tooltip("Banked diamonds: what runs keep of their close-call diamonds, plus challenge rewards.")]
+    public int diamonds;
+    public long lifetimeDiamonds;
+    public ChallengeSave challenges = new ChallengeSave();
 }
 
 [System.Serializable]
@@ -23,6 +27,10 @@ public class SaveSettings
     public float musicVolume = 0.8f;
     public float sfxVolume = 1f;
     public bool haptics = true;
+    [UnityEngine.Tooltip("Settings / pause: MUSIC OFF. Stored as 'off' so saves from before audio default to on.")]
+    public bool musicOff;
+    [UnityEngine.Tooltip("Settings / pause: SOUND OFF (every sound effect).")]
+    public bool sfxOff;
 }
 
 /// <summary>

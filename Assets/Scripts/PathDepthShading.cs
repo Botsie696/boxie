@@ -41,6 +41,8 @@ public class PathDepthShading : MonoBehaviour
     public bool limitVisibleLegs = true;
     [Tooltip("How many legs ahead of the one the runner is on are shown.")]
     [Range(1, 8)] public int visibleLegsAhead = 3;
+    [Tooltip("While the runner is on an obstacle leg, the shown track also reaches at least this many cubes ahead, so what lies beyond the long leg is not cut off. 0 = only the leg count decides. Normal legs are unaffected.")]
+    [Range(0, 80)] public int minVisibleAheadCubes = 0;
     [Tooltip("Cubes at the far edge of the shown track over which it fades from visible to hidden.")]
     [Range(1f, 20f)] public float edgeFadeCubes = 5f;
     [Tooltip("How fast a newly shown leg draws itself in, in cubes per second, starting from the runner's end. Higher = the leg appears sooner.")]
@@ -55,6 +57,8 @@ public class PathDepthShading : MonoBehaviour
     public bool matchRunnerTrailToVisibleTrack = true;
     [Tooltip("While a zone door is ahead, also draw the runway out of it and the legs beyond it - from the moment the runway in is laid, which is many legs before the runner gets there. Off = the door gets the same visibleLegsAhead window as any other leg.")]
     public bool portalWidensWindow = true;
+    [Tooltip("While the runner is on a slow-motion section's leg, show this many MORE legs ahead than visibleLegsAhead - but only legs of that same section (never past its last leg). Starts once the runner is on the section's first leg; on its last 2 legs the window is back to visibleLegsAhead. 0 = off.")]
+    [Range(0, 8)] public int slowMoExtraLegsAhead = 3;
 
     [Header("Cube Size")]
     [Tooltip("Visual thickness of every path cube, as a share of full size. Only the look changes - the collider the runner steers by stays full size - so going much thinner than 0.6 makes the runner look like it floats above the beam.")]
@@ -163,7 +167,10 @@ public class PathDepthShading : MonoBehaviour
     private readonly List<GameObject> extraCube = new List<GameObject>();
     private readonly List<float> extraPos = new List<float>();
     private readonly List<int> extraLeg = new List<int>();
-    private int activeBoost;                                     // boost the runner is in, 0 = none
+    // Per leg number: the leg number of the last leg of its slow-motion section (tiny legs + exit leg), -1 = not slow-mo.
+    private readonly List<int> legSlowMoEnd = new List<int>();
+    private readonly List<int> legSlowMoIdx = new List<int>();     // per leg number: its index in its slow-mo section, -1 = not slow-mo
+    private int activeBoost;                                    // boost the runner is in, 0 = none
     private int activeBoostFirst = -1, activeBoostLast = -1;         // its first and last route index
     private readonly Dictionary<GameObject, int> routeIndex = new Dictionary<GameObject, int>();
     private GameObject frontierCube;                                 // last cube drawn in so far
@@ -642,6 +649,8 @@ public class PathDepthShading : MonoBehaviour
         extraCube.Clear();
         extraPos.Clear();
         extraLeg.Clear();
+        legSlowMoIdx.Clear();
+        legSlowMoEnd.Clear();
 
         // A leg is one Segment. The start cube sits at the head of the first leg.
         int leg = 0;
@@ -654,6 +663,9 @@ public class PathDepthShading : MonoBehaviour
             {
                 if (!firstSeg) leg++;
                 firstSeg = false;
+                // Slow-mo bookkeeping (section ends filled in below): the leg's index in its section, -1 = ordinary.
+                while (legSlowMoIdx.Count <= leg) legSlowMoIdx.Add(-1);
+                legSlowMoIdx[leg] = seg.slowMo ? seg.slowMoLeg : -1;
                 int legStart = route.Count;
                 foreach (GameObject cube in seg.cubes)
                 {
@@ -672,6 +684,16 @@ public class PathDepthShading : MonoBehaviour
                         extraLeg.Add(leg);
                     }
             }
+        }
+
+        // Each slow-mo leg -> the last leg of its section: walk back; a leg continues the section after it
+        // unless that next leg is ordinary or is the first leg (slowMoLeg 0) of another section.
+        for (int l = 0; l < legSlowMoIdx.Count; l++) legSlowMoEnd.Add(-1);
+        for (int l = legSlowMoIdx.Count - 1; l >= 0; l--)
+        {
+            if (legSlowMoIdx[l] < 0) continue;
+            bool continues = l + 1 < legSlowMoIdx.Count && legSlowMoIdx[l + 1] > 0;
+            legSlowMoEnd[l] = continues ? legSlowMoEnd[l + 1] : l;
         }
 
         // The boost the runner is in, and where it starts and ends on the route. It stays active
@@ -772,8 +794,19 @@ public class PathDepthShading : MonoBehaviour
                 maxLeg = Mathf.Max(maxLeg, routeLeg[entryIdx] + 1 + afterExit);
         }
 
+        // On a slow-motion section: a few more legs ahead, but only the section's own legs, and only until the runner
+        // is on its last 2 legs (by then the normal window already reaches its end, so nothing already shown is hidden).
+        int runnerLeg = routeLeg[runnerIdx];
+        if (slowMoExtraLegsAhead > 0 && runnerLeg >= 0 && runnerLeg < legSlowMoEnd.Count && legSlowMoEnd[runnerLeg] >= 0)
+        {
+            int end = legSlowMoEnd[runnerLeg];
+            if (end - runnerLeg >= 2)
+                maxLeg = Mathf.Max(maxLeg, Mathf.Min(end, runnerLeg + Mathf.Max(1, visibleLegsAhead) + slowMoExtraLegsAhead));
+        }
+
         int target = runnerIdx;
         while (target + 1 < n && routeLeg[target + 1] <= maxLeg) target++;
+        if (minVisibleAheadCubes > 0 && pathGen.PlayerOnObstacleLeg) target = Mathf.Max(target, Mathf.Min(n - 1, runnerIdx + minVisibleAheadCubes));
 
         // A boost under way is drawn to its end, however many legs that is.
         if (activeBoostLast >= 0) target = Mathf.Max(target, activeBoostLast);

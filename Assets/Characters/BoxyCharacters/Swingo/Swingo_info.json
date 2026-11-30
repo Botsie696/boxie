@@ -1,0 +1,207 @@
+{
+  "name": "Swingo",
+  "description": "Swingo monkey - teal vest, beanie, curly tail, cyclops eye",
+  "materials": [
+    {
+      "name": "M_SW_outline",
+      "hex": "#5E3F24",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SW_body",
+      "hex": "#B8834F",
+      "emission": 0.0,
+      "texture": "T_SW_body.png"
+    },
+    {
+      "name": "M_SW_lip",
+      "hex": "#E3B98C",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SW_ear",
+      "hex": "#B8834F",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SW_ear_in",
+      "hex": "#F0D2AE",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SW_beanie",
+      "hex": "#FF7A2F",
+      "emission": 0.0,
+      "texture": "T_SW_beanie.png"
+    },
+    {
+      "name": "M_SW_cuff",
+      "hex": "#E35F18",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SW_pom",
+      "hex": "#FFE3C4",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SW_vest",
+      "hex": "#1FA39A",
+      "emission": 0.0,
+      "texture": "T_SW_vest.png"
+    },
+    {
+      "name": "M_SW_vest_in",
+      "hex": "#127A73",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SW_tail",
+      "hex": "#8E6036",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SW_tail_tip",
+      "hex": "#F0D2AE",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SW_stripe",
+      "hex": "#FF7A2F",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SW_scarf",
+      "hex": "#FFE3C4",
+      "emission": 0.0,
+      "texture": "T_SW_scarf.png"
+    },
+    {
+      "name": "M_SW_white",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SW_iris",
+      "hex": "#7A4A22",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SW_pupil",
+      "hex": "#2A1A0F",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SW_hl",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SW_lid",
+      "hex": "#F0D2AE",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SW_face",
+      "hex": "#F0D2AE",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SW_brow",
+      "hex": "#5E3F24",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SW_mouth",
+      "hex": "#5A2A18",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.063,
+  "eye_count": 1,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Ear_L_01",
+    "Ear_L_02",
+    "Ear_R_01",
+    "Ear_R_02",
+    "Pom",
+    "Root",
+    "Scarf_L_01",
+    "Scarf_L_02",
+    "Scarf_L_03",
+    "Scarf_L_04",
+    "Scarf_L_05",
+    "Scarf_L_06",
+    "Scarf_R_01",
+    "Scarf_R_02",
+    "Scarf_R_03",
+    "Scarf_R_04",
+    "Scarf_R_05",
+    "Scarf_R_06",
+    "Tail_01",
+    "Tail_02",
+    "Tail_03",
+    "Tassel_L_01",
+    "Tassel_L_02",
+    "Tassel_L_03",
+    "Tassel_L_04",
+    "Tassel_L_05",
+    "Tassel_L_06",
+    "Tassel_R_01",
+    "Tassel_R_02",
+    "Tassel_R_03",
+    "Tassel_R_04",
+    "Tassel_R_05",
+    "Tassel_R_06",
+    "Vest_B",
+    "Vest_F",
+    "Vest_L",
+    "Vest_R"
+  ],
+  "objects": [
+    "Body",
+    "Ears",
+    "EyeWhite",
+    "Face",
+    "FaceDetail",
+    "Lids",
+    "Pupil",
+    "Skin_Pom",
+    "Static",
+    "Streamers",
+    "Swingo",
+    "Tail",
+    "Totem3D",
+    "Vest"
+  ]
+}

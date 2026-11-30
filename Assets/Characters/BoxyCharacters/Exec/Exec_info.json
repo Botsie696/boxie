@@ -1,0 +1,145 @@
+{
+  "name": "Exec",
+  "description": "Exec - black monitor head, pixel ^ ^ eyes, sharp suit and tie",
+  "materials": [
+    {
+      "name": "M_EX_body",
+      "hex": "#1E1F24",
+      "emission": 0.0,
+      "texture": "T_EX_body.png"
+    },
+    {
+      "name": "M_EX_outline",
+      "hex": "#0A0A0C",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_EX_lip",
+      "hex": "#5A5D68",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_EX_suit",
+      "hex": "#2A2B31",
+      "emission": 0.0,
+      "texture": "T_EX_suit.png"
+    },
+    {
+      "name": "M_EX_suit_in",
+      "hex": "#17181C",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_EX_collar",
+      "hex": "#F2F2F4",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_EX_vent",
+      "hex": "#0A0A0C",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_EX_tie",
+      "hex": "#121215",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_EX_cable",
+      "hex": "#121215",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_EX_white",
+      "hex": "#0E1014",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_EX_pupil",
+      "hex": "#FFFFFF",
+      "emission": 3.0,
+      "texture": ""
+    },
+    {
+      "name": "M_EX_lid",
+      "hex": "#07080A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_EX_frame",
+      "hex": "#2C2E35",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_EX_screen",
+      "hex": "#07080A",
+      "emission": 0.0,
+      "texture": "T_EX_screen.png"
+    }
+  ],
+  "pupil_range": 0.032,
+  "eye_count": 2,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Cable_01",
+    "Cable_02",
+    "Cable_03",
+    "Power_01",
+    "Power_02",
+    "Power_03",
+    "Power_04",
+    "Power_05",
+    "Power_06",
+    "Root",
+    "Suit_B",
+    "Suit_F",
+    "Suit_L",
+    "Suit_R",
+    "TieFly_01",
+    "TieFly_02",
+    "TieFly_03",
+    "TieFly_04",
+    "TieFly_05",
+    "TieFly_06",
+    "Tie_01",
+    "Tie_02"
+  ],
+  "objects": [
+    "Body",
+    "Decals",
+    "Exec",
+    "EyeWhite_L",
+    "EyeWhite_R",
+    "FaceDetail",
+    "Hair",
+    "Lids_L",
+    "Lids_R",
+    "Pupil_L",
+    "Pupil_R",
+    "Streamers",
+    "Suit",
+    "Tie",
+    "Totem3D"
+  ]
+}

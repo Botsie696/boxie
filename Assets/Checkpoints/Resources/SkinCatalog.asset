@@ -14,6 +14,31 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SkinCatalog
   skins:
   - {fileID: 11400000, guid: 531948211df917b4aa6168d677a41462, type: 2}
+  - {fileID: 11400000, guid: da400f4f6e02f6e4ab1ce47d567441ee, type: 2}
+  - {fileID: 11400000, guid: 6803ed0c357b1f947b026369d0cec5e3, type: 2}
+  - {fileID: 11400000, guid: d32741aaed8be184d8d311ccebfecbae, type: 2}
+  - {fileID: 11400000, guid: da5b92ca159802440a4222edadbba4e8, type: 2}
+  - {fileID: 11400000, guid: 75b70ffb456ab4d4bab69f17c6ac5e51, type: 2}
+  - {fileID: 11400000, guid: c1494f2efe870aa479cf188664791d65, type: 2}
+  - {fileID: 11400000, guid: ff0bc3cd088ab574dbd37e8152c31363, type: 2}
+  - {fileID: 11400000, guid: 36e525853ba9efd4996b41106be7a279, type: 2}
+  - {fileID: 11400000, guid: afa5226b0d325a447915fd7d503fd36f, type: 2}
+  - {fileID: 11400000, guid: b6f9f70d49946cc43b228d3d6c6951e2, type: 2}
+  - {fileID: 11400000, guid: 3647afa0fd9470947ac84b978e1dd63f, type: 2}
+  - {fileID: 11400000, guid: d48f53ed27687c344a07a8970868ff63, type: 2}
+  - {fileID: 11400000, guid: ed99f2c66eee0ed4faf8ae64176fbc29, type: 2}
+  - {fileID: 11400000, guid: 997988cc3f5212e4b8bd015d711c2aee, type: 2}
+  - {fileID: 11400000, guid: 41e13e6ff9d0d12479ae699994e80f0d, type: 2}
+  - {fileID: 11400000, guid: 622e0eec1a235f145b023b0858f6c2bb, type: 2}
+  - {fileID: 11400000, guid: d506b455881e1b348970e67383b07047, type: 2}
+  - {fileID: 11400000, guid: 27fc7a1a6d8e6674187d82188078af79, type: 2}
+  - {fileID: 11400000, guid: 95d1210f94376e345a1665ffe51a4c06, type: 2}
+  - {fileID: 11400000, guid: 2620d080c9e330341a605c9d36aa3846, type: 2}
+  - {fileID: 11400000, guid: 5c9d444dc5fa9a94ea8752e37305a244, type: 2}
+  - {fileID: 11400000, guid: ae047459b997db34f8ced0186ed8685e, type: 2}
+  - {fileID: 11400000, guid: 83d4d9304581d6f4ebdba2119fa171d7, type: 2}
+  - {fileID: 11400000, guid: 3d0907a2b51f11d40804b11d9c408ec5, type: 2}
+  - {fileID: 11400000, guid: c6220ad57631f9945a1b780403af9fd9, type: 2}
   - {fileID: 11400000, guid: c8723f7044946284098a9aad2b7c3e54, type: 2}
   - {fileID: 11400000, guid: 6097a8aa8eb7fc0428fc83f841ba8f91, type: 2}
   - {fileID: 11400000, guid: f49da3a90dc7fd7499f10b020b66ebb8, type: 2}
@@ -30,3 +55,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5e6f24a387441ee4481406cc464d310a, type: 2}
   - {fileID: 11400000, guid: 7666076d01f4aee4a9b3c6a1b3a8120e, type: 2}
   - {fileID: 11400000, guid: 5ba7abfabb33ba44f9ee86d261c567c1, type: 2}
+  - {fileID: 11400000, guid: 09ee2258c37357540b9b8f035569a0d2, type: 2}

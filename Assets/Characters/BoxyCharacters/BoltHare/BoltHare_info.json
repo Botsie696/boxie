@@ -1,0 +1,203 @@
+{
+  "name": "BoltHare",
+  "description": "Bolt hare - white cube, plate ears, oversized pink tee, pom tail",
+  "materials": [
+    {
+      "name": "M_BH_body",
+      "hex": "#F3EFF3",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BH_outline",
+      "hex": "#A8A0AE",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BH_lip",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BH_plate",
+      "hex": "#FF4FA3",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BH_print",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BH_ear",
+      "hex": "#FF4FA3",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BH_ear_in",
+      "hex": "#FFD1E8",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BH_bolt",
+      "hex": "#8E8896",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BH_tee",
+      "hex": "#FF5DAE",
+      "emission": 0.0,
+      "texture": "T_BH_tee.png"
+    },
+    {
+      "name": "M_BH_tee_in",
+      "hex": "#D23C88",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BH_pom2",
+      "hex": "#FFE0EF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BH_pom",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BH_cape2",
+      "hex": "#FF4FA3",
+      "emission": 0.0,
+      "texture": "T_BH_cape2.png"
+    },
+    {
+      "name": "M_BH_cape2_in",
+      "hex": "#F3EFF3",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BH_cape2_hem",
+      "hex": "#B4FF4A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BH_white",
+      "hex": "#B4FF4A",
+      "emission": 2.4,
+      "texture": ""
+    },
+    {
+      "name": "M_BH_rim",
+      "hex": "#2A2230",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BH_pupil",
+      "hex": "#10300A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BH_hl",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BH_lid",
+      "hex": "#F3EFF3",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BH_brow",
+      "hex": "#2A2230",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.117,
+  "eye_count": 1,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "CapeLong_C_01",
+    "CapeLong_C_02",
+    "CapeLong_C_03",
+    "CapeLong_C_04",
+    "CapeLong_C_05",
+    "CapeLong_C_06",
+    "CapeLong_C_07",
+    "CapeLong_C_08",
+    "CapeLong_L_01",
+    "CapeLong_L_02",
+    "CapeLong_L_03",
+    "CapeLong_L_04",
+    "CapeLong_L_05",
+    "CapeLong_L_06",
+    "CapeLong_L_07",
+    "CapeLong_L_08",
+    "CapeLong_R_01",
+    "CapeLong_R_02",
+    "CapeLong_R_03",
+    "CapeLong_R_04",
+    "CapeLong_R_05",
+    "CapeLong_R_06",
+    "CapeLong_R_07",
+    "CapeLong_R_08",
+    "Ear_L_01",
+    "Ear_L_02",
+    "Ear_L_03",
+    "Ear_R_01",
+    "Ear_R_02",
+    "Ear_R_03",
+    "Root",
+    "Sleeve_L_01",
+    "Sleeve_L_02",
+    "Sleeve_R_01",
+    "Sleeve_R_02",
+    "Tail",
+    "Tee_B",
+    "Tee_F",
+    "Tee_L",
+    "Tee_R"
+  ],
+  "objects": [
+    "Body",
+    "BoltHare",
+    "CapeLong",
+    "Decals",
+    "Ears",
+    "EyeWhite",
+    "Face",
+    "Lids",
+    "Pupil",
+    "Static",
+    "Tail_Mesh",
+    "Tee",
+    "Totem3D"
+  ]
+}

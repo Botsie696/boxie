@@ -596,6 +596,7 @@ public partial class DynamicPathGenerator
     {
         PortalsTaken++;
         portalHold = false;
+        portalCatchUp = true;   // 3.12: the lookahead after the door is laid over a few frames (DynamicPathGenerator.Update)
     }
 
     /// <summary>

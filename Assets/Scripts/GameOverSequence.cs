@@ -14,8 +14,13 @@ using UnityEngine;
 /// RunnerHUD shows the score once <see cref="OverlayReady"/>. CubeRailRunner's soft restart calls
 /// <see cref="Release"/> (runner + shards + ghosts back to normal) and <see cref="UnfreezeCamera"/>.
 /// </summary>
-public class GameOverSequence : MonoBehaviour
+public partial class GameOverSequence : MonoBehaviour
 {
+    // 3.12 ONLY: a gamified death (hit-stop, squash/flash, colour pop, shake, slow-mo) lives in
+    // Scene312/GameOverSequence.Juicy312.cs. Every other scene keeps the sequence below unchanged.
+    const string JuicyScene = "MainScene prop camera 3.12";
+    bool juicy;
+
     public const float OverlayDelay = 1.0f;
     const float CameraDriftSeconds = 0.2f;
     const float ShatterDelay = 0.3f;
@@ -40,7 +45,9 @@ public class GameOverSequence : MonoBehaviour
     readonly List<Transform> ghosts = new List<Transform>();
     readonly List<Material> ghostMats = new List<Material>();
 
-    public bool OverlayReady => active && t >= OverlayDelay;
+    public bool OverlayReady => active && t >= OverlayDelay && !HoldOverlay;
+    /// <summary>3.12 revive offer: keeps the game-over screen back while the offer is up (Revive312).</summary>
+    [System.NonSerialized] public bool HoldOverlay;
     public bool IsActive => active;
 
     void Start()
@@ -49,7 +56,8 @@ public class GameOverSequence : MonoBehaviour
         runnerCollider = GetComponent<Collider>();
         runnerMeshes = GetComponentsInChildren<MeshRenderer>();
         scale = Mathf.Max(0.01f, transform.lossyScale.x);
-        BuildShardPool();
+        juicy = gameObject.scene.name == JuicyScene;
+        if (juicy) BuildJuicyPool(); else BuildShardPool();
     }
 
     // Shards are made once, inactive, and re-used on every fall.
@@ -92,10 +100,15 @@ public class GameOverSequence : MonoBehaviour
         shattered = false;
         cameraFrozen = false;
         impactMomentum = wallMomentum;
+        if (juicy) { JuicyBegin(wallMomentum.HasValue); SpawnGhosts(); return; }
         // Instant: the camera holds exactly where it was and the burst happens on the hit frame (no drift, no stop-then-pop).
         FreezeCamera();
         Shatter();
+        SpawnGhosts();
+    }
 
+    void SpawnGhosts()
+    {
         var gen = FindFirstObjectByType<DynamicPathGenerator>();
         if (gen == null) return;
         foreach (var g in gen.GenerateGhostLeg(GhostCount))
@@ -108,6 +121,7 @@ public class GameOverSequence : MonoBehaviour
     void Update()
     {
         if (!active) return;
+        if (juicy) { JuicyUpdate(); UpdateGhosts(); return; }
         t += Time.deltaTime;
 
         if (!cameraFrozen && t >= CameraDriftSeconds) FreezeCamera();
@@ -150,6 +164,7 @@ public class GameOverSequence : MonoBehaviour
     void Shatter()
     {
         shattered = true;
+        GameAudio.Play(Sfx.Death);
         Vector3 momentum = impactMomentum ?? (body != null ? body.linearVelocity : Vector3.zero);
 
         foreach (var mr in runnerMeshes) if (mr != null) mr.enabled = false;
@@ -209,9 +224,12 @@ public class GameOverSequence : MonoBehaviour
     /// <summary>Runner visible and solid again, shards and ghosts gone. The camera stays frozen until <see cref="UnfreezeCamera"/>.</summary>
     public void Release()
     {
+        if (juicy) JuicyRestore();
         active = false;
+        HoldOverlay = false;
         shattered = false;
         foreach (var mr in runnerMeshes) if (mr != null) mr.enabled = true;
+        if (juicy) foreach (var sr in skinned) if (sr != null) sr.enabled = true;
         if (runnerCollider != null) runnerCollider.enabled = true;
         foreach (var s in shards) if (s != null) s.gameObject.SetActive(false);
         foreach (var g in ghosts) if (g != null) Destroy(g.gameObject);
@@ -223,10 +241,12 @@ public class GameOverSequence : MonoBehaviour
     public void HideRunner()
     {
         foreach (var mr in runnerMeshes) if (mr != null) mr.enabled = false;
+        if (juicy) foreach (var sr in skinned) if (sr != null) sr.enabled = false;
     }
 
     void OnDestroy()
     {
+        if (juicy) JuicyRestore();
         UnfreezeCamera();
         if (shards.Count > 0 && shards[0] != null) Destroy(shards[0].parent.gameObject);
         foreach (var g in ghosts) if (g != null) Destroy(g.gameObject);

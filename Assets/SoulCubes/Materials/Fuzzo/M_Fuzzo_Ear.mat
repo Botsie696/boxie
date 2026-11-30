@@ -28,15 +28,15 @@ Material:
     - _BottomShade: 0.55
     - _Cull: 2
     - _LitShade: 0.88
-    - _RibAmount: 0.08
-    - _RibFreq: 38
+    - _RibAmount: 0
+    - _RibFreq: 0
     - _ShadeShade: 0.68
     - _StripeAmount: 0
     - _StripeFreq: 0
     - _ToneAmount: 1
     - _TopShade: 1
     m_Colors:
-    - _BaseColor: {r: 0.78, g: 0.34, b: 0.2, a: 1}
+    - _BaseColor: {r: 0.96, g: 0.52, b: 0.28, a: 1}
     - _StripeColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

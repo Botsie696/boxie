@@ -90,6 +90,7 @@ public class SkillProfile311 : MonoBehaviour
     public void ApplyFor(int checkpoint)
     {
         TierMods311 m = Model.ModsFor(checkpoint, out float tier, out int mercy);
+        if (Adaptive311.Filter != null) { m = Adaptive311.Filter(checkpoint, m); tier = m.tier; }   // 3.12 difficulty modes
         Adaptive311.Apply(m);
         AppliedCheckpoint = checkpoint;
         AppliedTier = tier;
@@ -118,8 +119,9 @@ public class SkillProfile311 : MonoBehaviour
         Model.NoteClear(portal);
         Model.NoteAttempt(portal + 1);
         CheckpointCleared?.Invoke(portal);
+        // Written by the periodic save in Update (within ~2 s) or on pause / quit - not on the door's frame, which already
+        // carries the level transition (a synchronous file write there added to the hitch on phones).
         dirty = true;
-        Save();
     }
 
     void Update()

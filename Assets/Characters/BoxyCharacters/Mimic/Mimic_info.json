@@ -1,0 +1,148 @@
+{
+  "name": "Mimic",
+  "description": "Crate mimic - wooden planks, iron frame, veiny cyclops eye, rags",
+  "materials": [
+    {
+      "name": "M_MC_body",
+      "hex": "#8A6A3E",
+      "emission": 0.0,
+      "texture": "T_MC_body.png"
+    },
+    {
+      "name": "M_MC_outline",
+      "hex": "#3A2A14",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_MC_iron",
+      "hex": "#3D4442",
+      "emission": 0.0,
+      "texture": "T_MC_iron.png"
+    },
+    {
+      "name": "M_MC_rivet",
+      "hex": "#757E7A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_MC_rag2",
+      "hex": "#3A4330",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_MC_rag",
+      "hex": "#4E5A3A",
+      "emission": 0.0,
+      "texture": "T_MC_rag.png"
+    },
+    {
+      "name": "M_MC_white",
+      "hex": "#B9F27A",
+      "emission": 1.2,
+      "texture": ""
+    },
+    {
+      "name": "M_MC_pupil",
+      "hex": "#0E1A06",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_MC_hl",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_MC_lid",
+      "hex": "#6E5230",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_MC_vein",
+      "hex": "#C23B3B",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_MC_socket",
+      "hex": "#8E1E1E",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.149,
+  "eye_count": 1,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Rag0_01",
+    "Rag0_02",
+    "Rag0_03",
+    "Rag1_01",
+    "Rag1_02",
+    "Rag1_03",
+    "Rag2_01",
+    "Rag2_02",
+    "Rag2_03",
+    "Rag3_01",
+    "Rag3_02",
+    "Rag3_03",
+    "RagB0_01",
+    "RagB0_02",
+    "RagB0_03",
+    "RagB1_01",
+    "RagB1_02",
+    "RagB1_03",
+    "RagB2_01",
+    "RagB2_02",
+    "RagB2_03",
+    "Root",
+    "Tatter0_01",
+    "Tatter0_02",
+    "Tatter0_03",
+    "Tatter0_04",
+    "Tatter0_05",
+    "Tatter0_06",
+    "Tatter1_01",
+    "Tatter1_02",
+    "Tatter1_03",
+    "Tatter1_04",
+    "Tatter1_05",
+    "Tatter1_06",
+    "Tatter2_01",
+    "Tatter2_02",
+    "Tatter2_03",
+    "Tatter2_04",
+    "Tatter2_05",
+    "Tatter2_06"
+  ],
+  "objects": [
+    "Body",
+    "Decals",
+    "EyeWhite",
+    "Face",
+    "FaceDetail",
+    "Hair",
+    "Lids",
+    "Mimic",
+    "Pupil",
+    "Static",
+    "Streamers",
+    "Totem3D"
+  ]
+}

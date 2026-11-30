@@ -23,6 +23,10 @@ public class TutorialRewind : MonoBehaviour
         public Vector3 camPos;
         public Quaternion camRot;
         public float ortho;
+        // On its face and on the track: a frame the runner can be put back on. A frame taken mid-roll has the
+        // root already turned to the new face while it still sits over the old one, so the ground probe misses
+        // and the runner falls at once - and the next rewind went back to that same frame, a miss loop forever.
+        public bool settled;
     }
 
     const int Capacity = 4096;
@@ -90,7 +94,8 @@ public class TutorialRewind : MonoBehaviour
             side = runner.currentSideIndex,
             camPos = rigT != null ? rigT.position : Vector3.zero,
             camRot = rigT != null ? rigT.rotation : Quaternion.identity,
-            ortho = cam != null ? cam.orthographicSize : 0f
+            ortho = cam != null ? cam.orthographicSize : 0f,
+            settled = !runner.IsRevolving && !runner.isFlying && runner.QueuedInputCount == 0
         };
     }
 
@@ -111,6 +116,22 @@ public class TutorialRewind : MonoBehaviour
             back++;
         }
         if (At(back).cube == null) return false;
+
+        // Land on a settled frame: further back first (on the same leg), else the nearest newer one.
+        if (!At(back).settled)
+        {
+            int older = back;
+            while (older < count - 1 && !At(older).settled && At(older + 1).cube != null
+                   && (stayOn == null || At(older + 1).cube == stayOn || At(older).cube != stayOn)) older++;
+            if (At(older).settled) back = older;
+            else
+            {
+                int newer = back;
+                while (newer > 0 && !At(newer).settled) newer--;
+                if (!At(newer).settled) return false;   // nothing safe to land on: the caller rebuilds instead
+                back = newer;
+            }
+        }
 
         toIndexBack = back;
         fromTime = At(0).time;

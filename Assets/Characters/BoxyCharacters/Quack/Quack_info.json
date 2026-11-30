@@ -1,0 +1,288 @@
+{
+  "name": "Quack",
+  "description": "Quack - X-eyed duck, spiky grey fur, big bill, dripping tongue, backwards teal cap",
+  "materials": [
+    {
+      "name": "M_QK_body",
+      "hex": "#8E9298",
+      "emission": 0.0,
+      "texture": "T_QK_body.png"
+    },
+    {
+      "name": "M_QK_lip",
+      "hex": "#D4D7DC",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_QK_outline",
+      "hex": "#3A3D42",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_QK_fur",
+      "hex": "#7D8187",
+      "emission": 0.0,
+      "texture": "T_QK_fur.png"
+    },
+    {
+      "name": "M_QK_fur_tip",
+      "hex": "#D1D4D9",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_QK_fur_dk",
+      "hex": "#55585E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_QK_tongue",
+      "hex": "#C2182B",
+      "emission": 0.0,
+      "texture": "T_QK_tongue.png"
+    },
+    {
+      "name": "M_QK_tongue_hi",
+      "hex": "#FF6A6A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_QK_drool",
+      "hex": "#E8F4FF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_QK_cap",
+      "hex": "#2BB3A0",
+      "emission": 0.0,
+      "texture": "T_QK_cap.png"
+    },
+    {
+      "name": "M_QK_cap_brim",
+      "hex": "#1E8E7E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_QK_tab",
+      "hex": "#F39A1E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_QK_dots",
+      "hex": "#1E1E22",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_QK_feather2",
+      "hex": "#7D8187",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_QK_feather",
+      "hex": "#C9CDD3",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_QK_scarf2",
+      "hex": "#1E1E22",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_QK_scarf",
+      "hex": "#F39A1E",
+      "emission": 0.0,
+      "texture": "T_QK_scarf.png"
+    },
+    {
+      "name": "M_QK_cape",
+      "hex": "#2BB3A0",
+      "emission": 0.0,
+      "texture": "T_QK_cape.png"
+    },
+    {
+      "name": "M_QK_cape_in",
+      "hex": "#1E1E22",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_QK_cape_hem",
+      "hex": "#F39A1E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_QK_bill",
+      "hex": "#F39A1E",
+      "emission": 0.0,
+      "texture": "T_QK_bill.png"
+    },
+    {
+      "name": "M_QK_nostril",
+      "hex": "#5A2E06",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_QK_white",
+      "hex": "#ECEEF1",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_QK_xdark",
+      "hex": "#17181B",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_QK_lash",
+      "hex": "#1A1214",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_QK_lid",
+      "hex": "#8E9298",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_QK_inmouth",
+      "hex": "#2A0E14",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_QK_bill_dk",
+      "hex": "#C8730E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_QK_bill_line",
+      "hex": "#7A3E06",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.027,
+  "eye_count": 2,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised",
+    "Talk"
+  ],
+  "bones": [
+    "Cape_C_01",
+    "Cape_C_02",
+    "Cape_C_03",
+    "Cape_C_04",
+    "Cape_C_05",
+    "Cape_C_06",
+    "Cape_C_07",
+    "Cape_C_08",
+    "Cape_L_01",
+    "Cape_L_02",
+    "Cape_L_03",
+    "Cape_L_04",
+    "Cape_L_05",
+    "Cape_L_06",
+    "Cape_L_07",
+    "Cape_L_08",
+    "Cape_R_01",
+    "Cape_R_02",
+    "Cape_R_03",
+    "Cape_R_04",
+    "Cape_R_05",
+    "Cape_R_06",
+    "Cape_R_07",
+    "Cape_R_08",
+    "Crest_Top",
+    "Drip_00",
+    "Fur_Back",
+    "Fur_Front",
+    "Fur_Left",
+    "Fur_Right",
+    "Fur_Top",
+    "Plume0_01",
+    "Plume0_02",
+    "Plume0_03",
+    "Plume0_04",
+    "Plume0_05",
+    "Plume0_06",
+    "Plume1_01",
+    "Plume1_02",
+    "Plume1_03",
+    "Plume1_04",
+    "Plume1_05",
+    "Plume1_06",
+    "Plume2_01",
+    "Plume2_02",
+    "Plume2_03",
+    "Plume2_04",
+    "Plume2_05",
+    "Plume2_06",
+    "Plume3_01",
+    "Plume3_02",
+    "Plume3_03",
+    "Plume3_04",
+    "Plume3_05",
+    "Plume3_06",
+    "Root",
+    "Scarf_L_01",
+    "Scarf_L_02",
+    "Scarf_L_03",
+    "Scarf_L_04",
+    "Scarf_L_05",
+    "Scarf_L_06",
+    "Scarf_R_01",
+    "Scarf_R_02",
+    "Scarf_R_03",
+    "Scarf_R_04",
+    "Scarf_R_05",
+    "Scarf_R_06",
+    "Tongue_01",
+    "Tongue_02",
+    "Tongue_03"
+  ],
+  "objects": [
+    "Body",
+    "Cape",
+    "Drips",
+    "EyeRim",
+    "EyeWhite_L",
+    "EyeWhite_R",
+    "FaceDetail",
+    "Fur",
+    "Lids_L",
+    "Lids_R",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Quack",
+    "Static",
+    "Streamers",
+    "Tongue",
+    "Totem3D"
+  ]
+}

@@ -717,6 +717,8 @@ public class SpiceRouteCheckpointController : MonoBehaviour
     Vector3 centre;
     float topRadiusWorld;
 
+    SpiceMesh perfKit;   // MobilePerf312 (3.12 only)
+
     /// <summary>Called by PathBackgroundGenerator for every rock top it places while the level is on (out of sight).</summary>
     void DressRock(Transform holder, bool wall)
     {
@@ -742,7 +744,9 @@ public class SpiceRouteCheckpointController : MonoBehaviour
         foreach (Vector4 t in cl.tops) candidates.Add(visual.TransformPoint(new Vector3(t.x, t.z, t.y)));
         placed.Clear();
         placedR.Clear();
-        var kit = new SpiceMesh();
+        SpiceMesh kit;
+        if (MobilePerf312.Active) { perfKit ??= new SpiceMesh(); perfKit.Clear(); kit = perfKit; }   // 3.12: one kit, reused
+        else kit = new SpiceMesh();
         float ps = propScale;
 
         if (cl.pedestal)

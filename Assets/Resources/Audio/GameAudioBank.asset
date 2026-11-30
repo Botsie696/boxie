@@ -1,0 +1,473 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a47341eb01b81547a0ddc0da7fb14f0, type: 3}
+  m_Name: GameAudioBank
+  m_EditorClassIdentifier: Assembly-CSharp::GameAudioBank
+  musicIntro: {fileID: 8300000, guid: 6c4e41bf81a93924896dff7c328a6640, type: 3}
+  musicLoop: {fileID: 8300000, guid: 37295944699bfe24e8b954cef3ddbd53, type: 3}
+  musicMenu: 0.4
+  musicGame: 0.35
+  musicPaused: 0.45
+  pausedCutoffHz: 1100
+  musicDead: 0.55
+  deadCutoffHz: 900
+  musicFadeInSeconds: 1.6
+  menuMusic:
+    name: theme_original
+    clip: {fileID: 8300000, guid: 37295944699bfe24e8b954cef3ddbd53, type: 3}
+    entrySeconds: 28.667
+    semis: 0
+  levelMusic:
+  - name: hiphop_v0
+    clip: {fileID: 8300000, guid: a686a8fec10cdf543abf7b2405daf40e, type: 3}
+    entrySeconds: 7.2
+    semis: 0
+  - name: hiphop_v1
+    clip: {fileID: 8300000, guid: 93c3a4fbd0388644192fd5f0f71c8d35, type: 3}
+    entrySeconds: 7.2
+    semis: 0
+  - name: hiphop_v2
+    clip: {fileID: 8300000, guid: 43ded892f83fe854693f2f0c8681f2a0, type: 3}
+    entrySeconds: 6.795897
+    semis: 1
+  - name: theme_original
+    clip: {fileID: 8300000, guid: 37295944699bfe24e8b954cef3ddbd53, type: 3}
+    entrySeconds: 28.667
+    semis: 0
+  - name: theme_v1
+    clip: {fileID: 8300000, guid: 53d2ee8016286c04494c88af26856bcc, type: 3}
+    entrySeconds: 28.666666
+    semis: 0
+  - name: theme_v2
+    clip: {fileID: 8300000, guid: c3f117ed66f09cd4995e6cbe4957ad08, type: 3}
+    entrySeconds: 27.057732
+    semis: 1
+  - name: hiphop_v3
+    clip: {fileID: 8300000, guid: 7b7f7a7b313cf524d8d7647b33117971, type: 3}
+    entrySeconds: 7.6281333
+    semis: -1
+  - name: hiphop_v4
+    clip: {fileID: 8300000, guid: 781478a04873b8d4dbc82d25a6b01a27, type: 3}
+    entrySeconds: 6.4144726
+    semis: 2
+  - name: hiphop_v5
+    clip: {fileID: 8300000, guid: aa0626493de4f8644a7d8f7265d64c6c, type: 3}
+    entrySeconds: 7.2
+    semis: 0
+  - name: theme_v3
+    clip: {fileID: 8300000, guid: ed1bb9544415823448baf2a186dce0c9, type: 3}
+    entrySeconds: 30.371279
+    semis: -1
+  - name: theme_v4
+    clip: {fileID: 8300000, guid: 2b1e37e474946484a85fc886562f1803, type: 3}
+    entrySeconds: 25.539097
+    semis: 2
+  - name: theme_v5
+    clip: {fileID: 8300000, guid: 318e8c2a12af00040b4ba45a6da864da, type: 3}
+    entrySeconds: 28.666666
+    semis: 0
+  - name: hiphop_v6
+    clip: {fileID: 8300000, guid: 9e2d2c773bb156c4ba0ce2d6df786dea, type: 3}
+    entrySeconds: 6.795897
+    semis: 1
+  - name: hiphop_v7
+    clip: {fileID: 8300000, guid: f02d77d6f5fbfb14b986dd38e795f0e5, type: 3}
+    entrySeconds: 6.4144726
+    semis: 2
+  levelCrossfadeSeconds: 0.9
+  switchBurstGap: 0.13
+  switchBurstVolume: 0.75
+  entries:
+  - id: 0
+    clips:
+    - {fileID: 8300000, guid: ea0d624ed6be2fa489623e3158578a8e, type: 3}
+    - {fileID: 8300000, guid: 19a69983f654c71498adeb4fa0fef540, type: 3}
+    - {fileID: 8300000, guid: a01a90aa355337846965d832b53e615d, type: 3}
+    - {fileID: 8300000, guid: 5f83e26b1f6eab846bec0110d3321611, type: 3}
+    volume: 0.15
+    pitch: 1
+    pitchJitter: 0.025
+    volumeJitterDb: 1
+    minInterval: 0.03
+    maxVoices: 3
+    ui: 0
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 1
+  - id: 1
+    clips:
+    - {fileID: 8300000, guid: be2187b5b850f364294ecd909ac30ba4, type: 3}
+    volume: 0.18
+    pitch: 1
+    pitchJitter: 0.02
+    volumeJitterDb: 1
+    minInterval: 0.05
+    maxVoices: 2
+    ui: 0
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 1
+  - id: 2
+    clips:
+    - {fileID: 8300000, guid: c869a40db0d892940acd7cbf0641516c, type: 3}
+    - {fileID: 8300000, guid: e0de0e720ab362f43a2cb5dbb540b9dd, type: 3}
+    - {fileID: 8300000, guid: d743be9846c6c4f4ca4218543ff4ab17, type: 3}
+    volume: 0.15
+    pitch: 1
+    pitchJitter: 0.04
+    volumeJitterDb: 1
+    minInterval: 0.045
+    maxVoices: 3
+    ui: 0
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 0
+  - id: 3
+    clips:
+    - {fileID: 8300000, guid: 686e43695dcf2344a8c12e74c6ef551a, type: 3}
+    volume: 0.12
+    pitch: 1
+    pitchJitter: 0.01
+    volumeJitterDb: 0.5
+    minInterval: 0.05
+    maxVoices: 2
+    ui: 0
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 1
+  - id: 4
+    clips:
+    - {fileID: 8300000, guid: 50aa3ad7730023944b45df2e4bc3b64c, type: 3}
+    - {fileID: 8300000, guid: 7e4d44a3f58aeaf4095be2a20c5893c9, type: 3}
+    - {fileID: 8300000, guid: 324d0e0e6dd697048b7b8258404c6b39, type: 3}
+    - {fileID: 8300000, guid: 00d2c517aa11e7441bb5cc4bc9a3532b, type: 3}
+    - {fileID: 8300000, guid: 7b88c35b0ab597342b7ebf4af1de1712, type: 3}
+    - {fileID: 8300000, guid: 85a05e6ea715b0744a8f5cb574897adb, type: 3}
+    - {fileID: 8300000, guid: 0bfe07499aad21e429ffee3300b8c6d8, type: 3}
+    - {fileID: 8300000, guid: 1a7245d15f22e3a4faca310bd9ace66a, type: 3}
+    - {fileID: 8300000, guid: 58d8293667f12d34e83d957dafd5ceb2, type: 3}
+    - {fileID: 8300000, guid: 336214ccd53da164b8521f2b632e7f61, type: 3}
+    - {fileID: 8300000, guid: a6acfd9184414364f9dd52b4ec88f6ad, type: 3}
+    volume: 0.27
+    pitch: 1
+    pitchJitter: 0
+    volumeJitterDb: 0.5
+    minInterval: 0.05
+    maxVoices: 3
+    ui: 0
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 1
+  - id: 5
+    clips:
+    - {fileID: 8300000, guid: 3b8f78cafdcb8fb47a3976176dd943f7, type: 3}
+    volume: 0.7
+    pitch: 1
+    pitchJitter: 0.03
+    volumeJitterDb: 0.5
+    minInterval: 0.3
+    maxVoices: 1
+    ui: 0
+    duckMusic: 0.5
+    duckSeconds: 1
+    followsKey: 1
+  - id: 6
+    clips:
+    - {fileID: 8300000, guid: 62261c75baea5584b901fa7c88e58ba8, type: 3}
+    volume: 0.42
+    pitch: 1
+    pitchJitter: 0
+    volumeJitterDb: 0
+    minInterval: 0.5
+    maxVoices: 1
+    ui: 0
+    duckMusic: 0.45
+    duckSeconds: 1.6
+    followsKey: 1
+  - id: 7
+    clips:
+    - {fileID: 8300000, guid: cbef77d3543f5544eb2a6e7638347e4b, type: 3}
+    volume: 0.36
+    pitch: 1
+    pitchJitter: 0.01
+    volumeJitterDb: 0.5
+    minInterval: 0.2
+    maxVoices: 1
+    ui: 0
+    duckMusic: 0.25
+    duckSeconds: 0.8
+    followsKey: 1
+  - id: 8
+    clips:
+    - {fileID: 8300000, guid: 9c6164f02a64e0f46ba19fa349683b40, type: 3}
+    volume: 0.18
+    pitch: 1
+    pitchJitter: 0.01
+    volumeJitterDb: 0.5
+    minInterval: 0.2
+    maxVoices: 1
+    ui: 0
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 1
+  - id: 9
+    clips:
+    - {fileID: 8300000, guid: c9761a6ba5b5df643bfcf3157d248849, type: 3}
+    volume: 0.32
+    pitch: 1
+    pitchJitter: 0.02
+    volumeJitterDb: 0.5
+    minInterval: 0.2
+    maxVoices: 1
+    ui: 0
+    duckMusic: 0.25
+    duckSeconds: 0.7
+    followsKey: 1
+  - id: 10
+    clips:
+    - {fileID: 8300000, guid: fe94375d87b262240842bc0b77cf871d, type: 3}
+    volume: 0.2
+    pitch: 1
+    pitchJitter: 0.05
+    volumeJitterDb: 1
+    minInterval: 0.2
+    maxVoices: 2
+    ui: 0
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 0
+  - id: 11
+    clips:
+    - {fileID: 8300000, guid: 13b5f4bd4aed8714183d9a717212c359, type: 3}
+    volume: 0.28
+    pitch: 1
+    pitchJitter: 0.05
+    volumeJitterDb: 1
+    minInterval: 0.1
+    maxVoices: 2
+    ui: 0
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 0
+  - id: 12
+    clips:
+    - {fileID: 8300000, guid: 50f7cfac1e7c96f4e8834c55c7c64f1e, type: 3}
+    volume: 0.24
+    pitch: 1
+    pitchJitter: 0
+    volumeJitterDb: 0
+    minInterval: 0.2
+    maxVoices: 1
+    ui: 1
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 1
+  - id: 13
+    clips:
+    - {fileID: 8300000, guid: ac03a7ea7ce5e7442823c1b61b734eab, type: 3}
+    volume: 0.23
+    pitch: 1
+    pitchJitter: 0
+    volumeJitterDb: 0
+    minInterval: 0.2
+    maxVoices: 1
+    ui: 1
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 1
+  - id: 14
+    clips:
+    - {fileID: 8300000, guid: 7b036d8ea9562a240bda06d79108c8c3, type: 3}
+    volume: 0.21
+    pitch: 1
+    pitchJitter: 0
+    volumeJitterDb: 0
+    minInterval: 0.5
+    maxVoices: 1
+    ui: 1
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 1
+  - id: 15
+    clips:
+    - {fileID: 8300000, guid: 24545f215d8b74d449bc9f74a82f520d, type: 3}
+    volume: 0.38
+    pitch: 1
+    pitchJitter: 0
+    volumeJitterDb: 0
+    minInterval: 0.5
+    maxVoices: 1
+    ui: 1
+    duckMusic: 0.3
+    duckSeconds: 1
+    followsKey: 1
+  - id: 16
+    clips:
+    - {fileID: 8300000, guid: db6dba1bc808a644ea4a946fc42d3e9c, type: 3}
+    volume: 0.24
+    pitch: 1
+    pitchJitter: 0.03
+    volumeJitterDb: 0.5
+    minInterval: 0.04
+    maxVoices: 2
+    ui: 1
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 1
+  - id: 17
+    clips:
+    - {fileID: 8300000, guid: db6dba1bc808a644ea4a946fc42d3e9c, type: 3}
+    volume: 0.2
+    pitch: 0.84
+    pitchJitter: 0.03
+    volumeJitterDb: 0.5
+    minInterval: 0.04
+    maxVoices: 2
+    ui: 1
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 1
+  - id: 18
+    clips:
+    - {fileID: 8300000, guid: 1d99d1c525a921c45bd3197cfefb9a15, type: 3}
+    volume: 0.27
+    pitch: 1
+    pitchJitter: 0
+    volumeJitterDb: 0
+    minInterval: 0.3
+    maxVoices: 1
+    ui: 1
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 1
+  - id: 19
+    clips:
+    - {fileID: 8300000, guid: 3e2142211e11ad24c9456c45a015a560, type: 3}
+    volume: 0.6
+    pitch: 1
+    pitchJitter: 0
+    volumeJitterDb: 0
+    minInterval: 0.5
+    maxVoices: 1
+    ui: 1
+    duckMusic: 0.4
+    duckSeconds: 2
+    followsKey: 1
+  - id: 20
+    clips:
+    - {fileID: 8300000, guid: ffb2eb44a5d39af4a9489f4cde530ae7, type: 3}
+    volume: 0.35
+    pitch: 1
+    pitchJitter: 0
+    volumeJitterDb: 0
+    minInterval: 0.3
+    maxVoices: 1
+    ui: 1
+    duckMusic: 0.3
+    duckSeconds: 1.4
+    followsKey: 1
+  - id: 21
+    clips:
+    - {fileID: 8300000, guid: 2a6b4218d2de3834ca6e66c1cf0cc387, type: 3}
+    volume: 0.06
+    pitch: 1
+    pitchJitter: 0.02
+    volumeJitterDb: 0.5
+    minInterval: 0.07
+    maxVoices: 2
+    ui: 1
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 1
+  - id: 22
+    clips:
+    - {fileID: 8300000, guid: 6efa288fbf9b3f548b1dc8209e87f051, type: 3}
+    volume: 0.38
+    pitch: 1
+    pitchJitter: 0
+    volumeJitterDb: 0
+    minInterval: 0.2
+    maxVoices: 1
+    ui: 1
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 1
+  - id: 23
+    clips:
+    - {fileID: 8300000, guid: e31f505838aab8a43ab8c460d0d68886, type: 3}
+    volume: 0.29
+    pitch: 1
+    pitchJitter: 0.02
+    volumeJitterDb: 0
+    minInterval: 0.1
+    maxVoices: 1
+    ui: 1
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 1
+  - id: 24
+    clips:
+    - {fileID: 8300000, guid: fa2f25e07f4be864d832b5c42d907db4, type: 3}
+    volume: 0.23
+    pitch: 1
+    pitchJitter: 0
+    volumeJitterDb: 0
+    minInterval: 0.2
+    maxVoices: 1
+    ui: 1
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 0
+  - id: 25
+    clips:
+    - {fileID: 8300000, guid: b0a97f485d3ee5447b6055177b4f5185, type: 3}
+    - {fileID: 8300000, guid: 03a3a8919d7917b408084051c8c28304, type: 3}
+    - {fileID: 8300000, guid: b5205631df335884fad882c07f48bad7, type: 3}
+    - {fileID: 8300000, guid: 85b3684fae7e7264db901794e51324e5, type: 3}
+    volume: 0.11
+    pitch: 1
+    pitchJitter: 0.02
+    volumeJitterDb: 1
+    minInterval: 0.03
+    maxVoices: 3
+    ui: 0
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 1
+  - id: 26
+    clips:
+    - {fileID: 8300000, guid: 9bb2fcae52b176b449dcd0d1a5e179a7, type: 3}
+    volume: 0.19
+    pitch: 1
+    pitchJitter: 0.02
+    volumeJitterDb: 1
+    minInterval: 0.05
+    maxVoices: 2
+    ui: 0
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 1
+  - id: 27
+    clips:
+    - {fileID: 8300000, guid: ba7c00259463b7640a3e14407e0994b8, type: 3}
+    - {fileID: 8300000, guid: 891a80f44544dd84dba92c8ef5a5a26a, type: 3}
+    - {fileID: 8300000, guid: bd436b76de7fe474e915d789a1443fb7, type: 3}
+    volume: 0.12
+    pitch: 1
+    pitchJitter: 0.03
+    volumeJitterDb: 1.5
+    minInterval: 0.045
+    maxVoices: 3
+    ui: 0
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 0

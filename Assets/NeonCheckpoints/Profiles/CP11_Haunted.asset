@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e58f2fde22739d64396e78b0d00fc505, type: 3}
+  m_Name: CP11_Haunted
+  m_EditorClassIdentifier: Assembly-CSharp::CheckpointProfile
+  index: 11
+  displayName: Haunted
+  legIndex: 500
+  look: {fileID: 11400000, guid: cb445859be5341a499ae2f1c4b7361f3, type: 2}
+  applySunRotation: 0
+  skyboxMaterial: {fileID: 0}
+  fog:
+    enabled: 0
+    mode: 2
+    color: {r: 0.78431374, g: 0.39215687, b: 0.101960786, a: 1}
+    density: 0.01
+    start: 0
+    end: 0
+  ambientParticlePrefab: {fileID: 7932357881709366785, guid: 0125db01f42a49b4fba3869cfde1e1a8, type: 3}
+  label: 
+  cameraCinematic: 1
+  keepObstacle: 0
+  takePlankColor: 1
+  overrideTiming: 0
+  timing:
+    followThrough: 0.8
+    reveal: 1.6
+    riseBack: 1
+    readTime: 1.5
+    settleEnd: 7
+    speedFloor: 0.85
+    speedEaseIn: 0.4
+    runwayMargin: 0.15
+    wipeDelay: 0
+    wipeDuration: 0
+  menuCamera:
+    motion: 0
+    positionOffset: {x: 0, y: 13, z: -15}
+    angles: {x: 35, y: 20}
+    fov: 42
+    motionSpeed: 0.03
+    motionAmplitude: 35
+  lockedTeaseColor: {r: 0.5647059, g: 1, b: 0.6039216, a: 1}

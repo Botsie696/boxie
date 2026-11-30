@@ -17,7 +17,7 @@ public class SaveSystemHost : MonoBehaviour
 
     void LateUpdate()
     {
-        if (SaveSystem.IsDirty) SaveSystem.Flush();
+        if (SaveSystem.IsDirty) SaveSystem.FlushInBackground();   // disk work off the main thread
     }
 
     void OnApplicationPause(bool paused)

@@ -381,7 +381,16 @@ public class LookTransitionDirector : MonoBehaviour
         Shader.SetGlobalVectorArray(SkyBId, skyB);
     }
 
-    void SetWipe(float x) => Shader.SetGlobalVector(WipeId, new Vector4(x, wipeSoftness, wipeSlant, 1f));
+    /// <summary>A level that ARRIVES as water filling the screen from the bottom (3.12 "Atlantis"): when this says yes for
+    /// the look being wiped in, the wipe runs in LookWipe mode 2 (x = the water level, z = time for the waves).</summary>
+    public static System.Func<AtmosphereLook, bool> RisingFill;
+
+    /// <summary>True while the wipe in progress is a rising fill (the edge is horizontal: compare heights, not x).</summary>
+    public bool FillingNow => active && next != null && RisingFill != null && RisingFill(next);
+
+    void SetWipe(float x) => Shader.SetGlobalVector(WipeId, FillingNow
+        ? new Vector4(x, wipeSoftness, Mathf.Repeat(Time.time, 600f), 2f)
+        : new Vector4(x, wipeSoftness, wipeSlant, 1f));
 
     static void ZeroDeltas()
     {
@@ -429,6 +438,11 @@ public class LookTransitionDirector : MonoBehaviour
         pathGen.exitRunwayFrameCubes = lengthen ? pathGen.portalRunwayCubes : 0;
     }
 
+    /// <summary>Set by CheckpointRunController before a checkpoint start (a level picked in the menu, or a restart) crosses
+    /// out of its door: that crossing keeps the level's own look in force - no wipe, camera cinematic, speed dip or label.
+    /// Only doors reached during a run play the transition into the next level.</summary>
+    [System.NonSerialized] public bool silentNextCrossing;
+
     void OnDoorCrossed(int portal)
     {
         CheckpointLookSequence.Entry e = sequence.Find(portal);
@@ -439,6 +453,14 @@ public class LookTransitionDirector : MonoBehaviour
             return;
         }
         if (active) Commit();
+        if (silentNextCrossing)
+        {
+            silentNextCrossing = false;
+            Begin(e, true);
+            Commit();
+            HideLabel();
+            return;
+        }
         Begin(e);
     }
 

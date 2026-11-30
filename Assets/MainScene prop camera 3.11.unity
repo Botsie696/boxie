@@ -3436,7 +3436,7 @@ MonoBehaviour:
   arabTop: {r: 0.9098039, g: 0.627451, b: 0.47843137, a: 1}
   arabBottom: {r: 0.22745098, g: 0.16470589, b: 0.36862746, a: 1}
   arabGlow: {r: 1, g: 0.6901961, b: 0.4392157, a: 1}
-  dressRocks: 1
+  dressRocks: 0
   propScale: 1.9
   statueSize: 0.95
   landmarkScale: 0.11
@@ -6404,7 +6404,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bad0af5331b4bd64abfdee04008617cf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FaceHuggingTrail
-  material: {fileID: 2100000, guid: 68584840decb0d54a8461fdf875242d1, type: 2}
+  material: {fileID: 2100000, guid: d670cf0e7e6fe0b41b1bc84b57955c50, type: 2}
   faceWidth: 0.75
   lift: 0.02
   edgeSharpness: 12
@@ -7228,6 +7228,7 @@ MonoBehaviour:
   fadeMaterial: {fileID: 2100000, guid: 3f35963beac0de64b8ccc39075527ea2, type: 2}
   limitVisibleLegs: 1
   visibleLegsAhead: 3
+  minVisibleAheadCubes: 36
   edgeFadeCubes: 5
   revealCubesPerSecond: 45
   visibleLegsBehind: 2

@@ -1,0 +1,311 @@
+{
+  "name": "Gauge",
+  "description": "Gauge - sleepy chimp, pink face, backwards purple cap, ear gauges, mane + cape",
+  "materials": [
+    {
+      "name": "M_GA_body",
+      "hex": "#2B1830",
+      "emission": 0.0,
+      "texture": "T_GA_body.png"
+    },
+    {
+      "name": "M_GA_lip",
+      "hex": "#5A3866",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GA_outline",
+      "hex": "#120914",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GA_fur",
+      "hex": "#24142A",
+      "emission": 0.0,
+      "texture": "T_GA_fur.png"
+    },
+    {
+      "name": "M_GA_fur_tip",
+      "hex": "#6A4478",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GA_skin",
+      "hex": "#E39AD2",
+      "emission": 0.0,
+      "texture": "T_GA_skin.png"
+    },
+    {
+      "name": "M_GA_skin_dk",
+      "hex": "#B56AA6",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GA_gauge",
+      "hex": "#F57C2A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GA_gauge_in",
+      "hex": "#5E2C80",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GA_cap",
+      "hex": "#7A3FA0",
+      "emission": 0.0,
+      "texture": "T_GA_cap.png"
+    },
+    {
+      "name": "M_GA_cap_brim",
+      "hex": "#5E2C80",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GA_strap",
+      "hex": "#F4F2F6",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GA_dots",
+      "hex": "#2B1830",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GA_pin",
+      "hex": "#F57C2A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GA_pin_face",
+      "hex": "#2B1830",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GA_scarf2",
+      "hex": "#7A3FA0",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GA_scarf",
+      "hex": "#3BB3A8",
+      "emission": 0.0,
+      "texture": "T_GA_scarf.png"
+    },
+    {
+      "name": "M_GA_cape",
+      "hex": "#5E2C80",
+      "emission": 0.0,
+      "texture": "T_GA_cape.png"
+    },
+    {
+      "name": "M_GA_cape_in",
+      "hex": "#3BB3A8",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GA_cape_hem",
+      "hex": "#F57C2A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GA_skin_hi",
+      "hex": "#F2B6E3",
+      "emission": 0.0,
+      "texture": "T_GA_skin_hi.png"
+    },
+    {
+      "name": "M_GA_nostril",
+      "hex": "#3A1A3E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GA_crease",
+      "hex": "#7A3F78",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GA_bag",
+      "hex": "#3BB3A8",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GA_white",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GA_pupil",
+      "hex": "#CFC6DA",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GA_lash",
+      "hex": "#1A1214",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GA_lid",
+      "hex": "#E39AD2",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GA_inmouth",
+      "hex": "#2A0E14",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.05,
+  "eye_count": 2,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised",
+    "Talk"
+  ],
+  "bones": [
+    "Cape_C_01",
+    "Cape_C_02",
+    "Cape_C_03",
+    "Cape_C_04",
+    "Cape_C_05",
+    "Cape_C_06",
+    "Cape_C_07",
+    "Cape_C_08",
+    "Cape_L_01",
+    "Cape_L_02",
+    "Cape_L_03",
+    "Cape_L_04",
+    "Cape_L_05",
+    "Cape_L_06",
+    "Cape_L_07",
+    "Cape_L_08",
+    "Cape_R_01",
+    "Cape_R_02",
+    "Cape_R_03",
+    "Cape_R_04",
+    "Cape_R_05",
+    "Cape_R_06",
+    "Cape_R_07",
+    "Cape_R_08",
+    "Ear_L_01",
+    "Ear_L_02",
+    "Ear_R_01",
+    "Ear_R_02",
+    "Fur_Back",
+    "Fur_Front",
+    "Fur_Left",
+    "Fur_Right",
+    "Fur_Top",
+    "Mane00_01",
+    "Mane00_02",
+    "Mane00_03",
+    "Mane01_01",
+    "Mane01_02",
+    "Mane01_03",
+    "Mane02_01",
+    "Mane02_02",
+    "Mane02_03",
+    "Mane03_01",
+    "Mane03_02",
+    "Mane03_03",
+    "Mane04_01",
+    "Mane04_02",
+    "Mane04_03",
+    "Mane05_01",
+    "Mane05_02",
+    "Mane05_03",
+    "Mane06_01",
+    "Mane06_02",
+    "Mane06_03",
+    "Mane07_01",
+    "Mane07_02",
+    "Mane07_03",
+    "Mane08_01",
+    "Mane08_02",
+    "Mane08_03",
+    "Mane09_01",
+    "Mane09_02",
+    "Mane09_03",
+    "Mane10_01",
+    "Mane10_02",
+    "Mane10_03",
+    "Mane11_01",
+    "Mane11_02",
+    "Mane11_03",
+    "Mane12_01",
+    "Mane12_02",
+    "Mane12_03",
+    "Mane13_01",
+    "Mane13_02",
+    "Mane13_03",
+    "Mane14_01",
+    "Mane14_02",
+    "Mane14_03",
+    "Mane15_01",
+    "Mane15_02",
+    "Mane15_03",
+    "Root",
+    "Scarf_L_01",
+    "Scarf_L_02",
+    "Scarf_L_03",
+    "Scarf_L_04",
+    "Scarf_L_05",
+    "Scarf_L_06",
+    "Scarf_R_01",
+    "Scarf_R_02",
+    "Scarf_R_03",
+    "Scarf_R_04",
+    "Scarf_R_05",
+    "Scarf_R_06"
+  ],
+  "objects": [
+    "Body",
+    "Cape",
+    "Ears",
+    "EyeRim",
+    "EyeWhite_L",
+    "EyeWhite_R",
+    "FaceDetail",
+    "Fur",
+    "Gauge",
+    "Lids_L",
+    "Lids_R",
+    "Mane",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Static",
+    "Streamers",
+    "Totem3D"
+  ]
+}

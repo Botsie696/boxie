@@ -1,0 +1,169 @@
+{
+  "name": "Grimoire",
+  "description": "Grimoire - leather book cube, glowing slit eyes, fanged maw, bookmark ribbon",
+  "materials": [
+    {
+      "name": "M_GR_body",
+      "hex": "#8E3B2E",
+      "emission": 0.0,
+      "texture": "T_GR_body.png"
+    },
+    {
+      "name": "M_GR_outline",
+      "hex": "#3E1610",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GR_lip",
+      "hex": "#D07A5E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GR_corner",
+      "hex": "#5F5B7E",
+      "emission": 0.0,
+      "texture": "T_GR_corner.png"
+    },
+    {
+      "name": "M_GR_rivet",
+      "hex": "#8C88AE",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GR_page",
+      "hex": "#EFE3C6",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GR_page2",
+      "hex": "#D9C9A3",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GR_spine",
+      "hex": "#5E2219",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GR_ribbon",
+      "hex": "#4B2C80",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GR_tongue",
+      "hex": "#B8434A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GR_white",
+      "hex": "#FFE45A",
+      "emission": 2.6,
+      "texture": ""
+    },
+    {
+      "name": "M_GR_pupil",
+      "hex": "#1D0A05",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GR_lid",
+      "hex": "#8E3B2E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GR_maw",
+      "hex": "#1A0907",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GR_tooth",
+      "hex": "#F1E6C8",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GR_socket",
+      "hex": "#3E1610",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GR_brow",
+      "hex": "#3E1610",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.086,
+  "eye_count": 2,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Page0_01",
+    "Page0_02",
+    "Page0_03",
+    "Page0_04",
+    "Page0_05",
+    "Page0_06",
+    "Page1_01",
+    "Page1_02",
+    "Page1_03",
+    "Page1_04",
+    "Page1_05",
+    "Page1_06",
+    "Page2_01",
+    "Page2_02",
+    "Page2_03",
+    "Page2_04",
+    "Page2_05",
+    "Page2_06",
+    "Ribbon2_01",
+    "Ribbon2_02",
+    "Ribbon2_03",
+    "Ribbon2_04",
+    "Ribbon2_05",
+    "Ribbon2_06",
+    "Ribbon_01",
+    "Ribbon_02",
+    "Ribbon_03",
+    "Root"
+  ],
+  "objects": [
+    "Body",
+    "Decals",
+    "EyeWhite_L",
+    "EyeWhite_R",
+    "Face",
+    "FaceDetail",
+    "Grimoire",
+    "Hair",
+    "Lids_L",
+    "Lids_R",
+    "Pupil_L",
+    "Pupil_R",
+    "Static",
+    "Streamers",
+    "Totem3D"
+  ]
+}

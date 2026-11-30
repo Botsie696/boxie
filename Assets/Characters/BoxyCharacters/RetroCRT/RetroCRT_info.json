@@ -1,0 +1,176 @@
+{
+  "name": "RetroCRT",
+  "description": "Retro CRT - beige set, green phosphor eye, rabbit-ear antennas, red cape",
+  "materials": [
+    {
+      "name": "M_RC_body",
+      "hex": "#D9CEB2",
+      "emission": 0.0,
+      "texture": "T_RC_body.png"
+    },
+    {
+      "name": "M_RC_outline",
+      "hex": "#7A6E54",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RC_lip",
+      "hex": "#FFF6DE",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RC_knob2",
+      "hex": "#C83A2E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RC_knob",
+      "hex": "#3C3A35",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RC_vent",
+      "hex": "#9C9175",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RC_metal",
+      "hex": "#9AA0A8",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RC_tip",
+      "hex": "#C83A2E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RC_cape",
+      "hex": "#D7262E",
+      "emission": 0.0,
+      "texture": "T_RC_cape.png"
+    },
+    {
+      "name": "M_RC_cape_in",
+      "hex": "#8E1219",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RC_clasp",
+      "hex": "#F2C14E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RC_tape2",
+      "hex": "#3A3A3A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RC_tape",
+      "hex": "#141414",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RC_plug",
+      "hex": "#E9E3D2",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RC_white",
+      "hex": "#1E6B35",
+      "emission": 0.6,
+      "texture": ""
+    },
+    {
+      "name": "M_RC_pupil",
+      "hex": "#7CFF9A",
+      "emission": 3.2,
+      "texture": ""
+    },
+    {
+      "name": "M_RC_lid",
+      "hex": "#0B2A14",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RC_frame",
+      "hex": "#BFB394",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RC_screen",
+      "hex": "#0B2A14",
+      "emission": 0.0,
+      "texture": "T_RC_screen.png"
+    }
+  ],
+  "pupil_range": 0.09,
+  "eye_count": 1,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Ant0_01",
+    "Ant0_02",
+    "Ant2_01",
+    "Ant2_02",
+    "Cape_C_01",
+    "Cape_C_02",
+    "Cape_C_03",
+    "Cape_L_01",
+    "Cape_L_02",
+    "Cape_L_03",
+    "Cape_R_01",
+    "Cape_R_02",
+    "Cape_R_03",
+    "Cord_01",
+    "Cord_02",
+    "Cord_03",
+    "Cord_04",
+    "Cord_05",
+    "Cord_06",
+    "Root",
+    "Tape_01",
+    "Tape_02",
+    "Tape_03",
+    "Tape_04",
+    "Tape_05",
+    "Tape_06"
+  ],
+  "objects": [
+    "Antenna",
+    "Body",
+    "Cape",
+    "Decals",
+    "EyeWhite",
+    "FaceDetail",
+    "Lids",
+    "Pupil",
+    "RetroCRT",
+    "Static",
+    "Streamers",
+    "Totem3D"
+  ]
+}

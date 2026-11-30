@@ -33,6 +33,10 @@ public class RunnerBoostFX : MonoBehaviour
     [Tooltip("Length of one line, as a multiple of its travel per second.")]
     [Range(0.01f, 0.2f)] public float streakLength = 0.05f;
 
+    [Header("Look")]
+    [Tooltip("On: no glow and no speed lines round the runner (they hid where it was); the boost shows on the screen edges instead (BoostScreenFX), the rings stay faint.")]
+    public bool screenEdgeLook = true;
+
     [Header("Glow")]
     [Tooltip("Size of the glow round the runner, in runner sizes.")]
     [Range(0.5f, 8f)] public float glowSize = 3.2f;
@@ -91,6 +95,8 @@ public class RunnerBoostFX : MonoBehaviour
         if (pathGen == null) pathGen = FindFirstObjectByType<DynamicPathGenerator>();
         Build();
         SetVisible(false);
+        // The screen-edge overlay (BoostScreenFX: side glow + streaks down the left and right edges) is retired at the
+        // user's request (2026-11-28). screenEdgeLook stays on so the glow / lines round the runner stay off too.
     }
 
     void OnDestroy()
@@ -138,7 +144,7 @@ public class RunnerBoostFX : MonoBehaviour
 
         // Speed lines: the emission rate follows the fade, so the lines thin out rather than blink.
         var emission = streaks.emission;
-        emission.rateOverTime = streakRate * amount;
+        emission.rateOverTime = screenEdgeLook ? 0f : streakRate * amount;
 
         // Glow: faces the camera, grows in with the boost and swells a little at each turn.
         Camera cam = Camera.main;
@@ -155,7 +161,8 @@ public class RunnerBoostFX : MonoBehaviour
 
     void SetVisible(bool on)
     {
-        if (glowQuad.gameObject.activeSelf != on) glowQuad.gameObject.SetActive(on);
+        bool g = on && !screenEdgeLook;
+        if (glowQuad.gameObject.activeSelf != g) glowQuad.gameObject.SetActive(g);
         if (on && !streaks.isPlaying) streaks.Play();
         if (!on && streaks.isPlaying) streaks.Stop(true, ParticleSystemStopBehavior.StopEmitting);
     }
@@ -169,7 +176,7 @@ public class RunnerBoostFX : MonoBehaviour
             applyShapeToPosition = false,
             startSize = size * scale,
             startLifetime = life,
-            startColor = Linear(new Color(streakColor.r, streakColor.g, streakColor.b, strength)),
+            startColor = Linear(new Color(streakColor.r, streakColor.g, streakColor.b, (screenEdgeLook ? strength * 0.3f : strength))),
             velocity = Vector3.zero
         }, 1);
     }

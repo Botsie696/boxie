@@ -653,13 +653,21 @@ public partial class DynamicPathGenerator : MonoBehaviour
                 Score++;
                 Haptics.Selection();
                 OnScoreAdvanced();
+                // 3.12: a finished obstacle runway counts as several legs on the score (its door is that much nearer too: the profile)
+                if (lastScoredSegment.portalRole == 3 && difficultyProfile is Scene311DifficultyProfile sp && sp.ObstacleLegExtra > 0) AddBonus(sp.ObstacleLegExtra);
             }
             lastScoredSegment = onSegment;
             if (onSegment.serial > highestScoredSerial) highestScoredSerial = onSegment.serial;
         }
 
-        EnsureZonesAhead();
+        // 3.12 (MobilePerf312): right after a door the whole lookahead used to be laid on one frame - on top of the
+        // level transition. The runner is on the long exit runway then, so the same legs (same order, same rolls) are
+        // laid a couple per frame until it is topped up; at least two legs are always down ahead first.
+        EnsureZonesAhead(portalCatchUp && MobilePerf312.Active ? PortalCatchUpLegsPerFrame : int.MaxValue);
     }
+
+    const int PortalCatchUpLegsPerFrame = 2;
+    [System.NonSerialized] bool portalCatchUp;   // set by PortalCrossed, cleared once the lookahead is full again
 
     // LateUpdate so the trail starts from where the runner is drawn this frame.
     void LateUpdate()
@@ -841,15 +849,22 @@ public partial class DynamicPathGenerator : MonoBehaviour
     /// the zone it is holding and the one it will travel to, both fully bounded, so this queue
     /// running dry would strand a transition with no destination.
     /// </summary>
-    void EnsureZonesAhead()
+    void EnsureZonesAhead() => EnsureZonesAhead(int.MaxValue);
+
+    void EnsureZonesAhead(int maxThisFrame)
     {
         // A zone door ends the track: nothing is laid past it until the runner has gone through.
         if (portalHold) return;
 
-        int guard = 0;
+        int guard = 0, laid = 0;
         while ((SealedZonesAhead() < Mathf.Max(2, minZonesAhead) || SegmentsAhead() < minSegmentsAhead) &&
                !portalHold && guard++ < 256)
+        {
+            if (laid >= maxThisFrame && SegmentsAhead() >= 2) return;   // the rest on the next frames
             AppendSegment();
+            laid++;
+        }
+        portalCatchUp = false;   // topped up (or held at the next door)
     }
 
     int SegmentsAhead() => allSegments.Count - 1 - currentPlayerSegmentIdx;
@@ -884,6 +899,11 @@ public partial class DynamicPathGenerator : MonoBehaviour
         if (PowerHandoverLeg(segmentSerial)) segLen = Mathf.Max(segLen, powerHandoverMinCubes);
         int boostLeg = -1;
         bool slowMoLeg = false;
+        bool oneSideLeg = false;
+        bool rotateLeg = false;      // 3.12 twist leg (DynamicPathGeneratorRotateLeg312.cs)
+        int rotateDir = 0;
+        float rotateAt = 0f;
+        bool chainLeg = false;       // 3.12 second leg of an obstacle chain
         int portalRole = 0;
         bool decoyEligible = false;
         Vector3 decoyPrevDir = Vector3.zero;
@@ -925,12 +945,15 @@ public partial class DynamicPathGenerator : MonoBehaviour
                 portalRole = 1;
                 boostLeg = 0;
                 boostSerialCounter++;
+                rotateLegsLeft = 0;   // 3.12: a door ends a twist section
             }
             else if (!PowerQuiet && TakeObstacleLeg(prevDir, ref segLen, out Vector3 obstacleLegDir))
             {
                 // An obstacle leg (3.9): one long runway with pillars, drawn like any ordinary leg - no boost light or FX (DynamicPathGeneratorObstacleLeg.cs).
                 currentDir = obstacleLegDir;
                 portalRole = 3;
+                chainLeg = obstacleChainLaying;
+                obstacleChainLaying = false;
             }
             else if (!PowerQuiet && TakeSlowMoLeg(prevDir, out Vector3 slowDir, out int slowLen))
             {
@@ -939,6 +962,14 @@ public partial class DynamicPathGenerator : MonoBehaviour
                 segLen = slowLen;
                 slowMoLeg = true;
                 OnSlowMoLegTaken();
+            }
+            else if ((!PowerQuiet || OneSideActive) && TakeOneSideLeg(prevDir, out Vector3 oneDir, out int oneLen))   // a started section is never cut in two
+            {
+                // A one-side leg (3.12): short, one tap, the same screen side as the legs around it (DynamicPathGeneratorOneSide.cs).
+                currentDir = oneDir;
+                segLen = oneLen;
+                oneSideLeg = true;
+                OnOneSideLegTaken();
             }
             else if (!PowerQuiet && TakeBoostLeg(prevDir, arrivalSpeed, out Vector3 boostDir, out int boostLen, out boostLeg))
             {
@@ -950,13 +981,20 @@ public partial class DynamicPathGenerator : MonoBehaviour
                 if (WaveGlideDue(segmentSerial)) segLen = Mathf.Max(segLen, GlideCubes(segmentSerial));
                 Lengthen311(ref segLen);   // 3.11: a leg planned to end in a half turn is long enough for one
                 PlanGateLeg(ref segLen);   // no-op unless gateSections (MainScene prop camera 3.6)
+                rotateLeg = !PowerQuiet && TakeRotateLeg312(ref segLen, out rotateDir, out rotateAt);   // 3.12 twist leg: laid long enough for the twist
+                int rotateFloor = segLen;
                 bool family = ApplyFamilyWeights(out Vector4 savedWeights);
                 currentDir = ChooseDirection(prevDir, dirBeforeLast, TB || HalfTurnAffordable(arrivalSpeed), ref segLen, TB ? legBefore : null);
                 currentPos = lastPosition;   // TryExtendForTwoTaps may have lengthened the leg before
                 if (family) RestoreWeights(savedWeights);
+                if (rotateLeg)
+                {
+                    OnRotateLegLaid312();
+                    if (segLen < rotateFloor) rotateLeg = false;   // shortened to fit the old track: an ordinary leg (never an unfair twist)
+                }
             }
             dirBeforeLast = prevDir;
-            decoyEligible = !tutorialLeg && boostLeg < 0 && portalRole == 0 && !PowerQuiet && !slowMoLeg;
+            decoyEligible = !tutorialLeg && boostLeg < 0 && portalRole == 0 && !PowerQuiet && !slowMoLeg && !oneSideLeg && !rotateLeg;
             decoyPrevDir = prevDir;
 
             if (decoyEligible) bridgeActive = TryPlanBridge(arrivalSpeed, ref segLen, prevDir, currentDir);
@@ -981,7 +1019,13 @@ public partial class DynamicPathGenerator : MonoBehaviour
             slowMoScale = slowMoLeg ? slowMoPlanScale : 1f,
             slowMoSpeed = slowMoLeg ? slowMoPlanSpeed : 1f,
             slowMoExit = slowMoLeg && slowMoLaidExit,
-            slowMoLeg = slowMoLeg ? slowMoLaidLeg : -1
+            slowMoLeg = slowMoLeg ? slowMoLaidLeg : -1,
+            oneSide = oneSideLeg,
+            oneSideTap = oneSideLeg ? oneSidePlanTap : 0,
+            rotate312 = rotateLeg,
+            rotateDir312 = rotateDir,
+            rotateAt312 = rotateAt,
+            obstacleChain312 = chainLeg
         };
 
         // The length the leg really got (ChooseDirection can shorten it to fit), for the next roll.
@@ -1019,7 +1063,7 @@ public partial class DynamicPathGenerator : MonoBehaviour
         if (tutorialLeg) TutorialEndLeg(seg); // TUTORIAL ADDITION
         if (portalRole == 3) SealZoneBeforeObstacleLeg();   // the obstacle leg gets a shot of its own
         if (slowMoLeg && slowMoLaidLeg == 0) SealZoneBeforeObstacleLeg();   // a slow-motion section too: all its legs in one shot
-        AddToOpenZone(seg);
+        AddToOpenZone(seg);   // one-side legs join zones like any ordinary leg: visibility / camera framing unchanged
         if (slowMoLeg && slowMoLaidLeg == 0 && seg.zone != null) seg.zone.capacity = slowMoSectionLegs;
         // A door's runway out keeps a shot of its own when the doors are framed separately (DynamicPathGeneratorPortal.cs).
         if (!(portalRole == 2 && portalIslandExit && portalSeparateDoorShots) && portalRole != 3) ExtendPreviousZoneOverHandover(seg);
@@ -1029,12 +1073,13 @@ public partial class DynamicPathGenerator : MonoBehaviour
         {
             Segment behind = allSegments[allSegments.Count - 2];
             PreFinalizeLeg(behind, currentDir);
-            SpawnCoinsBehindTurn(behind, currentDir);
-            PlaceCornerGem(behind, currentDir);
+            bool faces = !NoFaceItems312(behind);   // 3.12: a twist leg's visuals turn - nothing may sit on its faces
+            if (faces) SpawnCoinsBehindTurn(behind, currentDir);
+            if (faces) PlaceCornerGem(behind, currentDir);
             PlaceCornerProp(behind, currentDir);   // no-op unless spawnCornerProps (MainScene prop camera 3.7)
-            PlacePowerUps(behind, seg);
-            TryPlaceGateBehindTurn(behind, seg, currentDir);   // no-op unless gateSections (MainScene prop camera 3.6)
-            TryPlaceObstacleBehindTurn(behind, currentDir);
+            if (faces && !NoFaceItems312(seg)) PlacePowerUps(behind, seg);
+            if (faces) TryPlaceGateBehindTurn(behind, seg, currentDir);   // no-op unless gateSections (MainScene prop camera 3.6)
+            if (faces) TryPlaceObstacleBehindTurn(behind, currentDir);
             FinalizeLeg(behind);
         }
 
@@ -1044,7 +1089,7 @@ public partial class DynamicPathGenerator : MonoBehaviour
 
         if (portalRole == 1) OnPortalEntryLaid(seg);
         else if (portalRole == 2) OnPortalExitLaid(seg);
-        else if (portalRole == 3) OnObstacleLegLaid(seg);
+        else if (portalRole == 3) { OnObstacleLegLaid(seg); RollObstacleChain312(seg); }
     }
 
     void AddToOpenZone(Segment seg)
@@ -1281,6 +1326,29 @@ public partial class DynamicPathGenerator : MonoBehaviour
         rb.rotation = startRot;
         rb.linearVelocity = Vector3.zero;
         rb.angularVelocity = Vector3.zero;
+    }
+
+    /// <summary>
+    /// True when `cube` is a path cube of a leg laid BEFORE the one the runner is on (an old leg not culled yet).
+    /// Checked against the runner's own cube, so it does not depend on this Update having run first.
+    /// </summary>
+    public bool IsBehindPlayer(Transform cube)
+    {
+        if (cube == null || player == null || player.currentCube == null) return false;
+        int hitSerial = int.MinValue, mySerial = int.MinValue;
+        Transform mine = player.currentCube;
+        for (int s = 0; s < allSegments.Count; s++)
+        {
+            List<GameObject> cubes = allSegments[s].cubes;
+            for (int c = 0; c < cubes.Count; c++)
+            {
+                if (cubes[c] == null) continue;
+                Transform t = cubes[c].transform;
+                if (t == cube) hitSerial = allSegments[s].serial;
+                if (t == mine) mySerial = allSegments[s].serial;
+            }
+        }
+        return hitSerial != int.MinValue && mySerial != int.MinValue && hitSerial < mySerial;
     }
 
     int FindPlayerSegment()
@@ -1588,6 +1656,7 @@ public partial class DynamicPathGenerator : MonoBehaviour
             possible.RemoveAll(d => !TurnFits(fitFor, d, timeOnly));
             if (possible.Count == 0) { found = false; return Vector3.zero; }
             PreferTwoRoll311(possible, fitFor);   // 3.11: planned half turns (no-op elsewhere)
+            BreakOneSide(possible, fitFor);       // 3.12: the turn after a one-side section switches sides (no-op elsewhere)
         }
 
         if (legLen > 0)

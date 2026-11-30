@@ -1,0 +1,198 @@
+{
+  "name": "Silverback",
+  "description": "Silverback - slate loaf, silver fur mane, amber cyclops eye, red headband",
+  "materials": [
+    {
+      "name": "M_SB_outline",
+      "hex": "#1D2125",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SB_body",
+      "hex": "#3D444B",
+      "emission": 0.0,
+      "texture": "T_SB_body.png"
+    },
+    {
+      "name": "M_SB_lip",
+      "hex": "#7D8790",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SB_fur",
+      "hex": "#9CA6AE",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SB_fur_tip",
+      "hex": "#E1E6EA",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SB_band",
+      "hex": "#E0283C",
+      "emission": 0.0,
+      "texture": "T_SB_band.png"
+    },
+    {
+      "name": "M_SB_bead",
+      "hex": "#C9A24A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SB_white",
+      "hex": "#FFE9B0",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SB_iris",
+      "hex": "#F2A41C",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SB_pupil",
+      "hex": "#2A1505",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SB_hl",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SB_lid",
+      "hex": "#6E625B",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SB_skin",
+      "hex": "#6E625B",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SB_muzzle",
+      "hex": "#7D7068",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SB_nostril",
+      "hex": "#231B18",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SB_skin_dark",
+      "hex": "#3E3530",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SB_brow",
+      "hex": "#1B1E21",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SB_mouth",
+      "hex": "#231B18",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.059,
+  "eye_count": 1,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "BandTail_L_01",
+    "BandTail_L_02",
+    "BandTail_L_03",
+    "BandTail_L_04",
+    "BandTail_L_05",
+    "BandTail_L_06",
+    "BandTail_R_01",
+    "BandTail_R_02",
+    "BandTail_R_03",
+    "BandTail_R_04",
+    "BandTail_R_05",
+    "BandTail_R_06",
+    "Fur_Back",
+    "Fur_Left",
+    "Fur_Right",
+    "Fur_Top",
+    "Mane00_01",
+    "Mane00_02",
+    "Mane00_03",
+    "Mane01_01",
+    "Mane01_02",
+    "Mane01_03",
+    "Mane02_01",
+    "Mane02_02",
+    "Mane02_03",
+    "Mane03_01",
+    "Mane03_02",
+    "Mane03_03",
+    "Mane04_01",
+    "Mane04_02",
+    "Mane04_03",
+    "Mane05_01",
+    "Mane05_02",
+    "Mane05_03",
+    "Mane06_01",
+    "Mane06_02",
+    "Mane06_03",
+    "Mane07_01",
+    "Mane07_02",
+    "Mane07_03",
+    "Mane08_01",
+    "Mane08_02",
+    "Mane08_03",
+    "Mane09_01",
+    "Mane09_02",
+    "Mane09_03",
+    "Mane10_01",
+    "Mane10_02",
+    "Mane10_03",
+    "Mane11_01",
+    "Mane11_02",
+    "Mane11_03",
+    "Root"
+  ],
+  "objects": [
+    "Band",
+    "Body",
+    "EyeWhite",
+    "Face",
+    "FaceDetail",
+    "Fur",
+    "Lids",
+    "Mane",
+    "Pupil",
+    "Silverback",
+    "Static",
+    "Streamers",
+    "Totem3D"
+  ]
+}

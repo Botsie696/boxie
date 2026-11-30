@@ -1,0 +1,255 @@
+{
+  "name": "Neko",
+  "description": "Neko - grumpy orange cat, dark eye mask, hood-down black jacket, white shirt",
+  "materials": [
+    {
+      "name": "M_NK_body",
+      "hex": "#F08A1C",
+      "emission": 0.0,
+      "texture": "T_NK_body.png"
+    },
+    {
+      "name": "M_NK_lip",
+      "hex": "#FFC27A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NK_outline",
+      "hex": "#7A3E06",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NK_fur",
+      "hex": "#E57E14",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NK_fur_tip",
+      "hex": "#FFB15A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NK_ear",
+      "hex": "#F08A1C",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NK_ear_in",
+      "hex": "#3A3D45",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NK_hoodie",
+      "hex": "#22252B",
+      "emission": 0.0,
+      "texture": "T_NK_hoodie.png"
+    },
+    {
+      "name": "M_NK_hood_in",
+      "hex": "#3C4048",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NK_string",
+      "hex": "#D9D9DE",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NK_dark",
+      "hex": "#141418",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NK_jacket",
+      "hex": "#1E2126",
+      "emission": 0.0,
+      "texture": "T_NK_jacket.png"
+    },
+    {
+      "name": "M_NK_jacket_in",
+      "hex": "#353941",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NK_rib",
+      "hex": "#14161A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NK_shirt",
+      "hex": "#E4E7EA",
+      "emission": 0.0,
+      "texture": "T_NK_shirt.png"
+    },
+    {
+      "name": "M_NK_zip",
+      "hex": "#B8BCC4",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NK_patch",
+      "hex": "#F4F4F4",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NK_patch_t",
+      "hex": "#1C1C22",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NK_mask",
+      "hex": "#26262C",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NK_scarf",
+      "hex": "#F08A1C",
+      "emission": 0.0,
+      "texture": "T_NK_scarf.png"
+    },
+    {
+      "name": "M_NK_muzzle",
+      "hex": "#F5F1EA",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NK_nose",
+      "hex": "#1C1C22",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NK_whisker",
+      "hex": "#ECE7DD",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NK_white",
+      "hex": "#FFFFFF",
+      "emission": 0.8,
+      "texture": ""
+    },
+    {
+      "name": "M_NK_pupil",
+      "hex": "#1C1C22",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NK_hl",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NK_lash",
+      "hex": "#1A1214",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NK_inmouth",
+      "hex": "#2A0E14",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NK_brow",
+      "hex": "#141418",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.065,
+  "eye_count": 2,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised",
+    "Talk"
+  ],
+  "bones": [
+    "Ear_L_01",
+    "Ear_L_02",
+    "Ear_L_03",
+    "Ear_R_01",
+    "Ear_R_02",
+    "Ear_R_03",
+    "Fur_Back",
+    "Fur_Left",
+    "Fur_Right",
+    "Fur_Top",
+    "Hood",
+    "Jacket_B",
+    "Jacket_F",
+    "Jacket_L",
+    "Jacket_R",
+    "Root",
+    "Scarf_L_01",
+    "Scarf_L_02",
+    "Scarf_L_03",
+    "Scarf_L_04",
+    "Scarf_L_05",
+    "Scarf_L_06",
+    "Scarf_R_01",
+    "Scarf_R_02",
+    "Scarf_R_03",
+    "Scarf_R_04",
+    "Scarf_R_05",
+    "Scarf_R_06",
+    "String_L_01",
+    "String_L_02",
+    "String_R_01",
+    "String_R_02",
+    "Tail_01",
+    "Tail_02",
+    "Tail_03",
+    "Tail_04"
+  ],
+  "objects": [
+    "Body",
+    "Decals",
+    "Ears",
+    "EyeRim",
+    "EyeWhite_L",
+    "EyeWhite_R",
+    "Face",
+    "FaceDetail",
+    "Fur",
+    "Hood_Mesh",
+    "Jacket",
+    "Lids_L",
+    "Lids_R",
+    "Mouth",
+    "Neko",
+    "Pupil_L",
+    "Pupil_R",
+    "Streamers",
+    "Tail",
+    "Totem3D"
+  ]
+}

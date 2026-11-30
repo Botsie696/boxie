@@ -1,0 +1,182 @@
+{
+  "name": "Coo",
+  "description": "Coo pigeon - crest feathers, wing flaps, gold chain, cyclops eye",
+  "materials": [
+    {
+      "name": "M_CO_body",
+      "hex": "#A497D1",
+      "emission": 0.0,
+      "texture": "T_CO_body.png"
+    },
+    {
+      "name": "M_CO_outline",
+      "hex": "#55498A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CO_lip",
+      "hex": "#E1DBF5",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CO_neck",
+      "hex": "#2FB5A0",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CO_feather",
+      "hex": "#7B6DB0",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CO_feather2",
+      "hex": "#5A4E92",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CO_wing",
+      "hex": "#8D80C4",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CO_wing_in",
+      "hex": "#6A5DA6",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CO_gold",
+      "hex": "#F5C542",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CO_white",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CO_iris",
+      "hex": "#E8792A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CO_pupil",
+      "hex": "#1A1424",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CO_hl",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CO_lid",
+      "hex": "#A497D1",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CO_beak",
+      "hex": "#F2A53A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CO_brow",
+      "hex": "#55498A",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.081,
+  "eye_count": 1,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Crest0_01",
+    "Crest0_02",
+    "Crest0_03",
+    "Crest1_01",
+    "Crest1_02",
+    "Crest1_03",
+    "Crest2_01",
+    "Crest2_02",
+    "Crest2_03",
+    "Feather0_01",
+    "Feather0_02",
+    "Feather0_03",
+    "Feather1_01",
+    "Feather1_02",
+    "Feather1_03",
+    "Feather2_01",
+    "Feather2_02",
+    "Feather2_03",
+    "Feather3_01",
+    "Feather3_02",
+    "Feather3_03",
+    "Feather4_01",
+    "Feather4_02",
+    "Feather4_03",
+    "Plume0_01",
+    "Plume0_02",
+    "Plume0_03",
+    "Plume0_04",
+    "Plume0_05",
+    "Plume0_06",
+    "Plume1_01",
+    "Plume1_02",
+    "Plume1_03",
+    "Plume1_04",
+    "Plume1_05",
+    "Plume1_06",
+    "Plume2_01",
+    "Plume2_02",
+    "Plume2_03",
+    "Plume2_04",
+    "Plume2_05",
+    "Plume2_06",
+    "Root",
+    "Wing_L_01",
+    "Wing_L_02",
+    "Wing_L_03",
+    "Wing_R_01",
+    "Wing_R_02",
+    "Wing_R_03"
+  ],
+  "objects": [
+    "Body",
+    "Coo",
+    "Decals",
+    "Ears",
+    "EyeWhite",
+    "Face",
+    "FaceDetail",
+    "Hair",
+    "Lids",
+    "Pupil",
+    "Static",
+    "Streamers",
+    "Totem3D"
+  ]
+}

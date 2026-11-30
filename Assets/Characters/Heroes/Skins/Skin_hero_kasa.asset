@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_hero_kasa
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: hero_kasa
+  displayName: Kasa
+  tagline: Wanders every rail. Sees it coming.
+  rarity: 2
+  price: 30000
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: ddcde2ae342d2e14bb612fc2622077d1, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.36078432, g: 1, b: 0.2901961, a: 1}
+  characterPrefab: {fileID: 8401341795611860048, guid: bdd5c75cfec40674ea378738ce812b9a, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 0.9098039, g: 1, b: 0.84705883, a: 1}
+  trailMid: {r: 0.36078432, g: 1, b: 0.2901961, a: 1}
+  trailTail: {r: 0.18431373, g: 0.56078434, b: 0.37254903, a: 0}
+  attachedParticles: {fileID: 0}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3700590478552783114, guid: 63d8a78c49282924499570e09059a8c1, type: 3}

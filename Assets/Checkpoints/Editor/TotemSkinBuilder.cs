@@ -13,9 +13,9 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public static class TotemSkinBuilder
 {
-    const string PrefabPath = "Assets/Checkpoints/Shop/Skins/TotemCharacter.prefab";
+    const string PrefabPath = "Assets/Characters/Prefabs/TotemCharacter.prefab";
     const string SkinPath = "Assets/Checkpoints/Shop/Skins/Skin_classic.asset";
-    static readonly string[] Scenes = { "Assets/MainScene prop camera 3.10.unity", "Assets/MainScene prop camera 3.11.unity" };
+    static readonly string[] Scenes = { "Assets/MainScene prop camera 3.10.unity", "Assets/MainScene prop camera 3.11.unity", "Assets/MainScene prop camera 3.12.unity" };
 
     [MenuItem("Tools/Checkpoints/Add Base Totem To Shop")]
     public static void Build()

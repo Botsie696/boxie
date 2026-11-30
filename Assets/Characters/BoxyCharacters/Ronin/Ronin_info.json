@@ -1,0 +1,271 @@
+{
+  "name": "Ronin",
+  "description": "Gorilla ronin - straw hat, red headphones, teal gi, twin katanas",
+  "materials": [
+    {
+      "name": "M_RN_body",
+      "hex": "#30363B",
+      "emission": 0.0,
+      "texture": "T_RN_body.png"
+    },
+    {
+      "name": "M_RN_outline",
+      "hex": "#16191C",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RN_lip",
+      "hex": "#5B656D",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RN_fur",
+      "hex": "#2A2F33",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RN_fur_tip",
+      "hex": "#59636B",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RN_straw",
+      "hex": "#E8E2C4",
+      "emission": 0.0,
+      "texture": "T_RN_straw.png"
+    },
+    {
+      "name": "M_RN_hat_band",
+      "hex": "#2C2A26",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RN_hp_band",
+      "hex": "#FF2D55",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RN_hp_cup",
+      "hex": "#FF2D55",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RN_hp_ring",
+      "hex": "#B5132F",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RN_sheath",
+      "hex": "#20262A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RN_guard",
+      "hex": "#B79A4A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RN_hilt",
+      "hex": "#E8E2C4",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RN_gi",
+      "hex": "#5F8C87",
+      "emission": 0.0,
+      "texture": "T_RN_gi.png"
+    },
+    {
+      "name": "M_RN_gi_in",
+      "hex": "#3F625E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RN_collar",
+      "hex": "#E6E1CF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RN_obi",
+      "hex": "#2B2F31",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RN_hachi2",
+      "hex": "#C8202E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RN_hachi",
+      "hex": "#F2EEE2",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RN_white",
+      "hex": "#E9E1D2",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RN_pupil",
+      "hex": "#5A1313",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RN_hl",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RN_lid",
+      "hex": "#4A4440",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RN_muzzle",
+      "hex": "#57504B",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RN_nostril",
+      "hex": "#1A1515",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RN_skin",
+      "hex": "#4A4440",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RN_skin_dark",
+      "hex": "#2B2725",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RN_brow",
+      "hex": "#121416",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RN_mouth",
+      "hex": "#1A1515",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.023,
+  "eye_count": 2,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Fur_Back",
+    "Fur_Left",
+    "Fur_Right",
+    "Fur_Top",
+    "Gi_B",
+    "Gi_F",
+    "Gi_L",
+    "Gi_R",
+    "Hachimaki_L_01",
+    "Hachimaki_L_02",
+    "Hachimaki_L_03",
+    "Hachimaki_L_04",
+    "Hachimaki_L_05",
+    "Hachimaki_L_06",
+    "Hachimaki_R_01",
+    "Hachimaki_R_02",
+    "Hachimaki_R_03",
+    "Hachimaki_R_04",
+    "Hachimaki_R_05",
+    "Hachimaki_R_06",
+    "Hat",
+    "Mane00_01",
+    "Mane00_02",
+    "Mane00_03",
+    "Mane01_01",
+    "Mane01_02",
+    "Mane01_03",
+    "Mane02_01",
+    "Mane02_02",
+    "Mane02_03",
+    "Mane03_01",
+    "Mane03_02",
+    "Mane03_03",
+    "Mane04_01",
+    "Mane04_02",
+    "Mane04_03",
+    "Mane05_01",
+    "Mane05_02",
+    "Mane05_03",
+    "Mane06_01",
+    "Mane06_02",
+    "Mane06_03",
+    "Mane07_01",
+    "Mane07_02",
+    "Mane07_03",
+    "ObiTail_L_01",
+    "ObiTail_L_02",
+    "ObiTail_R_01",
+    "ObiTail_R_02",
+    "Root",
+    "Sleeve_L_01",
+    "Sleeve_L_02",
+    "Sleeve_R_01",
+    "Sleeve_R_02"
+  ],
+  "objects": [
+    "Body",
+    "Decals",
+    "EyeWhite_L",
+    "EyeWhite_R",
+    "Face",
+    "FaceDetail",
+    "Fur",
+    "Gi",
+    "Hat_Mesh",
+    "Lids_L",
+    "Lids_R",
+    "Mane",
+    "Obi",
+    "Pupil_L",
+    "Pupil_R",
+    "Ronin",
+    "Static",
+    "Streamers",
+    "Totem3D"
+  ]
+}

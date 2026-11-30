@@ -154,6 +154,39 @@ public partial class DynamicPathGenerator
     /// The heading of the leg about to be laid, chosen so the corner into it needs the lesson's taps (see the
     /// class summary). Clear of older track first, then the right tap count, then the screen side.
     /// </summary>
+    /// <summary>
+    /// The fixed tutorial track: the heading of scripted legs 1..8, in the opening leg's frame (F = its heading,
+    /// R = its right, D = down). Every run lays the same legs, so every lesson corner is the same shape each time:
+    ///   F -> R (1 tap) -> D (1 tap) -> B (1 tap) -> R (1 tap) -> D (1 tap) -> L (no tap) -> D (flip) -> L (flip, then the obstacle leg).
+    /// With the scene's own taps (MainScene prop camera 3.11) the five one-tap corners ask right, right, left,
+    /// left, left, so both halves are taught on the track and not only standing still.
+    /// Only drops, never climbs: after a climb the runner comes out on the underside of the next level leg, out of
+    /// sight of the camera, which is where the old searched layout sometimes sent the player.
+    /// </summary>
+    enum TutorialHeading { F, R, L, B, U, D }
+    static readonly TutorialHeading[] TutorialPreset =
+    {
+        TutorialHeading.R, TutorialHeading.D, TutorialHeading.B, TutorialHeading.R,
+        TutorialHeading.D, TutorialHeading.L, TutorialHeading.D, TutorialHeading.L
+    };
+
+    Vector3 TutorialPresetDirection(int leg)
+    {
+        if (leg < 1 || leg > TutorialPreset.Length || tutorialSegments.Count == 0) return Vector3.zero;
+        Vector3 f = SnapAxis(tutorialSegments[0].direction);
+        if (Mathf.Abs(f.y) > 0.5f) return Vector3.zero;   // a vertical opening leg: no frame for the preset
+        Vector3 r = Vector3.Cross(Vector3.up, f);
+        switch (TutorialPreset[leg - 1])
+        {
+            case TutorialHeading.F: return f;
+            case TutorialHeading.B: return -f;
+            case TutorialHeading.R: return r;
+            case TutorialHeading.L: return -r;
+            case TutorialHeading.U: return Vector3.up;
+            default: return Vector3.down;
+        }
+    }
+
     Vector3 TutorialLegDirection(Vector3 prevDir)
     {
         int leg = tutorialLegsLaid;   // >= 1: the opening leg takes firstCube's heading
@@ -163,6 +196,16 @@ public partial class DynamicPathGenerator
         int wantTaps = corner < LessonCornerTaps.Length ? LessonCornerTaps[corner] : 1;
         Vector3 origin = lastPosition + prevDir * cubeSize;
         int len = Mathf.Max(4, tutorialPendingLen);
+
+        // The fixed track first; the search below only if the scene leaves no room for it (or it would not teach).
+        Vector3 preset = TutorialPresetDirection(leg);
+        if (preset != Vector3.zero && Mathf.Abs(Vector3.Dot(preset, prevDir)) < 0.1f
+            && TapsBetween(face, preset) == wantTaps && LegIsClear(origin, preset, len))
+        {
+            if (Mathf.Abs(preset.y) < 0.9f) lastHorizontalDirection = preset;
+            return preset;
+        }
+        Debug.LogWarning("[Tutorial] preset leg " + leg + " does not fit here - searching for a heading instead");
 
         Vector3 best = Vector3.zero;
         int bestScore = int.MinValue;
@@ -178,6 +221,7 @@ public partial class DynamicPathGenerator
             if (taps == wantTaps) score += 100;
             if (wantTaps == 1 && taps == 1 && (tutorialLastOneTapSide == 0 || side == -tutorialLastOneTapSide)) score += 20;
             if (Mathf.Abs(cand.y) < 0.5f) score += 3;   // level legs read best; climbs and drops when they teach something
+            else if (cand.y < 0f) score += 1;           // a drop over a climb: a climb puts the runner under the next leg
             if (score > bestScore) { bestScore = score; best = cand; bestSide = side; }
         }
         if (best == Vector3.zero) best = Vector3.Cross(Vector3.up, prevDir).sqrMagnitude > 0.01f ? Vector3.Cross(Vector3.up, prevDir).normalized : Vector3.right;

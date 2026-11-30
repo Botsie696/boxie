@@ -1,0 +1,238 @@
+{
+  "name": "Cazder",
+  "description": "Cazder - visor rider, cyan goggles, cap, glow cans, popped-collar jacket",
+  "materials": [
+    {
+      "name": "M_CZ_body",
+      "hex": "#2B2F3A",
+      "emission": 0.0,
+      "texture": "T_CZ_body.png"
+    },
+    {
+      "name": "M_CZ_lip",
+      "hex": "#5E6678",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CZ_outline",
+      "hex": "#101218",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CZ_cap",
+      "hex": "#22252D",
+      "emission": 0.0,
+      "texture": "T_CZ_cap.png"
+    },
+    {
+      "name": "M_CZ_cap_brim",
+      "hex": "#15171C",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CZ_cap_text",
+      "hex": "#FF4F9A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CZ_hp_band",
+      "hex": "#22252D",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CZ_hp_cup",
+      "hex": "#D9DCE4",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CZ_hp_ring",
+      "hex": "#22252D",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CZ_hp_glow",
+      "hex": "#3FE6F5",
+      "emission": 3.2,
+      "texture": ""
+    },
+    {
+      "name": "M_CZ_jacket",
+      "hex": "#323845",
+      "emission": 0.0,
+      "texture": "T_CZ_jacket.png"
+    },
+    {
+      "name": "M_CZ_jacket_in",
+      "hex": "#FF5FA2",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CZ_rib",
+      "hex": "#232832",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CZ_scarf",
+      "hex": "#3FD0E0",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CZ_scarf_t",
+      "hex": "#FFD53A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CZ_patch",
+      "hex": "#1C1F26",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CZ_patch_t",
+      "hex": "#FF4F9A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CZ_coat",
+      "hex": "#323845",
+      "emission": 0.0,
+      "texture": "T_CZ_coat.png"
+    },
+    {
+      "name": "M_CZ_cable",
+      "hex": "#3FE6F5",
+      "emission": 2.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CZ_jaw",
+      "hex": "#D8D2E2",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CZ_jaw_dk",
+      "hex": "#9C95AA",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CZ_mouth",
+      "hex": "#3A3046",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CZ_mech",
+      "hex": "#1A1D24",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CZ_glow",
+      "hex": "#3FE6F5",
+      "emission": 3.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CZ_visor",
+      "hex": "#3FD0E0",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CZ_pink",
+      "hex": "#FF4F9A",
+      "emission": 2.6,
+      "texture": ""
+    },
+    {
+      "name": "M_CZ_scr",
+      "hex": "#0E1118",
+      "emission": 0.3,
+      "texture": ""
+    },
+    {
+      "name": "M_CZ_yel",
+      "hex": "#FFD53A",
+      "emission": 3.0,
+      "texture": ""
+    },
+    {
+      "name": "M_CZ_lid",
+      "hex": "#0E1118",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.086,
+  "eye_count": 2,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "CoatTail_L_01",
+    "CoatTail_L_02",
+    "CoatTail_L_03",
+    "CoatTail_L_04",
+    "CoatTail_L_05",
+    "CoatTail_L_06",
+    "CoatTail_R_01",
+    "CoatTail_R_02",
+    "CoatTail_R_03",
+    "CoatTail_R_04",
+    "CoatTail_R_05",
+    "CoatTail_R_06",
+    "Glow_HP_L",
+    "Glow_HP_R",
+    "HPCable_01",
+    "HPCable_02",
+    "HPCable_03",
+    "HPCable_04",
+    "HPCable_05",
+    "HPCable_06",
+    "Jacket_B",
+    "Jacket_F",
+    "Jacket_L",
+    "Jacket_R",
+    "Root"
+  ],
+  "objects": [
+    "Body",
+    "Cazder",
+    "Decals",
+    "EyeWhite_L",
+    "EyeWhite_R",
+    "FaceDetail",
+    "Glow",
+    "Jacket",
+    "Lids_L",
+    "Lids_R",
+    "Pupil_L",
+    "Pupil_R",
+    "Static",
+    "Streamers",
+    "Totem3D"
+  ]
+}

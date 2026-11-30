@@ -28,6 +28,8 @@ public partial class DynamicPathGenerator
     [Range(2, 30)] public int boostLegCubes = 12;
     [Tooltip("The runner moves this many times faster while on a zig-zag boost; the speed eases up as it enters and back down as it leaves.")]
     [Range(1f, 2f)] public float boostSpeedMultiplier = 1.2f;
+    // 3.12 only (every theme): fast mode runs at 1.4x. Other scenes keep boostSpeedMultiplier.
+    public float BoostSpeedMultiplier => obstacleDesigns312 ? 1.4f : boostSpeedMultiplier;
     [Tooltip("The FIRST leg of a boost is this many times as long as an ordinary leg (rolled from the ordinary leg lengths at that speed), so there is time to get ready for the zig-zag.")]
     [Range(1f, 4f)] public float boostFirstLegLengthMultiplier = 2f;
     [Tooltip("Cameras zoom out by this factor while the runner is on a boost, and ease back afterwards.")]
@@ -111,6 +113,7 @@ public partial class DynamicPathGenerator
             return false;
         }
 
+        if (boostPlanIndex >= boostPlanDirs.Count && RotateActive312) return false;   // 3.12: a twist section stays in a row
         if (boostPlanIndex >= boostPlanDirs.Count)
         {
             int legs = boostLegCount;

@@ -36,7 +36,7 @@ Material:
     - _ToneAmount: 0.9
     - _TopShade: 1
     m_Colors:
-    - _BaseColor: {r: 0.95, g: 0.72, b: 0.25, a: 1}
+    - _BaseColor: {r: 0.98, g: 0.74, b: 0.26, a: 1}
     - _StripeColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

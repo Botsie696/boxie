@@ -1,0 +1,127 @@
+{
+  "name": "AntennaAce",
+  "description": "Antenna ace - navy loaf, visor slot eye, five whippy antennas, scarf",
+  "materials": [
+    {
+      "name": "M_AA_outline",
+      "hex": "#172840",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_AA_body",
+      "hex": "#34557A",
+      "emission": 0.0,
+      "texture": "T_AA_body.png"
+    },
+    {
+      "name": "M_AA_lip",
+      "hex": "#93B4D8",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_AA_metal",
+      "hex": "#9DB2CB",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_AA_tip",
+      "hex": "#FF9C86",
+      "emission": 2.5,
+      "texture": ""
+    },
+    {
+      "name": "M_AA_scarf",
+      "hex": "#F08C78",
+      "emission": 0.0,
+      "texture": "T_AA_scarf.png"
+    },
+    {
+      "name": "M_AA_white",
+      "hex": "#FFE3D6",
+      "emission": 2.0,
+      "texture": ""
+    },
+    {
+      "name": "M_AA_rim",
+      "hex": "#B8503F",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_AA_pupil",
+      "hex": "#FFFFFF",
+      "emission": 3.0,
+      "texture": ""
+    },
+    {
+      "name": "M_AA_lid",
+      "hex": "#F08C78",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_AA_visor",
+      "hex": "#F08C78",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.045,
+  "eye_count": 1,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Ant0_01",
+    "Ant0_02",
+    "Ant2_01",
+    "Ant2_02",
+    "Ant4_01",
+    "Ant4_02",
+    "Ant6_01",
+    "Ant6_02",
+    "Ant8_01",
+    "Ant8_02",
+    "Root",
+    "ScarfLong_L_01",
+    "ScarfLong_L_02",
+    "ScarfLong_L_03",
+    "ScarfLong_L_04",
+    "ScarfLong_L_05",
+    "ScarfLong_L_06",
+    "ScarfLong_R_01",
+    "ScarfLong_R_02",
+    "ScarfLong_R_03",
+    "ScarfLong_R_04",
+    "ScarfLong_R_05",
+    "ScarfLong_R_06",
+    "ScarfTail_L_01",
+    "ScarfTail_L_02",
+    "ScarfTail_R_01",
+    "ScarfTail_R_02"
+  ],
+  "objects": [
+    "Antenna",
+    "AntennaAce",
+    "Body",
+    "EyeWhite",
+    "FaceDetail",
+    "Lids",
+    "Pupil",
+    "Scarf",
+    "Streamers",
+    "Totem3D"
+  ]
+}

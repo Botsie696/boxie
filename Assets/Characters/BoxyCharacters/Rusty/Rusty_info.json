@@ -1,0 +1,173 @@
+{
+  "name": "Rusty",
+  "description": "Rusty - ochre rust bunny bot, lens eyes, tall plate ears",
+  "materials": [
+    {
+      "name": "M_RU_body",
+      "hex": "#D9A21E",
+      "emission": 0.0,
+      "texture": "T_RU_body.png"
+    },
+    {
+      "name": "M_RU_outline",
+      "hex": "#5A3A0A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RU_lip",
+      "hex": "#FFD877",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RU_stencil",
+      "hex": "#4D4A45",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RU_ear_in",
+      "hex": "#B5830F",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RU_ear",
+      "hex": "#D9A21E",
+      "emission": 0.0,
+      "texture": "T_RU_ear.png"
+    },
+    {
+      "name": "M_RU_bolt",
+      "hex": "#6E6A62",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RU_metal",
+      "hex": "#5E5A52",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RU_tip",
+      "hex": "#3A3630",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RU_smoke",
+      "hex": "#CFC8BC",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RU_cable",
+      "hex": "#3A3630",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RU_pupil_in",
+      "hex": "#FFE74A",
+      "emission": 3.5,
+      "texture": ""
+    },
+    {
+      "name": "M_RU_white",
+      "hex": "#2A2622",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RU_rim",
+      "hex": "#6E6A62",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RU_pupil",
+      "hex": "#14110E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RU_hl",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RU_lid",
+      "hex": "#C08A14",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RU_socket",
+      "hex": "#5A3A0A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RU_mouth",
+      "hex": "#3A2A10",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.045,
+  "eye_count": 2,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Ant0_01",
+    "Ant0_02",
+    "Cable_01",
+    "Cable_02",
+    "Cable_03",
+    "Cable_04",
+    "Cable_05",
+    "Cable_06",
+    "Ear_L_01",
+    "Ear_L_02",
+    "Ear_L_03",
+    "Ear_R_01",
+    "Ear_R_02",
+    "Ear_R_03",
+    "Root",
+    "Smoke_0",
+    "Smoke_1",
+    "Smoke_2"
+  ],
+  "objects": [
+    "Antenna",
+    "Body",
+    "Decals",
+    "Ears",
+    "EyeWhite_L",
+    "EyeWhite_R",
+    "Face",
+    "FaceDetail",
+    "Lids_L",
+    "Lids_R",
+    "Pupil_L",
+    "Pupil_R",
+    "Rusty",
+    "Smoke",
+    "Static",
+    "Streamers",
+    "Totem3D"
+  ]
+}

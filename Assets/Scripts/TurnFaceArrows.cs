@@ -88,6 +88,7 @@ public class TurnFaceArrows : MonoBehaviour
     private readonly List<Hint> hints = new List<Hint>();
     private readonly Collider[] overlap = new Collider[4];
     private readonly List<Vector3> verts = new List<Vector3>();
+    private static readonly List<Renderer> perfRenderers = new List<Renderer>();   // MobilePerf312 (3.12 only)
     private int builtCount = -1;
 
     void Awake()
@@ -280,8 +281,16 @@ public class TurnFaceArrows : MonoBehaviour
 
         // PathDepthShading hides the cube's own renderer and draws a thinner child copy that fades in.
         Renderer r = null;
-        foreach (var candidate in cube.GetComponentsInChildren<Renderer>())
-            if (candidate.enabled) { r = candidate; break; }
+        if (MobilePerf312.Active)
+        {
+            // 3.12: same lookup into a reused list (it ran for every hint every frame and allocated each time).
+            cube.GetComponentsInChildren(perfRenderers);
+            foreach (var candidate in perfRenderers)
+                if (candidate.enabled) { r = candidate; break; }
+        }
+        else
+            foreach (var candidate in cube.GetComponentsInChildren<Renderer>())
+                if (candidate.enabled) { r = candidate; break; }
         // Marked as soon as its cube is drawn at all, whichever leg the runner is on; the leg the
         // runner is on is always fully lit.
         bool onLeg = c.segmentIndex - 1 == path.PlayerSegmentIndex;

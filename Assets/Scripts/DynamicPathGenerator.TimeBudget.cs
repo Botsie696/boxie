@@ -86,7 +86,7 @@ public partial class DynamicPathGenerator
     float LegSpeed(int serial, bool zigZagBoost)
     {
         float v = player != null ? player.SpeedForLeg(serial) : 14f;
-        return zigZagBoost ? v * Mathf.Max(1f, boostSpeedMultiplier) : v;
+        return zigZagBoost ? v * Mathf.Max(1f, BoostSpeedMultiplier) : v;
     }
 
     /// <summary>Cubes a leg needs so that its crossing (landing on cube 0 to the corner on the last cube, about cubes - 1 long) lasts `seconds`.</summary>

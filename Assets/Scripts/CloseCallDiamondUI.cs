@@ -36,6 +36,8 @@ public class CloseCallDiamondUI : MonoBehaviour
     Vector3 appliedScreen;
     Texture2D gemTex, pillTex;
     Sprite gemSprite, pillSprite;
+    /// <summary>The diamond icon (built in Start), for screens that show a diamond price (3.12 revive).</summary>
+    public Sprite GemSprite => gemSprite;
 
     void Start()
     {
@@ -238,6 +240,10 @@ public class CloseCallDiamondUI : MonoBehaviour
     }
 
     // A cut gem seen from the side: flat table on top, crown, pointed pavilion; cornered, dark outline, no glow.
+    static Sprite sharedGem;
+    /// <summary>The diamond icon for other UI (challenges, menu wallet), made once.</summary>
+    public static Sprite SharedGem => sharedGem != null ? sharedGem : sharedGem = MakeGemSprite(128, out _);
+
     static Sprite MakeGemSprite(int size, out Texture2D tex)
     {
         tex = new Texture2D(size, size, TextureFormat.RGBA32, false)

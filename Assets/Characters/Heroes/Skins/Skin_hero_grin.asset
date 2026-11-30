@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_hero_grin
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: hero_grin
+  displayName: Grin
+  tagline: Hat down. Teeth out.
+  rarity: 0
+  price: 3500
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 8e5b01689cb2f7b4bb5020497563c05d, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.5764706, g: 0.5764706, b: 0.6117647, a: 1}
+  characterPrefab: {fileID: 3922000448236552778, guid: caee7b64854c6a341a30a045301e056b, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 1, b: 1, a: 1}
+  trailMid: {r: 0.72156864, g: 0.72156864, b: 0.76862746, a: 1}
+  trailTail: {r: 0.72156864, g: 0.72156864, b: 0.76862746, a: 0}
+  attachedParticles: {fileID: 0}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3661600417227964206, guid: 118afd41ef7176d458d2b4adb8474945, type: 3}

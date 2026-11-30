@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public static class GameLaunchRequest
 {
-    public const string GameScene = "MainScene prop camera 3.11";
+    public const string GameScene = "MainScene prop camera 3.12";
     public const string MenuScene = "MainUi";
 
     static int checkpointIndex;

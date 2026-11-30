@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Finale_Backdrop
+  m_Shader: {fileID: 4800000, guid: 938ee37407c9e984f9d52378442a94cc, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _PlateIdol:
+        m_Texture: {fileID: 2800000, guid: 7bae405dadbfeff4483a460d8a4d753c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _PlateOni:
+        m_Texture: {fileID: 2800000, guid: 2220b0892c99d47478b3f08063355370, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _PlateTengu:
+        m_Texture: {fileID: 2800000, guid: 1ea8effadfeded54ea09e7dd5eb7df00, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _TexClown:
+        m_Texture: {fileID: 2800000, guid: a5a6220cad7b5754c81c0feb7a572545, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _TexIdol:
+        m_Texture: {fileID: 2800000, guid: 184e5272b5565fb47ba99b57785ef236, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _TexOni:
+        m_Texture: {fileID: 2800000, guid: 3b76182c163fe4e488966bc201c29079, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _TexTengu:
+        m_Texture: {fileID: 2800000, guid: f0502a4e2bf7c2644bf633c54cd68c04, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Debug: 0
+    m_Colors:
+    - _Depth: {r: 0.2, g: 0.3, b: 0.55, a: 0.32}
+    - _Fill0: {r: 0.9490196, g: 0.69803923, b: 0.22745098, a: 1}
+    - _Fill1: {r: 1, g: 0.5294118, b: 0.015686275, a: 1}
+    - _Fill2: {r: 0.8862745, g: 0.81960785, b: 0.67058825, a: 1}
+    - _Grade: {r: 0.1, g: 0.9, b: 0.22, a: 1}
+    - _Place0: {r: 0.7, g: 0.55, b: 0.6, a: 0.52}
+    - _Place1: {r: 0.58, g: 0.44, b: 0.56, a: 0.44}
+    - _Place2: {r: 0.66, g: 0.5, b: 0.56, a: 0.5}
+    - _Place3: {r: 1, g: 0.5, b: 0.5, a: 0.5}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

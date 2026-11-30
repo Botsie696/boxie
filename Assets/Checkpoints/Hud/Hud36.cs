@@ -144,6 +144,41 @@ public class Hud36 : MonoBehaviour
         MainMenuController.Place(bestText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -(margin + pillHeight + 6f)), new Vector2(300f, 36f), new Vector2(0.5f, 1f));
         bestText.characterSpacing = 8f;
         pillW = 180f;
+        if (EndlessRun.Active) BuildEndlessArc();
+    }
+
+    // ENDLESS: the level's high score arched over the top of the score pill (the pill moves down to make room).
+    TextMeshProUGUI arcText;
+    int arcShown = -1;
+    bool arcBeaten;
+    const float ArcDrop = 52f;
+
+    void BuildEndlessArc()
+    {
+        scorePill.anchoredPosition = new Vector2(0f, -(margin + ArcDrop));
+        bestText.rectTransform.anchoredPosition = new Vector2(0f, -(margin + ArcDrop + pillHeight + 6f));
+        arcText = NewText(safe, "EndlessHighScore", scoreFont, 40f * hudTextScale, new Color(1f, 0.82f, 0.32f, 0.95f));
+        MainMenuController.Place(arcText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -(margin - 8f)), new Vector2(640f, 56f), new Vector2(0.5f, 1f));
+        arcText.characterSpacing = 5f;
+        arcText.gameObject.AddComponent<CurvedTMP>().radius = 360f;
+    }
+
+    void UpdateEndlessArc(int score)
+    {
+        if (arcText == null) return;
+        int hi = Mathf.Max(best, score);
+        bool beaten = best > 0 && score > best;
+        if (hi != arcShown || beaten != arcBeaten)
+        {
+            arcShown = hi; arcBeaten = beaten;
+            if (hi <= 0) arcText.text = "SET A HIGH SCORE";
+            else if (beaten) arcText.SetText("NEW HIGH SCORE  {0}", hi);
+            else arcText.SetText("HIGH SCORE  {0}", hi);
+            arcText.color = beaten ? new Color(1f, 0.9f, 0.45f, 1f) : new Color(1f, 0.82f, 0.32f, 0.95f);
+        }
+        float p = beaten ? 1f + 0.06f * Mathf.Sin(Time.unscaledTime * 6f) : 1f;
+        arcText.rectTransform.localScale = new Vector3(p * scale, p * scale, 1f);
+        arcText.alpha = TutorialHud.Alpha * (beaten ? 1f : 0.95f);
     }
 
     TextMeshProUGUI NewText(Transform parent, string name, TMP_FontAsset font, float size, Color c)
@@ -184,9 +219,10 @@ public class Hud36 : MonoBehaviour
         if (runner.IsGameOver || lastBestSeen < 0)
         {
             int b = PlayerPrefs.GetInt(bestKey, 0);
-            if (b != lastBestSeen) { lastBestSeen = b; best = b; if (EndlessRun.Active) { if (b > 0) bestText.SetText("ENDLESS  -  BEST {0}", b); else bestText.text = "ENDLESS"; } else if (b > 0) bestText.SetText("BEST {0}", b); else bestText.text = ""; }
+            if (b != lastBestSeen) { lastBestSeen = b; best = b; if (EndlessRun.Active) { bestText.SetText(arcText != null ? "ENDLESS  ·  LEVEL {0}" : "ENDLESS  -  BEST {0}", arcText != null ? EndlessRun.Level : b); arcShown = -1; } else if (b > 0) bestText.SetText("BEST {0}", b); else bestText.text = ""; }
         }
 
+        UpdateEndlessArc(s);
         float target = Mathf.Max(170f, scoreText.preferredWidth + 88f);
         pillW = Mathf.Lerp(pillW, target, 1f - Mathf.Exp(-dt * 14f));
         scorePill.sizeDelta = new Vector2(pillW, pillHeight);
@@ -194,19 +230,44 @@ public class Hud36 : MonoBehaviour
         float p = 1f + 0.1f * Mathf.Sin(punch * Mathf.PI);
         scorePill.localScale = new Vector3(p * scale, p * scale, 1f);
 
-        if (rawTouchFallback && PauseVisible && LastEventDownFrame != Time.frameCount) RawPressCheck();
+        bool newFingerOnPause = TrackFingers();   // every frame, so "first seen" is always right
+        if (rawTouchFallback && PauseVisible && LastEventDownFrame != Time.frameCount) RawPressCheck(newFingerOnPause);
         Layout();
     }
 
-    // 3.11 fallback: a touch (or the editor's mouse) that begins inside the padded pause area opens pause even if the
-    // EventSystem never delivered it. Pausing twice is harmless (PauseController ignores it while paused).
-    void RawPressCheck()
+    // Fingers down at the end of the previous frame (by fingerId).
+    readonly int[] prevFingers = new int[10], curFingers = new int[10];
+    int prevFingerCount;
+
+    // True when a finger NOT down last frame is on the pause area this frame, in ANY phase. On a long frame (the door /
+    // portal crossing hitch on a phone: rock rebuild, lookahead catch-up, the next level's shaders) a quick tap can begin
+    // and end inside that one frame and arrive already Ended - no Began - so the EventSystem (and a Began-only check)
+    // never sees a press. That is the "pause does not take right as it leaves the door" bug.
+    bool TrackFingers()
     {
-        for (int i = 0; i < Input.touchCount; i++)
+        bool hit = false;
+        int cur = 0, n = Input.touchCount;
+        for (int i = 0; i < n; i++)
         {
             Touch t = Input.GetTouch(i);
-            if (t.phase == TouchPhase.Began && RectTransformUtility.RectangleContainsScreenPoint(pauseHit, t.position, null)) { PausePressed?.Invoke(); return; }
+            bool seen = false;
+            for (int k = 0; k < prevFingerCount; k++) if (prevFingers[k] == t.fingerId) { seen = true; break; }
+            bool lifting = t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled;
+            if (!lifting && cur < curFingers.Length) curFingers[cur++] = t.fingerId;
+            if (!hit && (t.phase == TouchPhase.Began || !seen) && pauseHit != null
+                && RectTransformUtility.RectangleContainsScreenPoint(pauseHit, t.position, null)) hit = true;
         }
+        System.Array.Copy(curFingers, prevFingers, cur);
+        prevFingerCount = cur;
+        return hit;
+    }
+
+    // 3.11 fallback: a touch (or the editor's mouse) that lands inside the padded pause area opens pause even if the
+    // EventSystem never delivered it - including a tap that began and ended inside one long frame (TrackFingers).
+    // Pausing twice is harmless (PauseController ignores it while paused).
+    void RawPressCheck(bool newFingerOnPause)
+    {
+        if (newFingerOnPause) { PausePressed?.Invoke(); return; }
         if (Input.touchCount == 0 && Input.GetMouseButtonDown(0)
             && RectTransformUtility.RectangleContainsScreenPoint(pauseHit, Input.mousePosition, null)) PausePressed?.Invoke();
     }

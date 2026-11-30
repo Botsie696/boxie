@@ -5,6 +5,102 @@ using System.Collections.Generic;
 [RequireComponent(typeof(Rigidbody), typeof(SphereCollider))]
 public class CubeRailRunner : MonoBehaviour
 {
+    // ===================== DEBUG (scene 3.12 only, Unity Editor only) =====================
+    // Ignored in builds and in every other scene: there the run uses the equipped skin and the menu's level.
+    // 11-13 = the premium levels after the Spice Route: Lantern Peaks (the dusk cliff village, LanternPeaksCheckpoint), The Mooooo (the
+    // cartoon cow world, MooCheckpoint), Apocalypse (ApocalypseCheckpoint); 14 = the grand finale Neo Edo (FinaleCheckpoint).
+    // Haunted, Neon Shore, Offworld, Green Valley and Tsukiyo are benched (assets kept, NeonLevelsBuilder.Lineup).
+    public enum DebugLevel { Off = 0, Level1 = 1, Level2, Level3, Level4, Level5, Level6, Level7, Level8, Level9, Level10,
+        Level11_LanternPeaks, Level12_TheMooooo, Level13_Apocalypse, Level14_NeoEdoFinale, Level15_CyberCity, Level16_Atlantis = 16 }
+    const string DebugScene = "MainScene prop camera 3.12";
+
+    [Header("DEBUG - Scene 3.12 only (Editor only)")]
+    [Tooltip("Editor + 3.12 only: replace the equipped character with Debug Character below.")]
+    public bool debugOverrideCharacter = false;
+    [Tooltip("Drop any prefab from Assets/Characters/Prefabs. TotemCharacter = the scene's default player (left as is).")]
+    public GameObject debugCharacter;
+    [Tooltip("Editor + 3.12 only: the level the run starts at when you press Play (Off = normal start). Ignored when launched from the menu.")]
+    public DebugLevel debugStartLevel = DebugLevel.Off;
+
+    static bool DebugAllowed
+    {
+        get
+        {
+#if UNITY_EDITOR
+            return SceneManager.GetActiveScene().name == DebugScene;
+#else
+            return false;
+#endif
+        }
+    }
+    /// <summary>True when the debug character replaces the equipped skin's character (SkinApplier then stays out).</summary>
+    public bool DebugCharacterActive => DebugAllowed && debugOverrideCharacter && debugCharacter != null;
+    /// <summary>The debug start level, or 0 when none applies.</summary>
+    public int DebugStartLevelIndex => DebugAllowed ? (int)debugStartLevel : 0;
+
+#if UNITY_EDITOR
+    const string DefaultDebugCharacterPath = "Assets/Characters/Prefabs/TotemCharacter.prefab";
+    void Reset() { debugCharacter = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(DefaultDebugCharacterPath); }
+#endif
+
+    static Transform FindDeepChild(Transform t, string name)
+    {
+        if (t.name == name) return t;
+        foreach (Transform c in t) { Transform f = FindDeepChild(c, name); if (f != null) return f; }
+        return null;
+    }
+
+    void ApplyDebugCharacter()
+    {
+        if (!DebugCharacterActive) return;
+        if (debugCharacter.name == "TotemCharacter") return;   // the scene's own PlayerTotem already is the default
+        if (IsRider(debugCharacter)) return;                     // ApplyDebugRider, once the visual rig exists
+        ApplyDebugBoxy();
+    }
+
+    static bool IsRider(GameObject p) => p.GetComponent<HeroCharacter>() != null || p.GetComponent<SoulCharacter>() != null;
+
+    // Hero_* / Curly / Dreadeye and soul characters: spawned exactly as the shop's SkinApplier does - on the rolling
+    // CubeMesh, showing and hiding WITH the cube (death shatter, restart, door). They hide the plain cube, the totem and
+    // the hat themselves (forceRenderingOff), so the cube's own enabled flag stays the game's to drive. (The old way
+    // switched every renderer off and stopped the mirror; after a death the door's PlaceRunner re-enabled the cube but
+    // nothing re-enabled the character: a lone white rim box.)
+    void ApplyDebugRider()
+    {
+        if (!DebugCharacterActive || !IsRider(debugCharacter)) return;
+        Transform cubeMesh = FindDeepChild(transform, "CubeMesh");
+        Transform host = cubeMesh != null ? cubeMesh : transform;
+        GameObject hc = Instantiate(debugCharacter, host, false);
+        hc.name = debugCharacter.name + " (Debug)";
+        foreach (Transform t in hc.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = host.gameObject.layer;
+        foreach (Collider c in hc.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+        Debug.Log("[DEBUG 3.12] Player character: " + debugCharacter.name + " (on " + host.name + ")", this);
+    }
+
+    void ApplyDebugBoxy()
+    {
+        Transform totem = transform.Find("PlayerTotem");
+        Transform parent = totem != null ? totem.parent : transform;
+        if (totem != null) totem.gameObject.SetActive(false);
+        GameObject ch = Instantiate(debugCharacter, parent, false);
+        // The plain cube, totem, hat and white rim are kept hidden by CubeCover every frame (the visual rig rebuilds the cube
+        // on CubeMesh after this, and the door / a restart re-enable it - which used to pop a white box over the character),
+        // and the character shows and hides with the cube (death, door).
+        if (ch.GetComponent<CubeCover>() == null) ch.AddComponent<CubeCover>();
+        ch.name = debugCharacter.name + " (Debug)";
+        if (totem != null) { ch.transform.localPosition = totem.localPosition; ch.transform.localRotation = totem.localRotation; }
+        ch.transform.localRotation *= Quaternion.Euler(0f, 180f, 0f);   // Boxy chars face +Z; the runner's front is the other way
+        foreach (Transform t in ch.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = gameObject.layer;
+        foreach (Collider c in ch.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+        foreach (Rigidbody b in ch.GetComponentsInChildren<Rigidbody>(true)) b.isKinematic = true;
+        Animator anim = ch.GetComponent<Animator>();
+        if (anim != null && anim.runtimeAnimatorController != null) anim.SetBool("Run", true);   // Boxy chars: cloth flies back
+        var face = ch.GetComponent<Boxy.BoxyFace>();
+        if (face != null) face.Look(new Vector2(0f, 0.15f));   // eyes forward, idle drift + auto-blink keep them alive
+        Debug.Log("[DEBUG 3.12] Player character: " + debugCharacter.name, this);
+    }
+    // =================== END DEBUG ===================
+
     [Header("Movement")]
     [Tooltip("Live speed. DynamicPathGenerator writes it through SetLegSpeed every time a leg is reached, so anything typed here is overwritten at run time.")]
     public float forwardSpeed = 14f;
@@ -448,8 +544,11 @@ public class CubeRailRunner : MonoBehaviour
         mat.frictionCombine = PhysicsMaterialCombine.Minimum;
         sc.sharedMaterial = mat;
 
+        ApplyDebugCharacter();   // DEBUG 3.12 (Boxy characters: before the rig, which carries them onto the cube)
+
         visualRig = GetComponent<RunnerVisualRig>();
         if (visualRig == null) visualRig = gameObject.AddComponent<RunnerVisualRig>();
+        ApplyDebugRider();       // DEBUG 3.12 (hero / soul characters: on the CubeMesh the rig has just made)
 
         if (GetComponent<RunnerHUD>() == null) gameObject.AddComponent<RunnerHUD>();
         if (GetComponent<GameOverSequence>() == null) gameObject.AddComponent<GameOverSequence>(); // builds its shard pool + chime in Start
@@ -592,6 +691,71 @@ public class CubeRailRunner : MonoBehaviour
         return true;
     }
 
+    // ---- 3.12 twist legs + revive (RotatingLegFX312, Revive312; nothing else calls these) ----
+    private bool revolveCarry;   // the roll in flight is the leg carrying the runner (eased like the leg's own swing)
+
+    /// <summary>
+    /// 3.12 twist leg: the leg turns 90 degrees about its axis and carries the runner onto the neighbouring face. Played as
+    /// a roll (raw dir, runner frame) of `duration` game seconds; single taps wait until it is nearly done. False when it
+    /// cannot start now (mid-roll, flying, not playing) - the caller tries again next frame.
+    /// </summary>
+    public bool CarryRoll(int dir, float duration)
+    {
+        if (runState != RunState.Playing || currentCube == null || isFlying || isRevolving || dir == 0) return false;
+        Vector3 n = Quaternion.AngleAxis(-90f * dir, currentCube.forward) * GetFaceNormalWorld(currentSideIndex);
+        Vector3 l = currentCube.InverseTransformDirection(n);
+        int old = currentSideIndex;
+        currentSideIndex = Mathf.Abs(l.y) > Mathf.Abs(l.x) ? (l.y > 0f ? 0 : 2) : (l.x > 0f ? 1 : 3);
+        if (old == currentSideIndex) return false;
+        BeginRevolve(old, duration * 0.8f, duration);
+        revolveCarry = true;
+        return true;
+    }
+
+    /// <summary>
+    /// 3.12 revive: out of a game over, back onto `cube` (the FIRST cube of the leg the run died on) on face `side`
+    /// (the face it landed on), heading along the leg. The caller has released GameOverSequence first. Speed and
+    /// progress are kept; inputs, rescue state and the leg's control mapping start fresh as on a normal landing.
+    /// </summary>
+    public bool Revive(Transform cube, int side)
+    {
+        if (runState != RunState.GameOver || cube == null) return false;
+        ClearInputs();
+        ResetFairState();
+        isRevolving = false;
+        revolveCarry = false;
+        if (visualRig != null) visualRig.ResetVisual();
+        flyingTimer = 0f;
+        switchCooldown = 0.1f;
+        lastTapDir = 0;
+        lastTapExecuted = true;
+        hasLegView = false;
+        isFlying = false;
+        PlankFallSide = -1;
+        flyCause = "offtrack";
+        rb.useGravity = false;
+        rb.isKinematic = false;
+        rb.linearVelocity = Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
+
+        side = ((side % 4) + 4) % 4;
+        Vector3 normal = cube.TransformDirection(SideLocalUp(side));
+        currentCube = null;   // so SetCube counts it as a landing (Landed: leg speed, close-call streak, telemetry)
+        runState = RunState.Playing;
+        SetCube(cube, normal);
+        float s = cube.lossyScale.x;
+        Vector3 pos = cube.position + normal * ((0.5f + PlayerHalfSize + Gap) * s);
+        Quaternion rot = Quaternion.LookRotation(cube.forward, normal);
+        transform.SetPositionAndRotation(pos, rot);
+        rb.position = pos;
+        rb.rotation = rot;
+        Physics.SyncTransforms();
+        zCarry = 0f;
+        LastLandingTime = Time.fixedTime;
+        foreach (var tr in GetComponentsInChildren<TrailRenderer>()) tr.Clear();
+        return true;
+    }
+
     bool RecoverOntoRoute()
     {
         if (pathGen == null || currentCube == null) return false;
@@ -658,9 +822,9 @@ public class CubeRailRunner : MonoBehaviour
         if (runState == RunState.Playing)
         {
             if (boostGen == null) boostGen = FindFirstObjectByType<DynamicPathGenerator>();
-            if (boostGen != null && boostGen.PlayerOnZigZagBoost) goal = Mathf.Max(1f, boostGen.boostSpeedMultiplier);
+            if (boostGen != null && boostGen.PlayerOnZigZagBoost) goal = Mathf.Max(1f, boostGen.BoostSpeedMultiplier);
         }
-        float rate = Mathf.Abs(Mathf.Max(1f, boostGen != null ? boostGen.boostSpeedMultiplier : 1f) - 1f) / 0.25f;
+        float rate = Mathf.Abs(Mathf.Max(1f, boostGen != null ? boostGen.BoostSpeedMultiplier : 1f) - 1f) / 0.25f;
         boostSpeedFactor = Mathf.MoveTowards(boostSpeedFactor, goal, Mathf.Max(0.01f, rate) * Time.deltaTime);
     }
 
@@ -1004,6 +1168,17 @@ public class CubeRailRunner : MonoBehaviour
             // whichever physics step the probe first reaches it on. Anything else it hits (a decoy) is taken here.
             if (hit.transform != currentCube && !(FairCorners && cornerOk && hit.transform == cornerNext))
             {
+                // An OLDER leg still standing (not culled yet) in the way: a crash, never a landing - landing on it
+                // would carry the runner back along the track it already ran and the run would never end.
+                if (pathGen == null) pathGen = FindFirstObjectByType<DynamicPathGenerator>();
+                if (runState == RunState.Playing && !suppressGameOver && !PowerAuto && pathGen != null && pathGen.IsBehindPlayer(hit.transform))
+                {
+                    flyCause = "oldleg";
+                    isFlying = true;
+                    fallLatched = true;
+                    GameOver(wallMomentum: transform.forward * forwardSpeed);
+                    return;
+                }
                 SetCube(hit.transform, hit.normal);
                 isFlying = false;
                 switchCooldown = FairInput ? profile.landingLock : 0.1f;
@@ -1800,6 +1975,7 @@ public class CubeRailRunner : MonoBehaviour
     void BeginRevolve(int fromSide, float cooldown, float duration, bool flip = false)
     {
         // The position swings round the cube on an arc from the old face to the new one (see MoveAndSnap).
+        revolveCarry = false;
         revolveFromSide = fromSide;
         revolveArc = Vector3.SignedAngle(SideLocalUp(fromSide), SideLocalUp(currentSideIndex), Vector3.forward);
         if (Mathf.Abs(revolveArc) > 179f) revolveArc = 180f;
@@ -1807,6 +1983,7 @@ public class CubeRailRunner : MonoBehaviour
         flipArcOverride = 0f;
 
         Haptics.LightImpact();
+        GameAudio.Switch(revolveArc, flip);
         switchCooldown = cooldown;
         isFlying = fallLatched;   // (fallLatched only ever set by the DifficultyProfile rescue: a failed rescue keeps falling)
 
@@ -1854,6 +2031,7 @@ public class CubeRailRunner : MonoBehaviour
 
         isFlying = false;
         isRevolving = false; // a roll's arc is in the old cube's frame; the new face is settled directly
+        revolveCarry = false;
         if (prevCube != newCube)
         {
             LastLandingTime = Time.fixedTime;
@@ -1902,6 +2080,11 @@ public class CubeRailRunner : MonoBehaviour
             // The position finishes its swing a little before the spin, so the runner is over the
             // new face (and can see a corner cube ahead) as soon as possible.
             float tp = Mathf.Clamp01((revolveTimer + Time.fixedDeltaTime) / (revolveDuration * 0.6f));
+            if (revolveCarry)   // 3.12 twist leg: carried round with the leg on the same eased swing as its cubes
+            {
+                float u = Mathf.Clamp01((revolveTimer + Time.fixedDeltaTime) / revolveDuration);
+                tp = u * u * (3f - 2f * u);
+            }
             targetLocalPos = Quaternion.AngleAxis(revolveArc * tp, Vector3.forward) * SideLocalUp(revolveFromSide) * localRadius;
         }
 
@@ -1926,7 +2109,7 @@ public class CubeRailRunner : MonoBehaviour
             revolveTimer += Time.fixedDeltaTime;
             float t = Mathf.Clamp01(revolveTimer / revolveDuration);
             rb.MoveRotation(revolveTo);
-            if (t >= 1f) isRevolving = false;
+            if (t >= 1f) { isRevolving = false; revolveCarry = false; }
         }
         else
         {

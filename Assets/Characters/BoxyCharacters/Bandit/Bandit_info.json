@@ -1,0 +1,203 @@
+{
+  "name": "Bandit",
+  "description": "Banana bandit monkey - yellow puffer, cornrows, hip pack",
+  "materials": [
+    {
+      "name": "M_BD_body",
+      "hex": "#6E4A33",
+      "emission": 0.0,
+      "texture": "T_BD_body.png"
+    },
+    {
+      "name": "M_BD_outline",
+      "hex": "#33221A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BD_lip",
+      "hex": "#A87C5E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BD_ear",
+      "hex": "#6E4A33",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BD_ear_in",
+      "hex": "#E2B98E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BD_braid",
+      "hex": "#1E1714",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BD_gold",
+      "hex": "#F2C14E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BD_pack",
+      "hex": "#E9E4D9",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BD_pack2",
+      "hex": "#3E7FB8",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BD_banana",
+      "hex": "#FFD84A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BD_banana_tip",
+      "hex": "#5A4320",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BD_puffer",
+      "hex": "#F4A51C",
+      "emission": 0.0,
+      "texture": "T_BD_puffer.png"
+    },
+    {
+      "name": "M_BD_puffer_in",
+      "hex": "#C97E0B",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BD_zip",
+      "hex": "#2B2B2B",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BD_logo",
+      "hex": "#1E1714",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BD_logo2",
+      "hex": "#FFD84A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BD_white",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BD_pupil",
+      "hex": "#2B1A10",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BD_hl",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BD_lid",
+      "hex": "#E2B98E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BD_face",
+      "hex": "#E2B98E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BD_nostril",
+      "hex": "#7A4F35",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BD_brow",
+      "hex": "#3A2618",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BD_mouth",
+      "hex": "#4A2416",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.027,
+  "eye_count": 2,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Ear_L_01",
+    "Ear_L_02",
+    "Ear_R_01",
+    "Ear_R_02",
+    "Puffer_B",
+    "Puffer_F",
+    "Puffer_L",
+    "Puffer_R",
+    "Root",
+    "Sleeve_L_01",
+    "Sleeve_L_02",
+    "Sleeve_R_01",
+    "Sleeve_R_02",
+    "Tail_01",
+    "Tail_02",
+    "Tail_03",
+    "Tail_04",
+    "Tail_05",
+    "Tail_06"
+  ],
+  "objects": [
+    "Bandit",
+    "Body",
+    "Decals",
+    "Ears",
+    "EyeWhite_L",
+    "EyeWhite_R",
+    "Face",
+    "FaceDetail",
+    "Lids_L",
+    "Lids_R",
+    "Puffer",
+    "Pupil_L",
+    "Pupil_R",
+    "Static",
+    "Streamers",
+    "Totem3D"
+  ]
+}

@@ -68,8 +68,9 @@ public static class SaveSystem
         if (d.snapshots == null) d.snapshots = new System.Collections.Generic.List<CheckpointSnapshot>();
         if (d.ownedSkins == null || d.ownedSkins.Count == 0) d.ownedSkins = new System.Collections.Generic.List<string> { DefaultSkin };
         if (!d.ownedSkins.Contains(DefaultSkin)) d.ownedSkins.Add(DefaultSkin);
-        if (string.IsNullOrEmpty(d.equippedSkin) || !d.ownedSkins.Contains(d.equippedSkin)) d.equippedSkin = DefaultSkin;
+        if (string.IsNullOrEmpty(d.equippedSkin) || (!d.ownedSkins.Contains(d.equippedSkin) && !UnlockAllSkinsDebug)) d.equippedSkin = DefaultSkin;
         if (d.settings == null) d.settings = new SaveSettings();
+        if (d.challenges == null) d.challenges = new ChallengeSave();
         d.highestCheckpointUnlocked = Mathf.Max(1, d.highestCheckpointUnlocked);
         d.version = CurrentVersion;
     }
@@ -98,13 +99,84 @@ public static class SaveSystem
         Flush();
     }
 
-    static void Write(SaveData d)
+    /// <summary>
+    /// The end-of-frame write (SaveSystemHost): the JSON is made here, on the main thread (a consistent snapshot), and the
+    /// disk work - write, fsync, atomic replace - runs on a worker thread, so a frame with a change (a level's door:
+    /// unlock + checkpoint snapshot) does not stall on storage. Pause / quit / explicit Flush() still write synchronously.
+    /// </summary>
+    public static void FlushInBackground()
     {
-        string path = FilePath, tmp = path + ".tmp", bak = path + ".bak";
+        if (!dirty || data == null) return;
+        dirty = false;
+        byte[] bytes;
+        string path;
+        long seq;
         try
         {
-            string json = JsonUtility.ToJson(d, true);
-            byte[] bytes = Encoding.UTF8.GetBytes(json);
+            bytes = Encoding.UTF8.GetBytes(JsonUtility.ToJson(data, true));
+            path = FilePath;
+            seq = ++writeSeq;
+        }
+        catch (Exception e) { dirty = true; Debug.LogError("[SaveSystem] write failed: " + e.Message); return; }
+        lock (queueLock)
+        {
+            queuedBytes = bytes; queuedPath = path; queuedSeq = seq;   // newest wins: an older queued one is never written
+            if (workerRunning) return;
+            workerRunning = true;
+        }
+        System.Threading.ThreadPool.QueueUserWorkItem(_ => WorkerLoop());
+    }
+
+    static readonly object queueLock = new object(), ioLock = new object();
+    static byte[] queuedBytes;
+    static string queuedPath;
+    static long queuedSeq, writeSeq, writtenSeq;
+    static bool workerRunning;
+
+    static void WorkerLoop()
+    {
+        while (true)
+        {
+            byte[] b; string p; long s;
+            lock (queueLock)
+            {
+                if (queuedBytes == null) { workerRunning = false; return; }
+                b = queuedBytes; p = queuedPath; s = queuedSeq;
+                queuedBytes = null;
+            }
+            WriteBytes(p, b, s);
+        }
+    }
+
+    static void Write(SaveData d)
+    {
+        byte[] bytes;
+        long seq;
+        try
+        {
+            bytes = Encoding.UTF8.GetBytes(JsonUtility.ToJson(d, true));
+            seq = ++writeSeq;
+        }
+        catch (Exception e) { dirty = true; Debug.LogError("[SaveSystem] write failed: " + e.Message); return; }
+        lock (queueLock) queuedBytes = null;   // this one is newer than anything still queued
+        WriteBytes(FilePath, bytes, seq);       // waits for a background write in flight, then writes
+    }
+
+    static void WriteBytes(string path, byte[] bytes, long seq)
+    {
+        lock (ioLock)
+        {
+            if (seq <= writtenSeq) return;   // a newer snapshot is already on disk
+            writtenSeq = seq;
+            WriteFile(path, bytes);
+        }
+    }
+
+    static void WriteFile(string path, byte[] bytes)
+    {
+        string tmp = path + ".tmp", bak = path + ".bak";
+        try
+        {
             using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
             {
                 fs.Write(bytes, 0, bytes.Length);
@@ -150,10 +222,42 @@ public static class SaveSystem
         return true;
     }
 
+    public static int Diamonds => Data.diamonds;
+
+    public static void AddDiamonds(int amount)
+    {
+        if (amount <= 0) return;
+        Data.diamonds += amount;
+        data.lifetimeDiamonds += amount;
+        MarkDirty();
+    }
+
+    public static bool TrySpendDiamonds(int amount)
+    {
+        if (amount < 0 || Data.diamonds < amount) return false;
+        data.diamonds -= amount;
+        MarkDirty();
+        return true;
+    }
+
     // ------------------------------------------------------------------ checkpoints
 
-    public static int HighestCheckpoint => Data.highestCheckpointUnlocked;
-    public static bool IsUnlocked(int checkpoint) => checkpoint <= Data.highestCheckpointUnlocked;
+    /// <summary>DEBUG "UNLOCK ALL" (difficulty pop-up): every level reads unlocked while on. The real progress is never touched
+    /// (RealHighestCheckpoint keeps counting) and is what shows again when it is switched off.</summary>
+    /// <summary>Coins paid for each newly unlocked level (RecordCheckpoint).</summary>
+    public const int LevelUnlockReward = 10000;
+
+    public static bool UnlockAllDebug
+    {
+        get => PlayerPrefs.GetInt(UnlockAllKey, 0) == 1;
+        set { PlayerPrefs.SetInt(UnlockAllKey, value ? 1 : 0); PlayerPrefs.Save(); }
+    }
+    const string UnlockAllKey = "Debug.UnlockAllLevels";
+    const int AllLevels = 999;   // callers clamp to their checkpoint count
+
+    public static int HighestCheckpoint => UnlockAllDebug ? AllLevels : Data.highestCheckpointUnlocked;
+    public static int RealHighestCheckpoint => Data.highestCheckpointUnlocked;
+    public static bool IsUnlocked(int checkpoint) => checkpoint <= HighestCheckpoint;
 
     public static CheckpointSnapshot GetSnapshot(int checkpoint)
     {
@@ -173,6 +277,10 @@ public static class SaveSystem
         SaveData d = Data;
         if (checkpoint > d.highestCheckpointUnlocked)
         {
+            // LEVEL REWARD: coins for every newly unlocked level, banked here with the unlock itself so it can never be
+            // lost (LevelUnlockedUI and the menu's unlock celebration show it). A debug UNLOCK ALL jump pays one level.
+            int gained = UnlockAllDebug ? 1 : checkpoint - d.highestCheckpointUnlocked;
+            d.coins += LevelUnlockReward * gained;
             d.highestCheckpointUnlocked = checkpoint;
             d.newlyUnlockedCheckpoint = Mathf.Max(d.newlyUnlockedCheckpoint, checkpoint);
         }
@@ -197,11 +305,29 @@ public static class SaveSystem
     // ------------------------------------------------------------------ skins
 
     public static string EquippedSkin => Data.equippedSkin;
-    public static bool Owns(string skinId) => Data.ownedSkins.Contains(skinId);
+    public static bool Owns(string skinId) => UnlockAllSkinsDebug || Data.ownedSkins.Contains(skinId);
+    /// <summary>Bought (or the default) for real, ignoring the debug unlock.</summary>
+    public static bool ReallyOwns(string skinId) => Data.ownedSkins.Contains(skinId);
+
+    /// <summary>DEBUG "UNLOCK ALL CHARACTERS" (settings): every skin reads owned and can be equipped. Purchases are never
+    /// written; switching it off puts the default back on when the equipped skin was never bought.</summary>
+    public static bool UnlockAllSkinsDebug
+    {
+        get => PlayerPrefs.GetInt(UnlockSkinsKey, 0) == 1;
+        set
+        {
+            PlayerPrefs.SetInt(UnlockSkinsKey, value ? 1 : 0);
+            PlayerPrefs.Save();
+            SaveData d = Data;
+            if (!value && !d.ownedSkins.Contains(d.equippedSkin)) d.equippedSkin = DefaultSkin;
+            MarkDirty();
+        }
+    }
+    const string UnlockSkinsKey = "Debug.UnlockAllSkins";
 
     public static void GrantSkin(string skinId)
     {
-        if (string.IsNullOrEmpty(skinId) || Owns(skinId)) return;
+        if (string.IsNullOrEmpty(skinId) || ReallyOwns(skinId)) return;
         data.ownedSkins.Add(skinId);
         MarkDirty();
     }
@@ -230,6 +356,37 @@ public static class SaveSystem
     public static void ResetAll()
     {
         data = new SaveData();
+        MarkDirty();
+        Flush();
+    }
+
+    /// <summary>
+    /// Settings > RESET GAME: back to a first launch - coins, levels, characters, best scores, the tutorial and the
+    /// first-encounter hints, and what the auto difficulty learned. The player's preferences stay (music, sound,
+    /// haptics, controls, difficulty mode). The caller reloads the scene.
+    /// </summary>
+    public static void ResetGame()
+    {
+        SaveSettings keepSettings = Data.settings;
+        ControlMode keepControls = ControlSettings.Mode;
+        DifficultyMode312 keepDifficulty = DifficultySettings312.Mode;
+
+        // PlayerPrefs hold the tutorial / hint flags, every best score (keys built from scene + level), death counts
+        // and the debug unlock switches: all progress, so all of it goes; the two preferences are put back below.
+        PlayerPrefs.DeleteAll();
+        ControlSettings.Mode = keepControls;
+        DifficultySettings312.Mode = keepDifficulty;
+        PlayerPrefs.Save();
+        AdaptiveEasing.Forget();
+
+        // what the auto difficulty / skill profile learned about this player
+        foreach (string f in new[] { "difficulty312.json", "skill311.json" })
+        {
+            try { string p = Path.Combine(Application.persistentDataPath, f); if (File.Exists(p)) File.Delete(p); }
+            catch (Exception e) { Debug.LogWarning("[SaveSystem] reset could not delete " + f + ": " + e.Message); }
+        }
+
+        data = new SaveData { settings = keepSettings };
         MarkDirty();
         Flush();
     }

@@ -1,0 +1,198 @@
+{
+  "name": "GlitchBun",
+  "description": "Glitch bunny - pink loaf, half mask, neon eyes, mech headset, grey hoodie",
+  "materials": [
+    {
+      "name": "M_GB_outline",
+      "hex": "#7A1048",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GB_body",
+      "hex": "#E8378F",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GB_lip",
+      "hex": "#FF9CCB",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GB_ear",
+      "hex": "#E8378F",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GB_ear_in",
+      "hex": "#FFB3D6",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GB_metal",
+      "hex": "#C9C6CC",
+      "emission": 0.0,
+      "texture": "T_GB_metal.png"
+    },
+    {
+      "name": "M_GB_metal_dk",
+      "hex": "#6E6A75",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GB_glow",
+      "hex": "#A6FF3D",
+      "emission": 3.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GB_tip",
+      "hex": "#A6FF3D",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GB_hoodie",
+      "hex": "#9A9AA0",
+      "emission": 0.0,
+      "texture": "T_GB_hoodie.png"
+    },
+    {
+      "name": "M_GB_hood_in",
+      "hex": "#6B6B72",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GB_string",
+      "hex": "#F2EDEE",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GB_dark",
+      "hex": "#1E1A22",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GB_mask",
+      "hex": "#F2EDEE",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GB_white",
+      "hex": "#A6FF3D",
+      "emission": 2.2,
+      "texture": ""
+    },
+    {
+      "name": "M_GB_pupil",
+      "hex": "#0E2A08",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GB_hl",
+      "hex": "#F4FFE0",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GB_lid",
+      "hex": "#E8378F",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GB_socket",
+      "hex": "#3B0F25",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_GB_mouth",
+      "hex": "#3B0F25",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.054,
+  "eye_count": 2,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Ant0_01",
+    "Ant0_02",
+    "Cable1_01",
+    "Cable1_02",
+    "Cable1_03",
+    "Cable1_04",
+    "Cable1_05",
+    "Cable1_06",
+    "Cable2_01",
+    "Cable2_02",
+    "Cable2_03",
+    "Cable2_04",
+    "Cable2_05",
+    "Cable2_06",
+    "Ear_L_01",
+    "Ear_L_02",
+    "Ear_L_03",
+    "Ear_R_01",
+    "Ear_R_02",
+    "Ear_R_03",
+    "Glow_Gear",
+    "Hood",
+    "Hoodie_B",
+    "Hoodie_F",
+    "Hoodie_L",
+    "Hoodie_R",
+    "Root",
+    "Sleeve_L_01",
+    "Sleeve_L_02",
+    "Sleeve_R_01",
+    "Sleeve_R_02",
+    "String_L_01",
+    "String_L_02",
+    "String_R_01",
+    "String_R_02"
+  ],
+  "objects": [
+    "Antenna",
+    "Body",
+    "Decals",
+    "Ears",
+    "EyeWhite_L",
+    "EyeWhite_R",
+    "Face",
+    "FaceDetail",
+    "GlitchBun",
+    "Glow",
+    "Hood_Mesh",
+    "Hoodie",
+    "Lids_L",
+    "Lids_R",
+    "Pupil_L",
+    "Pupil_R",
+    "Static",
+    "Streamers",
+    "Totem3D"
+  ]
+}

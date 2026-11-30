@@ -90,9 +90,25 @@ public partial class DynamicPathGenerator
     [System.NonSerialized] public float PowerZoom = 1f;
 
     /// <summary>True while the leg about to be laid must stay plain (no boost / bridge / portal / decoy / obstacle).</summary>
-    bool PowerQuiet => powerDiamonds && segmentSerial >= powerQuietFrom && segmentSerial <= powerQuietUntil;
-    bool PowerHandoverLeg(int serial) => powerDiamonds && serial == powerHandoverSerial;
-    bool PowerBlocksObstacle(Segment s) => s != null && ((powerDiamonds && s.serial >= powerQuietFrom && s.serial <= powerQuietUntil) || powerUpLegs.Contains(s.serial));
+    bool PowerQuiet => (powerDiamonds || earlyBoostQuiet) && segmentSerial >= powerQuietFrom && segmentSerial <= powerQuietUntil;
+    bool PowerHandoverLeg(int serial) => (powerDiamonds || earlyBoostQuiet) && serial == powerHandoverSerial;
+    bool PowerBlocksObstacle(Segment s) => s != null && (((powerDiamonds || earlyBoostQuiet) && s.serial >= powerQuietFrom && s.serial <= powerQuietUntil) || powerUpLegs.Contains(s.serial));
+
+    // Early boost (EarlyBoostOffer): the quiet window works without power diamonds too, while one is bought.
+    [System.NonSerialized] public bool earlyBoostQuiet;
+    /// <summary>Early boost bought at this leg: every leg laid from now until the hand-over (+ powerQuietLegsAfter) stays plain.</summary>
+    public void BeginEarlyBoostQuiet(int fromSerial)
+    {
+        earlyBoostQuiet = true;
+        powerQuietFrom = fromSerial;
+        powerQuietUntil = Mathf.Max(powerQuietUntil, fromSerial + 60);   // trimmed to the hand-over by PowerMarkHandover's caller
+    }
+    /// <summary>The early boost's hand-over leg is known: the quiet window ends powerQuietLegsAfter after it.</summary>
+    public void EndEarlyBoostQuietAt(int handoverSerial)
+    {
+        powerHandoverSerial = handoverSerial;
+        powerQuietUntil = handoverSerial + powerQuietLegsAfter;
+    }
 
     /// <summary>How drawn a cube is (0..1), so nothing is lit before its cube has grown in.</summary>
     public float CubeShown(GameObject c)
@@ -139,6 +155,7 @@ public partial class DynamicPathGenerator
         powerGuaranteeCycleDone = -1;
         powerQuietUntil = -1;
         powerQuietFrom = int.MaxValue;
+        earlyBoostQuiet = false;
         powerHandoverSerial = -1;
         PowerZoom = 1f;
         powerNextSerial = powerDebugFirstLeg >= 0 ? powerDebugFirstLeg : RollPowerGap();
@@ -165,6 +182,7 @@ public partial class DynamicPathGenerator
     void PlacePowerDiamond(Segment incoming, Segment next)
     {
         if (!powerDiamonds || incoming == null || next == null || powerGem != null) return;
+        if (incoming.oneSide || next.oneSide || OneSideActive) return;   // 3.12: its quiet window would cut a one-side section in two
         if (!PowerSystemReady()) return;
         EnsurePowerFx();
         if (powerFx != null && powerFx.Active) return;

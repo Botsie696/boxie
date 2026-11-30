@@ -27,7 +27,7 @@ using UnityEngine;
 /// </summary>
 public partial class DynamicPathGenerator
 {
-    public enum DesignKind { Totem, Pair, Corner, Fence, Drifter, Twin, CornerSlider }
+    public enum DesignKind { Totem, Pair, Corner, Fence, Drifter, Twin, CornerSlider, SpikeRow, Stair, Zigzag, Wall3, Dart, Spinner, Turnstile, SpinSlider, SpinCorner }   // 7+ = 3.12
 
     public partial class Segment
     {
@@ -115,7 +115,16 @@ public partial class DynamicPathGenerator
             case DesignKind.Corner: return "L CORNER";
             case DesignKind.Fence: return "PILLAR FENCE";
             case DesignKind.Drifter: return "SLIDING PILLAR";
+            case DesignKind.SpikeRow: return "SPIKE ROW";
+            case DesignKind.Stair: return "PILLAR STAIR";
+            case DesignKind.Zigzag: return "ZIGZAG";
             case DesignKind.Twin: return "TWIN SLIDERS";
+            case DesignKind.Wall3: return "ONE WAY THROUGH";
+            case DesignKind.Dart: return "FAST SLIDER";
+            case DesignKind.Spinner: return "CLOCK HAND";
+            case DesignKind.Turnstile: return "CLOCK HAND";   // retired two-arm design: one arm now
+            case DesignKind.SpinSlider: return "SPINNING SLIDER";
+            case DesignKind.SpinCorner: return "SPINNING L";
             default: return "SLIDING L";
         }
     }
@@ -128,8 +137,17 @@ public partial class DynamicPathGenerator
             case DesignKind.Pair: return "two opposite faces blocked - take one of the other two";
             case DesignKind.Corner: return "two neighbouring faces blocked - take one of the other two";
             case DesignKind.Fence: return "a row of pillars on one face - stay off it until the row ends";
+            case DesignKind.SpikeRow: return "spikes along one face - leave that face";
+            case DesignKind.Stair: return "pillars rising on one face - stay off it until the top";
+            case DesignKind.Zigzag: return "a slalom on two opposite faces - ride one of the side faces through";
             case DesignKind.Drifter: return "a pillar slides toward you on one face - leave that face";
             case DesignKind.Twin: return "two pillars slide toward you on opposite faces - take a side between them";
+            case DesignKind.Wall3: return "three faces blocked - only the marked-free face gets through";
+            case DesignKind.Dart: return "a pillar races toward you on one face - leave that face early";
+            case DesignKind.Spinner: return "one arm sweeps clockwise round the rail - be where it is NOT heading";
+            case DesignKind.Turnstile: return "one arm sweeps clockwise round the rail - be where it is NOT heading";
+            case DesignKind.SpinSlider: return "an arm sweeps clockwise while it comes at you - read where it will be";
+            case DesignKind.SpinCorner: return "an L sweeps clockwise round the rail - be on one of the two faces it will not cover";
             default: return "an L of two pillars slides toward you - take one of the other two faces";
         }
     }
@@ -146,7 +164,7 @@ public partial class DynamicPathGenerator
         return level;
     }
 
-    static bool CanSlide(DesignKind k) => k == DesignKind.Drifter || k == DesignKind.Twin || k == DesignKind.CornerSlider;
+    static bool CanSlide(DesignKind k) => k == DesignKind.Drifter || k == DesignKind.Twin || k == DesignKind.CornerSlider || k == DesignKind.Dart || k == DesignKind.SpinSlider;
 
     // The faces a station blocks when its first pillar is on face `face`.
     static int DesignFaces(DesignKind k, int face)
@@ -155,9 +173,12 @@ public partial class DynamicPathGenerator
         switch (k)
         {
             case DesignKind.Pair:
-            case DesignKind.Twin: return a | 1 << ((face + 2) % 4);
+            case DesignKind.Twin:
+            case DesignKind.Zigzag: return a | 1 << ((face + 2) % 4);
             case DesignKind.Corner:
-            case DesignKind.CornerSlider: return a | 1 << ((face + 1) % 4);
+            case DesignKind.CornerSlider:
+            case DesignKind.SpinCorner: return a | 1 << ((face + 1) % 4);   // 3.12 SpinCorner: the L, turning
+            case DesignKind.Wall3: return 15 & ~(1 << ((face + 2) % 4));   // 3.12: only the opposite face is free
             default: return a;
         }
     }
@@ -224,11 +245,15 @@ public partial class DynamicPathGenerator
             seg.designHint = te.kind < 0 ? "every obstacle, mixed" : DesignHint((DesignKind)te.kind);
         }
         else level = DesignLevelOf(seg.serial);
+        // 3.12: the level's own obstacle (levels 3+), Totem otherwise - always the level the runner is really in (the look),
+        // even when obstacleDesignLevelOverride tests another level's designs.
+        theme312 = ThemeAt312(obstacleTestMode || obstacleDesignLevelOverride < 0 ? level : RealLevelOf312(seg.serial));
 
         DesignEntry[] row = level <= 0 ? DesignTable[1] : level >= DesignTable.Length ? DesignTable[DesignTable.Length - 1] : DesignTable[level];
         DesignEntry[] row311 = obstacleTestMode ? null : DesignRow311(seg);   // 3.11: the level's (or the finale's) designs
         bool is311 = row311 != null;
-        if (is311) row = row311;
+        if (is311) row = Augment312(row311, level);   // 3.12: the level's new design + silhouette
+        else pillarStyle312 = 0;
         int target311 = is311 ? runwayStationsNext : 0;
         float d = level >= DesignTable.Length ? 1f : Mathf.Clamp01((level - 1) / 8f);
         if (!obstacleTestMode)
@@ -244,6 +269,7 @@ public partial class DynamicPathGenerator
         if (TB) lead = Mathf.Max(lead, difficultyProfile.MinLegSeconds(2, seg.serial, false));
         float tail = obstacleLegTailSeconds;
         if (TB) tail = Mathf.Max(tail, obstacleLegGlideOutSeconds + difficultyProfile.MinLegSeconds(2, seg.serial, false));
+        tail = RunwayTail312(seg.serial, tail);   // 3.12 levels 11+: stations right to the end, one gap of clear run
         int first = Mathf.Max(3, Mathf.CeilToInt(lead * cps));
         int lastAllowed = n - 1 - Mathf.CeilToInt(tail * cps);
 
@@ -259,8 +285,9 @@ public partial class DynamicPathGenerator
             Vector2 sp = Spec311At(seg.cycle).sliderSpeed;
             bool rowSlides = false, rowStands = false;
             foreach (DesignEntry e in row) { if (CanSlide(e.kind)) rowSlides = true; else rowStands = true; }
-            canSlide = forcedKind < 0 && rowSlides && sp.y > 0f;
-            if (canSlide) r = Rand(Mathf.Min(sp.x, sp.y), Mathf.Max(sp.x, sp.y));
+            // 3.12: the added L slider / fast slider also run on levels whose 3.11 row has no slider speed (default speed).
+            canSlide = forcedKind < 0 && rowSlides && (sp.y > 0f || obstacleDesigns312);
+            if (canSlide && sp.y > 0f) r = Rand(Mathf.Min(sp.x, sp.y), Mathf.Max(sp.x, sp.y));
             slideOnly311 = canSlide && !rowStands;   // a slider-only row (a finale signature) slides from the first station
         }
         int lastSlide = Mathf.Min(lastAllowed, Mathf.FloorToInt((n - 2f) / (1f + r)));
@@ -278,13 +305,24 @@ public partial class DynamicPathGenerator
         float lastEnd = -1f, lastPole = -1f;
         bool slideSigDone = false;
         int slidersPlaced311 = 0;
+        // 3.12 levels 11+: stations all the way to the end. A slider reserves the stretch from where it meets the runner to
+        // where it starts ((1 + r) x meet), so sliders only go in the first half and a blocked spot is stepped over.
+        bool tight = TightRunways312At(seg.serial);   // 3.12: levels 3+ as well as the neon levels
 
-        for (int guard = 0; guard < 60; guard++)
+        for (int guard = 0; guard < (tight ? 400 : 60); guard++)   // 3.12 levels 11+: long, fast runways need more tries to reach the end
         {
-            if (target311 > 0 && stations >= target311) break;   // 3.11: the level's station count
-            float earliest = stations == 0 ? first + Rand(0f, 0.6f) * cps : lastEnd + obstacleLegMinGapSeconds * cps;
-            bool slide = canSlide && earliest >= marchFrom && (!is311 || slidersPlaced311 < Spec311At(seg.cycle).maxSliders);
-            if (slide && Mathf.CeilToInt((1f + r) * earliest) > n - 2) break;
+            // 3.11: the level's station count. 3.12 keeps filling the runway up to its clear tail instead.
+            if (target311 > 0 && stations >= target311 && !obstacleDesigns312) break;
+            float earliest = stations == 0 && lastEnd < 0f ? first + Rand(0f, 0.6f) * cps : lastEnd + obstacleLegMinGapSeconds * cps;
+            int maxSl = is311 ? Spec311At(seg.cycle).maxSliders : 99;
+            if (obstacleDesigns312 && level >= cornerSlider312From) maxSl = Mathf.Max(maxSl, 1);   // 3.12: the L / fast sliders get a slot
+            bool slide = canSlide && earliest >= marchFrom && (!is311 || slidersPlaced311 < maxSl);
+            if (tight && (1f + r) * earliest > n * 0.5f) slide = false;
+            if (slide && Mathf.CeilToInt((1f + r) * earliest) > n - 2)
+            {
+                if (!obstacleDesigns312) break;
+                slide = false;   // 3.12: no room left for a slider - stand pillars in the rest instead of leaving it empty
+            }
 
             HazardPattern chosen = null;
             DesignKind chosenKind = DesignKind.Totem;
@@ -292,25 +330,36 @@ public partial class DynamicPathGenerator
             float chosenMeet = 0f, chosenSpan = 0f;
             for (int attempt = 0; attempt < 10 && chosen == null; attempt++)
             {
-                DesignKind kind = forcedKind >= 0 ? (DesignKind)Mathf.Clamp(forcedKind, 0, 6)
+                DesignKind kind = forcedKind >= 0 ? (DesignKind)Mathf.Clamp(forcedKind, 0, (int)DesignKind.SpinCorner)
                                 : PickDesign(row, slide, slide ? !slideSigDone : stations == 0);
                 if (slide != CanSlide(kind)) { if (forcedKind >= 0) break; continue; }
                 int face = obstacleLegRng.Next(0, 4);
                 int faces = DesignFaces(kind, face);
-                float span = kind == DesignKind.Fence ? fenceSpan : 0f;
+                float span = kind == DesignKind.Fence || kind == DesignKind.Stair || kind == DesignKind.Zigzag ? fenceSpan
+                           : kind == DesignKind.SpikeRow ? 1f : 0f;
 
                 // Measured from where the last station ENDS to where this one STARTS (a fence is long).
                 int rolls = RollsNeeded(prevMask, faces);
                 float gapS = is311 ? DesignGap311(seg, rolls, slide) : DesignGapSeconds(rolls, seg.serial, d, slide);
+                float rs = kind == DesignKind.Dart ? Mathf.Max(r * 2.5f, dartApproach312)         // 3.12 fast slider
+                         : kind == DesignKind.SpinSlider ? r * spinSliderApproach312 : r;          // 3.12 spinning slider: a bit slower
+                if (kind == DesignKind.Dart) gapS += 0.2f;                                        // a beat more to read it
+                if (IsSpin312(kind)) gapS += spinExtraGap312;                                     // 3.12: its face settles late
+                int lastSlideS = Mathf.Min(lastAllowed, Mathf.FloorToInt((n - 2f) / (1f + rs)));
                 float meet = stations == 0 ? earliest + span
                            : Mathf.Max(earliest, lastEnd + gapS * cps) + span;
                 meet = Mathf.Round(meet);
-                if (slide ? Mathf.CeilToInt((1f + r) * meet) > n - 2 || meet > lastSlide : meet + span > lastAllowed) { attempt = 99; break; }
+                if (slide && tight && (1f + rs) * meet > n * 0.5f) { slide = false; continue; }
+                if (slide ? Mathf.CeilToInt((1f + rs) * meet) > n - 2 || meet > lastSlideS : meet + span > lastAllowed)
+                {
+                    if (slide && obstacleDesigns312) { slide = false; continue; }   // 3.12: try a standing design here instead
+                    attempt = 99; break;
+                }
 
                 var pat = new HazardPattern
                 {
-                    zStart = slide ? (1f + r) * meet : meet,
-                    approach = slide ? r : 0f,
+                    zStart = slide ? (1f + rs) * meet : meet,
+                    approach = slide ? rs : 0f,
                     halfDepth = pillarHalf + span,
                     faces = faces,
                 };
@@ -319,9 +368,23 @@ public partial class DynamicPathGenerator
                 if (clash) continue;
                 chosen = pat; chosenKind = kind; chosenFaces = faces; chosenFace = face; chosenMeet = meet; chosenSpan = span;
             }
-            if (chosen == null) break;
+            if (chosen == null)
+            {
+                // 3.12 levels 11+: a clash here is not the end of the runway - step a little further and try again.
+                float step = Mathf.Max(2f, obstacleLegMinGapSeconds * cps);
+                if (tight && earliest + step < lastAllowed) { lastEnd = Mathf.Max(lastEnd, earliest) + step; continue; }
+                break;
+            }
 
-            if (CanSlide(chosenKind)) { BuildSlider(seg, chosen); slideSigDone = true; slidersPlaced311++; }
+            if (IsSpin312(chosenKind))
+            {
+                // 3.12 rotating designs: a hazard (standing or sliding) whose arms turn about the rail and settle on
+                // chosenFaces exactly where they meet the runner.
+                BuildSlider(seg, chosen, SpinDegPerCube312(chosenKind, level, cps));
+                if (CanSlide(chosenKind)) { slideSigDone = true; slidersPlaced311++; }
+            }
+            else if (CanSlide(chosenKind)) { BuildSlider(seg, chosen); slideSigDone = true; slidersPlaced311++; }
+            else if (PlaceStanding312(cubes, chosenKind, chosenFaces, chosenFace, chosenMeet, chosenSpan)) { }
             else
             {
                 // Standing pillars: the very 3.10 poles (PathObstacleGuard + ObstacleLegPoleGuard; the bot reads them).
@@ -335,6 +398,11 @@ public partial class DynamicPathGenerator
                 }
             }
 
+            if (obstacleDesigns312 && !neonRunways)   // 3.12: show which faces are blocked (not on the neon levels 11-15)
+            {
+                bool sl = CanSlide(chosenKind);
+                Lane312(cubes, chosenFaces, sl ? chosenMeet - 2f : chosenMeet - chosenSpan - laneLead312, sl ? chosenMeet + 2f : chosenMeet + chosenSpan);
+            }
             seg.designMask311 |= 1 << (int)chosenKind;   // 3.11 skill-model tag
             placed.Add(new PlacedDesign { pat = chosen, meet = chosenMeet });
             laid.Add(new LaidStation { meet = chosenMeet, span = chosenSpan, faces = chosenFaces, slide = CanSlide(chosenKind) });
@@ -350,6 +418,7 @@ public partial class DynamicPathGenerator
         seg.obstacleGlideOutCubes = outCubes;
         seg.obstacleGlideOutFrom = Mathf.Min((lastPole >= 0f ? lastPole : first) + 1.5f, n - 1 - outCubes);
         if (EndlessDesigns && !obstacleTestMode) endlessDesignCount++;
+        theme312 = ObstacleTheme312.Totem;   // other obstacle legs (3.10 poles) keep the totem
         if (obstacleLegCoins && spawnCoins) PlaceObstacleLegCoins(seg, laid, first);
 
         if (logObstacleLegs)
@@ -399,23 +468,26 @@ public partial class DynamicPathGenerator
         }
     }
 
-    void BuildSlider(Segment seg, HazardPattern pat)
+    void BuildSlider(Segment seg, HazardPattern pat, float spinDegPerCube = 0f)
     {
         int n = seg.cubes.Count;
         Transform parent = seg.cubes[Mathf.Clamp(n / 2, 0, n - 1)].transform;
 
         var root = new GameObject("ObstaclePole") { layer = obstacleLayer };
         root.transform.SetParent(parent, false);
+        Transform spin = spinDegPerCube != 0f ? BuildSpin312(root.transform) : null;   // 3.12 rotating designs
         for (int s = 0; s < 4; s++)
         {
             if ((pat.faces & (1 << s)) == 0) continue;
             var holder = new GameObject("Face" + s) { layer = obstacleLayer };
-            holder.transform.SetParent(root.transform, false);
+            holder.transform.SetParent(spin != null ? spin : root.transform, false);
             holder.transform.localRotation = Quaternion.AngleAxis(-90f * s, Vector3.forward);   // local +y = out of face s
             var pillar = new GameObject("ObstaclePole") { layer = obstacleLayer };
             pillar.transform.SetParent(holder.transform, false);
             pillar.transform.localPosition = new Vector3(0f, cubeSize * 0.5f, 0f);
+            sliderBody312 = spinDegPerCube == 0f;   // 3.12 Apocalypse: a tram (not the rotating arms)
             BuildPillarBody(pillar.transform);
+            sliderBody312 = false;
         }
 
         var guard = root.AddComponent<PathObstacleGuard>();
@@ -429,5 +501,10 @@ public partial class DynamicPathGenerator
         hz.seg = seg;
         hz.pattern = pat;
         hz.shieldGuard = guard;
+        hz.spinRoot = spin;
+        hz.spinDegPerCube = spinDegPerCube;
+        // hidden until its first Update places it and scales it with the track (no full-size flash at the leg's middle
+        // on the frame it is laid, ahead of the reveal)
+        root.transform.localScale = Vector3.one * 0.0001f;
     }
 }

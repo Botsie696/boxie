@@ -1,0 +1,165 @@
+{
+  "name": "Rivet",
+  "description": "Rivet - orange riveted robot, socket eye, chimney smoke, tattered cape",
+  "materials": [
+    {
+      "name": "M_RV_body",
+      "hex": "#F08A24",
+      "emission": 0.0,
+      "texture": "T_RV_body.png"
+    },
+    {
+      "name": "M_RV_outline",
+      "hex": "#6B3508",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RV_lip",
+      "hex": "#FFC98A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RV_rivet",
+      "hex": "#B85E10",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RV_pipe",
+      "hex": "#3E3A36",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RV_seam",
+      "hex": "#B85E10",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RV_smoke",
+      "hex": "#CFC8BC",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RV_cape",
+      "hex": "#7E2234",
+      "emission": 0.0,
+      "texture": "T_RV_cape.png"
+    },
+    {
+      "name": "M_RV_cape_in",
+      "hex": "#4A1220",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RV_white",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RV_pupil",
+      "hex": "#111111",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RV_hl",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RV_lid",
+      "hex": "#F08A24",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RV_socket",
+      "hex": "#2B1A0A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RV_brow",
+      "hex": "#6B3508",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_RV_mouth",
+      "hex": "#2B1A0A",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.072,
+  "eye_count": 1,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Cape_C_01",
+    "Cape_C_02",
+    "Cape_C_03",
+    "Cape_L_01",
+    "Cape_L_02",
+    "Cape_L_03",
+    "Cape_R_01",
+    "Cape_R_02",
+    "Cape_R_03",
+    "Root",
+    "Shred0_01",
+    "Shred0_02",
+    "Shred0_03",
+    "Shred0_04",
+    "Shred0_05",
+    "Shred0_06",
+    "Shred1_01",
+    "Shred1_02",
+    "Shred1_03",
+    "Shred1_04",
+    "Shred1_05",
+    "Shred1_06",
+    "Shred2_01",
+    "Shred2_02",
+    "Shred2_03",
+    "Shred2_04",
+    "Shred2_05",
+    "Shred2_06",
+    "Smoke_0",
+    "Smoke_1",
+    "Smoke_2",
+    "Smoke_3"
+  ],
+  "objects": [
+    "Body",
+    "Cape",
+    "Decals",
+    "EyeWhite",
+    "Face",
+    "FaceDetail",
+    "Lids",
+    "Pupil",
+    "Rivet",
+    "Smoke",
+    "Static",
+    "Streamers",
+    "Totem3D"
+  ]
+}

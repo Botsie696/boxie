@@ -1,0 +1,157 @@
+{
+ "levels": [
+  "theme_original",
+  "theme_v1",
+  "theme_v2",
+  "theme_v3",
+  "theme_v4",
+  "theme_v5",
+  "theme_v6",
+  "theme_v7",
+  "theme_v8",
+  "theme_v9",
+  "theme_v10",
+  "theme_v11",
+  "theme_v12",
+  "theme_v13",
+  "theme_v1",
+  "theme_v2",
+  "theme_v3",
+  "theme_v4"
+ ],
+ "hipHopSfxLevels": [
+  1,
+  2,
+  3,
+  7,
+  8,
+  9,
+  13,
+  14
+ ],
+ "variants": {
+  "theme_v1": {
+   "name": "theme_v1",
+   "track": "theme",
+   "semis": 0,
+   "seconds": 85.33333333333333,
+   "samples": 3763200,
+   "bpm": 90,
+   "entrySeconds": 28.666666666666668
+  },
+  "theme_v2": {
+   "name": "theme_v2",
+   "track": "theme",
+   "semis": 1,
+   "seconds": 80.54394557823129,
+   "samples": 3551988,
+   "bpm": 95.35167849233657,
+   "entrySeconds": 27.057731717687076
+  },
+  "theme_v3": {
+   "name": "theme_v3",
+   "track": "theme",
+   "semis": 1,
+   "seconds": 80.54394557823129,
+   "samples": 3551988,
+   "bpm": 95.35167849233657,
+   "entrySeconds": 27.057731717687076
+  },
+  "theme_v4": {
+   "name": "theme_v4",
+   "track": "theme",
+   "semis": 2,
+   "seconds": 76.0233560090703,
+   "samples": 3352630,
+   "bpm": 101.02158434784357,
+   "entrySeconds": 25.539096159297053
+  },
+  "theme_v5": {
+   "name": "theme_v5",
+   "track": "theme",
+   "semis": 1,
+   "seconds": 80.54394557823129,
+   "samples": 3551988,
+   "bpm": 95.35167849233657,
+   "entrySeconds": 27.057731717687076
+  },
+  "theme_v6": {
+   "name": "theme_v6",
+   "track": "theme",
+   "semis": 2,
+   "seconds": 76.0233560090703,
+   "samples": 3352630,
+   "bpm": 101.02158434784357,
+   "entrySeconds": 25.539096159297053
+  },
+  "theme_v7": {
+   "name": "theme_v7",
+   "track": "theme",
+   "semis": 2,
+   "seconds": 76.0233560090703,
+   "samples": 3352630,
+   "bpm": 101.02158434784357,
+   "entrySeconds": 25.539096159297053
+  },
+  "theme_v8": {
+   "name": "theme_v8",
+   "track": "theme",
+   "semis": 1,
+   "seconds": 80.54394557823129,
+   "samples": 3551988,
+   "bpm": 95.35167849233657,
+   "entrySeconds": 27.057731717687076
+  },
+  "theme_v9": {
+   "name": "theme_v9",
+   "track": "theme",
+   "semis": 2,
+   "seconds": 76.0233560090703,
+   "samples": 3352630,
+   "bpm": 101.02158434784357,
+   "entrySeconds": 25.539096159297053
+  },
+  "theme_v10": {
+   "name": "theme_v10",
+   "track": "theme",
+   "semis": 1,
+   "seconds": 80.54394557823129,
+   "samples": 3551988,
+   "bpm": 95.35167849233657,
+   "entrySeconds": 27.057731717687076
+  },
+  "theme_v11": {
+   "name": "theme_v11",
+   "track": "theme",
+   "semis": 2,
+   "seconds": 76.0233560090703,
+   "samples": 3352630,
+   "bpm": 101.02158434784357,
+   "entrySeconds": 25.539096159297053
+  },
+  "theme_v12": {
+   "name": "theme_v12",
+   "track": "theme",
+   "semis": 2,
+   "seconds": 76.0233560090703,
+   "samples": 3352630,
+   "bpm": 101.02158434784357,
+   "entrySeconds": 25.539096159297053
+  },
+  "theme_v13": {
+   "name": "theme_v13",
+   "track": "theme",
+   "semis": 2,
+   "seconds": 76.0233560090703,
+   "samples": 3352630,
+   "bpm": 101.02158434784357,
+   "entrySeconds": 25.539096159297053
+  },
+  "theme_original": {
+   "name": "theme_original",
+   "track": "theme",
+   "semis": 0,
+   "entrySeconds": 0
+  }
+ }
+}

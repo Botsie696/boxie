@@ -18,7 +18,7 @@ using UnityEngine.SceneManagement;
 public static class SoulCubeBuilder
 {
     const string Root = "Assets/SoulCubes";
-    const string MeshDir = Root + "/Meshes", MatDir = Root + "/Materials", PrefabDir = Root + "/Prefabs", SkinDir = Root + "/Skins";
+    const string MeshDir = Root + "/Meshes", MatDir = Root + "/Materials", PrefabDir = "Assets/Characters/Prefabs", SkinDir = Root + "/Skins";
     const string CatalogPath = "Assets/Checkpoints/Resources/SkinCatalog.asset";
 
     static Scene preview;

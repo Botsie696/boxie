@@ -32,9 +32,17 @@ public static class TutorialHud
 /// corner and the lesson runs again with more help. The camera never turns during the tutorial (every zone is
 /// pinned to one yaw).
 ///
-/// Boots itself in the scene named SceneName (and, as before, MainScene), or in any scene whose
-/// DynamicPathGenerator has "Tutorial In This Scene" ticked - nothing to add to the scene. Skips everything if
-/// PlayerPrefs "TutorialCompleted" is 1.
+/// The track is a fixed preset of legs (DynamicPathGeneratorTutorial.TutorialPreset), the same every time. The
+/// prompt is worked out again from the runner's real face whenever it changes (a wrong tap, half a flip, a dropped
+/// tap), so it never points at the wrong side. Safety nets: a guided corner waits (with a fresh nudge every few
+/// seconds) until the runner is really on the turn face; three misses on one corner and the tutorial plays the
+/// roll itself; a rewind that keeps landing in a miss lays the track again; twelve misses (or eight minutes) and
+/// it hands over early.
+///
+/// Played ONCE: there is no replay button and the pause screen hides RESTART while it runs. TutorialCompleted is
+/// saved at the hand-over (quitting half way plays it again next start). Boots itself in the scene named SceneName
+/// (and, as before, MainScene), or in any scene whose DynamicPathGenerator has "Tutorial In This Scene" ticked.
+/// Skips everything if PlayerPrefs "TutorialCompleted" is 1.
 /// </summary>
 public class TutorialManager : MonoBehaviour
 {
@@ -104,6 +112,9 @@ public class TutorialManager : MonoBehaviour
     Hint hint;
     bool prompted, succeeded, handsOffShown;
     bool slow;
+    float slowScale = 1f;   // the slow-motion factor while slow (guided: the style's slowMoScale; lighter hints: GentleSlow)
+    const float GentleSlow = 0.45f;
+    bool wrongWayHelp;      // this corner went the wrong way once: full help (chevrons, lane) until it is behind
     Filter filter = Filter.Open;
     int promptSide, targetFace, tapsWanted, tapsAccepted;
     PromptKind kind;
@@ -120,6 +131,20 @@ public class TutorialManager : MonoBehaviour
     readonly Finger[] fingers = new Finger[10];
     float lastOpenTapTime = -10f, lastAcceptedTime = -10f;
     int lastOpenTapDir, lastAcceptedDir;
+    float LastTapTime => Mathf.Max(lastOpenTapTime, lastAcceptedTime);
+
+    // ---- safety nets (a player who never gets it, or never does anything, is never stuck)
+    int totalMisses;
+    float holdIdle;          // real seconds the world has stood still at a guided corner with no tap
+    float lastRewoundTime = -10f;
+    float activeSeconds;
+    bool giveUpPending;
+    bool hudHidden;
+    int quickFails;          // misses that came almost at once after a rewind (the rewind landed in a miss)
+    int promptNeed;          // the taps the prompt on screen was worked out for
+    const int AutoplayAfterMisses = 3;    // this many misses on one corner: the tutorial plays the roll itself
+    const int GiveUpAfterMisses = 12;     // this many in all: hand over early
+    const float GiveUpAfterSeconds = 480f;
 
     // ---- miss + rewind
     bool failing, flashLane;
@@ -167,33 +192,24 @@ public class TutorialManager : MonoBehaviour
         if (!byName && !checkbox) return;
 
         var go = new GameObject("TutorialManager");
-        // The tutorial scene itself and checkbox scenes also get the "?" replay and the first-encounter hints.
+        // The tutorial scene itself and checkbox scenes also get the first-encounter hints. There is no replay:
+        // the tutorial is played once, at the very start of the game.
         if (checkbox || s.name == SceneName)
-        {
-            go.AddComponent<TutorialReplayButton>();
             go.AddComponent<FirstEncounterHints>().enableFirstEncounterHints = true;
-        }
         go.AddComponent<TutorialManager>();
     }
 
     public static bool Completed => PlayerPrefs.GetInt(PrefKey, 0) == 1;
 
-    /// <summary>
-    /// Set by the "?" (or any replay button): the next scene load plays the tutorial once, WITHOUT touching the
-    /// saved TutorialCompleted flag, so Level 1 from the menu never shows it again.
-    /// </summary>
-    public static bool ReplayOnce;
-
+    // Statics survive between plays in the editor (domain reload off): start every play clean.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() { ReplayOnce = false; }
+    static void ResetStatics() { Running = false; TutorialHud.Alpha = 1f; }
 
     // Awake runs before the generator's Start, so flagging it here makes its very first GenerateNewPath lay the
     // scripted opening, and the camera's first plan already uses the locked yaw.
     void Awake()
     {
-        bool replay = ReplayOnce;
-        ReplayOnce = false;
-        if (Completed && !replay) { done = true; return; }
+        if (Completed) { done = true; return; }
 
         gen = FindFirstObjectByType<DynamicPathGenerator>();
         runner = FindFirstObjectByType<CubeRailRunner>();
@@ -206,9 +222,11 @@ public class TutorialManager : MonoBehaviour
         gen.tutorialActive = true;
         Running = true;
         TutorialHud.Alpha = 0f;
+        hudHidden = true;
         TutorialTelemetry.Reset();
-        // Quitting (or being killed) mid-tutorial counts as having seen it: marked at the start, never cleared.
-        if (PlayerPrefs.GetInt(PrefKey, 0) != 1) { PlayerPrefs.SetInt(PrefKey, 1); PlayerPrefs.Save(); }
+        // TutorialCompleted is saved at the hand-over (or by the safety net), never cleared by the game: a player
+        // who quits half way through gets the lessons on the next start, one who finished never sees them again.
+        activeSeconds = 0f;
 
         // One camera yaw for the whole tutorial: the opening heading, turned by the rig's isometric offset (the leg
         // runs away up the screen). The generator pins every zone to it and plans the left/right lessons against it.
@@ -276,12 +294,17 @@ public class TutorialManager : MonoBehaviour
     void OnDestroy()
     {
         RestoreTime();
-        if (!done && booted)
+        // Leaving the scene at any point (MENU on the pause screen, the app being closed, even before Start ran or
+        // during the hand-over's fade-in): the next scene gets the HUD fully shown and no tutorial flagged as running.
+        if (hudHidden || !done) TutorialHud.Alpha = 1f;
+        if (!done) Running = false;
+        if (runner != null && !done)
         {
-            TutorialHud.Alpha = 1f;
-            Running = false;
+            runner.tutorialInputFilter = null;
+            runner.tutorialOwnsTouch = false;
+            runner.suppressGameOver = false;
+            runner.forceTapMode = false;
         }
-        if (Running && !done) Running = false;
         TutorialStyle.GuidanceOverride = null;
         DestroyObstacle();
     }
@@ -392,6 +415,22 @@ public class TutorialManager : MonoBehaviour
         if (failing) { TickFail(); return; }
         if (stage == Stage.L0) { TickL0(); return; }
 
+        // Safety net: something has gone round too many times (or the lessons have simply run far too long - only
+        // time actually playing counts: not the pause screen, the app in the background or a guided corner waiting).
+        if (!holding) activeSeconds += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+        if (!giveUpPending && (totalMisses >= GiveUpAfterMisses || activeSeconds > GiveUpAfterSeconds))
+        {
+            giveUpPending = true;
+            Log("[Tutorial] safety net armed (misses " + totalMisses + ", " + activeSeconds.ToString("0") + " s): hand-over at the next safe moment");
+        }
+        // The hand-over itself waits for a moment the runner is safely on the track (never mid-air or at the edge).
+        if (giveUpPending && runner.FlyingSeconds <= 0f && !runner.IsRevolving && SafeToHandOver())
+        {
+            Log("[Tutorial] safety net: handing over early");
+            Handoff();
+            return;
+        }
+
         if (runner.FlyingSeconds > CubeRailRunner.FailFlyingSeconds) { BeginFail("missed the corner"); return; }
 
         Segment seg = gen.PlayerSegment;
@@ -413,7 +452,7 @@ public class TutorialManager : MonoBehaviour
     // pause screen and the game's other time effects still stack on top instead of being overwritten every frame.
     void EaseTime()
     {
-        float target = rewind.Playing || holding ? 0f : failing ? st.failTimeScale : slow ? st.slowMoScale : 1f;
+        float target = rewind.Playing || holding ? 0f : failing ? st.failTimeScale : slow ? slowScale : 1f;
         float now = tutScale;
         if (target <= 0f) now = 0f;
         else if (target < now)
@@ -457,8 +496,12 @@ public class TutorialManager : MonoBehaviour
                     if (onDown) Fire(t.position.x > Screen.width * 0.5f ? 1 : -1);
                     break;
                 case TouchPhase.Ended:
-                case TouchPhase.Canceled:
                     if (fingers[id].active && !onDown) Fire(DirOf(fingers[id].start, t.position));
+                    fingers[id].active = false;
+                    break;
+                case TouchPhase.Canceled:
+                    // The OS took the touch away (a call, the notification shade, the app going to the background,
+                    // a palm): not a tap.
                     fingers[id].active = false;
                     break;
             }
@@ -529,7 +572,18 @@ public class TutorialManager : MonoBehaviour
                     }
                     return false;
                 }
-                if (tapsAccepted >= tapsWanted) return false;
+                if (stage == Stage.L0)
+                {
+                    if (tapsAccepted >= tapsWanted) return false;
+                }
+                else
+                {
+                    // Taken while the runner still needs it: the taps already queued must not cover the turn yet.
+                    // (Counting accepted taps instead left a guided corner waiting for nothing whenever the runner
+                    // had dropped one, so it was missed, rewound and missed again.)
+                    int need = FacesBetween(runner.currentSideIndex, targetFace);
+                    if (need == 0 || runner.QueuedInputCount >= need) return false;
+                }
                 // A second single tap on the same half this soon would read as a double tap (a flip).
                 if (kind == PromptKind.Tap && dir == lastAcceptedDir && now - lastAcceptedTime < 0.55f) return false;
                 tapsAccepted++;
@@ -553,6 +607,21 @@ public class TutorialManager : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ helpers
+
+    // At least a second of track ahead of the runner before its next corner, and it is already on the face it
+    // needs for it (or the leg is the last scripted one): the game can take over without an instant fall.
+    bool SafeToHandOver()
+    {
+        Segment seg = gen.PlayerSegment;
+        if (seg == null) return false;
+        Segment next = gen.SegmentAfter(seg);
+        if (next == null) return true;
+        if (runner.currentSideIndex == runner.SideFacing(next.direction)) return true;   // the corner will be taken
+        return SecondsTo(LastCubePos(seg), seg.direction) > 1f;   // else a second to make the turn on its own
+    }
+
+    // Rolls between two faces of the same cube: 0, 1 or 2.
+    static int FacesBetween(int from, int to) => from == to ? 0 : (from + 2) % 4 == to ? 2 : 1;
 
     // The face a tap on `side` rolls the runner onto, or -1.
     int MidFace(int side)
@@ -656,9 +725,9 @@ public class TutorialManager : MonoBehaviour
     {
         if (arrows == null) return;
         arrows.tutorialSettings = st.chevrons;
-        arrows.tutorialBoost = ArrowBoost(h);
+        arrows.tutorialBoost = wrongWayHelp ? Mathf.Max(ArrowBoost(h), st.l3AssistBoost) : ArrowBoost(h);
         // L3's chevron-only corner: the lane shrinks back to just the chevrons as the runner closes in.
-        arrows.tutorialLaneScale = h == Hint.ChevronOnly
+        arrows.tutorialLaneScale = h == Hint.ChevronOnly && !wrongWayHelp
             ? Mathf.Clamp01((secs - 0.15f) / Mathf.Max(0.1f, st.l3ChevronLead))
             : 1f;
     }
@@ -768,6 +837,7 @@ public class TutorialManager : MonoBehaviour
     void BeginCorner(Segment seg, int leg)
     {
         cornerLeg = leg;
+        wrongWayHelp = false;
         prompted = succeeded = handsOffShown = false;
         slow = false;
         filter = Filter.Open;
@@ -797,7 +867,11 @@ public class TutorialManager : MonoBehaviour
         if (prompted)
         {
             if (!succeeded && cur == target) { Success(); EndPrompt(true); }
-            else UpdateHold(secs, cur == target);
+            else
+            {
+                if (!succeeded) RefreshPrompt(target);
+                UpdateHold(secs, cur == target);
+            }
             return;
         }
 
@@ -828,14 +902,14 @@ public class TutorialManager : MonoBehaviour
         succeeded = false;
         targetFace = target;
         tapsAccepted = 0;
-        kind = taps == 1 ? PromptKind.Tap : (teachFlip ? PromptKind.DoubleTap : PromptKind.TwoTaps);
-        tapsWanted = taps == 1 ? 1 : 2;
-        // Re-asked on every corner: the left/right mapping is locked per leg (CubeRailRunner.UpdateLegView).
-        promptSide = taps == 1 ? runner.TapDirectionToReach(target) : FlipSide();
-        if (promptSide == 0) promptSide = 1;
+        holdIdle = 0f;
+        PromptFor(target, taps, out kind, out promptSide);
+        promptNeed = taps;
+        tapsWanted = kind == PromptKind.Tap ? 1 : 2;
         promptStart = Time.unscaledTime;
 
-        slow = IsSlow(hint);
+        slow = IsSlow(hint) || hint == Hint.Assist;
+        slowScale = IsSlow(hint) ? st.slowMoScale : GentleSlow;   // a lighter slow-down where the hints start to fade
         filter = IsFiltered(hint) ? Filter.Prompt : Filter.Open;
         // A correct tap a moment BEFORE the prompt appeared still counts.
         if (filter == Filter.Prompt && lastOpenTapDir == promptSide && Time.unscaledTime - lastOpenTapTime <= st.promptGraceSeconds)
@@ -852,13 +926,109 @@ public class TutorialManager : MonoBehaviour
         Log("[Tutorial] prompt " + hint + " " + kind + " side=" + promptSide + " face " + runner.currentSideIndex + "->" + target);
     }
 
+    // True once the corner in hand teaches the opposite face (L6 and the obstacle); before that a face two rolls
+    // away (after a wrong tap) is asked for one single tap at a time, never as a flip the player has not met yet.
+    bool LessonTeachesFlip => cornerLeg >= 0 && (cornerLeg >= DynamicPathGenerator.LessonCornerTaps.Length
+                                                 || DynamicPathGenerator.LessonCornerTaps[cornerLeg] == 2);
+
+    // What to ask for, from the runner's face right now: the kind of tap and the half of the screen.
+    void PromptFor(int target, int need, out PromptKind k, out int side)
+    {
+        if (need <= 1)
+        {
+            k = PromptKind.Tap;
+            // Asked of the runner itself (the same mapping as a real tap): left/right are locked per leg.
+            side = runner.TapDirectionToReach(target);
+        }
+        else
+        {
+            k = LessonTeachesFlip ? (teachFlip ? PromptKind.DoubleTap : PromptKind.TwoTaps) : PromptKind.Tap;
+            side = FlipSide();
+        }
+        if (side == 0) side = promptSide != 0 ? promptSide : 1;
+    }
+
+    // The runner is not where the prompt on screen was worked out for (a wrong tap in a lesson that takes every
+    // tap, half of a flip played, a dropped tap): once everything has played out, ask again from where it is now.
+    // Before this the prompt kept pointing at the half worked out when it first appeared, which then sent the
+    // player to the other side of the track.
+    void RefreshPrompt(int target)
+    {
+        if (runner.QueuedInputCount > 0 || runner.IsRevolving) return;
+        if (Time.unscaledTime - LastTapTime < 0.3f) return;   // a double tap may still be on its way
+        int need = FacesBetween(runner.currentSideIndex, target);
+        if (need == 0) return;
+
+        int side;
+        PromptKind k;
+        if (need == promptNeed)
+        {
+            if (need != 1) return;   // still the same two rolls away: the prompt on screen stands
+            k = PromptKind.Tap;
+            side = runner.TapDirectionToReach(target);
+            if (side == 0 || (side == promptSide && kind == PromptKind.Tap)) return;
+        }
+        else PromptFor(target, need, out k, out side);
+
+        // Rolled the wrong way (further from the face than before, or onto a face that now wants the other half):
+        // whatever the lesson, the player is lost - slow the world down and show everything again: the half to tap,
+        // the roll, and the ghost on the exact face to be on.
+        bool wrongWay = need >= promptNeed;
+        if (wrongWay) wrongWayHelp = true;
+        promptNeed = need;
+        kind = k;
+        promptSide = side;
+        tapsAccepted = 0;
+        tapsWanted = k == PromptKind.Tap ? 1 : 2;
+        promptStart = Time.unscaledTime;
+        if (wrongWay)
+        {
+            if (!slow) { slow = true; slowScale = GentleSlow; }
+            ui.ShowPrompt(promptSide, kind, HasDimmer(hint), true, true);
+            ghost.Show(target);
+            if (arrows != null) arrows.tutorialBoost = Mathf.Max(arrows.tutorialBoost, st.l3AssistBoost);
+            arc.HideAll();
+            TutorialRollArc.Kind wk = kind == PromptKind.Tap ? TutorialRollArc.Kind.Roll90 : kind == PromptKind.DoubleTap ? TutorialRollArc.Kind.Flip180 : TutorialRollArc.Kind.TwoRolls;
+            arc.Show(promptSide, wk, runner.currentSideIndex, MidFace(promptSide));
+            Log("[Tutorial] wrong way: full help, slow motion, ghost on face " + target);
+        }
+        else if (HasThumb(hint)) ui.ShowPrompt(promptSide, kind, HasDimmer(hint), true, true);
+        if (!wrongWay && HasArc(hint))
+        {
+            arc.HideAll();
+            TutorialRollArc.Kind ak = kind == PromptKind.Tap ? TutorialRollArc.Kind.Roll90 : kind == PromptKind.DoubleTap ? TutorialRollArc.Kind.Flip180 : TutorialRollArc.Kind.TwoRolls;
+            arc.Show(promptSide, ak, runner.currentSideIndex, MidFace(promptSide));
+        }
+        Log("[Tutorial] re-prompt " + kind + " side=" + promptSide + " face " + runner.currentSideIndex + "->" + target + " (" + need + " to go)");
+    }
+
     // Guided prompts (only the right tap is taken) never let the corner go by: just before it the world stands
-    // still until the taps come. Released while a taken tap is still to be played or the roll is under way, so
-    // each roll plays out (in slow motion) before it waits again for the next one.
+    // still until the runner is really on the face it needs (not merely until enough taps were taken - a tap the
+    // runner dropped used to release the hold and send the player round the same miss forever). Released while
+    // a taken tap is still to be played or the roll is under way, so each roll plays out before it waits again.
     void UpdateHold(float secs, bool onTarget)
     {
-        holding = !succeeded && !onTarget && IsFiltered(hint) && tapsAccepted < tapsWanted
-                  && secs <= GuidedHoldSeconds && runner.QueuedInputCount == 0 && !runner.IsRevolving;
+        holding = !succeeded && !onTarget && IsFiltered(hint)
+                  && secs <= GuidedHoldSeconds && runner.QueuedInputCount == 0 && !runner.IsRevolving
+                  && Time.unscaledTime - LastTapTime > 0.25f;
+        if (!holding) { holdIdle = 0f; return; }
+
+        holdIdle += Time.unscaledDeltaTime;
+        // Waiting with no tap: the prompt is shown afresh now and then so it never just sits there.
+        if (holdIdle >= 4f)
+        {
+            holdIdle = 0f;
+            if (HasThumb(hint)) ui.ShowPrompt(promptSide, kind, HasDimmer(hint), true, true);
+            if (arrows != null) arrows.Burst(0.6f);
+        }
+        // This corner has been missed again and again: the tutorial plays the roll itself and moves on.
+        int leg = cornerLeg;
+        if (leg >= 0 && leg < missesOnLeg.Length && missesOnLeg[leg] >= AutoplayAfterMisses && holdIdle > 0.6f)
+        {
+            Log("[Tutorial] autoplay on corner " + leg + " after " + missesOnLeg[leg] + " misses");
+            holdIdle = 0f;
+            Fire(promptSide);
+        }
     }
 
     void EndPrompt(bool success)
@@ -904,7 +1074,7 @@ public class TutorialManager : MonoBehaviour
         float secs = SecondsTo(obstacleCentre, obstacleLegDir);
         if (prompted || secs > LeadFor(hint))
         {
-            if (prompted) { DrawOpenLane(); UpdateHold(secs, false); }
+            if (prompted) { RefreshPrompt(safeSide); DrawOpenLane(); UpdateHold(secs, false); }
             return;
         }
 
@@ -1041,6 +1211,8 @@ public class TutorialManager : MonoBehaviour
         Lesson l = LessonOfLeg(leg);
         Log("[Tutorial] miss on " + l + ": " + why);
         TutorialTelemetry.Retry(l.ToString());
+        totalMisses++;
+        quickFails = Time.time - lastRewoundTime < 0.4f ? quickFails + 1 : 0;
         if (l == Lesson.L2_SeeWhatHappens) TutorialTelemetry.L2(false);
         if (leg >= 0 && leg < failedOnLeg.Length)
         {
@@ -1059,7 +1231,11 @@ public class TutorialManager : MonoBehaviour
         failLeg = leg;
         // When it left the track (game time): the rewind lands rewindToBeforeCorner before that.
         failCornerTime = Time.time - runner.FlyingSeconds;
-        failCube = runner.currentCube;   // the leg it missed on (currentCube is a leg's first cube)
+        // The rewind never goes back past the landing on the leg it missed on. That is the leg's FIRST cube: the
+        // runner's currentCube is the cube under it, i.e. the last one at a miss, and stopping there rewound a mere
+        // fraction of a second, too close to the corner to do anything, so the same miss came round forever.
+        Segment missLeg = gen.TutorialSegment(leg) ?? gen.PlayerSegment;
+        failCube = missLeg != null && missLeg.cubes.Count > 0 && missLeg.cubes[0] != null ? missLeg.cubes[0].transform : runner.currentCube;
         flashLane = l == Lesson.L2_SeeWhatHappens;
 
         slow = false;
@@ -1079,6 +1255,15 @@ public class TutorialManager : MonoBehaviour
         if (failT < st.failSeconds) return;
 
         if (arrows != null) arrows.tutorialLaneFlash = 0f;
+        // The last rewinds landed the runner straight into another miss: lay the track again instead (the retry
+        // hints are kept, so the corners already learned go by quickly).
+        if (quickFails >= 2)
+        {
+            quickFails = 0;
+            failing = false;
+            FullRebuild("the rewind keeps landing in a miss");
+            return;
+        }
         ui.SetRewind(true);
         float to = failCornerTime - st.rewindToBeforeCorner;
         if (!rewind.Begin(to, st.rewindSeconds, OnRewound, failCube))
@@ -1097,6 +1282,8 @@ public class TutorialManager : MonoBehaviour
         if (restored > 0 && gen.Coins != null) gen.Coins.currentScore = Mathf.Max(0, gen.Coins.currentScore - restored);
         cornerLeg = -2;          // the corner starts again, with its retry hint
         lastOpenTapTime = -10f;
+        lastAcceptedTime = -10f;
+        lastRewoundTime = Time.time;
         lastLogLeg = gen.TutorialLegOf(gen.PlayerSegment);
         Log("[Tutorial] rewound to leg " + lastLogLeg + " side=" + runner.currentSideIndex + " (coins back: " + restored + ")");
     }
@@ -1105,7 +1292,13 @@ public class TutorialManager : MonoBehaviour
 
     void Handoff()
     {
+        if (done) return;
         done = true;
+        holding = false;
+        failing = false;
+        if (rewind != null) rewind.Cancel();
+        ui.SetRewind(false);
+        ui.HandsOff(false);
         Running = false;
         PlayerPrefs.SetInt(PrefKey, 1);
         PlayerPrefs.Save();
@@ -1126,6 +1319,7 @@ public class TutorialManager : MonoBehaviour
             arrows.tutorialMode = false;
             arrows.tutorialBoost = 0f;
             arrows.tutorialLaneFlash = 0f;
+            arrows.tutorialLaneScale = 1f;
         }
         gen.EndTutorial();
 

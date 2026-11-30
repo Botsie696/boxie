@@ -1,0 +1,343 @@
+{
+  "name": "Kong",
+  "description": "HERO gorilla - dense black/silver coat, sculpted face, 3 m headband tails, katana",
+  "materials": [
+    {
+      "name": "M_KG_body",
+      "hex": "#1E2022",
+      "emission": 0.0,
+      "texture": "T_KG_body.png"
+    },
+    {
+      "name": "M_KG_lip",
+      "hex": "#5A6168",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_KG_outline",
+      "hex": "#0A0B0C",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_KG_cape",
+      "hex": "#16171A",
+      "emission": 0.0,
+      "texture": "T_KG_cape.png"
+    },
+    {
+      "name": "M_KG_cape_in",
+      "hex": "#8E1422",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_KG_cape_hem",
+      "hex": "#C81E2C",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_KG_clasp",
+      "hex": "#B79A4A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_KG_fur",
+      "hex": "#1A1B1D",
+      "emission": 0.0,
+      "texture": "T_KG_fur.png"
+    },
+    {
+      "name": "M_KG_fur_tip",
+      "hex": "#3D4247",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_KG_silver",
+      "hex": "#8F969C",
+      "emission": 0.0,
+      "texture": "T_KG_silver.png"
+    },
+    {
+      "name": "M_KG_silver_tip",
+      "hex": "#D9DEE2",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_KG_ear",
+      "hex": "#2F2B29",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_KG_ear_in",
+      "hex": "#1A1716",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_KG_band",
+      "hex": "#C81E2C",
+      "emission": 0.0,
+      "texture": "T_KG_band.png"
+    },
+    {
+      "name": "M_KG_sheath",
+      "hex": "#141618",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_KG_guard",
+      "hex": "#B79A4A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_KG_hilt",
+      "hex": "#D8CFB4",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_KG_bead",
+      "hex": "#C9A24A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_KG_band_in",
+      "hex": "#8A1220",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_KG_skin",
+      "hex": "#2F2B29",
+      "emission": 0.0,
+      "texture": "T_KG_skin.png"
+    },
+    {
+      "name": "M_KG_skin_hi",
+      "hex": "#45403C",
+      "emission": 0.0,
+      "texture": "T_KG_skin_hi.png"
+    },
+    {
+      "name": "M_KG_nostril",
+      "hex": "#0A0908",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_KG_wrinkle",
+      "hex": "#141211",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_KG_scar",
+      "hex": "#4A3E3A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_KG_white",
+      "hex": "#3A2A22",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_KG_rim",
+      "hex": "#151312",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_KG_iris",
+      "hex": "#6A3A16",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_KG_pupil",
+      "hex": "#070404",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_KG_hl",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_KG_lash",
+      "hex": "#1A1214",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_KG_lid",
+      "hex": "#2F2B29",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_KG_inmouth",
+      "hex": "#2A0E14",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_KG_lipm",
+      "hex": "#262221",
+      "emission": 0.0,
+      "texture": "T_KG_lipm.png"
+    },
+    {
+      "name": "M_KG_brow",
+      "hex": "#0E0F10",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.013,
+  "eye_count": 2,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised",
+    "Talk"
+  ],
+  "bones": [
+    "BandTail_L_01",
+    "BandTail_L_02",
+    "BandTail_L_03",
+    "BandTail_L_04",
+    "BandTail_L_05",
+    "BandTail_L_06",
+    "BandTail_L_07",
+    "BandTail_L_08",
+    "BandTail_R_01",
+    "BandTail_R_02",
+    "BandTail_R_03",
+    "BandTail_R_04",
+    "BandTail_R_05",
+    "BandTail_R_06",
+    "BandTail_R_07",
+    "BandTail_R_08",
+    "Cape_C_01",
+    "Cape_C_02",
+    "Cape_C_03",
+    "Cape_C_04",
+    "Cape_C_05",
+    "Cape_C_06",
+    "Cape_C_07",
+    "Cape_C_08",
+    "Cape_L_01",
+    "Cape_L_02",
+    "Cape_L_03",
+    "Cape_L_04",
+    "Cape_L_05",
+    "Cape_L_06",
+    "Cape_L_07",
+    "Cape_L_08",
+    "Cape_R_01",
+    "Cape_R_02",
+    "Cape_R_03",
+    "Cape_R_04",
+    "Cape_R_05",
+    "Cape_R_06",
+    "Cape_R_07",
+    "Cape_R_08",
+    "Crest_Top",
+    "Ear_L_01",
+    "Ear_R_01",
+    "Fur2_Back",
+    "Fur2_Left",
+    "Fur2_Right",
+    "Fur2_Top",
+    "Fur_Front",
+    "Fur_Left",
+    "Fur_Right",
+    "Mane00_01",
+    "Mane00_02",
+    "Mane00_03",
+    "Mane01_01",
+    "Mane01_02",
+    "Mane01_03",
+    "Mane02_01",
+    "Mane02_02",
+    "Mane02_03",
+    "Mane03_01",
+    "Mane03_02",
+    "Mane03_03",
+    "Mane04_01",
+    "Mane04_02",
+    "Mane04_03",
+    "Mane05_01",
+    "Mane05_02",
+    "Mane05_03",
+    "Mane06_01",
+    "Mane06_02",
+    "Mane06_03",
+    "Mane07_01",
+    "Mane07_02",
+    "Mane07_03",
+    "Mane08_01",
+    "Mane08_02",
+    "Mane08_03",
+    "Mane09_01",
+    "Mane09_02",
+    "Mane09_03",
+    "Mane10_01",
+    "Mane10_02",
+    "Mane10_03",
+    "Mane11_01",
+    "Mane11_02",
+    "Mane11_03",
+    "Mane12_01",
+    "Mane12_02",
+    "Mane12_03",
+    "Mane13_01",
+    "Mane13_02",
+    "Mane13_03",
+    "Root",
+    "Silver_Back",
+    "Silver_Top"
+  ],
+  "objects": [
+    "Band",
+    "Body",
+    "Cape",
+    "Ears",
+    "EyeRim",
+    "EyeWhite_L",
+    "EyeWhite_R",
+    "Face",
+    "FaceDetail",
+    "Fur",
+    "Kong",
+    "Lids_L",
+    "Lids_R",
+    "Mane",
+    "Mouth",
+    "Pupil_L",
+    "Pupil_R",
+    "Static",
+    "Totem3D"
+  ]
+}

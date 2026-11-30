@@ -183,6 +183,7 @@ public class RunnerShieldFX : MonoBehaviour
         TimeScaleMixer.Set(TimeScaleMixer.Source.HitStop, 0f);
         hitStopEnd = Time.unscaledTime + S.hitStopSeconds;
         Haptics.MediumImpact();
+        GameAudio.Play(Sfx.PowerUp);
         hud.EdgeTint(S.bodyColor, 0.2f);
         if (trailFx != null) trailFx.SmallBurst(S.bodyColor, 6f);
         else if (boostFx != null) boostFx.PowerRing(6f, 0.4f, 0.9f);
@@ -284,6 +285,7 @@ public class RunnerShieldFX : MonoBehaviour
         hud.Hide(PowerUpType.Shield, true);
         hud.EdgeTint(S.bodyColor, 0.3f, 0.35f);
         Haptics.MediumImpact(); Haptics.LightImpact();
+        GameAudio.Play(Sfx.Shield);
         if (trailFx != null) trailFx.SmallBurst(S.bodyColor, 5f);
 
         // Flicker while invulnerable: the runner's own meshes only.

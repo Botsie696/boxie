@@ -39,7 +39,7 @@ public partial class DynamicPathGenerator
         if (!Waves) return true;
         var P = difficultyProfile;
         if (s.phase == WavePhase.Release || s.phase == WavePhase.Cooldown) return false;
-        if (s.glide || s.breather || s.cyclePos < P.ShapeForCycle(s.cycle).firstHazardLeg || s.boost || s.portalRole != 0) return false;
+        if (s.glide || s.breather || s.cyclePos < P.ShapeForCycle(s.cycle).firstHazardLeg || s.boost || s.portalRole != 0 || s.rotate312) return false;
 
         int taps = s.taps >= 0 ? s.taps : 0;
         if (s.hazardCost + hazardCost + taps > P.LegCostCapForCycle(s.cycle)) return false;

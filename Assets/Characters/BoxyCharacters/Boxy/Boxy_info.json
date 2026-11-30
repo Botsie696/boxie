@@ -1,0 +1,128 @@
+{
+  "name": "Boxy",
+  "description": "Baseline: yellow eye block, Monument-Valley flat look",
+  "materials": [
+    {
+      "name": "M_BX_band",
+      "hex": "#FF8C33",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BX_body",
+      "hex": "#FFCA25",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BX_outline",
+      "hex": "#8C6F14",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BX_lip",
+      "hex": "#FFF0B0",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BX_lav",
+      "hex": "#CCCCF2",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BX_ltyel",
+      "hex": "#FFE07A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BX_cream",
+      "hex": "#FAF2E0",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BX_coral",
+      "hex": "#ED6B57",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BX_white",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BX_pupil",
+      "hex": "#570538",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BX_hl",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BX_lid",
+      "hex": "#FFCA25",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BX_shadow",
+      "hex": "#D99A12",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BX_brow",
+      "hex": "#9A5A00",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.117,
+  "eye_count": 1,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Cape_C_01",
+    "Cape_C_02",
+    "Cape_C_03",
+    "Cape_L_01",
+    "Cape_L_02",
+    "Cape_L_03",
+    "Cape_R_01",
+    "Cape_R_02",
+    "Cape_R_03",
+    "Root"
+  ],
+  "objects": [
+    "Body",
+    "Boxy",
+    "Cape",
+    "Decals",
+    "EyeWhite",
+    "Face",
+    "FaceDetail",
+    "Lids",
+    "Pupil",
+    "Totem3D"
+  ]
+}

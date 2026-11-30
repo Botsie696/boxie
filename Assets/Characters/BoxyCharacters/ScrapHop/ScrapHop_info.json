@@ -1,0 +1,173 @@
+{
+  "name": "ScrapHop",
+  "description": "Scrap hop - lens cyclops, floppy ear, dial back, smoking exhaust",
+  "materials": [
+    {
+      "name": "M_SH_outline",
+      "hex": "#5A3A0A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SH_body",
+      "hex": "#E0A92A",
+      "emission": 0.0,
+      "texture": "T_SH_body.png"
+    },
+    {
+      "name": "M_SH_lip",
+      "hex": "#FFDF8A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SH_ear",
+      "hex": "#E0A92A",
+      "emission": 0.0,
+      "texture": "T_SH_ear.png"
+    },
+    {
+      "name": "M_SH_ear_in",
+      "hex": "#B5830F",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SH_panel",
+      "hex": "#B5830F",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SH_dial_rim",
+      "hex": "#5E5A52",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SH_dial",
+      "hex": "#E9E3D2",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SH_needle",
+      "hex": "#C8202E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SH_pipe",
+      "hex": "#4A463F",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SH_smoke",
+      "hex": "#D8D4CC",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SH_rag",
+      "hex": "#8E2A3B",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SH_white",
+      "hex": "#2A2622",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SH_rim",
+      "hex": "#77736A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SH_pupil",
+      "hex": "#14110E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SH_pupil_in",
+      "hex": "#FFE74A",
+      "emission": 3.5,
+      "texture": ""
+    },
+    {
+      "name": "M_SH_hl",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SH_lid",
+      "hex": "#C08A14",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SH_socket",
+      "hex": "#5A3A0A",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.072,
+  "eye_count": 1,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Ear_L_01",
+    "Ear_L_02",
+    "Ear_L_03",
+    "Ear_R_01",
+    "Ear_R_02",
+    "Ear_R_03",
+    "Rag_L_01",
+    "Rag_L_02",
+    "Rag_L_03",
+    "Rag_L_04",
+    "Rag_L_05",
+    "Rag_L_06",
+    "Rag_R_01",
+    "Rag_R_02",
+    "Rag_R_03",
+    "Rag_R_04",
+    "Rag_R_05",
+    "Rag_R_06",
+    "Root",
+    "Smoke_0",
+    "Smoke_1",
+    "Smoke_2",
+    "Smoke_3"
+  ],
+  "objects": [
+    "Body",
+    "Decals",
+    "Ears",
+    "EyeWhite",
+    "FaceDetail",
+    "Lids",
+    "Pupil",
+    "ScrapHop",
+    "Smoke",
+    "Static",
+    "Streamers",
+    "Totem3D"
+  ]
+}

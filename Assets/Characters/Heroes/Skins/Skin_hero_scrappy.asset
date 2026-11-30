@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_hero_scrappy
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: hero_scrappy
+  displayName: Scrappy
+  tagline: The last little robot. Still tidying.
+  rarity: 3
+  price: 200000
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: c4222c29ee76f4e4d895a692ab866551, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.92156863, g: 0.64705884, b: 0.10980392, a: 1}
+  characterPrefab: {fileID: 8799834132812399823, guid: 52b84c6547c591e44804a753c9bbe645, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 0.9137255, b: 0.627451, a: 1}
+  trailMid: {r: 1, g: 0.6901961, b: 0.22745098, a: 1}
+  trailTail: {r: 0.42352942, g: 1, b: 0.41568628, a: 0}
+  attachedParticles: {fileID: 6665235802245365884, guid: 03ff801f8316e81499ff0a704c4dd3ec, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3598900390000395159, guid: 8cb8c070291119d4e8db921e0f19fad4, type: 3}

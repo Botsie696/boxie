@@ -1,0 +1,189 @@
+{
+  "name": "Lumen",
+  "description": "Lumen - navy loaf robot, glowing eyes, LED smile, pink jumpsuit",
+  "materials": [
+    {
+      "name": "M_LU_outline",
+      "hex": "#0E1020",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LU_body",
+      "hex": "#262B47",
+      "emission": 0.0,
+      "texture": "T_LU_body.png"
+    },
+    {
+      "name": "M_LU_lip",
+      "hex": "#7BE0FF",
+      "emission": 1.8,
+      "texture": ""
+    },
+    {
+      "name": "M_LU_led",
+      "hex": "#BFF6FF",
+      "emission": 3.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LU_logo",
+      "hex": "#E9E6FF",
+      "emission": 2.5,
+      "texture": ""
+    },
+    {
+      "name": "M_LU_ring",
+      "hex": "#4A5478",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LU_metal",
+      "hex": "#8A93B0",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LU_tip",
+      "hex": "#FF4FA3",
+      "emission": 3.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LU_suit",
+      "hex": "#E8487A",
+      "emission": 0.0,
+      "texture": "T_LU_suit.png"
+    },
+    {
+      "name": "M_LU_suit_in",
+      "hex": "#A32452",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LU_collar",
+      "hex": "#16182A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LU_strap",
+      "hex": "#F2B33D",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LU_rib1",
+      "hex": "#FF4FA3",
+      "emission": 1.5,
+      "texture": ""
+    },
+    {
+      "name": "M_LU_rib2",
+      "hex": "#7BE0FF",
+      "emission": 1.5,
+      "texture": ""
+    },
+    {
+      "name": "M_LU_white",
+      "hex": "#FFFFFF",
+      "emission": 3.2,
+      "texture": ""
+    },
+    {
+      "name": "M_LU_rim",
+      "hex": "#3D6BFF",
+      "emission": 2.5,
+      "texture": ""
+    },
+    {
+      "name": "M_LU_pupil",
+      "hex": "#CFE9FF",
+      "emission": 2.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LU_lid",
+      "hex": "#262B47",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LU_socket",
+      "hex": "#0E1020",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.072,
+  "eye_count": 2,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Ant0_01",
+    "Ant0_02",
+    "Ant2_01",
+    "Ant2_02",
+    "Glow_Logo",
+    "LED_00",
+    "LED_01",
+    "LED_02",
+    "LED_03",
+    "LED_04",
+    "LED_05",
+    "LED_06",
+    "LED_07",
+    "LED_08",
+    "Rib1_01",
+    "Rib1_02",
+    "Rib1_03",
+    "Rib1_04",
+    "Rib1_05",
+    "Rib1_06",
+    "Rib2_01",
+    "Rib2_02",
+    "Rib2_03",
+    "Rib2_04",
+    "Rib2_05",
+    "Rib2_06",
+    "Root",
+    "Sleeve_L_01",
+    "Sleeve_L_02",
+    "Sleeve_R_01",
+    "Sleeve_R_02",
+    "Suit_B",
+    "Suit_F",
+    "Suit_L",
+    "Suit_R"
+  ],
+  "objects": [
+    "Antenna",
+    "Body",
+    "Decals",
+    "EyeWhite_L",
+    "EyeWhite_R",
+    "FaceDetail",
+    "Glow",
+    "Lids_L",
+    "Lids_R",
+    "Lumen",
+    "Pupil_L",
+    "Pupil_R",
+    "Static",
+    "Streamers",
+    "Suit",
+    "Totem3D"
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "name": "LunchSack",
+  "description": "Lunch sack - crumpled kraft loaf, folded flap, stitched smile",
+  "materials": [
+    {
+      "name": "M_LS_outline",
+      "hex": "#6B4A26",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LS_body",
+      "hex": "#CFA06A",
+      "emission": 0.0,
+      "texture": "T_LS_body.png"
+    },
+    {
+      "name": "M_LS_lip",
+      "hex": "#F2D2A6",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LS_flap",
+      "hex": "#B98A55",
+      "emission": 0.0,
+      "texture": "T_LS_flap.png"
+    },
+    {
+      "name": "M_LS_label",
+      "hex": "#F7F3EA",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LS_label_text",
+      "hex": "#D2402F",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LS_ink",
+      "hex": "#4A4A4A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LS_receipt",
+      "hex": "#FBFAF5",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LS_white",
+      "hex": "#120B07",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LS_pupil",
+      "hex": "#FFE7B0",
+      "emission": 1.2,
+      "texture": ""
+    },
+    {
+      "name": "M_LS_stitch",
+      "hex": "#F2EAD8",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LS_mouth",
+      "hex": "#4A2E14",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.086,
+  "eye_count": 1,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Receipt_01",
+    "Receipt_02",
+    "Receipt_03",
+    "Receipt_04",
+    "Receipt_05",
+    "Receipt_06",
+    "Root"
+  ],
+  "objects": [
+    "Body",
+    "Decals",
+    "EyeWhite",
+    "Face",
+    "FaceDetail",
+    "Lids",
+    "LunchSack",
+    "Pupil",
+    "Static",
+    "Streamers",
+    "Totem3D"
+  ]
+}

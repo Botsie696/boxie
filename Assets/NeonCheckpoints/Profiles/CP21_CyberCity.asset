@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e58f2fde22739d64396e78b0d00fc505, type: 3}
+  m_Name: CP21_CyberCity
+  m_EditorClassIdentifier: Assembly-CSharp::CheckpointProfile
+  index: 15
+  displayName: Cyber City
+  legIndex: 700
+  look: {fileID: 11400000, guid: 00a3ff16fbb16ea47a524a328e087441, type: 2}
+  applySunRotation: 0
+  skyboxMaterial: {fileID: 0}
+  fog:
+    enabled: 0
+    mode: 2
+    color: {r: 0.78431374, g: 0.39215687, b: 0.101960786, a: 1}
+    density: 0.01
+    start: 0
+    end: 0
+  ambientParticlePrefab: {fileID: 1557381823572503546, guid: 717bd4e0c82839e479f7084eb2c9c325, type: 3}
+  label: 
+  cameraCinematic: 1
+  keepObstacle: 0
+  takePlankColor: 1
+  overrideTiming: 0
+  timing:
+    followThrough: 0.8
+    reveal: 1.6
+    riseBack: 1
+    readTime: 1.5
+    settleEnd: 7
+    speedFloor: 0.85
+    speedEaseIn: 0.4
+    runwayMargin: 0.15
+    wipeDelay: 0
+    wipeDuration: 0
+  menuCamera:
+    motion: 0
+    positionOffset: {x: 0, y: 13, z: -15}
+    angles: {x: 35, y: -110}
+    fov: 42
+    motionSpeed: 0.03
+    motionAmplitude: 35
+  lockedTeaseColor: {r: 0.13333334, g: 0.8862745, b: 1, a: 1}

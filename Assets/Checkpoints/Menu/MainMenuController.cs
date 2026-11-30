@@ -87,6 +87,8 @@ public class MainMenuController : MonoBehaviour
     RectTransform coinIconRt, fromStartRt, playRt, cardFill;
     Image flash;
     RawImage shopIconRaw;
+    Image shopRing, shopPerk;
+    TextMeshProUGUI shopPerkText;
     float rise, slope, contentHeight, shownCoins, coinPunch, cardTimer = -1f, cardFillTarget, cardFillShown;
     int lastCoinValue = int.MinValue, highest = 1, best;
     bool launching;
@@ -129,6 +131,7 @@ public class MainMenuController : MonoBehaviour
             rig.Build();
         }
         BuildUI();
+        if (GetComponent<MenuChallenges>() == null) gameObject.AddComponent<MenuChallenges>();   // CHALLENGES button + diamond pill
         shownCoins = SaveSystem.Coins;
     }
 
@@ -140,6 +143,35 @@ public class MainMenuController : MonoBehaviour
         if (shopIconRaw == null || t == null) return;
         shopIconRaw.texture = t;
         shopIconRaw.color = Color.white;
+    }
+
+    /// <summary>The equipped character's portrait on the SHOP button, its ring in the skin's rarity colour.</summary>
+    public void SetShopIconTexture(Texture t, Color ring)
+    {
+        SetShopIconTexture(t);
+        if (shopRing != null) shopRing.color = ring;
+    }
+
+    /// <summary>The equipped character's booster on the SHOP button ("x1.5"; cyan when it also pays diamonds); "" hides it.</summary>
+    public void SetShopPerk(string label, bool diamonds)
+    {
+        if (shopRing == null) return;
+        if (shopPerk == null)
+        {
+            shopPerk = NewImage(shopRing.rectTransform.parent, "Perk", MenuIcons.Pill, good);
+            shopPerk.pixelsPerUnitMultiplier = 32f / 19f;
+            shopPerk.raycastTarget = false;
+            shopPerkText = NewText(shopPerk.rectTransform, "Label", titleFont, 26f, new Color(0.13f, 0.08f, 0.02f, 1f), TextAlignmentOptions.Center);
+            Stretch(shopPerkText.rectTransform);
+            shopPerkText.rectTransform.offsetMin = new Vector2(0f, 1f);
+        }
+        bool on = !string.IsNullOrEmpty(label) || diamonds;
+        shopPerk.gameObject.SetActive(on);
+        if (!on) return;
+        shopPerkText.text = string.IsNullOrEmpty(label) ? "+GEMS" : (diamonds ? label + "+" : label);
+        shopPerkText.ForceMeshUpdate();
+        shopPerk.color = diamonds ? new Color(0.55f, 0.9f, 1f, 1f) : good;
+        Place(shopPerk.rectTransform, new Vector2(1f, 1f), new Vector2(18f, 10f), new Vector2(shopPerkText.preferredWidth + 24f, 38f), new Vector2(1f, 1f));
     }
 
     // ------------------------------------------------------------------ build
@@ -390,19 +422,34 @@ public class MainMenuController : MonoBehaviour
         solid.raycastTarget = false;
 
         const float h = 140f, y = 56f;
-        // SHOP: a round button with the equipped cube, a small label under it
-        Button shopBtn = NewButton(bottomBar, "Shop", MenuIcons.Round, panel, out RectTransform shopRt);
+        // SHOP: a round button showing the equipped character's portrait (masked to the circle, so no square render
+        // ever sits on the disc), a ring in its rarity colour, and SHOP on a solid tag across its foot
+        Button shopBtn = NewButton(bottomBar, "Shop", MenuIcons.Round, new Color(0.06f, 0.08f, 0.16f, 1f), out RectTransform shopRt);
         Place(shopRt, new Vector2(0f, 0f), new Vector2(margin, y), new Vector2(h, h), new Vector2(0f, 0f));
+        Image shopMask = NewImage(shopRt, "Mask", MenuIcons.Round, Color.white);
+        Place(shopMask.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(h - 12f, h - 12f), new Vector2(0.5f, 0.5f));
+        shopMask.raycastTarget = false;
+        shopMask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
         shopIconRaw = new GameObject("Icon", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
-        shopIconRaw.transform.SetParent(shopRt, false);
-        Place(shopIconRaw.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(118f, 118f), new Vector2(0.5f, 0.5f));
+        shopIconRaw.transform.SetParent(shopMask.rectTransform, false);
+        Stretch(shopIconRaw.rectTransform);
         shopIconRaw.texture = MenuIcons.Cube.texture;
+        shopIconRaw.color = new Color(1f, 1f, 1f, 0f);   // until the shop renders the portrait
         shopIconRaw.raycastTarget = false;
-        var shopLabel = NewText(bottomBar, "ShopLabel", bodyFont, 24f, new Color(1f, 1f, 1f, 0.8f), TextAlignmentOptions.Center);
-        Place(shopLabel.rectTransform, new Vector2(0f, 0f), new Vector2(margin + h * 0.5f, y - 6f), new Vector2(160f, 34f), new Vector2(0.5f, 1f));
+        shopRing = NewImage(shopRt, "Ring", MenuIcons.Ring, good);
+        shopRing.type = Image.Type.Simple;   // a full circle, not 9-sliced into a rounded square
+        Stretch(shopRing.rectTransform);
+        shopRing.raycastTarget = false;
+        Image shopTag = NewImage(shopRt, "Tag", MenuIcons.Pill, good);
+        shopTag.pixelsPerUnitMultiplier = 32f / 19f;
+        shopTag.raycastTarget = false;
+        Place(shopTag.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, -16f), new Vector2(112f, 38f), new Vector2(0.5f, 0f));
+        var shopLabel = NewText(shopTag.rectTransform, "ShopLabel", titleFont, 26f, new Color(0.13f, 0.08f, 0.02f, 1f), TextAlignmentOptions.Center);
+        Stretch(shopLabel.rectTransform);
+        shopLabel.rectTransform.offsetMin = new Vector2(0f, 1f);
         shopLabel.text = "SHOP";
-        shopLabel.characterSpacing = 8f;
-        shopBtn.onClick.AddListener(() => { MenuFeedback.Selection(); ShopRequested?.Invoke(); });
+        shopLabel.characterSpacing = 6f;
+        shopBtn.onClick.AddListener(() => { MenuFeedback.Selection(); GameAudio.Play(Sfx.UiTap); ShopRequested?.Invoke(); });
 
         // LEVEL 1: a round play button, bottom right, always there - a run from the very start
         Button fromBtn = NewButton(bottomBar, "Level1", MenuIcons.Round, panel, out fromStartRt);
@@ -438,13 +485,16 @@ public class MainMenuController : MonoBehaviour
         playSub = NewText(playFace, "Sub", bodyFont, 22f, new Color(0.13f, 0.08f, 0.02f, 0.75f), TextAlignmentOptions.Center);
         Place(playSub.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -36f), new Vector2(460f, 30f), new Vector2(0.5f, 0.5f));
         playSub.characterSpacing = 6f;
-        playBtn.onClick.AddListener(() => Launch(highest, BandOf(highest)));
+        playBtn.onClick.AddListener(() => Launch(PlayLevel, BandOf(PlayLevel)));
         RefreshPlayButton();
     }
 
+    /// <summary>PLAY starts at the real progress (debug UNLOCK ALL only opens the bands).</summary>
+    int PlayLevel => Mathf.Clamp(Mathf.Min(highest, SaveSystem.RealHighestCheckpoint), 1, checkpoints != null ? checkpoints.Count : 1);
+
     void RefreshPlayButton()
     {
-        playSub.SetText(highest > 1 ? "CHECKPOINT {0}" : "FROM THE START", highest);
+        playSub.SetText(PlayLevel > 1 ? "CHECKPOINT {0}" : "FROM THE START", PlayLevel);
     }
 
     // The locked-tap card: slides up above the bottom bar, tap or 2.5 s to dismiss.
@@ -494,7 +544,7 @@ public class MainMenuController : MonoBehaviour
         dimBtn.onClick.AddListener(() => ShowSettings(false));
 
         RectTransform sheet = NewRect(settingsSheet, "Card");
-        Place(sheet, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, Debug.isDebugBuild ? 760f : 580f), new Vector2(0.5f, 0.5f));
+        Place(sheet, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, Debug.isDebugBuild ? 1260f : 970f), new Vector2(0.5f, 0.5f));
         Image cardBg = sheet.gameObject.AddComponent<Image>();
         cardBg.sprite = MenuIcons.Pill; cardBg.type = Image.Type.Sliced; cardBg.pixelsPerUnitMultiplier = 32f / 36f;
         cardBg.color = new Color(0.07f, 0.09f, 0.18f, 0.98f);
@@ -504,11 +554,28 @@ public class MainMenuController : MonoBehaviour
         title.characterSpacing = 4f;
 
         float rowY = -190f;
+        AddChoiceRow(sheet, "MUSIC", rowY, "ON", "OFF", () => GameAudio.MusicOn, v => GameAudio.MusicOn = v);
+        AddChoiceRow(sheet, "SOUND", rowY - 150f, "ON", "OFF", () => GameAudio.SoundOn, v => GameAudio.SoundOn = v);
+        rowY -= 300f;
         AddChoiceRow(sheet, "HAPTICS", rowY, "ON", "OFF", () => SaveSystem.Data.settings.haptics, v => { SaveSystem.Data.settings.haptics = v; SaveSystem.MarkDirty(); });
         AddChoiceRow(sheet, "CONTROLS", rowY - 150f, "TAP", "FLICK", () => ControlSettings.Mode == ControlMode.TapDoubleTap,
                      v => ControlSettings.Mode = v ? ControlMode.TapDoubleTap : ControlMode.Flick);
+        // RESET GAME: a quiet red pill under the rows; it asks first (BuildResetConfirm), it never resets on one tap
+        Button resetGame = NewButton(sheet, "ResetGame", MenuIcons.Pill, new Color(danger.r, danger.g, danger.b, 0.22f), out RectTransform resetGameRt);
+        Place(resetGameRt, new Vector2(0.5f, 1f), new Vector2(0f, rowY - 300f), new Vector2(760f, 120f), new Vector2(0.5f, 0.5f));
+        var rgl = NewText(resetGameRt, "L", titleFont, 34f, new Color(1f, 0.82f, 0.82f), TextAlignmentOptions.Center); Stretch(rgl.rectTransform);
+        rgl.text = "RESET GAME"; rgl.characterSpacing = 6f;
+        resetGame.onClick.AddListener(() => ShowResetConfirm(true));
+        rowY -= 150f;
         if (Debug.isDebugBuild)
         {
+            // DEBUG: every character owned and equippable (purchases untouched; OFF puts the default back if needed)
+            AddChoiceRow(sheet, "ALL SKINS", rowY - 300f, "ON", "OFF", () => SaveSystem.UnlockAllSkinsDebug, v => SaveSystem.UnlockAllSkinsDebug = v);
+            var dbg = NewText(sheet, "DebugTag", bodyFont, 22f, new Color(1f, 0.6f, 0.4f, 0.9f), TextAlignmentOptions.Left);
+            Place(dbg.rectTransform, new Vector2(0f, 1f), new Vector2(72f, rowY - 300f - 42f), new Vector2(320f, 30f), new Vector2(0f, 0.5f));
+            dbg.text = "DEBUG · UNLOCK ALL";
+            dbg.characterSpacing = 4f;
+            rowY -= 150f;
             Button add = NewButton(sheet, "Dev+1000", MenuIcons.Pill, new Color(1f, 1f, 1f, 0.12f), out RectTransform addRt);
             Place(addRt, new Vector2(0.5f, 1f), new Vector2(-190f, rowY - 320f), new Vector2(340f, 120f), new Vector2(0.5f, 0.5f));
             var al = NewText(addRt, "L", bodyFont, 30f, Color.white, TextAlignmentOptions.Center); Stretch(al.rectTransform); al.text = "DEV  +1000";
@@ -518,7 +585,62 @@ public class MainMenuController : MonoBehaviour
             var rl = NewText(resetRt, "L", bodyFont, 30f, Color.white, TextAlignmentOptions.Center); Stretch(rl.rectTransform); rl.text = "DEV  RESET SAVE";
             reset.onClick.AddListener(() => { SaveSystem.ResetAll(); UnityEngine.SceneManagement.SceneManager.LoadScene(gameObject.scene.name); });
         }
+        BuildResetConfirm();
         settingsSheet.gameObject.SetActive(false);
+    }
+
+    RectTransform resetConfirm;
+
+    /// <summary>"Reset everything?" card over the settings: CANCEL / RESET. RESET = SaveSystem.ResetGame + reload the menu.</summary>
+    void BuildResetConfirm()
+    {
+        resetConfirm = NewRect(settingsSheet, "ResetConfirm");
+        Stretch(resetConfirm);
+        Image dim = resetConfirm.gameObject.AddComponent<Image>();
+        dim.color = new Color(0.01f, 0.02f, 0.05f, 0.6f);
+        var dimBtn = resetConfirm.gameObject.AddComponent<Button>();   // tapping outside = cancel
+        dimBtn.transition = Selectable.Transition.None;
+        dimBtn.onClick.AddListener(() => ShowResetConfirm(false));
+
+        RectTransform card = NewRect(resetConfirm, "Card");
+        Place(card, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(820f, 600f), new Vector2(0.5f, 0.5f));
+        Image bg = card.gameObject.AddComponent<Image>();
+        bg.sprite = MenuIcons.Pill; bg.type = Image.Type.Sliced; bg.pixelsPerUnitMultiplier = 32f / 36f;
+        bg.color = new Color(0.1f, 0.08f, 0.16f, 1f);
+        card.gameObject.AddComponent<Button>().transition = Selectable.Transition.None;   // taps on the card do not cancel
+
+        var title = NewText(card, "Title", titleFont, 54f, Color.white, TextAlignmentOptions.Center);
+        Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -60f), new Vector2(720f, 80f), new Vector2(0.5f, 1f));
+        title.text = "RESET GAME?"; title.characterSpacing = 4f;
+        var body = NewText(card, "Body", bodyFont, 32f, new Color(1f, 1f, 1f, 0.8f), TextAlignmentOptions.Center);
+        Place(body.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -165f), new Vector2(700f, 200f), new Vector2(0.5f, 1f));
+        body.text = "Coins, levels, characters, best scores and the tutorial all start over.\nThis cannot be undone.";
+        body.textWrappingMode = TextWrappingModes.Normal;
+
+        Button cancel = NewButton(card, "Cancel", MenuIcons.Pill, new Color(1f, 1f, 1f, 0.14f), out RectTransform cRt);
+        Place(cRt, new Vector2(0.5f, 0f), new Vector2(-180f, 70f), new Vector2(330f, 120f), new Vector2(0.5f, 0f));
+        var cl = NewText(cRt, "L", titleFont, 34f, Color.white, TextAlignmentOptions.Center); Stretch(cl.rectTransform); cl.text = "CANCEL";
+        cancel.onClick.AddListener(() => ShowResetConfirm(false));
+
+        Button ok = NewButton(card, "Reset", MenuIcons.Pill, danger, out RectTransform oRt);
+        Place(oRt, new Vector2(0.5f, 0f), new Vector2(180f, 70f), new Vector2(330f, 120f), new Vector2(0.5f, 0f));
+        var ol = NewText(oRt, "L", titleFont, 34f, Color.white, TextAlignmentOptions.Center); Stretch(ol.rectTransform); ol.text = "RESET";
+        ok.onClick.AddListener(() =>
+        {
+            MenuFeedback.Medium();
+            GameAudio.Play(Sfx.UiTap);
+            SaveSystem.ResetGame();
+            UnityEngine.SceneManagement.SceneManager.LoadScene(gameObject.scene.name);
+        });
+        resetConfirm.gameObject.SetActive(false);
+    }
+
+    void ShowResetConfirm(bool show)
+    {
+        MenuFeedback.Selection();
+        GameAudio.Play(show ? Sfx.UiTap : Sfx.UiBack);
+        resetConfirm.gameObject.SetActive(show);
+        resetConfirm.SetAsLastSibling();
     }
 
     void AddChoiceRow(RectTransform sheet, string label, float y, string a, string b, System.Func<bool> isA, System.Action<bool> setA)
@@ -535,8 +657,8 @@ public class MainMenuController : MonoBehaviour
         Color ink = new Color(0.08f, 0.09f, 0.14f), off = new Color(1f, 1f, 1f, 0.12f), on = Color.white;
         void Show() { bool A = isA(); ba.image.color = A ? on : off; bb.image.color = A ? off : on; ta.color = A ? ink : Color.white; tb.color = A ? Color.white : ink; }
         Show();
-        ba.onClick.AddListener(() => { setA(true); Show(); MenuFeedback.Selection(); });
-        bb.onClick.AddListener(() => { setA(false); Show(); MenuFeedback.Selection(); });
+        ba.onClick.AddListener(() => { setA(true); Show(); MenuFeedback.Selection(); GameAudio.Play(Sfx.UiTap); });
+        bb.onClick.AddListener(() => { setA(false); Show(); MenuFeedback.Selection(); GameAudio.Play(Sfx.UiBack); });
     }
 
     // ------------------------------------------------------------------ per frame
@@ -703,6 +825,7 @@ public class MainMenuController : MonoBehaviour
         b.jiggle = 0.5f;
         b.danger = 1f;
         MenuFeedback.Light();
+        GameAudio.Play(Sfx.Deny);
         ShowCard(b);
     }
 
@@ -735,8 +858,10 @@ public class MainMenuController : MonoBehaviour
     void ShowSettings(bool show)
     {
         MenuFeedback.Selection();
+        GameAudio.Play(show ? Sfx.UiTap : Sfx.UiBack);
         settingsSheet.gameObject.SetActive(show);
         settingsSheet.SetAsLastSibling();
+        if (!show && resetConfirm != null) resetConfirm.gameObject.SetActive(false);
     }
 
     // ------------------------------------------------------------------ launch
@@ -748,6 +873,7 @@ public class MainMenuController : MonoBehaviour
         if (launching) return;
         launching = true;
         MenuFeedback.Medium();
+        GameAudio.Play(Sfx.UiPlay);
         StartCoroutine(LaunchRoutine(checkpoint, b, endless));
     }
 
@@ -842,6 +968,61 @@ public class MainMenuController : MonoBehaviour
         content.anchoredPosition = new Vector2(0f, Mathf.Clamp(y, 0f, Mathf.Max(0f, contentHeight - vH)));
     }
 
+    // The level reward (SaveSystem.LevelUnlockReward, already in the wallet): "+10,000 COINS" rises from the broken lock
+    // and a stream of coins flies into the coin pill, punching it as they land.
+    IEnumerator LevelRewardFly(Vector3 worldFrom)
+    {
+        var label = NewText(overlay, "LevelReward", titleFont, 64f, good, TextAlignmentOptions.Center);
+        label.rectTransform.sizeDelta = new Vector2(700f, 90f);
+        label.rectTransform.position = worldFrom;
+        label.text = "+" + SaveSystem.LevelUnlockReward.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " COINS";
+        AddShadow(label);
+        Vector2 l0 = label.rectTransform.anchoredPosition;
+        const int N = 12;
+        var coins = new RectTransform[N];
+        var mids = new Vector3[N];
+        for (int i = 0; i < N; i++)
+        {
+            Image c = NewImage(overlay, "Coin", MenuIcons.Coin, Color.white);
+            c.raycastTarget = false;
+            coins[i] = c.rectTransform;
+            coins[i].sizeDelta = new Vector2(54f, 54f);
+            coins[i].position = worldFrom;
+            coins[i].gameObject.SetActive(false);
+            mids[i] = worldFrom + (Vector3)(new Vector2(Random.Range(-260f, 260f), Random.Range(120f, 380f)) * canvas.scaleFactor);
+        }
+        const float life = 0.7f, stagger = 0.05f, total = 1.6f;
+        int landedCount = 0;
+        for (float t = 0f; t < total; t += Time.unscaledDeltaTime)
+        {
+            // the label pops, rises and fades
+            float pop = t < 0.25f ? Mathf.LerpUnclamped(0.4f, 1.15f, Smooth(t / 0.25f)) : Mathf.Lerp(1.15f, 1f, Smooth((t - 0.25f) / 0.2f));
+            label.rectTransform.localScale = new Vector3(pop, pop, 1f);
+            label.rectTransform.anchoredPosition = l0 + new Vector2(0f, 60f + 90f * Smooth(t / total));
+            label.alpha = 1f - Smooth((t - 1.1f) / 0.5f);
+            Vector3 to = coinIconRt != null ? coinIconRt.position : worldFrom;
+            for (int i = 0; i < N; i++)
+            {
+                float k = (t - 0.15f - i * stagger) / life;
+                bool live = k > 0f && k < 1f;
+                if (coins[i].gameObject.activeSelf != live)
+                {
+                    coins[i].gameObject.SetActive(live);
+                    if (!live && k >= 1f) { landedCount++; coinPunch = 1f; if (landedCount % 3 == 1) GameAudio.Play(Sfx.Tick, 0.4f); }
+                }
+                if (!live) continue;
+                float e = Smooth(k);
+                coins[i].position = Vector3.Lerp(Vector3.Lerp(worldFrom, mids[i], e), Vector3.Lerp(mids[i], to, e), e);
+                float s = Mathf.Lerp(1f, 0.6f, e);
+                coins[i].localScale = new Vector3(s, s, 1f);
+            }
+            yield return null;
+        }
+        MenuFeedback.Light();
+        for (int i = 0; i < N; i++) Destroy(coins[i].gameObject);
+        Destroy(label.gameObject);
+    }
+
     IEnumerator Celebrate(Band b)
     {
         float vH = viewport.rect.height;
@@ -855,8 +1036,10 @@ public class MainMenuController : MonoBehaviour
             }
 
         MenuFeedback.Medium();
+        GameAudio.Play(Sfx.Unlock);   // the lock shatters, the level blooms
         Vector3 lockPos = b.lockImg.rectTransform.position;
         b.lockImg.gameObject.SetActive(false);
+        StartCoroutine(LevelRewardFly(lockPos));
         const int Shards = 7, Sparks = 12;
         var pieces = new RectTransform[Shards + Sparks];
         var imgs = new Image[pieces.Length];

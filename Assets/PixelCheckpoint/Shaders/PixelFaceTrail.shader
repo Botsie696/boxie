@@ -30,6 +30,10 @@ Shader "PixelCheckpoint/TrailFX Face Ribbon Pixel"
         _Flash ("Flash", Range(0, 2)) = 0
         [HDR] _FlashColor ("Flash Colour", Color) = (1, 1, 1, 1)
         _CameraPull ("Pull Toward Camera", Range(0, 0.2)) = 0.02
+        [Header(Grounded base ribbon (scene 3.11 level 0))]
+        _GroundedBase ("Grounded Base Ribbon (0 off, 1 on)", Range(0, 1)) = 0
+        _GroundShade ("Ground Rim Shade", Range(0, 1)) = 0.55
+        _GroundWidth ("Ground Width Head / Tail", Vector) = (0.72, 0.28, 0, 0)
     }
     SubShader
     {
@@ -62,6 +66,9 @@ Shader "PixelCheckpoint/TrailFX Face Ribbon Pixel"
             half _Flash;
             half4 _FlashColor;
             float _CameraPull;
+            half _GroundedBase;
+            half _GroundShade;
+            float4 _GroundWidth;
         CBUFFER_END
 
         struct Attributes
@@ -248,6 +255,32 @@ Shader "PixelCheckpoint/TrailFX Face Ribbon Pixel"
             return half4(c * a, a);
         }
 
+        // ---- grounded base (opt-in, _GroundedBase): the spice route's laid-on-face ribbon made plain, for the start
+        // of the game - a solid band painted onto the face in the trail's own colours (head -> mid -> tail), narrowing
+        // toward the tail, a darker rim so it sits ON the face instead of glowing above it, a faint weave, no gold,
+        // no dots, no halo ----
+        half4 GroundRibbon(Varyings input, half t)
+        {
+            float across = abs(input.uv.y * 2.0 - 1.0);
+            float aaX = fwidth(across) + 1e-4;
+            float w = lerp(_GroundWidth.x, _GroundWidth.y, t);
+            half body = (half)(1.0 - smoothstep(w - aaX, w + aaX, across));
+            half3 c = t < 0.35h ? lerp(_HeadColor.rgb, _MidColor.rgb, t / 0.35h)
+                                : lerp(_MidColor.rgb, _TailColor.rgb, saturate((t - 0.35h) / 0.65h));
+            // The rim: a thin darker edge (a ribbon's hem), so the band reads as lying on the face.
+            half rim = (half)smoothstep(w - 0.16 - aaX, w - 0.16 + aaX, across) * body;
+            c = lerp(c, c * (1.0h - _GroundShade), rim);
+            // A light centre line toward the head, fading out by mid trail.
+            half centre = (half)(1.0 - smoothstep(0.08 - aaX, 0.08 + aaX, across)) * (1.0h - smoothstep(0.1h, 0.5h, t));
+            c = lerp(c, _CoreColor.rgb, centre * 0.35h);
+            // A faint woven texture (much quieter than the spice silk).
+            c *= 0.94h + 0.12h * (half)ValueNoise(float3(input.dist * 3.0, input.uv.y * 9.0, 0.0));
+            c = lerp(c, _FlashColor.rgb, saturate(_Flash) * 0.4h * (1.0h - t));
+            c *= saturate(input.color.rgb + 0.25h) * min(_Intensity, 1.25h);
+            half a = body * 0.9h * smoothstep(0.0h, 0.05h, t) * saturate(input.color.a * 1.5h) * (1.0h - smoothstep(0.78h, 0.97h, t));
+            return half4(c * a, a);
+        }
+
         half4 Ribbon(Varyings input)
         {
             half t = saturate(input.uv.x);
@@ -271,6 +304,8 @@ Shader "PixelCheckpoint/TrailFX Face Ribbon Pixel"
             half fade = pow(1.0 - t, _TailPower) * input.color.a;
             col *= input.color.rgb * fade * _Intensity;
             half4 glowOut = half4(col, saturate(glow * fade * _Opacity));
+            // The plain grounded ribbon replaces the glow where no checkpoint look is in force (they still blend over it).
+            if (_GroundedBase > 0.5h) glowOut = GroundRibbon(input, t);
 
             // ---- toon: a flat painted speed-stripe instead of the glow ----
             float2 suv = GetNormalizedScreenSpaceUV(input.positionCS);

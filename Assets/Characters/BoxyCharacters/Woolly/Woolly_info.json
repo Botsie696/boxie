@@ -1,0 +1,224 @@
+{
+  "name": "Woolly",
+  "description": "Headphone lamb - cream loaf, wool crown, varsity jacket",
+  "materials": [
+    {
+      "name": "M_WO_outline",
+      "hex": "#B89F8B",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_WO_body",
+      "hex": "#F6EBDD",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_WO_lip",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_WO_wool",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_WO_wool_shade",
+      "hex": "#F1E9DE",
+      "emission": 0.0,
+      "texture": "T_WO_wool_shade.png"
+    },
+    {
+      "name": "M_WO_ear",
+      "hex": "#F1DCCB",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_WO_ear_in",
+      "hex": "#F4A9A8",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_WO_hp_band",
+      "hex": "#D9142B",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_WO_hp_cup",
+      "hex": "#F02A3A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_WO_hp_ring",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_WO_hp_glow",
+      "hex": "#FF5A6A",
+      "emission": 2.0,
+      "texture": ""
+    },
+    {
+      "name": "M_WO_jacket",
+      "hex": "#D9142B",
+      "emission": 0.0,
+      "texture": "T_WO_jacket.png"
+    },
+    {
+      "name": "M_WO_rib",
+      "hex": "#1E1A22",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_WO_sleeve",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_WO_stripe",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_WO_num",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_WO_cable",
+      "hex": "#D9142B",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_WO_white",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_WO_pupil",
+      "hex": "#17131A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_WO_hl",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_WO_lid",
+      "hex": "#F6EBDD",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_WO_nose",
+      "hex": "#3A2128",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_WO_brow",
+      "hex": "#6B4B3E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_WO_mouth",
+      "hex": "#3A2128",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.023,
+  "eye_count": 2,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Ear_L_01",
+    "Ear_L_02",
+    "Ear_L_03",
+    "Ear_R_01",
+    "Ear_R_02",
+    "Ear_R_03",
+    "Glow_HP_L",
+    "Glow_HP_R",
+    "HPCable_01",
+    "HPCable_02",
+    "HPCable_03",
+    "HPCable_04",
+    "HPCable_05",
+    "HPCable_06",
+    "Jacket_B",
+    "Jacket_F",
+    "Jacket_L",
+    "Jacket_R",
+    "Root",
+    "Scarf_L_01",
+    "Scarf_L_02",
+    "Scarf_L_03",
+    "Scarf_L_04",
+    "Scarf_L_05",
+    "Scarf_L_06",
+    "Scarf_R_01",
+    "Scarf_R_02",
+    "Scarf_R_03",
+    "Scarf_R_04",
+    "Scarf_R_05",
+    "Scarf_R_06",
+    "Sleeve_L_01",
+    "Sleeve_L_02",
+    "Sleeve_R_01",
+    "Sleeve_R_02",
+    "Tail",
+    "Wool"
+  ],
+  "objects": [
+    "Body",
+    "Decals",
+    "Ears",
+    "EyeWhite_L",
+    "EyeWhite_R",
+    "Face",
+    "FaceDetail",
+    "Glow",
+    "Jacket",
+    "Lids_L",
+    "Lids_R",
+    "Pupil_L",
+    "Pupil_R",
+    "Static",
+    "Streamers",
+    "Tail_Mesh",
+    "Totem3D",
+    "Wool_Mesh",
+    "Woolly"
+  ]
+}

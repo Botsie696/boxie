@@ -44,6 +44,9 @@ public class ObstacleLegHazard : MonoBehaviour
     public DynamicPathGenerator.Segment seg;
     public HazardPattern pattern;
     public PathObstacleGuard shieldGuard;  // disabled stand-in the runner's shield shatters (PathObstacleGuard.LastHit)
+    [Tooltip("3.12 rotating designs: the arms' pivot (turns about the leg) and its turn per cube of runner progress. The arms sit on pattern.faces exactly where they meet the runner and turn CLOCKWISE (seen from behind the runner) as it comes, so the faces they block never change where it matters.")]
+    public Transform spinRoot;
+    public float spinDegPerCube;
 
     PathDepthShading shading;
 
@@ -81,6 +84,9 @@ public class ObstacleLegHazard : MonoBehaviour
 
         float z = pattern.ZAt(p);
         transform.SetPositionAndRotation(c0.position + c0.forward * (z * cs), c0.rotation);
+        // Rotating: angle 0 (= pattern.faces) at the meeting point, behind it (anticlockwise) before, so it sweeps clockwise
+        // onto those faces. A function of progress like the slide: a pause or slow-down can never shift where it settles.
+        if (spinRoot != null) spinRoot.localRotation = Quaternion.AngleAxis(spinDegPerCube * (pattern.MeetP - Mathf.Min(p, n + 4f)), Vector3.forward);
 
         // Drawn exactly with the track under it (it can never appear before the track reaches it, and it goes
         // away at the rate the leg behind the runner fades).

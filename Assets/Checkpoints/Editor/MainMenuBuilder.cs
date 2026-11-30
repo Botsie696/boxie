@@ -23,7 +23,7 @@ public static class MainMenuBuilder
 {
     const string MenuScene = "Assets/MainUi.unity";
     const string BackupScene = "Assets/MainUi_backup.unity";
-    const string GameScene = "Assets/MainScene prop camera 3.11.unity";
+    const string GameScene = "Assets/MainScene prop camera 3.12.unity";
     const string Dir = "Assets/Checkpoints/Menu";
     const string FontDir = "Assets/Checkpoints/Fonts";
     const string ParticleDir = "Assets/Checkpoints/Particles";

@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_hero_boxley
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: hero_boxley
+  displayName: Boxley
+  tagline: Fragile. Handle with flair.
+  rarity: 0
+  price: 2000
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 1c117913243ad7f469b9c7265630834b, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.8117647, g: 0.5686275, b: 0.3137255, a: 1}
+  characterPrefab: {fileID: 7147786445440218553, guid: 38a6694a99f011b4383ce385f50da848, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 0.9137255, b: 0.76862746, a: 1}
+  trailMid: {r: 0.8784314, g: 0.65882355, b: 0.3764706, a: 1}
+  trailTail: {r: 0.8784314, g: 0.65882355, b: 0.3764706, a: 0}
+  attachedParticles: {fileID: 0}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 0}

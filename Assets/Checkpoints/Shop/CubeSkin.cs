@@ -50,6 +50,13 @@ public class CubeSkin : ScriptableObject
 
     public Color RarityColor => RarityColorOf(rarity);
 
+    /// <summary>What the shop charges: the perk table's price for a booster character (SkinPerks), else the asset's.</summary>
+    public int Price => SkinPerks.TryGet(id, out SkinPerks.Perk p) && p.price > 0 ? p.price : price;
+    /// <summary>End-of-run coin multiplier (1 = none).</summary>
+    public float CoinMultiplier => SkinPerks.CoinMultiplier(id);
+    public bool GivesDiamonds => SkinPerks.GivesDiamonds(id);
+    public bool HasPerk => CoinMultiplier > 1f || GivesDiamonds;
+
     public static Color RarityColorOf(SkinRarity r) => r switch
     {
         SkinRarity.Rare => new Color(0.36f, 0.82f, 1f, 1f),

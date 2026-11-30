@@ -125,6 +125,9 @@ Shader "TrialMonument/TotemBlock"
                 return o;
             }
 
+            // 3.12 levels 11-15: the obstacles dressed for the level (NeonObstacle.hlsl). Off (globals zero) = no change.
+            #include "Assets/NeonCheckpoints/Shaders/NeonObstacle.hlsl"
+
             // ---- signed distances (negative inside) ----
             float sdCircle(float2 p, float2 c, float r) { return length(p - c) - r; }
 
@@ -258,6 +261,11 @@ Shader "TrialMonument/TotemBlock"
                 // path cubes beside it): nothing view- or light-dependent, never brighter than the colours.
                 half3 tint = abs(n.y) > 0.7 ? _FaceTintTop.rgb : (abs(n.x) > abs(n.z) ? _FaceTintX.rgb : _FaceTintZ.rgb);
                 col *= tint * _Brightness;
+
+                // 3.12 levels 11-15: the level's own obstacle design (follows the look wipe like the legs)
+                float nlLevel;
+                half nlAmt = NlAt(GetNormalizedScreenSpaceUV(i.positionCS), nlLevel);
+                if (nlAmt > 0.001h && nlLevel > 0.5) col = lerp(col, NlObstacle((int)(nlLevel + 0.5), block, d, n), nlAmt);
 
                 col = MixFog(col, i.fog);
                 return half4(col, 1);

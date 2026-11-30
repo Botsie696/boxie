@@ -1,0 +1,141 @@
+{
+  "name": "Lurker",
+  "description": "Treasure lurker - chest loaf, gold straps, toothy seam, lolling tongue",
+  "materials": [
+    {
+      "name": "M_LK_outline",
+      "hex": "#43190A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LK_body",
+      "hex": "#9B4A2A",
+      "emission": 0.0,
+      "texture": "T_LK_body.png"
+    },
+    {
+      "name": "M_LK_lip",
+      "hex": "#E0A070",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LK_gold",
+      "hex": "#F0C04A",
+      "emission": 0.0,
+      "texture": "T_LK_gold.png"
+    },
+    {
+      "name": "M_LK_coin",
+      "hex": "#F0C04A",
+      "emission": 0.4,
+      "texture": ""
+    },
+    {
+      "name": "M_LK_tongue",
+      "hex": "#E0576B",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LK_white",
+      "hex": "#FFD84D",
+      "emission": 2.2,
+      "texture": ""
+    },
+    {
+      "name": "M_LK_pupil",
+      "hex": "#2A0C02",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LK_hl",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LK_lid",
+      "hex": "#9B4A2A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LK_maw",
+      "hex": "#1A0603",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LK_tooth",
+      "hex": "#FFF6DC",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LK_dark",
+      "hex": "#1A0603",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LK_socket",
+      "hex": "#2A0C02",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LK_brow",
+      "hex": "#43190A",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.063,
+  "eye_count": 1,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "GoldChain2_01",
+    "GoldChain2_02",
+    "GoldChain2_03",
+    "GoldChain2_04",
+    "GoldChain2_05",
+    "GoldChain2_06",
+    "GoldChain_01",
+    "GoldChain_02",
+    "GoldChain_03",
+    "GoldChain_04",
+    "GoldChain_05",
+    "GoldChain_06",
+    "Root",
+    "Tongue_01",
+    "Tongue_02",
+    "Tongue_03"
+  ],
+  "objects": [
+    "Body",
+    "EyeWhite",
+    "Face",
+    "FaceDetail",
+    "Hair",
+    "Lids",
+    "Lurker",
+    "Pupil",
+    "Static",
+    "Streamers",
+    "Totem3D"
+  ]
+}

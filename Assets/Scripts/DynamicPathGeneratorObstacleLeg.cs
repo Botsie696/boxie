@@ -131,43 +131,50 @@ public partial class DynamicPathGenerator
         dir = Vector3.zero;
         if (!obstacleLegSections || tutorialActive) return false;
         if (NoSpecialsHere) return false;                                         // 3.11: the first level has no obstacle leg
-        if (slowMoPlanIndex < slowMoPlanDirs.Count) return false;                 // let a slow-motion section finish first
-        if (slowMoSections && segmentSerial < slowMoEndSerial + 4) return false;   // ... and keep 4 legs clear after it
-        // A profile with a runway plan (scene 3.10) says exactly which legs of each level get one; the random cadence is off.
-        if (obstacleLegPlanCycle != cycleIndex)
+        // 3.12 obstacle chain: the leg straight after an obstacle leg continues it, turning left or right (flat).
+        bool chain = ChainDue312(prevDir);
+        if (!chain && RotateActive312) return false;                              // 3.12: a twist section stays in a row
+        bool planned = false;
+        if (!chain)
         {
-            // Once per cycle: the profile's runway legs (it may roll them with our random: not the same legs every run).
-            obstacleLegPlanCycle = cycleIndex;
-            obstacleLegPlanDone = 0;
-            obstacleLegRng ??= new System.Random();
-            // (an endless run has no end to plan against: the random cadence below lays them, every 50-60 legs)
-            obstacleLegPlan = SpecialsOn ? SpecialRunwayPlan()
-                           : difficultyProfile != null && !EndlessDesigns ? difficultyProfile.RunwayPlan(cycleIndex, obstacleLegRng) : null;
+            if (slowMoPlanIndex < slowMoPlanDirs.Count) return false;                 // let a slow-motion section finish first
+            if (OneSideActive || segmentSerial < oneSideEndSerial + 4) return false;  // 3.12: same for a one-side section
+            if (slowMoSections && segmentSerial < slowMoEndSerial + 4) return false;   // ... and keep 4 legs clear after it
+            // A profile with a runway plan (scene 3.10) says exactly which legs of each level get one; the random cadence is off.
+            if (obstacleLegPlanCycle != cycleIndex)
+            {
+                // Once per cycle: the profile's runway legs (it may roll them with our random: not the same legs every run).
+                obstacleLegPlanCycle = cycleIndex;
+                obstacleLegPlanDone = 0;
+                obstacleLegRng ??= new System.Random();
+                // (an endless run has no end to plan against: the random cadence below lays them, every 50-60 legs)
+                obstacleLegPlan = SpecialsOn ? SpecialRunwayPlan()
+                               : difficultyProfile != null && !EndlessDesigns ? difficultyProfile.RunwayPlan(cycleIndex, obstacleLegRng) : null;
+            }
+            int[] plan = obstacleLegPlan;
+            planned = plan != null;
+            if (planned)
+            {
+                int pos = segmentSerial - cycleStartSerial;
+                while (obstacleLegPlanDone < plan.Length && pos > plan[obstacleLegPlanDone] + 4) obstacleLegPlanDone++;   // window slipped by: dropped
+                if (obstacleLegPlanDone >= plan.Length || pos < plan[obstacleLegPlanDone]) return false;
+                if (portalHold || portalExitPending) return false;
+                if (portalZones && segmentSerial + 4 >= nextPortalSerial) return false;   // never within 4 legs of a door
+            }
+            else
+            {
+                // Coming out of a door (a crossing or a checkpoint start): the count starts over from here.
+                Segment before = allSegments.Count > 0 ? allSegments[allSegments.Count - 1] : null;
+                if (before != null && before.portalRole == 2 && nextObstacleLegSerial < segmentSerial + 3)
+                    nextObstacleLegSerial = segmentSerial + RollObstacleLegGap();
+                if (segmentSerial < nextObstacleLegSerial) return false;
+                if (portalHold || portalExitPending) return false;
+                if (portalZones && segmentSerial + 3 >= nextPortalSerial) return false;   // not right before a door
+            }
+            if (boostPlanIndex < boostPlanDirs.Count) return false;                   // let a boost finish first
+            if (RunwayBlocked311()) return false;                                     // 3.11: 4 legs clear of a boost / slow motion
+            if (Mathf.Abs(prevDir.y) > 0.9f) return false;                            // off a climb/dive the landing face is awkward: next leg
         }
-        int[] plan = obstacleLegPlan;
-        bool planned = plan != null;
-        if (planned)
-        {
-            int pos = segmentSerial - cycleStartSerial;
-            while (obstacleLegPlanDone < plan.Length && pos > plan[obstacleLegPlanDone] + 4) obstacleLegPlanDone++;   // window slipped by: dropped
-            if (obstacleLegPlanDone >= plan.Length || pos < plan[obstacleLegPlanDone]) return false;
-            if (portalHold || portalExitPending) return false;
-            if (portalZones && segmentSerial + 4 >= nextPortalSerial) return false;   // never within 4 legs of a door
-        }
-        else
-        {
-            // Coming out of a door (a crossing or a checkpoint start): the count starts over from here.
-            Segment before = allSegments.Count > 0 ? allSegments[allSegments.Count - 1] : null;
-            if (before != null && before.portalRole == 2 && nextObstacleLegSerial < segmentSerial + 3)
-                nextObstacleLegSerial = segmentSerial + RollObstacleLegGap();
-            if (segmentSerial < nextObstacleLegSerial) return false;
-            if (portalHold || portalExitPending) return false;
-            if (portalZones && segmentSerial + 3 >= nextPortalSerial) return false;   // not right before a door
-        }
-        if (boostPlanIndex < boostPlanDirs.Count) return false;                   // let a boost finish first
-        if (RunwayBlocked311()) return false;                                     // 3.11: 4 legs clear of a boost / slow motion
-        if (Mathf.Abs(prevDir.y) > 0.9f) return false;                            // off a climb/dive the landing face is awkward: next leg
-
         float scale = Mathf.Lerp(Mathf.Min(obstacleLegLengthScale.x, obstacleLegLengthScale.y),
                                  Mathf.Max(obstacleLegLengthScale.x, obstacleLegLengthScale.y), (float)obstacleLegRng.NextDouble());
         int want = Mathf.RoundToInt(ExitRunwayCubes() * Mathf.Max(1f, scale));
@@ -186,8 +193,8 @@ public partial class DynamicPathGenerator
         if (L311 != null && TB)
         {
             // 3.11: exactly the level's stations, so the runway is as long as they need.
-            runwayStationsNext = RunwayStations311();
-            float lead311 = Mathf.Max(obstacleLegLeadSeconds, half), tail311 = Mathf.Max(obstacleLegTailSeconds, obstacleLegGlideOutSeconds + half);
+            runwayStationsNext = RunwayStations311() + (obstacleDesigns312 ? Mathf.Max(0, extraStations312) : 0);   // 3.12: room for more
+            float lead311 = Mathf.Max(obstacleLegLeadSeconds, half), tail311 = RunwayTail312(segmentSerial, Mathf.Max(obstacleLegTailSeconds, obstacleLegGlideOutSeconds + half));
             floor = SecondsToCubes(RunwaySeconds311(runwayStationsNext, lead311, tail311), v);
             want = floor;
         }
@@ -217,6 +224,8 @@ public partial class DynamicPathGenerator
                 segLen = len;
                 lastHorizontalDirection = d;
                 nextObstacleLegSerial = segmentSerial + 1 + RollObstacleLegGap();
+                obstacleChainLaying = chain;
+                if (chain) { breatherFrom = segmentSerial + 1; breatherUntil = segmentSerial + 3; }
                 if (planned)
                 {
                     obstacleLegPlanDone++;
@@ -250,7 +259,12 @@ public partial class DynamicPathGenerator
             Segment handover = zone.previous != null ? zone.previous.FinalSegment : null;
             bool first = true;
             void Add(Vector3 p) { if (first) { zone.zoneBounds = new Bounds(p, Vector3.zero); first = false; } else zone.Encapsulate(p); }
-            if (handover != null) foreach (GameObject c in handover.cubes) if (c != null) Add(c.transform.position);
+            if (handover != null)
+            {
+                // 3.12 obstacle chain: the leg before is itself a long runway - only its end joins this shot.
+                int from = handover.portalRole == 3 ? Mathf.Max(0, handover.cubes.Count - ObstacleLegHandoverCubes(handover)) : 0;
+                for (int i = from; i < handover.cubes.Count; i++) if (handover.cubes[i] != null) Add(handover.cubes[i].transform.position);
+            }
             Add(seg.startPosition);
             for (int i = 0; i < k; i++) if (seg.cubes[i] != null) Add(seg.cubes[i].transform.position);
             zone.framingSolved = false;
@@ -413,11 +427,14 @@ public partial class DynamicPathGenerator
     // Also used by the 3.11 sliding pillars (ObstacleLegHazard), so they look exactly like the standing ones.
     float BuildPillarBody(Transform go)
     {
+        if (ThemedBody312(go, out float themedHalf)) return themedHalf;   // 3.12: the level's own obstacle (levels 3+)
         if (HasPillarBlocks())
         {
             // A totem pillar: the blocks stacked out of the face, first one against it. Their eye / rivet faces (+-z) look along the leg.
             float s = obstacleLegPillarBlockSize * cubeSize;
-            for (int k = 0; k < obstacleLegPillarBlocks.Length; k++)
+            int maxBlocks = pillarMaxBlocks312 > 0 ? pillarMaxBlocks312 : int.MaxValue;   // 3.12 stair
+            float top = 0f;
+            for (int k = 0; k < obstacleLegPillarBlocks.Length && k < maxBlocks; k++)
             {
                 GameObject prefab = obstacleLegPillarBlocks[k];
                 if (prefab == null) continue;
@@ -426,6 +443,8 @@ public partial class DynamicPathGenerator
                 block.transform.localPosition = new Vector3(0f, s * (k + 0.5f), 0f);
                 block.transform.localRotation = Quaternion.identity;
                 block.transform.localScale = Vector3.one * s;
+                StyleBlock312(block.transform, k, s);   // 3.12 per-level silhouette (no-op elsewhere)
+                top = s * (k + 1);
                 foreach (Collider c in block.GetComponentsInChildren<Collider>(true)) { c.enabled = false; Destroy(c); }
                 foreach (Transform t in block.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = obstacleLayer;
                 foreach (Renderer r in block.GetComponentsInChildren<Renderer>(true))
@@ -435,6 +454,7 @@ public partial class DynamicPathGenerator
                     if (obstacleLegSimpleRivets && (r.name.StartsWith("RivetRim") || r.name.StartsWith("RivetRing"))) Destroy(r.gameObject);
                 }
             }
+            Cap312(go, top, s);
             return s * 0.5f / Mathf.Max(0.01f, cubeSize);
         }
         go.gameObject.AddComponent<MeshFilter>().sharedMesh = GetObstacleLegPoleMesh();

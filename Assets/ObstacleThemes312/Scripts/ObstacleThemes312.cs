@@ -1,0 +1,866 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>The obstacle-leg pillar each level builds (3.12, DynamicPathGenerator.BuildPillarBody). Totem = the 4 stacked
+/// totem blocks every level used to share.</summary>
+public enum ObstacleTheme312
+{
+    Totem, RuinColumn, CoralTower, CastleTurret, Tulip, VoxelTree, Pencil, Rocket, Minaret,
+    LanternStack, Cairn, BookStack, NeonPagoda, BarnSilo, OvergrownTree, Tram, LampTower, NeonBollard, HoverTruck, SeaMines, Submarine,
+}
+
+/// <summary>
+/// THEMED OBSTACLES (MainScene prop camera 3.12, obstacle legs only). From level 3 on every level stands its OWN
+/// obstacle on the rail instead of the shared totem pillar, so the world reads as new and the runway feels like it
+/// is changing with the theme, while the footprint stays the totem's: one cube across, at most one cube along the leg,
+/// ~3.5-3.9 cubes out of the face (the kill reach and every gap are unchanged, so the difficulty is too).
+///   3 Overgrown Ruins   a broken fluted column, moss on its capital
+///   4 Jellyfish Grotto  a coral mushroom tower with glowing spots
+///   5 Storybook Keep    a limestone turret with a coloured cone roof and a pennant
+///   6 Blossom Vale      a giant tulip on a leafy mound
+///   7 Brick Meadow      a voxel tree in a brick planter
+///   8 Sketchbook        a giant pencil, point out
+///   9 Rogue Planet      a rocket with fins and a glowing porthole
+///  10 Spice Route       a minaret with an onion dome
+///  11 Tsukiyo           a stack of red paper lanterns (chochin) glowing from inside
+///  12 Green Valley      a cairn of red sandstone, moss on top
+///  11 Lantern Peaks     a red-lacquered lamp tower: braced posts, a glowing lookout cabin, a pagoda roof
+///  13 Apocalypse        a dead tree in danger-red leaf with a signal lamp; the MOVING obstacles are an orange tram
+///     (Grimoire, benched, keeps its red spellbooks stacked under a glowing crystal)
+///  14 Neo Edo           a black pagoda with red roofs and neon trim
+///  12 The Mooooo        a red barn silo: white bands, a hayloft door with an X, a domed cap, a glowing bell (Green Valley,
+///                       benched, keeps its cairn)
+/// Levels 3-10 take the stage's obstacle colour (LegStageColors) on their main part, so the within-level colour stages
+/// still read; levels 11-14 keep a fixed strong red (red = danger, as their textured totems did).
+///
+/// One shared mesh per theme (flat shaded, vertex coloured) and one material (Resources/ObstacleTheme312, shader
+/// Boxie/ObstacleTheme312). Vertex colour rgb = the colour, a = how much the stage colour tints it; uv.x = glow.
+/// </summary>
+public static class ObstacleThemes312
+{
+    /// <summary>The theme for a checkpoint by its display name (Totem for levels without their own).</summary>
+    public static ObstacleTheme312 ForName(string displayName)
+    {
+        if (string.IsNullOrEmpty(displayName)) return ObstacleTheme312.Totem;
+        string s = displayName.ToLowerInvariant();
+        if (s.Contains("ruin")) return ObstacleTheme312.RuinColumn;
+        if (s.Contains("jelly") || s.Contains("grotto")) return ObstacleTheme312.CoralTower;
+        if (s.Contains("storybook") || s.Contains("keep")) return ObstacleTheme312.CastleTurret;
+        if (s.Contains("blossom") || s.Contains("flower")) return ObstacleTheme312.Tulip;
+        if (s.Contains("brick") || s.Contains("voxel")) return ObstacleTheme312.VoxelTree;
+        if (s.Contains("sketch") || s.Contains("pencil")) return ObstacleTheme312.Pencil;
+        if (s.Contains("rogue") || s.Contains("planet") || s.Contains("space")) return ObstacleTheme312.Rocket;
+        if (s.Contains("spice")) return ObstacleTheme312.Minaret;
+        if (s.Contains("tsukiyo")) return ObstacleTheme312.LanternStack;
+        if (s.Contains("valley")) return ObstacleTheme312.Cairn;
+        if (s.Contains("grimoire")) return ObstacleTheme312.BookStack;
+        if (s.Contains("edo")) return ObstacleTheme312.NeonPagoda;
+        if (s.Contains("moo")) return ObstacleTheme312.BarnSilo;
+        if (s.Contains("apocalypse")) return ObstacleTheme312.OvergrownTree;
+        if (s.Contains("lantern peaks")) return ObstacleTheme312.LampTower;
+        if (s.Contains("cyber")) return ObstacleTheme312.NeonBollard;
+        if (s.Contains("atlantis")) return ObstacleTheme312.SeaMines;
+        return ObstacleTheme312.Totem;
+    }
+
+    static readonly Dictionary<ObstacleTheme312, Mesh> bodies = new Dictionary<ObstacleTheme312, Mesh>();
+    static Mesh band;
+    static Material material;
+
+    public static Material Material
+    {
+        get
+        {
+            if (material != null) return material;
+            material = Resources.Load<Material>("ObstacleTheme312");
+            if (material == null)
+            {
+                Shader sh = Shader.Find("Boxie/ObstacleTheme312");
+                if (sh != null) material = new Material(sh) { name = "ObstacleTheme312 (runtime)" };
+            }
+            return material;
+        }
+    }
+
+    /// <summary>The theme's pillar, base on the face at y = 0, +y out of the face, +-z along the leg (cube units).</summary>
+    public static Mesh Body(ObstacleTheme312 t)
+    {
+        if (t == ObstacleTheme312.Totem) return null;
+        if (bodies.TryGetValue(t, out Mesh m) && m != null) return m;
+        var b = new MB();
+        switch (t)
+        {
+            case ObstacleTheme312.RuinColumn: RuinColumn(b); break;
+            case ObstacleTheme312.CoralTower: CoralTower(b); break;
+            case ObstacleTheme312.CastleTurret: CastleTurret(b); break;
+            case ObstacleTheme312.Tulip: Tulip(b); break;
+            case ObstacleTheme312.VoxelTree: VoxelTree(b); break;
+            case ObstacleTheme312.Pencil: Pencil(b); break;
+            case ObstacleTheme312.Rocket: Rocket(b); break;
+            case ObstacleTheme312.Minaret: Minaret(b); break;
+            case ObstacleTheme312.LanternStack: LanternStack(b); break;
+            case ObstacleTheme312.Cairn: Cairn(b); break;
+            case ObstacleTheme312.BookStack: BookStack(b); break;
+            case ObstacleTheme312.NeonPagoda: NeonPagoda(b); break;
+            case ObstacleTheme312.BarnSilo: BarnSilo(b); break;
+            case ObstacleTheme312.OvergrownTree: OvergrownTree(b); break;
+            case ObstacleTheme312.Tram: Tram(b); break;
+            case ObstacleTheme312.LampTower: LampTower(b); break;
+            case ObstacleTheme312.NeonBollard: NeonBollard(b); break;
+            case ObstacleTheme312.HoverTruck: HoverTruck(b); break;
+            case ObstacleTheme312.SeaMines: SeaMines(b); break;
+            case ObstacleTheme312.Submarine: Submarine(b); break;
+        }
+        m = b.ToMesh("ObstacleTheme312_" + t);
+        bodies[t] = m;
+        return m;
+    }
+
+    /// <summary>The rotor band of a rotating obstacle: a thin dark ring hugging the cube with glowing chevrons that point
+    /// clockwise (seen from behind the runner) on every face. Centred on the rail, cube units.</summary>
+    public static Mesh RotorBand(Color glow)
+    {
+        if (band != null) return band;
+        var b = new MB();
+        const float h = 0.5f, t = 0.035f, d = 0.3f;
+        b.Paint(Hex(0x1C1A24), 0f);
+        b.Box(new Vector3(0f, h + t * 0.5f, 0f), new Vector3(1f + 2f * t, t, d));
+        b.Box(new Vector3(0f, -h - t * 0.5f, 0f), new Vector3(1f + 2f * t, t, d));
+        b.Box(new Vector3(h + t * 0.5f, 0f, 0f), new Vector3(t, 1f, d));
+        b.Box(new Vector3(-h - t * 0.5f, 0f, 0f), new Vector3(t, 1f, d));
+        b.Paint(glow, 0f, 1f);
+        for (int f = 0; f < 4; f++)
+        {
+            Quaternion q = Quaternion.AngleAxis(-90f * f, Vector3.forward);   // face f; its +x = the clockwise way round
+            float y = h + t + 0.004f;
+            for (int k = -1; k <= 1; k += 2)
+            {
+                Vector3 tip = q * new Vector3(0.13f + k * 0.22f, y, 0f);
+                Vector3 l = q * new Vector3(-0.03f + k * 0.22f, y, 0.11f);
+                Vector3 r = q * new Vector3(-0.03f + k * 0.22f, y, -0.11f);
+                b.Tri(tip, l, r, q * Vector3.up);
+            }
+        }
+        band = b.ToMesh("ObstacleRotorBand312");
+        return band;
+    }
+
+    // ------------------------------------------------------------------ the designs (cube units)
+
+    static readonly Color White = Color.white;
+
+    // 3 Overgrown Ruins: slate plinth, fluted column (stage colour) with a broken drum, capital, moss cap and drips.
+    static void RuinColumn(MB b)
+    {
+        b.Paint(Hex(0x5E6B78), 0f);
+        b.Box(new Vector3(0f, 0.14f, 0f), new Vector3(0.94f, 0.28f, 0.94f));
+        b.Paint(Gray(0.86f), 1f);
+        b.Lathe(Vector3.zero, new[] { 0.28f, 0.36f, 0.46f }, new[] { 0.43f, 0.43f, 0.36f }, 10);
+        b.Paint(White, 1f);
+        b.Lathe(Vector3.zero, new[] { 0.46f, 2.7f }, new[] { 0.33f, 0.3f }, 8, 22.5f);
+        b.Paint(Gray(0.92f), 1f);
+        b.Lathe(new Vector3(0.035f, 0f, -0.02f), new[] { 2.72f, 3.08f }, new[] { 0.3f, 0.29f }, 8, 36f);
+        b.Paint(Hex(0x2A2F3A), 0f);
+        b.Box(new Vector3(0.06f, 1.55f, 0.315f), new Vector3(0.05f, 0.55f, 0.02f), Quaternion.Euler(0f, 0f, 14f));
+        b.Box(new Vector3(-0.315f, 2.2f, 0.04f), new Vector3(0.02f, 0.4f, 0.05f), Quaternion.Euler(-12f, 0f, 0f));
+        b.Paint(Gray(0.78f), 1f);
+        b.Box(new Vector3(0f, 3.2f, 0f), new Vector3(0.86f, 0.24f, 0.86f), Quaternion.Euler(0f, 6f, 0f));
+        b.Paint(Hex(0x6DB33F), 0f);
+        b.Sphere(new Vector3(0f, 3.3f, 0f), 0.44f, 0.42f, 8, 4);
+        b.Box(new Vector3(0.4f, 3.02f, 0.18f), new Vector3(0.1f, 0.34f, 0.14f));
+        b.Box(new Vector3(-0.3f, 2.98f, -0.4f), new Vector3(0.14f, 0.42f, 0.1f));
+        b.Paint(Hex(0x5A9A34), 0f);
+        b.Box(new Vector3(0.2f, 0.33f, 0.4f), new Vector3(0.3f, 0.12f, 0.12f));
+        b.Box(new Vector3(-0.4f, 0.33f, -0.1f), new Vector3(0.12f, 0.12f, 0.34f));
+    }
+
+    // 4 Jellyfish Grotto: indigo rock, pale stem, three mushroom caps (stage colour) with glowing cyan spots.
+    static void CoralTower(MB b)
+    {
+        b.Paint(Hex(0x3B3470), 0f);
+        b.Sphere(new Vector3(0f, 0.06f, 0f), 0.46f, 0.48f, 7, 4);
+        b.Paint(Hex(0xE8D8F0), 0.2f);
+        b.Lathe(Vector3.zero, new[] { 0.1f, 3.1f }, new[] { 0.2f, 0.14f }, 6);
+        float[] ys = { 0.95f, 1.95f, 2.85f };
+        float[] rs = { 0.47f, 0.43f, 0.4f };
+        float[] hs = { 0.36f, 0.36f, 0.72f };
+        for (int k = 0; k < 3; k++)
+        {
+            float y = ys[k], r = rs[k], h = hs[k];
+            b.Paint(k == 1 ? Gray(0.86f) : White, 1f);
+            b.Lathe(Vector3.zero, new[] { y, y + 0.07f, y + h * 0.5f, y + h * 0.86f, y + h },
+                                  new[] { 0.17f, r, r * 0.9f, r * 0.5f, 0f }, 7, 10f * k);
+            b.Paint(Hex(0x6FE8FF), 0f, 1f);
+            for (int s = 0; s < 3; s++)
+            {
+                float a = (40f * k + 120f * s) * Mathf.Deg2Rad, rr = r * 0.62f;
+                b.Box(new Vector3(Mathf.Cos(a) * rr, y + h * 0.62f, Mathf.Sin(a) * rr), Vector3.one * 0.1f, Quaternion.Euler(0f, 30f * s, 0f));
+            }
+        }
+    }
+
+    // 5 Storybook Keep: limestone turret, slit windows, eave, cone roof and pennant in the stage colour.
+    static void CastleTurret(MB b)
+    {
+        Color lime = Hex(0xEDE3CC), trim = Hex(0xC9BC9F);
+        b.Paint(trim, 0.25f);
+        b.Lathe(Vector3.zero, new[] { 0f, 0.3f }, new[] { 0.45f, 0.44f }, 10);
+        b.Paint(lime, 0.25f);
+        b.Lathe(Vector3.zero, new[] { 0.3f, 2.45f }, new[] { 0.41f, 0.38f }, 10);
+        b.Paint(trim, 0.25f);
+        b.Lathe(Vector3.zero, new[] { 1.48f, 1.56f }, new[] { 0.405f, 0.405f }, 10);
+        b.Lathe(Vector3.zero, new[] { 2.42f, 2.54f }, new[] { 0.47f, 0.47f }, 10);
+        b.Paint(Hex(0x3A2E2A), 0f);
+        b.Box(new Vector3(0f, 1.95f, 0.385f), new Vector3(0.11f, 0.34f, 0.04f));
+        b.Box(new Vector3(0f, 1.95f, -0.385f), new Vector3(0.11f, 0.34f, 0.04f));
+        b.Box(new Vector3(0.4f, 0.95f, 0f), new Vector3(0.04f, 0.28f, 0.1f));
+        b.Box(new Vector3(-0.4f, 0.95f, 0f), new Vector3(0.04f, 0.28f, 0.1f));
+        b.Paint(White, 1f);
+        b.Lathe(Vector3.zero, new[] { 2.54f, 3.56f }, new[] { 0.5f, 0f }, 10);
+        b.Paint(Hex(0x5A4632), 0f);
+        b.Box(new Vector3(0f, 3.7f, 0f), new Vector3(0.04f, 0.36f, 0.04f));
+        b.Paint(Gray(0.9f), 1f);
+        b.Box(new Vector3(0.13f, 3.8f, 0f), new Vector3(0.24f, 0.14f, 0.025f));
+    }
+
+    // 6 Blossom Vale: leafy mound, two leaves, stem, a big tulip bloom (stage colour) with three petal tips.
+    static void Tulip(MB b)
+    {
+        b.Paint(Hex(0x5FAE3A), 0f);
+        b.Lathe(Vector3.zero, new[] { 0f, 0.22f, 0.52f }, new[] { 0.4f, 0.44f, 0f }, 7);
+        b.Paint(Hex(0x6CC24A), 0f);
+        b.Box(new Vector3(0.2f, 0.95f, 0f), new Vector3(0.1f, 1.25f, 0.34f), Quaternion.Euler(0f, 0f, -20f));
+        b.Box(new Vector3(-0.17f, 0.85f, 0.04f), new Vector3(0.1f, 1.05f, 0.3f), Quaternion.Euler(0f, 18f, 22f));
+        b.Paint(Hex(0x4E9A33), 0f);
+        b.Lathe(Vector3.zero, new[] { 0.3f, 2.3f }, new[] { 0.1f, 0.085f }, 6);
+        b.Lathe(Vector3.zero, new[] { 2.22f, 2.4f }, new[] { 0.1f, 0.22f }, 6);
+        b.Paint(White, 1f);
+        b.Lathe(Vector3.zero, new[] { 2.34f, 2.55f, 3.05f, 3.28f }, new[] { 0.18f, 0.39f, 0.45f, 0.4f }, 6, 30f);
+        b.Paint(Gray(0.88f), 1f);
+        for (int k = 0; k < 3; k++)
+        {
+            float a = (120f * k + 30f) * Mathf.Deg2Rad;
+            b.Lathe(new Vector3(Mathf.Cos(a) * 0.22f, 0f, Mathf.Sin(a) * 0.22f), new[] { 3.16f, 3.64f }, new[] { 0.2f, 0f }, 4, 120f * k);
+        }
+        b.Paint(Hex(0xFFE066), 0f);
+        b.Sphere(new Vector3(0f, 3.3f, 0f), 0.11f, 1f, 5, 3);
+    }
+
+    // 7 Brick Meadow: a two-tone brick planter, square trunk, stacked voxel crown (stage colour).
+    static void VoxelTree(MB b)
+    {
+        b.Paint(Hex(0xB5523B), 0f);
+        b.Box(new Vector3(0f, 0.13f, 0f), new Vector3(0.88f, 0.26f, 0.88f));
+        b.Paint(Hex(0x93412E), 0f);
+        b.Box(new Vector3(0f, 0.38f, 0f), new Vector3(0.82f, 0.24f, 0.82f));
+        b.Paint(Hex(0x7A4E2C), 0f);
+        b.Box(new Vector3(0f, 1.2f, 0f), new Vector3(0.34f, 1.4f, 0.34f));
+        b.Paint(White, 1f);
+        b.Box(new Vector3(0f, 2.2f, 0f), new Vector3(0.92f, 0.62f, 0.92f));
+        b.Paint(Gray(0.84f), 1f);
+        b.Box(new Vector3(0f, 2.8f, 0f), new Vector3(0.7f, 0.58f, 0.7f));
+        b.Paint(White, 1f);
+        b.Box(new Vector3(0f, 3.3f, 0f), new Vector3(0.42f, 0.42f, 0.42f));
+        b.Paint(Gray(0.72f), 1f);
+        b.Box(new Vector3(0.36f, 2.6f, 0.22f), Vector3.one * 0.26f);
+        b.Box(new Vector3(-0.34f, 1.98f, -0.26f), Vector3.one * 0.24f);
+        b.Paint(Gray(1f), 0.35f);
+        b.Box(new Vector3(0.22f, 2.36f, 0.465f), new Vector3(0.14f, 0.14f, 0.02f));
+        b.Box(new Vector3(-0.465f, 2.1f, -0.1f), new Vector3(0.02f, 0.14f, 0.14f));
+    }
+
+    // 8 Sketchbook: eraser, ridged ferrule, hexagonal body (stage colour), bare wood cone, graphite point.
+    static void Pencil(MB b)
+    {
+        b.Paint(Hex(0xD9D4CF), 0f);
+        b.Lathe(Vector3.zero, new[] { 0f, 0.34f }, new[] { 0.38f, 0.38f }, 6);
+        b.Paint(Hex(0x9A9A9A), 0f);
+        b.Lathe(Vector3.zero, new[] { 0.34f, 0.62f }, new[] { 0.4f, 0.4f }, 12);
+        b.Paint(Hex(0xC4C4C4), 0f);
+        b.Lathe(Vector3.zero, new[] { 0.41f, 0.45f }, new[] { 0.415f, 0.415f }, 12);
+        b.Lathe(Vector3.zero, new[] { 0.52f, 0.56f }, new[] { 0.415f, 0.415f }, 12);
+        b.Paint(White, 1f);
+        b.Lathe(Vector3.zero, new[] { 0.62f, 2.85f }, new[] { 0.4f, 0.4f }, 6);
+        b.Paint(Hex(0xE8DCC4), 0f);
+        b.Lathe(Vector3.zero, new[] { 2.85f, 3.42f }, new[] { 0.4f, 0.1f }, 6);
+        b.Paint(Hex(0x2B2B2B), 0f);
+        b.Lathe(Vector3.zero, new[] { 3.42f, 3.74f }, new[] { 0.1f, 0f }, 6);
+    }
+
+    // 9 Rogue Planet: nozzle, white hull, stripes / fins / nose cone in the stage colour, glowing portholes.
+    static void Rocket(MB b)
+    {
+        b.Paint(Hex(0x3A3550), 0f);
+        b.Lathe(Vector3.zero, new[] { 0f, 0.22f }, new[] { 0.3f, 0.2f }, 10);
+        b.Paint(Hex(0xECE8F2), 0.15f);
+        b.Lathe(Vector3.zero, new[] { 0.22f, 0.4f, 2.45f, 2.6f }, new[] { 0.32f, 0.37f, 0.37f, 0.36f }, 10);
+        b.Paint(White, 1f);
+        b.Lathe(Vector3.zero, new[] { 0.95f, 1.12f }, new[] { 0.38f, 0.38f }, 10);
+        b.Lathe(Vector3.zero, new[] { 2.2f, 2.3f }, new[] { 0.38f, 0.38f }, 10);
+        b.Lathe(Vector3.zero, new[] { 2.6f, 3.0f, 3.35f, 3.62f }, new[] { 0.36f, 0.3f, 0.15f, 0f }, 10);
+        b.Paint(Gray(0.82f), 1f);
+        for (int k = 0; k < 4; k++)
+        {
+            Quaternion q = Quaternion.Euler(0f, 45f + 90f * k, 0f);
+            b.Box(q * new Vector3(0.4f, 0f, 0f) + Vector3.up * 0.58f, new Vector3(0.2f, 0.66f, 0.07f), q);
+        }
+        for (int s = -1; s <= 1; s += 2)
+        {
+            b.Paint(Hex(0x4A4466), 0f);
+            b.Box(new Vector3(0f, 1.72f, 0.36f * s), new Vector3(0.27f, 0.27f, 0.04f));
+            b.Paint(Hex(0x7FE3FF), 0f, 1f);
+            b.Box(new Vector3(0f, 1.72f, 0.378f * s), new Vector3(0.19f, 0.19f, 0.02f));
+        }
+    }
+
+    // 10 Spice Route: sandstone base and shaft, arched niches, a tile band and onion dome in the stage colour, gold finial.
+    static void Minaret(MB b)
+    {
+        Color sand = Hex(0xE8B77A), dark = Hex(0xB97B45);
+        b.Paint(Hex(0xD9A066), 0.3f);
+        b.Box(new Vector3(0f, 0.2f, 0f), new Vector3(0.84f, 0.4f, 0.84f));
+        b.Paint(dark, 0.3f);
+        b.Box(new Vector3(0f, 0.43f, 0f), new Vector3(0.9f, 0.06f, 0.9f));
+        b.Paint(sand, 0.3f);
+        b.Lathe(Vector3.zero, new[] { 0.46f, 2.3f }, new[] { 0.3f, 0.26f }, 8, 22.5f);
+        b.Paint(Hex(0x6B3A26), 0f);
+        b.Box(new Vector3(0f, 1.25f, 0.285f), new Vector3(0.13f, 0.4f, 0.03f));
+        b.Box(new Vector3(0f, 1.25f, -0.285f), new Vector3(0.13f, 0.4f, 0.03f));
+        b.Box(new Vector3(0.285f, 1.25f, 0f), new Vector3(0.03f, 0.4f, 0.13f));
+        b.Box(new Vector3(-0.285f, 1.25f, 0f), new Vector3(0.03f, 0.4f, 0.13f));
+        b.Paint(White, 1f);
+        b.Lathe(Vector3.zero, new[] { 1.78f, 1.9f }, new[] { 0.29f, 0.285f }, 8, 22.5f);
+        b.Paint(dark, 0.3f);
+        b.Lathe(Vector3.zero, new[] { 2.3f, 2.42f, 2.5f }, new[] { 0.27f, 0.43f, 0.43f }, 8, 22.5f);
+        b.Paint(sand, 0.3f);
+        b.Lathe(Vector3.zero, new[] { 2.5f, 2.95f }, new[] { 0.2f, 0.19f }, 8, 22.5f);
+        b.Paint(White, 1f);
+        b.Lathe(Vector3.zero, new[] { 2.95f, 3.03f, 3.15f, 3.3f, 3.45f, 3.56f }, new[] { 0.21f, 0.28f, 0.31f, 0.26f, 0.12f, 0.03f }, 10);
+        b.Paint(Hex(0xF2C14E), 0f, 0.35f);
+        b.Lathe(Vector3.zero, new[] { 3.54f, 3.88f }, new[] { 0.03f, 0.012f }, 6);
+        b.Sphere(new Vector3(0f, 3.7f, 0f), 0.06f, 1f, 6, 3);
+    }
+
+    // 11 Tsukiyo: three red paper lanterns (ribbed, black caps) on a dark pole, warm light inside.
+    static void LanternStack(MB b)
+    {
+        b.Paint(Hex(0x1E1A1C), 0f);
+        b.Lathe(Vector3.zero, new[] { 0f, 0.16f }, new[] { 0.36f, 0.3f }, 8);
+        b.Lathe(Vector3.zero, new[] { 0.16f, 3.55f }, new[] { 0.05f, 0.05f }, 6);
+        float y = 0.22f;
+        float[] hs = { 1.12f, 1.0f, 0.9f };
+        float[] rs = { 0.45f, 0.43f, 0.4f };
+        for (int k = 0; k < 3; k++)
+        {
+            float h = hs[k], r = rs[k];
+            b.Paint(Hex(0x1E1A1C), 0f);
+            b.Lathe(Vector3.zero, new[] { y, y + 0.1f }, new[] { r * 0.55f, r * 0.55f }, 8);
+            b.Paint(Hex(0xE0283A), 0f);
+            float y0 = y + 0.1f, y1 = y + h - 0.1f, m = (y0 + y1) * 0.5f, hh = (y1 - y0) * 0.5f;
+            var ly = new float[7]; var lr = new float[7];
+            for (int s = 0; s < 7; s++)
+            {
+                float a = Mathf.Lerp(-1f, 1f, s / 6f);
+                ly[s] = m + a * hh;
+                lr[s] = Mathf.Lerp(r * 0.55f, r, Mathf.Sqrt(Mathf.Max(0f, 1f - a * a)));
+            }
+            b.Lathe(Vector3.zero, ly, lr, 8, 22.5f * k, 1f, false, false);
+            b.Paint(Hex(0xFF9A5A), 0f, 0.75f);
+            b.Lathe(Vector3.zero, new[] { m - 0.035f, m + 0.035f }, new[] { r + 0.012f, r + 0.012f }, 8, 22.5f * k);
+            b.Paint(Hex(0x1E1A1C), 0f);
+            b.Lathe(Vector3.zero, new[] { y1, y1 + 0.1f }, new[] { r * 0.55f, r * 0.55f }, 8);
+            y += h + 0.04f;
+        }
+        b.Paint(Hex(0xF2C14E), 0f, 0.3f);
+        b.Sphere(new Vector3(0f, y + 0.08f, 0f), 0.09f, 1f, 6, 3);
+    }
+
+    // 12 Green Valley: a cairn of red sandstone with dark strata, moss on top, grass at its foot.
+    static void Cairn(MB b)
+    {
+        float[] r = { 0.47f, 0.42f, 0.38f, 0.33f, 0.28f, 0.22f };
+        float[] h = { 0.7f, 0.68f, 0.64f, 0.6f, 0.56f, 0.5f };
+        float[] dx = { 0.02f, -0.04f, 0.04f, -0.02f, 0.03f, 0f };
+        Color[] c = { Hex(0xB8483A), Hex(0xA33A30), Hex(0xC4553F), Hex(0xA8402F), Hex(0xBF4D3C), Hex(0xB04536) };
+        float y = 0f;
+        for (int k = 0; k < r.Length; k++)
+        {
+            float cy = y + h[k] * 0.5f;
+            b.Paint(c[k], 0f);
+            b.Sphere(new Vector3(dx[k], cy, -dx[k] * 0.5f), r[k], h[k] / (2f * r[k]), 7, 4, 23f * k);
+            b.Paint(Hex(0x5A221C), 0f);
+            b.Lathe(new Vector3(dx[k], 0f, -dx[k] * 0.5f), new[] { cy - 0.03f, cy + 0.03f }, new[] { r[k] * 0.985f, r[k] * 0.985f }, 7, 23f * k);
+            y += h[k] * 0.84f;
+        }
+        b.Paint(Hex(0x6FA83E), 0f);
+        b.Sphere(new Vector3(0f, y + 0.06f, 0f), 0.2f, 0.45f, 6, 3);
+        b.Paint(Hex(0x7DB548), 0f);
+        for (int k = 0; k < 6; k++)
+        {
+            float a = (60f * k + 15f) * Mathf.Deg2Rad;
+            b.Lathe(new Vector3(Mathf.Cos(a) * 0.42f, 0f, Mathf.Sin(a) * 0.42f), new[] { 0f, 0.34f }, new[] { 0.06f, 0f }, 4, 30f * k);
+        }
+    }
+
+    // 13 Grimoire: six red / crimson spellbooks (cream pages, darker spine, gold clasp) and a glowing rune crystal.
+    static void BookStack(MB b)
+    {
+        Color[] cover = { Hex(0xB0202C), Hex(0x8E1A3A), Hex(0xC2302A), Hex(0x7A1828), Hex(0xA8243A), Hex(0xC23A30) };
+        float y = 0f;
+        for (int k = 0; k < 6; k++)
+        {
+            float h = 0.27f + 0.03f * ((k * 7) % 3), w = 0.88f - 0.03f * k, d = 0.68f - 0.025f * k;
+            Quaternion q = Quaternion.Euler(0f, (k & 1) == 0 ? 7f + 3f * k : -9f - 2f * k, 0f);
+            Vector3 o = new Vector3(0f, y, 0f);
+            b.Paint(cover[k], 0f);
+            b.Box(o + q * new Vector3(0f, 0.045f, 0f), new Vector3(w, 0.09f, d), q);
+            b.Box(o + q * new Vector3(0f, h - 0.045f, 0f), new Vector3(w, 0.09f, d), q);
+            b.Paint(cover[k] * 0.72f, 0f);
+            b.Box(o + q * new Vector3(-w * 0.5f + 0.03f, h * 0.5f, 0f), new Vector3(0.06f, h, d), q);
+            b.Paint(Hex(0xF1E6C8), 0f);
+            b.Box(o + q * new Vector3(0.02f, h * 0.5f, 0f), new Vector3(w - 0.1f, h - 0.17f, d - 0.08f), q);   // recessed: red covers dominate (red = danger)
+            b.Paint(Hex(0xE8B84A), 0f, 0.4f);
+            b.Box(o + q * new Vector3(-w * 0.5f + 0.03f, h * 0.5f, 0f), new Vector3(0.07f, 0.05f, d * 0.6f), q);
+            y += h;
+        }
+        b.Paint(Hex(0x64F2D0), 0f, 0.55f);
+        b.Lathe(Vector3.zero, new[] { y, y + 0.55f, y + 1.75f }, new[] { 0.09f, 0.3f, 0f }, 5, 18f);
+        b.Paint(Hex(0xFFD36B), 0f, 1f);
+        for (int k = 0; k < 3; k++)
+        {
+            float a = (120f * k + 60f) * Mathf.Deg2Rad;
+            b.Box(new Vector3(Mathf.Cos(a) * 0.38f, y + 0.45f + 0.3f * k, Mathf.Sin(a) * 0.38f), Vector3.one * 0.09f, Quaternion.Euler(45f, 30f * k, 0f));
+        }
+    }
+
+    // 14 Neo Edo: a black three-tier pagoda, red roofs, neon trim (pink / cyan) and glowing windows, a ringed spire.
+    static void NeonPagoda(MB b)
+    {
+        Color body = Hex(0x1E1828), red = Hex(0xE61C2A), pink = Hex(0xFF3FA8), cyan = Hex(0x3FF0FF), gold = Hex(0xF4C450);
+        b.Paint(Hex(0x14101A), 0f);
+        b.Box(new Vector3(0f, 0.12f, 0f), new Vector3(0.88f, 0.24f, 0.88f));
+        float y = 0.24f;
+        for (int k = 0; k < 3; k++)
+        {
+            float bh = 0.62f - 0.06f * k, w = 0.62f - 0.1f * k, rr = 0.66f - 0.08f * k;
+            Color neon = (k & 1) == 0 ? pink : cyan;
+            b.Paint(body, 0f);
+            b.Box(new Vector3(0f, y + bh * 0.5f, 0f), new Vector3(w, bh, w));
+            b.Paint(neon, 0f, 1f);
+            b.Box(new Vector3(0f, y + bh * 0.55f, w * 0.5f + 0.006f), new Vector3(w * 0.6f, bh * 0.34f, 0.02f));
+            b.Box(new Vector3(0f, y + bh * 0.55f, -w * 0.5f - 0.006f), new Vector3(w * 0.6f, bh * 0.34f, 0.02f));
+            b.Box(new Vector3(w * 0.5f + 0.006f, y + bh * 0.55f, 0f), new Vector3(0.02f, bh * 0.34f, w * 0.6f));
+            b.Box(new Vector3(-w * 0.5f - 0.006f, y + bh * 0.55f, 0f), new Vector3(0.02f, bh * 0.34f, w * 0.6f));
+            b.Paint(red, 0f);
+            b.Lathe(Vector3.zero, new[] { y + bh, y + bh + 0.08f, y + bh + 0.27f }, new[] { rr, rr - 0.02f, 0.3f - 0.05f * k }, 4, 45f);
+            b.Paint(k == 1 ? gold : neon, 0f, 1f);
+            b.Lathe(Vector3.zero, new[] { y + bh - 0.035f, y + bh }, new[] { rr + 0.01f, rr + 0.01f }, 4, 45f);
+            y += bh + 0.27f;
+        }
+        b.Paint(body, 0f);
+        b.Lathe(Vector3.zero, new[] { y - 0.05f, y + 0.8f }, new[] { 0.07f, 0.03f }, 6);
+        for (int k = 0; k < 3; k++)
+        {
+            b.Paint((k & 1) == 0 ? red : gold, 0f, 0.8f);
+            float ry = y + 0.15f + 0.2f * k;
+            b.Lathe(Vector3.zero, new[] { ry, ry + 0.05f }, new[] { 0.13f - 0.02f * k, 0.13f - 0.02f * k }, 8);
+        }
+        b.Paint(cyan, 0f, 1f);
+        b.Sphere(new Vector3(0f, y + 0.86f, 0f), 0.075f, 1f, 6, 3);
+    }
+
+
+    // Lantern Peaks: a red-lacquered wooden lamp tower like the reference's lattice towers - four posts with X-bracing, a
+    // lookout cabin glowing from inside, a pagoda roof with a gold finial. Red = danger, as every level 11+ obstacle.
+    static void LampTower(MB b)
+    {
+        Color red = Hex(0xE0302C), redD = Hex(0xA81E24), dark = Hex(0x26202A), gold = Hex(0xF0B848), lamp = Hex(0xFFC060), roof = Hex(0x3A4C78);
+        b.Paint(dark, 0f);
+        b.Lathe(Vector3.zero, new[] { 0f, 0.16f }, new[] { 0.48f, 0.42f }, 4, 45f);                       // the plinth
+        b.Paint(red, 0f);
+        foreach (float sx in new[] { -1f, 1f })
+            foreach (float sz in new[] { -1f, 1f })
+                b.Box(new Vector3(sx * 0.3f, 1.3f, sz * 0.3f), new Vector3(0.1f, 2.3f, 0.1f));               // the posts
+        b.Paint(redD, 0f);
+        for (int k = 0; k < 2; k++)
+        {
+            float y = 0.75f + k * 0.95f;
+            foreach (float s in new[] { -1f, 1f })
+            {
+                b.Box(new Vector3(0f, y, s * 0.3f), new Vector3(0.78f, 0.06f, 0.05f), Quaternion.Euler(0f, 0f, 48f));   // X-bracing
+                b.Box(new Vector3(0f, y, s * 0.3f), new Vector3(0.78f, 0.06f, 0.05f), Quaternion.Euler(0f, 0f, -48f));
+                b.Box(new Vector3(s * 0.3f, y, 0f), new Vector3(0.05f, 0.06f, 0.78f), Quaternion.Euler(48f, 0f, 0f));
+                b.Box(new Vector3(s * 0.3f, y, 0f), new Vector3(0.05f, 0.06f, 0.78f), Quaternion.Euler(-48f, 0f, 0f));
+            }
+        }
+        b.Paint(dark, 0f);
+        b.Box(new Vector3(0f, 2.5f, 0f), new Vector3(0.96f, 0.1f, 0.96f));                                  // the lookout floor
+        b.Paint(red, 0f);
+        b.Box(new Vector3(0f, 2.86f, 0f), new Vector3(0.62f, 0.62f, 0.62f));                                 // the cabin
+        b.Paint(lamp, 0f, 1f);
+        b.Box(new Vector3(0f, 2.88f, 0.315f), new Vector3(0.36f, 0.34f, 0.02f));                              // its lit windows
+        b.Box(new Vector3(0f, 2.88f, -0.315f), new Vector3(0.36f, 0.34f, 0.02f));
+        b.Box(new Vector3(0.315f, 2.88f, 0f), new Vector3(0.02f, 0.34f, 0.36f));
+        b.Box(new Vector3(-0.315f, 2.88f, 0f), new Vector3(0.02f, 0.34f, 0.36f));
+        b.Paint(roof, 0f);
+        b.Lathe(Vector3.zero, new[] { 3.14f, 3.24f, 3.62f }, new[] { 0.5f, 0.42f, 0.08f }, 4, 45f);           // the pagoda roof
+        b.Paint(gold, 0f, 0.6f);
+        b.Sphere(new Vector3(0f, 3.72f, 0f), 0.08f, 1.2f, 6, 3);
+        b.Paint(lamp, 0f, 1f);
+        b.Sphere(new Vector3(0f, 2.24f, 0f), 0.12f, 1.3f, 6, 3);                                             // a lantern under the floor
+    }
+
+    // 12 The Mooooo: a red barn silo - white bands, a white hayloft door with an X brace, a domed grey cap, a glowing bell
+    // and a weathervane on top. Red = danger, as every level 11+ obstacle.
+    // 13 Apocalypse: a gnarled dead tree in danger-red autumn leaf, a rusted signal lamp glowing on its trunk.
+    static void OvergrownTree(MB b)
+    {
+        Color bark = Hex(0x5E4032), barkD = Hex(0x3E2A26), red = Hex(0xE2362C), redD = Hex(0xB0222A), orange = Hex(0xFF7A2E);
+        b.Paint(barkD, 0f);
+        b.Lathe(Vector3.zero, new[] { 0f, 0.22f }, new[] { 0.42f, 0.2f }, 7, 10f);                  // the root flare
+        b.Paint(bark, 0f);
+        b.Lathe(Vector3.zero, new[] { 0.18f, 1.2f, 2.3f }, new[] { 0.2f, 0.15f, 0.11f }, 7, 25f);
+        b.Box(new Vector3(0.2f, 1.75f, 0f), new Vector3(0.46f, 0.1f, 0.1f), Quaternion.Euler(0f, 0f, 38f));   // two boughs
+        b.Box(new Vector3(-0.18f, 1.45f, 0.04f), new Vector3(0.4f, 0.09f, 0.09f), Quaternion.Euler(0f, 0f, -42f));
+        // the crown: lumps of red leaf, darker underneath, orange where the sun catches
+        b.Paint(redD, 0f);
+        b.Sphere(new Vector3(0.3f, 2.0f, 0f), 0.24f, 0.85f, 7, 4);
+        b.Sphere(new Vector3(-0.3f, 1.72f, 0.05f), 0.2f, 0.85f, 7, 4);
+        b.Paint(red, 0f);
+        b.Sphere(new Vector3(0f, 2.62f, 0f), 0.46f, 0.82f, 8, 5);
+        b.Sphere(new Vector3(-0.14f, 3.12f, 0.1f), 0.36f, 0.85f, 8, 4);
+        b.Paint(orange, 0f, 0.25f);
+        b.Sphere(new Vector3(0.12f, 3.46f, -0.06f), 0.26f, 0.85f, 7, 4);
+        b.Sphere(new Vector3(-0.26f, 2.86f, -0.2f), 0.2f, 0.85f, 6, 3);
+        // the signal lamp
+        b.Paint(barkD, 0f);
+        b.Box(new Vector3(0f, 1.02f, 0.2f), new Vector3(0.2f, 0.34f, 0.12f));
+        b.Box(new Vector3(0f, 1.02f, -0.2f), new Vector3(0.2f, 0.34f, 0.12f));
+        b.Paint(Hex(0xFF4030), 0f, 1f);
+        b.Sphere(new Vector3(0f, 1.06f, 0.27f), 0.075f, 1f, 6, 3);
+        b.Sphere(new Vector3(0f, 1.06f, -0.27f), 0.075f, 1f, 6, 3);
+    }
+
+    // Cyber City: a hazard bollard - a dark octagonal column wrapped in glowing red neon rings, a red holo "X" panel on
+    // both faces, a red beacon on top. Red = danger, as every level 11+ obstacle.
+    static void NeonBollard(MB b)
+    {
+        Color dark = Hex(0x1E1A28), metal = Hex(0x3A3448), red = Hex(0xFF2440), redD = Hex(0x8A1426);
+        b.Paint(dark, 0f);
+        b.Lathe(Vector3.zero, new[] { 0f, 0.26f }, new[] { 0.46f, 0.42f }, 8, 22.5f);                    // the foot
+        b.Paint(metal, 0f);
+        b.Lathe(Vector3.zero, new[] { 0.26f, 3.1f }, new[] { 0.3f, 0.26f }, 8, 22.5f);                   // the column
+        for (int k = 0; k < 4; k++)
+        {
+            float y = 0.55f + k * 0.68f;
+            b.Paint(red, 0f, 1f);
+            b.Lathe(Vector3.zero, new[] { y, y + 0.1f }, new[] { 0.33f - k * 0.01f, 0.33f - k * 0.01f }, 8, 22.5f);   // neon rings
+        }
+        // the holo panels, front and back
+        foreach (float sz in new[] { 1f, -1f })
+        {
+            b.Paint(redD, 0f);
+            b.Box(new Vector3(0f, 1.9f, sz * 0.3f), new Vector3(0.5f, 0.62f, 0.04f));
+            b.Paint(red, 0f, 1f);
+            b.Box(new Vector3(0f, 1.9f, sz * 0.33f), new Vector3(0.5f, 0.09f, 0.02f), Quaternion.Euler(0f, 0f, 45f));
+            b.Box(new Vector3(0f, 1.9f, sz * 0.33f), new Vector3(0.5f, 0.09f, 0.02f), Quaternion.Euler(0f, 0f, -45f));
+        }
+        b.Paint(dark, 0f);
+        b.Lathe(Vector3.zero, new[] { 3.1f, 3.22f }, new[] { 0.34f, 0.3f }, 8, 22.5f);
+        b.Paint(red, 0f, 1f);
+        b.Sphere(new Vector3(0f, 3.36f, 0f), 0.14f, 1f, 7, 4);                                           // the beacon
+    }
+
+    // Cyber City, the MOVING obstacles: a hover truck sliding down the leg - a gunmetal box with a cyan-glass cab at both
+    // ends, a red light bar, red underglow and a red stripe (red = danger), white headlamps.
+    static void HoverTruck(MB b)
+    {
+        Color body = Hex(0x2C2838), dark = Hex(0x16121E), glass = Hex(0x1E5A70), red = Hex(0xFF2440), white = Hex(0xF4F8FF);
+        const float hl = 0.92f, hw = 0.47f;
+        b.Paint(red, 0f, 1f);
+        b.Box(new Vector3(0f, 0.14f, 0f), new Vector3(hw * 1.6f, 0.08f, hl * 1.8f));                     // underglow
+        b.Paint(dark, 0f);
+        b.Box(new Vector3(0f, 0.3f, 0f), new Vector3(hw * 2f, 0.24f, hl * 2f));                          // the hover skirt
+        b.Paint(body, 0f);
+        b.Box(new Vector3(0f, 1.1f, 0f), new Vector3(hw * 2f, 1.36f, hl * 2f));                          // the box
+        b.Paint(red, 0f, 1f);
+        b.Box(new Vector3(0f, 0.9f, 0f), new Vector3(hw * 2f + 0.03f, 0.1f, hl * 2f + 0.03f));          // the stripe
+        b.Paint(dark, 0f);
+        b.Box(new Vector3(0f, 1.86f, 0f), new Vector3(hw * 1.9f, 0.16f, hl * 1.9f));                     // the roof
+        b.Paint(red, 0f, 1f);
+        b.Box(new Vector3(0f, 2.02f, 0f), new Vector3(hw * 1.4f, 0.12f, 0.18f));                         // the light bar
+        foreach (float sz in new[] { 1f, -1f })
+        {
+            float z = sz * hl;
+            b.Paint(glass, 0f, 0.4f);
+            b.Box(new Vector3(0f, 1.34f, z), new Vector3(hw * 1.7f, 0.5f, 0.05f));                       // the cab glass
+            b.Paint(white, 0f, 1f);
+            b.Box(new Vector3(-0.27f, 0.7f, z + sz * 0.02f), new Vector3(0.2f, 0.1f, 0.05f));            // headlamps
+            b.Box(new Vector3(0.27f, 0.7f, z + sz * 0.02f), new Vector3(0.2f, 0.1f, 0.05f));
+        }
+        foreach (float sx in new[] { 1f, -1f })
+        {
+            b.Paint(glass, 0f, 0.4f);
+            b.Box(new Vector3(sx * hw, 1.34f, 0f), new Vector3(0.04f, 0.36f, hl * 1.2f));                // side windows
+        }
+    }
+
+    // 13 Apocalypse, the MOVING obstacles: the reference's orange tram coming down the rails - a cab at both ends (red
+    // warning front, two windows, glowing headlamps), rusted skirts, a pantograph. It rides the face it blocks.
+    static void Tram(MB b)
+    {
+        Color orange = Hex(0xF08C26), rust = Hex(0xA8501E), red = Hex(0xE2302A), dark = Hex(0x2E2630), glass = Hex(0x243C4C), cream = Hex(0xEADCB8);
+        const float hl = 0.92f, hw = 0.47f;     // half length (along the leg), half width
+        b.Paint(dark, 0f);
+        b.Box(new Vector3(0f, 0.11f, 0f), new Vector3(hw * 1.7f, 0.22f, hl * 1.9f));               // bogies
+        b.Paint(rust, 0f);
+        b.Box(new Vector3(0f, 0.36f, 0f), new Vector3(hw * 2f, 0.3f, hl * 2f));                     // the skirt
+        b.Paint(orange, 0f);
+        b.Box(new Vector3(0f, 1.22f, 0f), new Vector3(hw * 2f, 1.44f, hl * 2f));                    // the body
+        b.Paint(cream, 0f);
+        b.Box(new Vector3(0f, 2.0f, 0f), new Vector3(hw * 2f + 0.03f, 0.1f, hl * 2f + 0.03f));     // the waist band
+        b.Paint(Hex(0xB8B0A4), 0f);
+        b.Box(new Vector3(0f, 2.36f, 0f), new Vector3(hw * 1.9f, 0.5f, hl * 1.94f));                // the roof
+        b.Box(new Vector3(0f, 2.66f, 0f), new Vector3(hw * 1.5f, 0.12f, hl * 1.7f));
+        b.Paint(glass, 0f);
+        foreach (float sx in new[] { 1f, -1f })
+            for (int k = -1; k <= 1; k++)
+                b.Box(new Vector3(sx * hw, 1.5f, k * 0.56f), new Vector3(0.04f, 0.56f, 0.4f));      // side windows
+        foreach (float sz in new[] { 1f, -1f })
+        {
+            float z = sz * hl;
+            b.Paint(red, 0f);
+            b.Box(new Vector3(0f, 0.86f, z), new Vector3(hw * 2f - 0.06f, 0.7f, 0.05f));            // the red warning front
+            b.Paint(glass, 0f);
+            b.Box(new Vector3(-0.21f, 1.56f, z), new Vector3(0.34f, 0.52f, 0.05f));
+            b.Box(new Vector3(0.21f, 1.56f, z), new Vector3(0.34f, 0.52f, 0.05f));
+            b.Paint(Hex(0xFFE9A8), 0f, 1f);
+            b.Sphere(new Vector3(-0.27f, 0.82f, z + sz * 0.03f), 0.09f, 1f, 6, 3);                    // headlamps
+            b.Sphere(new Vector3(0.27f, 0.82f, z + sz * 0.03f), 0.09f, 1f, 6, 3);
+            b.Paint(Hex(0xFF4030), 0f, 1f);
+            b.Box(new Vector3(0f, 2.16f, z + sz * 0.01f), new Vector3(0.4f, 0.12f, 0.05f));          // the destination light
+            b.Paint(dark, 0f);
+            b.Box(new Vector3(0f, 0.4f, z + sz * 0.04f), new Vector3(hw * 1.7f, 0.16f, 0.1f));       // the buffer
+        }
+        // the pantograph
+        b.Paint(dark, 0f);
+        b.Box(new Vector3(0f, 2.98f, 0.14f), new Vector3(0.05f, 0.62f, 0.05f), Quaternion.Euler(28f, 0f, 0f));
+        b.Box(new Vector3(0f, 2.98f, -0.14f), new Vector3(0.05f, 0.62f, 0.05f), Quaternion.Euler(-28f, 0f, 0f));
+        b.Box(new Vector3(0f, 3.28f, 0f), new Vector3(0.62f, 0.05f, 0.08f));
+        // moss taking the roof
+        b.Paint(Hex(0x5E9A34), 0f);
+        b.Box(new Vector3(0.12f, 2.74f, 0.3f), new Vector3(0.4f, 0.08f, 0.5f));
+        b.Box(new Vector3(-0.2f, 2.74f, -0.42f), new Vector3(0.3f, 0.08f, 0.36f));
+    }
+
+    static void BarnSilo(MB b)
+    {
+        Color red = Hex(0xE0303A), white = Hex(0xF6F0E4), cap = Hex(0x5A4A50), dark = Hex(0x3A2A2A);
+        b.Paint(dark, 0f);
+        b.Lathe(Vector3.zero, new[] { 0f, 0.18f }, new[] { 0.47f, 0.45f }, 12);
+        b.Paint(red, 0f);
+        b.Lathe(Vector3.zero, new[] { 0.18f, 2.75f }, new[] { 0.41f, 0.41f }, 12);
+        b.Paint(white, 0f);
+        for (int k = 0; k < 3; k++)
+        {
+            float y = 0.62f + k * 0.72f;
+            b.Lathe(Vector3.zero, new[] { y, y + 0.08f }, new[] { 0.425f, 0.425f }, 12);
+        }
+        foreach (float sz in new[] { 1f, -1f })
+        {
+            float z = 0.405f * sz;
+            b.Paint(white, 0f);
+            b.Box(new Vector3(0f, 1.95f, z), new Vector3(0.36f, 0.5f, 0.04f));
+            b.Paint(red, 0f);
+            b.Box(new Vector3(0f, 1.95f, z + 0.012f * sz), new Vector3(0.27f, 0.41f, 0.04f));
+            b.Paint(white, 0f);
+            b.Box(new Vector3(0f, 1.95f, z + 0.024f * sz), new Vector3(0.05f, 0.5f, 0.04f), Quaternion.Euler(0f, 0f, 32f));
+            b.Box(new Vector3(0f, 1.95f, z + 0.024f * sz), new Vector3(0.05f, 0.5f, 0.04f), Quaternion.Euler(0f, 0f, -32f));
+        }
+        b.Paint(cap, 0f);
+        b.Lathe(Vector3.zero, new[] { 2.75f, 2.83f, 3.04f, 3.22f, 3.34f }, new[] { 0.47f, 0.46f, 0.37f, 0.21f, 0.05f }, 12);
+        b.Paint(Hex(0xFFD24A), 0f, 1f);
+        b.Sphere(new Vector3(0f, 3.42f, 0f), 0.1f, 1f, 8, 4);
+        b.Paint(dark, 0f);
+        b.Lathe(Vector3.zero, new[] { 3.3f, 3.78f }, new[] { 0.018f, 0.018f }, 6);
+        b.Paint(red, 0f);
+        b.Box(new Vector3(0.11f, 3.7f, 0f), new Vector3(0.22f, 0.11f, 0.02f));
+    }
+
+    // Atlantis: a chain of three spiked red sea mines rising from an anchor block, a warning lamp glowing on each, a little
+    // coral on the anchor. Red = danger, as every level 11+ obstacle.
+    static void SeaMines(MB b)
+    {
+        Color red = Hex(0xE2302A), redD = Hex(0xA81E26), dark = Hex(0x2A2630), chain = Hex(0x707884), lamp = Hex(0xFFE070), coral = Hex(0xFF9A3A);
+        b.Paint(dark, 0f);
+        b.Lathe(Vector3.zero, new[] { 0f, 0.22f }, new[] { 0.46f, 0.4f }, 6, 30f);                 // the anchor block
+        b.Paint(coral, 0f, 0.15f);
+        b.Sphere(new Vector3(0.28f, 0.26f, 0.12f), 0.12f, 0.8f, 6, 3);
+        b.Sphere(new Vector3(-0.24f, 0.24f, -0.2f), 0.09f, 0.8f, 6, 3);
+        b.Paint(chain, 0f);
+        b.Lathe(Vector3.zero, new[] { 0.2f, 3.2f }, new[] { 0.045f, 0.045f }, 6);
+        float[] ys = { 0.95f, 1.95f, 2.9f };
+        float[] rs = { 0.42f, 0.38f, 0.33f };
+        for (int k = 0; k < 3; k++)
+        {
+            float y = ys[k], r = rs[k];
+            b.Paint(k == 1 ? redD : red, 0f);
+            b.Sphere(new Vector3(0f, y, 0f), r, 1f, 10, 6, 18f * k);
+            b.Paint(dark, 0f);
+            for (int h = 0; h < 6; h++)   // horns round the middle
+            {
+                float a = (60f * h + 30f * k) * Mathf.Deg2Rad;
+                Vector3 d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                b.Box(new Vector3(0f, y, 0f) + d * (r + 0.06f), new Vector3(0.07f, 0.07f, 0.16f), Quaternion.LookRotation(d));
+            }
+            b.Box(new Vector3(0f, y + r + 0.05f, 0f), new Vector3(0.07f, 0.14f, 0.07f));
+            b.Paint(lamp, 0f, 1f);
+            b.Sphere(new Vector3(0f, y + r + 0.15f, 0f), 0.06f, 1f, 6, 3);
+        }
+    }
+
+    // Atlantis' MOVING obstacle: a red submarine on a keel - conning tower, periscope, brass portholes glowing, headlamps.
+    static void Submarine(MB b)
+    {
+        Color red = Hex(0xE2302A), redD = Hex(0xA81E26), dark = Hex(0x2A2630), glass = Hex(0x9AF0FF), brass = Hex(0xE0B050);
+        b.Paint(dark, 0f);
+        b.Box(new Vector3(0f, 0.12f, 0f), new Vector3(0.5f, 0.24f, 1.4f));                           // the keel
+        b.Paint(red, 0f);
+        b.Box(new Vector3(0f, 1.0f, 0f), new Vector3(0.92f, 1.3f, 1.0f));                            // the hull
+        b.Sphere(new Vector3(0f, 1.0f, 0.5f), 0.46f, 1.42f, 10, 6);
+        b.Sphere(new Vector3(0f, 1.0f, -0.5f), 0.46f, 1.42f, 10, 6);
+        b.Paint(redD, 0f);
+        b.Box(new Vector3(0f, 1.95f, -0.05f), new Vector3(0.42f, 0.6f, 0.62f));                      // the conning tower
+        b.Paint(dark, 0f);
+        b.Box(new Vector3(0f, 2.45f, 0.12f), new Vector3(0.06f, 0.5f, 0.06f));                       // the periscope
+        b.Box(new Vector3(0f, 2.68f, 0.2f), new Vector3(0.08f, 0.08f, 0.2f));
+        b.Box(new Vector3(0f, 1.0f, 0f), new Vector3(1.24f, 0.08f, 0.32f));                          // side fins
+        b.Paint(brass, 0f, 0.3f);
+        foreach (float sx in new[] { 1f, -1f })
+            for (int k = -1; k <= 1; k++) b.Sphere(new Vector3(sx * 0.47f, 1.15f, k * 0.34f), 0.11f, 1f, 8, 3);
+        b.Paint(glass, 0f, 1f);
+        foreach (float sx in new[] { 1f, -1f })
+            for (int k = -1; k <= 1; k++) b.Sphere(new Vector3(sx * 0.5f, 1.15f, k * 0.34f), 0.075f, 1f, 8, 3);
+        b.Paint(Hex(0xFFF0B0), 0f, 1f);
+        b.Sphere(new Vector3(0f, 0.95f, 0.95f), 0.1f, 1f, 6, 3);                                     // headlamps, both ends
+        b.Sphere(new Vector3(0f, 0.95f, -0.95f), 0.1f, 1f, 6, 3);
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    static Color Hex(int rgb) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, 1f);
+    static Color Gray(float g) => new Color(g, g, g, 1f);
+
+    /// <summary>Flat-shaded mesh builder: every triangle gets its own vertices and face normal, oriented by a hint.</summary>
+    sealed class MB
+    {
+        readonly List<Vector3> v = new List<Vector3>(1024);
+        readonly List<Vector3> n = new List<Vector3>(1024);
+        readonly List<Color> c = new List<Color>(1024);
+        readonly List<Vector2> uv = new List<Vector2>(1024);
+        readonly List<int> t = new List<int>(1024);
+        Color col = Color.white;
+        float glow;
+
+        /// <summary>rgb = the colour (sRGB), tint = how much the stage colour multiplies it, glow = 0 lit .. 1 unlit bright.</summary>
+        public void Paint(Color rgb, float tint, float glow = 0f)
+        {
+            col = QualitySettings.activeColorSpace == ColorSpace.Linear ? rgb.linear : rgb;
+            col.a = Mathf.Clamp01(tint);
+            this.glow = Mathf.Clamp01(glow);
+        }
+
+        public void Tri(Vector3 a, Vector3 b, Vector3 cc, Vector3 outward)
+        {
+            Vector3 nrm = Vector3.Cross(b - a, cc - a);
+            if (nrm.sqrMagnitude < 1e-12f) return;
+            if (Vector3.Dot(nrm, outward) < 0f) { Vector3 tmp = b; b = cc; cc = tmp; nrm = -nrm; }
+            nrm.Normalize();
+            int i = v.Count;
+            v.Add(a); v.Add(b); v.Add(cc);
+            for (int k = 0; k < 3; k++) { n.Add(nrm); c.Add(col); uv.Add(new Vector2(glow, 0f)); t.Add(i + k); }
+        }
+
+        void Quad(Vector3 a, Vector3 b, Vector3 cc, Vector3 d, Vector3 outward) { Tri(a, b, cc, outward); Tri(a, cc, d, outward); }
+
+        public void Box(Vector3 centre, Vector3 size) => Box(centre, size, Quaternion.identity);
+
+        public void Box(Vector3 centre, Vector3 size, Quaternion q)
+        {
+            Vector3 e = size * 0.5f;
+            Vector3 X = q * new Vector3(e.x, 0f, 0f), Y = q * new Vector3(0f, e.y, 0f), Z = q * new Vector3(0f, 0f, e.z);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                Vector3 fx = centre + X * s, fy = centre + Y * s, fz = centre + Z * s;
+                Quad(fx - Y - Z, fx + Y - Z, fx + Y + Z, fx - Y + Z, X * s);
+                Quad(fy - X - Z, fy + X - Z, fy + X + Z, fy - X + Z, Y * s);
+                Quad(fz - X - Y, fz + X - Y, fz + X + Y, fz - X + Y, Z * s);
+            }
+        }
+
+        /// <summary>A surface of revolution about the vertical axis through `o`: rings at heights ys (above o) with radii rs,
+        /// listed bottom to top along the outside. Optional flat caps where the end radius is not zero.</summary>
+        public void Lathe(Vector3 o, float[] ys, float[] rs, int sides, float rotDeg = 0f, float squashZ = 1f, bool capBottom = true, bool capTop = true)
+        {
+            int m = Mathf.Min(ys.Length, rs.Length);
+            Vector3 Dir(float deg) { float a = deg * Mathf.Deg2Rad; return new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a) * squashZ); }
+            for (int k = 0; k + 1 < m; k++)
+            {
+                float y0 = ys[k], y1 = ys[k + 1], r0 = rs[k], r1 = rs[k + 1];
+                for (int s = 0; s < sides; s++)
+                {
+                    float a0 = rotDeg + 360f * s / sides, a1 = rotDeg + 360f * (s + 1) / sides;
+                    Vector3 d0 = Dir(a0), d1 = Dir(a1), dm = Dir((a0 + a1) * 0.5f).normalized;
+                    Vector3 p00 = o + d0 * r0 + Vector3.up * y0, p01 = o + d1 * r0 + Vector3.up * y0;
+                    Vector3 p10 = o + d0 * r1 + Vector3.up * y1, p11 = o + d1 * r1 + Vector3.up * y1;
+                    Vector3 hint = dm * (y1 - y0) - Vector3.up * (r1 - r0);
+                    if (r0 <= 1e-4f) Tri(p00, p10, p11, hint);
+                    else if (r1 <= 1e-4f) Tri(p00, p01, p10, hint);
+                    else Quad(p00, p01, p11, p10, hint);
+                }
+            }
+            if (capBottom && rs[0] > 1e-4f) Cap(o + Vector3.up * ys[0], rs[0], sides, rotDeg, squashZ, -1f);
+            if (capTop && rs[m - 1] > 1e-4f) Cap(o + Vector3.up * ys[m - 1], rs[m - 1], sides, rotDeg, squashZ, 1f);
+        }
+
+        void Cap(Vector3 centre, float r, int sides, float rotDeg, float squashZ, float up)
+        {
+            for (int s = 0; s < sides; s++)
+            {
+                float a0 = (rotDeg + 360f * s / sides) * Mathf.Deg2Rad, a1 = (rotDeg + 360f * (s + 1) / sides) * Mathf.Deg2Rad;
+                Vector3 p0 = centre + new Vector3(Mathf.Cos(a0), 0f, Mathf.Sin(a0) * squashZ) * r;
+                Vector3 p1 = centre + new Vector3(Mathf.Cos(a1), 0f, Mathf.Sin(a1) * squashZ) * r;
+                Tri(centre, p0, p1, Vector3.up * up);
+            }
+        }
+
+        /// <summary>A low-poly ellipsoid: radius r across, r x scaleY tall.</summary>
+        public void Sphere(Vector3 centre, float r, float scaleY, int sides, int rings, float rotDeg = 0f)
+        {
+            var ys = new float[rings + 1];
+            var rs = new float[rings + 1];
+            for (int k = 0; k <= rings; k++)
+            {
+                float th = Mathf.PI * k / rings;
+                ys[k] = -Mathf.Cos(th) * r * scaleY;
+                rs[k] = Mathf.Sin(th) * r;
+            }
+            rs[0] = 0f; rs[rings] = 0f;
+            Lathe(centre, ys, rs, sides, rotDeg);
+        }
+
+        public Mesh ToMesh(string name)
+        {
+            var mesh = new Mesh { name = name };
+            if (v.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.SetVertices(v);
+            mesh.SetNormals(n);
+            mesh.SetColors(c);
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(t, 0);
+            mesh.RecalculateBounds();
+            mesh.UploadMeshData(true);
+            return mesh;
+        }
+    }
+}

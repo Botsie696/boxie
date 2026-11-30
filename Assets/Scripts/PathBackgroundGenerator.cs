@@ -103,13 +103,69 @@ public class PathBackgroundGenerator : MonoBehaviour
         public bool blocked;
         public bool applied;          // the fade state was written to the holder and it is at its target: nothing to do until it changes
         public float clearance;       // horizontal gap kept from every path cube, at any height
+        // MobilePerf312 (3.12 only) bookkeeping, unused elsewhere
+        public GameObject prefab;     // pool key
+        public Renderer[] renderers;  // cached on first sight test (after the top is dressed)
+        public Bounds[] restBounds;   // their bounds at full size, for sight tests while the cell is held hidden
+        public bool violating;        // broke the sight-line rule at the last check: re-check fully next time
     }
 
     class Cell
     {
         public readonly List<Piece> pieces = new List<Piece>();
         public Transform root;
+        public bool hidden;           // MobilePerf312: built while in view, held back (inactive) until out of view
+        public int gen;               // MobilePerf312: the layout generation it was built with (see PerfStartRebuild)
     }
+
+    // ---------- MobilePerf312 (MainScene prop camera 3.12 only; see MobilePerf312.cs) ----------
+    // perf is true only in 3.12. Every path below that checks it gives the same backdrop with far less work:
+    //   - sight-line retirement checks a piece only against track laid since its last check (adding track can only
+    //     create a clash, removing it never can; a piece that clashed is re-checked in full)
+    //   - the blocking test only ray-tests the path points whose view-ray can reach the piece (screen-space bins)
+    //   - "near the route" cells are marked once per refresh instead of testing every cube for every cell
+    //   - a cell built while in view is held hidden and shown once out of view, instead of destroyed and rebuilt
+    //   - rock pieces are pooled per prefab instead of Instantiate / Destroy
+    //   - with the chasm fog running (it always is in 3.12) the per-piece property block only carried values the
+    //     shader ignores, so rocks use a tinted shared material instead and SRP-batch
+    bool perf, perfChecked;
+    readonly Dictionary<int, Vector3> perfPrevCubes = new Dictionary<int, Vector3>();
+    readonly Dictionary<int, Vector3> perfCurCubes = new Dictionary<int, Vector3>();
+    readonly List<Vector3> perfNewPoints = new List<Vector3>();
+    readonly HashSet<Vector2Int> perfRouteCells = new HashSet<Vector2Int>();
+    readonly Dictionary<Vector2Int, Cell> perfHeld = new Dictionary<Vector2Int, Cell>();
+    readonly Dictionary<GameObject, Stack<Transform>> perfPool = new Dictionary<GameObject, Stack<Transform>>();
+    readonly Dictionary<Transform, (MeshFilter[] filters, Mesh[] meshes)> perfPooledMeshes = new Dictionary<Transform, (MeshFilter[], Mesh[])>();
+    readonly List<Vector2Int> perfKeys = new List<Vector2Int>();
+    Transform perfPoolRoot;
+    static readonly Dictionary<(Material, Color), Material> perfTinted = new Dictionary<(Material, Color), Material>();
+    static readonly HashSet<Material> perfTintedSet = new HashSet<Material>();
+    // blocking bins
+    Vector2[] perfProj = new Vector2[0];
+    int[] perfBinStart = new int[0], perfBinItems = new int[0];
+    int perfBinsX, perfBinsY;
+    Vector2 perfBinMin;
+    float perfBinSize = 4f;
+
+    // Level transitions (3.12): a look change used to throw away every out-of-sight cell and build the whole neighbourhood
+    // again in ONE frame - and the leaving and the arriving level each asked for it, so it ran two or three times on the
+    // door's frame (most of the transition hitch). Now the requests of a frame are merged into one, and the off-screen
+    // cells are swapped for new-layout ones nearest first under a per-frame time budget, as are the new cells a refresh
+    // wants. Cells in view are never touched (as before), so what the camera shows is the same.
+    [Tooltip("MobilePerf312 (3.12) only: milliseconds per frame the backdrop may spend building rock cells after a level change or a big refresh; the rest carries on next frame. At least one cell is always built per frame.")]
+    [Range(1f, 12f)] public float perfBuildBudgetMs = 3f;
+    bool perfRebuildPending;
+    int perfLayoutGen;
+    readonly List<Vector2Int> perfStale = new List<Vector2Int>();      // cells built with the old layout, nearest first
+    int perfStaleNext;
+    readonly List<Vector2Int> perfStaleInView = new List<Vector2Int>(); // stale but in view: retried once out of view
+    float perfStaleGiveUpAt;
+    readonly List<Vector2Int> perfPending = new List<Vector2Int>();    // wanted new cells a refresh had no time left for
+    readonly HashSet<Vector2Int> perfPendingSet = new HashSet<Vector2Int>();
+    readonly System.Diagnostics.Stopwatch perfWork = new System.Diagnostics.Stopwatch();
+    readonly Plane[] perfFrustum = new Plane[6];
+    Vector2 perfSortFrom;
+    System.Comparison<Vector2Int> perfByDistance;
 
     /// <summary>
     /// Optional: called with the holder of every rock top just placed (the first piece of a wall column, or a floating
@@ -137,6 +193,14 @@ public class PathBackgroundGenerator : MonoBehaviour
     void Clear()
     {
         cells.Clear();
+        perfHeld.Clear();
+        perfPool.Clear();
+        perfPooledMeshes.Clear();
+        perfPrevCubes.Clear();
+        perfStale.Clear(); perfStaleInView.Clear(); perfStaleNext = 0;
+        perfPending.Clear(); perfPendingSet.Clear();
+        perfRebuildPending = false;
+        perfPoolRoot = null;   // it lives under the container, destroyed below
         if (container != null)
         {
             if (Application.isPlaying) Destroy(container.gameObject); else DestroyImmediate(container.gameObject);
@@ -158,6 +222,7 @@ public class PathBackgroundGenerator : MonoBehaviour
 
     void LateUpdate()
     {
+        if (!perfChecked) { perf = MobilePerf312.Background; perfChecked = true; }
         if (!enableBackground) { if (container != null) Clear(); return; }
         if (generator == null || player == null || cam == null) { AutoFind(); if (generator == null || player == null || cam == null) return; }
         if (wallPrefabs == null || wallPrefabs.Length == 0) return;
@@ -171,13 +236,28 @@ public class PathBackgroundGenerator : MonoBehaviour
 
         Vector3 dir = cam.transform.forward;
         bool camMoved = (dir - lastCamDir).sqrMagnitude > 1e-6f;
-        if (Time.time >= nextRefresh || camMoved)
+        bool built = false;
+        if (perf)
         {
-            if (Time.time >= nextRefresh) { nextRefresh = Time.time + refreshInterval; Refresh(); }
-            lastCamDir = dir;
-            UpdateBlocking();
+            perfWork.Restart();
+            UnityEngine.Profiling.Profiler.BeginSample("Backdrop.StagedBuild");
+            if (perfRebuildPending) { perfRebuildPending = false; PerfStartRebuild(); }
+            built = PerfBuildPending() | PerfReplaceStale();
+            UnityEngine.Profiling.Profiler.EndSample();
         }
+        if (Time.time >= nextRefresh || camMoved || built)
+        {
+            UnityEngine.Profiling.Profiler.BeginSample("Backdrop.Refresh");
+            if (Time.time >= nextRefresh) { nextRefresh = Time.time + refreshInterval; Refresh(); }
+            UnityEngine.Profiling.Profiler.EndSample();
+            lastCamDir = dir;
+            UnityEngine.Profiling.Profiler.BeginSample("Backdrop.Blocking");
+            UpdateBlocking();
+            UnityEngine.Profiling.Profiler.EndSample();
+        }
+        UnityEngine.Profiling.Profiler.BeginSample("Backdrop.Fade");
         Fade();
+        UnityEngine.Profiling.Profiler.EndSample();
     }
 
     // ---------- placement ----------
@@ -188,31 +268,58 @@ public class PathBackgroundGenerator : MonoBehaviour
         anchorY = anchorSet ? Mathf.Lerp(anchorY, p.y, 0.2f) : p.y;
         anchorSet = true;
 
+        UnityEngine.Profiling.Profiler.BeginSample("Backdrop.CollectCubes");
         CollectCubes();
+        UnityEngine.Profiling.Profiler.EndSample();
         Plane[] frustum = GeometryUtility.CalculateFrustumPlanes(cam);
         bool first = !filled;
         filled = true;
+        UnityEngine.Profiling.Profiler.BeginSample("Backdrop.RetireUnfit");
         if (belowViewRays) RetireUnfit(frustum);
+        UnityEngine.Profiling.Profiler.EndSample();
 
         // Wanted: around the player and around the route ahead, so rocks are already there before the camera looks that way.
         float reach = Mathf.Max(spawnRadius, pathReach);
         int r = Mathf.CeilToInt(reach / cellSize) + 1;
         int cx = Mathf.FloorToInt(p.x / cellSize), cz = Mathf.FloorToInt(p.z / cellSize);
+        UnityEngine.Profiling.Profiler.BeginSample("Backdrop.MarkRoute");
+        if (perf) { PerfMaintainHeld(); PerfMarkRouteCells(cx - r - 4, cx + r + 4, cz - r - 4, cz + r + 4); }
+        UnityEngine.Profiling.Profiler.EndSample();
         var wanted = new HashSet<Vector2Int>();
         for (int x = cx - r - 4; x <= cx + r + 4; x++)
             for (int z = cz - r - 4; z <= cz + r + 4; z++)
             {
                 Vector2 c = new Vector2((x + 0.5f) * cellSize, (z + 0.5f) * cellSize);
-                if (!Wanted(c, p)) continue;
                 var key = new Vector2Int(x, z);
+                if (perf ? !PerfWanted(key, c, p) : !Wanted(c, p)) continue;
                 wanted.Add(key);
                 if (cells.ContainsKey(key)) continue;
                 // Nothing is ever built (or removed) in the camera's sight, except the very first fill.
                 if (!first && retryAt.TryGetValue(key, out float t) && Time.time < t) continue;
+                if (perf && perfHeld.TryGetValue(key, out Cell held))
+                {
+                    // Built earlier while in view: show it as soon as the camera has looked away.
+                    if (held.pieces.Count > 0 && InSight(held, frustum)) { retryAt[key] = Time.time + 1f; continue; }
+                    perfHeld.Remove(key);
+                    held.hidden = false;
+                    held.root.gameObject.SetActive(true);
+                    cells[key] = held;
+                    continue;
+                }
+                // 3.12: out of time this frame - build it on the next one (it is not in view: nothing to see missing).
+                if (perf && !first && PerfOverBudget()) { PerfQueue(key); continue; }
                 Cell built = BuildCell(x, z);
                 if (!first && InSight(built, frustum))
                 {
-                    Destroy(built.root.gameObject);   // it would pop into view: try again once the camera looks elsewhere
+                    if (perf)
+                    {
+                        // Hold it hidden instead of throwing it away and building it again a second later.
+                        foreach (Piece hp in built.pieces) if (hp.root != null && hp.renderers == null) PerfCacheRenderers(hp);
+                        built.hidden = true;
+                        built.root.gameObject.SetActive(false);
+                        perfHeld[key] = built;
+                    }
+                    else Destroy(built.root.gameObject);   // it would pop into view: try again once the camera looks elsewhere
                     retryAt[key] = Time.time + 1f;
                     continue;
                 }
@@ -224,8 +331,15 @@ public class PathBackgroundGenerator : MonoBehaviour
             if (!wanted.Contains(kv.Key) && !InSight(kv.Value, frustum)) drop.Add(kv.Key);
         foreach (var k in drop)
         {
-            if (cells[k].root != null) Destroy(cells[k].root.gameObject);
+            if (perf) PerfReleaseCell(cells[k]);
+            else if (cells[k].root != null) Destroy(cells[k].root.gameObject);
             cells.Remove(k);
+        }
+        if (perf)
+        {
+            perfKeys.Clear();
+            foreach (var kv in perfHeld) if (!wanted.Contains(kv.Key)) perfKeys.Add(kv.Key);
+            foreach (var k in perfKeys) { PerfReleaseCell(perfHeld[k]); perfHeld.Remove(k); }
         }
     }
 
@@ -237,14 +351,22 @@ public class PathBackgroundGenerator : MonoBehaviour
     public void RebuildOutOfSight()
     {
         if (container == null || cam == null || generator == null || player == null) return;
+        // 3.12: merged with any other request this frame and spread over the next frames (PerfStartRebuild).
+        if (perf) { perfRebuildPending = true; return; }
         Plane[] frustum = GeometryUtility.CalculateFrustumPlanes(cam);
         var drop = new List<Vector2Int>();
         foreach (var kv in cells)
             if (!InSight(kv.Value, frustum)) drop.Add(kv.Key);
         foreach (var k in drop)
         {
-            if (cells[k].root != null) Destroy(cells[k].root.gameObject);
+            if (perf) PerfReleaseCell(cells[k]);
+            else if (cells[k].root != null) Destroy(cells[k].root.gameObject);
             cells.Remove(k);
+        }
+        if (perf)
+        {
+            foreach (var kv in perfHeld) PerfReleaseCell(kv.Value);   // built with the old settings: never shown
+            perfHeld.Clear();
         }
         retryAt.Clear();
         Refresh();
@@ -267,15 +389,37 @@ public class PathBackgroundGenerator : MonoBehaviour
     bool InSight(Cell cell, Plane[] frustum)
     {
         foreach (Piece pc in cell.pieces)
-            if (PieceInSight(pc, frustum)) return true;
+            if (PieceInSight(pc, frustum, cell.hidden)) return true;
         return false;
     }
 
-    bool PieceInSight(Piece pc, Plane[] frustum)
+    bool PieceInSight(Piece pc, Plane[] frustum, bool hidden = false)
     {
         if (pc.root == null) return false;
         ChasmFog chasm = ChasmFog.Active;
         float visibleFloor = chasm != null && chasm.Running ? chasm.SolidY : anchorY - fogFullDrop;   // below this, rock is lost in the fog
+        if (perf)
+        {
+            // Same test with the renderers looked up once (no allocation); a held-back cell is inactive, so its
+            // pieces are tested with the bounds they had at full size.
+            if (hidden)
+            {
+                if (pc.restBounds == null) return false;
+                foreach (Bounds rb in pc.restBounds)
+                    if (rb.max.y >= visibleFloor && GeometryUtility.TestPlanesAABB(frustum, rb)) return true;
+                return false;
+            }
+            if (!pc.root.gameObject.activeInHierarchy) return false;   // faded right out: no renderer would be found
+            if (pc.renderers == null) PerfCacheRenderers(pc);
+            foreach (Renderer r in pc.renderers)
+            {
+                if (r == null || !r.gameObject.activeInHierarchy) continue;
+                Bounds b = r.bounds;
+                if (b.max.y < visibleFloor) continue;
+                if (GeometryUtility.TestPlanesAABB(frustum, b)) return true;
+            }
+            return false;
+        }
         foreach (Renderer r in pc.root.GetComponentsInChildren<Renderer>())
         {
             Bounds b = r.bounds;
@@ -288,6 +432,7 @@ public class PathBackgroundGenerator : MonoBehaviour
     /// <summary>Removes rock that no longer fits under the sight-lines (new track was laid next to it), but only while the camera cannot see it.</summary>
     void RetireUnfit(Plane[] frustum)
     {
+        if (perf) { PerfRetireUnfit(frustum); return; }
         foreach (var cell in cells.Values)
             for (int i = cell.pieces.Count - 1; i >= 0; i--)
             {
@@ -295,6 +440,38 @@ public class PathBackgroundGenerator : MonoBehaviour
                 if (pc.root == null) { cell.pieces.RemoveAt(i); continue; }
                 if (!ViolatesViewRays(pc) || PieceInSight(pc, frustum)) continue;
                 Destroy(pc.root.gameObject);
+                cell.pieces.RemoveAt(i);
+            }
+    }
+
+    // Same result as above: a piece that passed against the track as it was only has to be checked against the
+    // track laid since (frontier and houses are always checked, they are few); one that failed is checked in full.
+    void PerfRetireUnfit(Plane[] frustum)
+    {
+        foreach (var cell in cells.Values)
+            for (int i = cell.pieces.Count - 1; i >= 0; i--)
+            {
+                Piece pc = cell.pieces[i];
+                if (pc.root == null) { cell.pieces.RemoveAt(i); continue; }
+                pc.violating = pc.violating ? ViolatesViewRays(pc) : ViolatesViewRays(pc, perfNewPoints);
+                if (!pc.violating || PieceInSight(pc, frustum)) continue;
+                PerfReleasePiece(pc);
+                cell.pieces.RemoveAt(i);
+            }
+    }
+
+    // A held-back cell is re-checked the way a rebuild would check it: against the track laid since it was built.
+    void PerfMaintainHeld()
+    {
+        foreach (var cell in perfHeld.Values)
+            for (int i = cell.pieces.Count - 1; i >= 0; i--)
+            {
+                Piece pc = cell.pieces[i];
+                if (pc.root == null) { cell.pieces.RemoveAt(i); continue; }
+                bool bad = TouchesPath(pc, perfNewPoints);
+                if (!bad && belowViewRays) bad = pc.violating ? ViolatesViewRays(pc) : ViolatesViewRays(pc, perfNewPoints);
+                if (!bad) continue;
+                PerfReleasePiece(pc);   // hidden: removing it shows nothing
                 cell.pieces.RemoveAt(i);
             }
     }
@@ -335,13 +512,16 @@ public class PathBackgroundGenerator : MonoBehaviour
     }
 
     /// <summary>True if any sight-line from a path cube or house, at any yaw, could pass through the piece.</summary>
-    bool ViolatesViewRays(Piece pc)
+    bool ViolatesViewRays(Piece pc) => ViolatesViewRays(pc, cubePoints);
+
+    /// <summary>The same test against the given path points only (plus the frontier and every house).</summary>
+    bool ViolatesViewRays(Piece pc, List<Vector3> points)
     {
         float tan = Mathf.Tan(guardPitch * Mathf.Deg2Rad);
         float top = WorldTop(pc), margin = rayMargin * 0.5f;
         Quaternion inv = Quaternion.Inverse(pc.rot);
         Vector3 ext = pc.local.extents, ctr = pc.local.center;
-        foreach (Vector3 c in cubePoints)
+        foreach (Vector3 c in points)
         {
             Vector3 l = inv * (c - pc.pos) - ctr;
             float dx = Mathf.Max(Mathf.Abs(l.x) - ext.x, 0f), dz = Mathf.Max(Mathf.Abs(l.z) - ext.z, 0f);
@@ -367,10 +547,25 @@ public class PathBackgroundGenerator : MonoBehaviour
     void CollectCubes()
     {
         cubePoints.Clear();
+        if (perf) { perfCurCubes.Clear(); perfNewPoints.Clear(); }
         foreach (var zone in generator.Zones)
             foreach (var seg in zone.segments)
                 foreach (var cube in seg.cubes)
-                    if (cube != null) cubePoints.Add(cube.transform.position);
+                    if (cube != null)
+                    {
+                        Vector3 cp = cube.transform.position;
+                        cubePoints.Add(cp);
+                        if (!perf) continue;
+                        // New since the last refresh (or moved): the only points earlier checks have not seen.
+                        int id = cube.GetInstanceID();
+                        perfCurCubes[id] = cp;
+                        if (!perfPrevCubes.TryGetValue(id, out Vector3 was) || was != cp) perfNewPoints.Add(cp);
+                    }
+        if (perf)
+        {
+            perfPrevCubes.Clear();
+            foreach (var kv in perfCurCubes) perfPrevCubes[kv.Key] = kv.Value;
+        }
 
         hasFrontier = false;
         var zs = generator.Zones;
@@ -414,9 +609,31 @@ public class PathBackgroundGenerator : MonoBehaviour
         return belowViewRays && ViolatesViewRays(pc);
     }
 
+    /// <summary>MobilePerf312: the horizontal keep-out only, against the given path points and every house.</summary>
+    bool TouchesPath(Piece pc, List<Vector3> points)
+    {
+        Quaternion inv = Quaternion.Inverse(pc.rot);
+        Vector3 ext = pc.local.extents, ctr = pc.local.center;
+        float sq = pc.clearance * pc.clearance;
+        foreach (Vector3 c in points)
+        {
+            Vector3 l = inv * (c - pc.pos) - ctr;
+            float dx = Mathf.Max(Mathf.Abs(l.x) - ext.x, 0f), dz = Mathf.Max(Mathf.Abs(l.z) - ext.z, 0f);
+            if (dx * dx + dz * dz < sq) return true;
+        }
+        foreach (Vector4 h in houseSpots)
+        {
+            Vector3 l = inv * (new Vector3(h.x, pc.pos.y, h.y) - pc.pos) - ctr;
+            float dx = Mathf.Max(Mathf.Abs(l.x) - ext.x, 0f), dz = Mathf.Max(Mathf.Abs(l.z) - ext.z, 0f);
+            float r = h.z + houseClearance;
+            if (dx * dx + dz * dz < r * r) return true;
+        }
+        return false;
+    }
+
     Cell BuildCell(int x, int z)
     {
-        var cell = new Cell();
+        var cell = new Cell { gen = perfLayoutGen };
         cell.root = new GameObject("Cell " + x + "," + z).transform;
         cell.root.SetParent(container, false);
         var rng = new System.Random(seed * 73856093 ^ x * 19349663 ^ z * 83492791);
@@ -498,41 +715,102 @@ public class PathBackgroundGenerator : MonoBehaviour
             top.y = Mathf.Min(top.y, TopLimit(top, targetWidth * 0.72f) - height * 0.5f - targetWidth * 0.15f);
         Vector3 pivot = wall ? new Vector3(top.x, top.y - height, top.z) : new Vector3(top.x, top.y - pb.center.y * sy, top.z);
 
-        var holder = new GameObject(prefab.name).transform;
-        holder.SetParent(cell.root, false);
+        Piece early = null;
+        if (perf)
+        {
+            // Same keep-out test as below, made before anything is spawned: a rejected piece costs nothing.
+            early = new Piece
+            {
+                pos = pivot,
+                rot = rot,
+                local = new Bounds(Vector3.Scale(pb.center, new Vector3(s, sy, s)), Vector3.Scale(pb.size, new Vector3(s, sy, s))),
+                clearance = wall ? wallClearance : floatingClearance,
+                prefab = prefab,
+            };
+            if (TouchesPath(early)) return null;
+        }
+
+        Transform holder;
+        GameObject visual;
+        bool reused = false;
+        if (perf && perfPool.TryGetValue(prefab, out Stack<Transform> stack) && stack.Count > 0)
+        {
+            // A pooled piece of the same prefab: its colliders are already gone and its materials already set up.
+            holder = stack.Pop();
+            holder.SetParent(cell.root, false);
+            holder.localScale = Vector3.one;
+            holder.gameObject.SetActive(true);
+            visual = holder.GetChild(0).gameObject;
+            reused = true;
+        }
+        else
+        {
+            holder = new GameObject(prefab.name).transform;
+            holder.SetParent(cell.root, false);
+            visual = Instantiate(prefab, holder, false);
+        }
         holder.SetPositionAndRotation(pivot, rot);
-        var visual = Instantiate(prefab, holder, false);
         visual.transform.localPosition = Vector3.zero;
         visual.transform.localRotation = Quaternion.identity;
         visual.transform.localScale = new Vector3(s, sy, s);
-        foreach (Collider c in visual.GetComponentsInChildren<Collider>(true)) Destroy(c);
+        if (!reused) foreach (Collider c in visual.GetComponentsInChildren<Collider>(true)) Destroy(c);
 
-        Color fog = cam.clearFlags == CameraClearFlags.SolidColor ? cam.backgroundColor : RenderSettings.fogColor;
-        var block = new MaterialPropertyBlock();
-        foreach (Renderer r in visual.GetComponentsInChildren<Renderer>())
+        ChasmFog chasmNow = perf ? ChasmFog.Active : null;
+        if (perf && chasmNow != null && chasmNow.Running)
         {
-            r.GetPropertyBlock(block);
-            block.SetColor("_BaseColor", rockTint);
-            block.SetColor("_Color", rockTint);
-            block.SetColor("_HeightFogColor", fog);
-            block.SetFloat("_HeightFogEnd", fogClearY);
-            block.SetFloat("_HeightFogStart", fogFullY);
-            r.SetPropertyBlock(block);
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            r.receiveShadows = false;
+            // 3.12: the chasm fog always runs, and then the rock shader takes its fog from the chasm alone (_ChasmFogView.w
+            // = 1): the per-piece height-fog values were never used, only the tint. A tinted shared material gives the
+            // same pixels with no property block, so the rocks SRP-batch.
+            foreach (Renderer r in visual.GetComponentsInChildren<Renderer>())
+            {
+                r.SetPropertyBlock(null);
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+            }
+            if (!reused) ChasmFog.Apply(visual, receiveShadows: false);
+            foreach (Renderer r in visual.GetComponentsInChildren<Renderer>()) PerfTint(r);
         }
-        ChasmFog.Apply(visual, receiveShadows: false);   // with a ChasmFog in the scene, its fog replaces the per-piece fade above
-
-        var piece = new Piece
+        else
         {
-            root = holder,
-            pos = pivot,
-            rot = rot,
-            local = new Bounds(Vector3.Scale(pb.center, new Vector3(s, sy, s)), Vector3.Scale(pb.size, new Vector3(s, sy, s)))
-        };
-        piece.clearance = wall ? wallClearance : floatingClearance;
-        if (TouchesPath(piece)) { Destroy(holder.gameObject); return null; }
-        
+            Color fog = cam.clearFlags == CameraClearFlags.SolidColor ? cam.backgroundColor : RenderSettings.fogColor;
+            var block = new MaterialPropertyBlock();
+            foreach (Renderer r in visual.GetComponentsInChildren<Renderer>())
+            {
+                r.GetPropertyBlock(block);
+                block.SetColor("_BaseColor", rockTint);
+                block.SetColor("_Color", rockTint);
+                block.SetColor("_HeightFogColor", fog);
+                block.SetFloat("_HeightFogEnd", fogClearY);
+                block.SetFloat("_HeightFogStart", fogFullY);
+                r.SetPropertyBlock(block);
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+            }
+            if (!reused) ChasmFog.Apply(visual, receiveShadows: false);   // with a ChasmFog in the scene, its fog replaces the per-piece fade above
+        }
+        if (perf && !reused)
+        {
+            var mfs = visual.GetComponentsInChildren<MeshFilter>(true);
+            var ms = new Mesh[mfs.Length];
+            for (int i = 0; i < mfs.Length; i++) ms[i] = mfs[i].sharedMesh;
+            perfPooledMeshes[holder] = (mfs, ms);
+        }
+
+        Piece piece;
+        if (early != null) { piece = early; piece.root = holder; }   // MobilePerf312: already tested above
+        else
+        {
+            piece = new Piece
+            {
+                root = holder,
+                pos = pivot,
+                rot = rot,
+                local = new Bounds(Vector3.Scale(pb.center, new Vector3(s, sy, s)), Vector3.Scale(pb.size, new Vector3(s, sy, s)))
+            };
+            piece.clearance = wall ? wallClearance : floatingClearance;
+            if (TouchesPath(piece)) { Destroy(holder.gameObject); return null; }
+        }
+
         piece.vis = 1f;
         piece.blocked = false;
         cell.pieces.Add(piece);
@@ -579,6 +857,7 @@ public class PathBackgroundGenerator : MonoBehaviour
 
     void UpdateBlocking()
     {
+        if (perf) { PerfUpdateBlocking(); return; }
         Vector3 toCam = -cam.transform.forward;   // orthographic: every ray to the camera is parallel
         Vector3 camPos = cam.transform.position;
         foreach (var cell in cells.Values)
@@ -618,5 +897,316 @@ public class PathBackgroundGenerator : MonoBehaviour
                 pc.root.gameObject.SetActive(pc.vis > 0.001f || !pc.blocked);
                 pc.applied = pc.vis == target;
             }
+    }
+
+    // ---------- MobilePerf312 helpers (only ever called when perf is on, i.e. in 3.12) ----------
+
+    bool PerfOverBudget() => perfWork.Elapsed.TotalMilliseconds >= perfBuildBudgetMs;
+
+    void PerfQueue(Vector2Int key) { if (perfPendingSet.Add(key)) perfPending.Add(key); }
+
+    float PerfDistSq(Vector2Int k)
+    {
+        float dx = (k.x + 0.5f) * cellSize - perfSortFrom.x, dz = (k.y + 0.5f) * cellSize - perfSortFrom.y;
+        return dx * dx + dz * dz;
+    }
+
+    void PerfSortNearest(List<Vector2Int> keys)
+    {
+        if (keys.Count < 2) return;
+        Vector3 p = player.transform.position;
+        perfSortFrom = new Vector2(p.x, p.z);
+        if (perfByDistance == null) perfByDistance = (a, b) => PerfDistSq(a).CompareTo(PerfDistSq(b));
+        keys.Sort(perfByDistance);
+    }
+
+    /// <summary>
+    /// RebuildOutOfSight, 3.12: everything it did at once - held cells (built with the old settings) go, the retry timers
+    /// reset, a refresh runs this frame - except that the out-of-sight cells are not all thrown away and rebuilt here: they
+    /// are marked stale and swapped nearest first by PerfReplaceStale over the next frames.
+    /// </summary>
+    void PerfStartRebuild()
+    {
+        perfLayoutGen++;
+        foreach (var kv in perfHeld) PerfReleaseCell(kv.Value);   // built with the old settings: never shown
+        perfHeld.Clear();
+        retryAt.Clear();
+        perfStale.Clear(); perfStaleInView.Clear(); perfStaleNext = 0;
+        foreach (var kv in cells) perfStale.Add(kv.Key);
+        PerfSortNearest(perfStale);
+        perfStaleGiveUpAt = Time.time + 6f;
+        nextRefresh = 0f;
+    }
+
+    /// <summary>Swaps stale (old layout) cells that are out of view for new ones, under the frame budget. True if any was built.</summary>
+    bool PerfReplaceStale()
+    {
+        if (perfStaleNext >= perfStale.Count)
+        {
+            if (perfStaleInView.Count == 0) return false;
+            // The ones that were in view: kept as they are (as before) once they have stayed in view long enough.
+            if (Time.time > perfStaleGiveUpAt) { perfStaleInView.Clear(); return false; }
+            perfStale.Clear(); perfStale.AddRange(perfStaleInView); perfStaleInView.Clear(); perfStaleNext = 0;
+            PerfSortNearest(perfStale);
+        }
+        GeometryUtility.CalculateFrustumPlanes(cam, perfFrustum);
+        Vector3 p = player.transform.position;
+        bool built = false;
+        int done = 0;
+        while (perfStaleNext < perfStale.Count)
+        {
+            if (done > 0 && PerfOverBudget()) break;
+            Vector2Int key = perfStale[perfStaleNext++];
+            if (!cells.TryGetValue(key, out Cell cell) || cell.gen == perfLayoutGen) continue;
+            if (InSight(cell, perfFrustum)) { perfStaleInView.Add(key); continue; }   // never change what is on screen
+            PerfReleaseCell(cell);
+            cells.Remove(key);
+            done++;
+            Vector2 c = new Vector2((key.x + 0.5f) * cellSize, (key.y + 0.5f) * cellSize);
+            if (!PerfWanted(key, c, p)) continue;
+            PerfPlace(key, perfFrustum);
+            built = true;
+        }
+        return built;
+    }
+
+    /// <summary>Builds wanted cells a refresh ran out of time for, nearest first, under the frame budget (at least one).</summary>
+    bool PerfBuildPending()
+    {
+        if (perfPending.Count == 0) return false;
+        GeometryUtility.CalculateFrustumPlanes(cam, perfFrustum);
+        Vector3 p = player.transform.position;
+        PerfSortNearest(perfPending);
+        bool built = false;
+        int i = 0;
+        for (; i < perfPending.Count; i++)
+        {
+            if (built && PerfOverBudget()) break;
+            Vector2Int key = perfPending[i];
+            perfPendingSet.Remove(key);
+            if (cells.ContainsKey(key) || perfHeld.ContainsKey(key)) continue;   // done meanwhile / the refresh shows held ones
+            if (retryAt.TryGetValue(key, out float t) && Time.time < t) continue;  // the refresh queues it again later
+            Vector2 c = new Vector2((key.x + 0.5f) * cellSize, (key.y + 0.5f) * cellSize);
+            if (!PerfWanted(key, c, p)) continue;
+            PerfPlace(key, perfFrustum);
+            built = true;
+        }
+        perfPending.RemoveRange(0, i);
+        return built;
+    }
+
+    /// <summary>Builds one cell exactly as Refresh does: shown if out of view, otherwise held hidden until it is.</summary>
+    void PerfPlace(Vector2Int key, Plane[] frustum)
+    {
+        Cell built = BuildCell(key.x, key.y);
+        if (InSight(built, frustum))
+        {
+            foreach (Piece hp in built.pieces) if (hp.root != null && hp.renderers == null) PerfCacheRenderers(hp);
+            built.hidden = true;
+            built.root.gameObject.SetActive(false);
+            perfHeld[key] = built;
+            retryAt[key] = Time.time + 1f;
+            return;
+        }
+        cells[key] = built;
+    }
+
+    /// <summary>Wanted() with the "near the route" half looked up from the cells marked this refresh.</summary>
+    bool PerfWanted(Vector2Int key, Vector2 c, Vector3 player)
+    {
+        if (Vector2.Distance(c, new Vector2(player.x, player.z)) <= spawnRadius) return true;
+        return perfRouteCells.Contains(key);
+    }
+
+    /// <summary>Marks every cell in the window whose centre is within pathReach of a path cube - the exact test Wanted() makes, cube by cube.</summary>
+    void PerfMarkRouteCells(int x0, int x1, int z0, int z1)
+    {
+        perfRouteCells.Clear();
+        float sq = pathReach * pathReach;
+        foreach (Vector3 q in cubePoints)
+        {
+            int xa = Mathf.Max(x0, Mathf.FloorToInt((q.x - pathReach) / cellSize - 0.5f) - 1);
+            int xb = Mathf.Min(x1, Mathf.CeilToInt((q.x + pathReach) / cellSize - 0.5f) + 1);
+            int za = Mathf.Max(z0, Mathf.FloorToInt((q.z - pathReach) / cellSize - 0.5f) - 1);
+            int zb = Mathf.Min(z1, Mathf.CeilToInt((q.z + pathReach) / cellSize - 0.5f) + 1);
+            for (int x = xa; x <= xb; x++)
+                for (int z = za; z <= zb; z++)
+                {
+                    var key = new Vector2Int(x, z);
+                    if (perfRouteCells.Contains(key)) continue;
+                    Vector2 c = new Vector2((x + 0.5f) * cellSize, (z + 0.5f) * cellSize);
+                    float dx = q.x - c.x, dz = q.z - c.y;
+                    if (dx * dx + dz * dz <= sq) perfRouteCells.Add(key);
+                }
+        }
+    }
+
+    void PerfCacheRenderers(Piece pc)
+    {
+        pc.renderers = pc.root.GetComponentsInChildren<Renderer>();
+        pc.restBounds = new Bounds[pc.renderers.Length];
+        for (int i = 0; i < pc.renderers.Length; i++) pc.restBounds[i] = pc.renderers[i].bounds;
+    }
+
+    /// <summary>Back to the pool: the top's dressing is destroyed (as it was with the rock before), the mesh put back.</summary>
+    void PerfReleasePiece(Piece pc)
+    {
+        Transform holder = pc.root;
+        if (holder == null) return;
+        pc.root = null;
+        if (pc.prefab == null || holder.childCount == 0 || container == null || !perfPooledMeshes.TryGetValue(holder, out var saved))
+        {
+            Destroy(holder.gameObject);
+            return;
+        }
+        if (perfPoolRoot == null)
+        {
+            perfPoolRoot = new GameObject("RockPool").transform;
+            perfPoolRoot.SetParent(container, false);
+            perfPoolRoot.gameObject.SetActive(false);
+        }
+        for (int i = holder.childCount - 1; i >= 1; i--)
+        {
+            Transform dressing = holder.GetChild(i);
+            dressing.SetParent(perfPoolRoot, false);
+            Destroy(dressing.gameObject);
+        }
+        for (int i = 0; i < saved.filters.Length; i++)
+            if (saved.filters[i] != null) saved.filters[i].sharedMesh = saved.meshes[i];   // a look may have swapped it (Spice: Arabian cliff)
+        holder.SetParent(perfPoolRoot, false);
+        holder.localScale = Vector3.one;
+        if (!perfPool.TryGetValue(pc.prefab, out Stack<Transform> stack)) perfPool[pc.prefab] = stack = new Stack<Transform>();
+        stack.Push(holder);
+    }
+
+    void PerfReleaseCell(Cell cell)
+    {
+        foreach (Piece pc in cell.pieces) PerfReleasePiece(pc);
+        cell.pieces.Clear();
+        if (cell.root != null) Destroy(cell.root.gameObject);
+    }
+
+    static readonly Dictionary<Material, (Material source, Color tint)> perfTintInfo = new Dictionary<Material, (Material, Color)>();
+    static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"), ColorId = Shader.PropertyToID("_Color");
+
+    /// <summary>The rock tint baked into a shared material copy (what the property block used to set).</summary>
+    void PerfTint(Renderer r)
+    {
+        Material[] mats = r.sharedMaterials;
+        bool changed = false;
+        for (int i = 0; i < mats.Length; i++)
+        {
+            Material m = mats[i];
+            if (m == null) continue;
+            if (perfTintInfo.TryGetValue(m, out var info))
+            {
+                if (info.tint == rockTint || info.source == null) continue;   // already this tint
+                m = info.source;                                             // the tint changed since: re-tint the original
+            }
+            if (!m.HasProperty(BaseColorId) && !m.HasProperty(ColorId)) continue;
+            var key = (m, rockTint);
+            if (!perfTinted.TryGetValue(key, out Material t) || t == null)
+            {
+                t = new Material(m) { name = m.name + " (Rock Tint)" };
+                if (t.HasProperty(BaseColorId)) t.SetColor(BaseColorId, rockTint);
+                if (t.HasProperty(ColorId)) t.SetColor(ColorId, rockTint);
+                perfTinted[key] = t;
+                perfTintInfo[t] = (m, rockTint);
+            }
+            mats[i] = t;
+            changed = true;
+        }
+        if (changed) r.sharedMaterials = mats;
+    }
+
+    /// <summary>
+    /// UpdateBlocking() with the same exact ray test, but only for the path points whose ray toward the camera can reach
+    /// the piece at all: every ray is parallel (orthographic), so a point can only hit a piece whose outline, seen along
+    /// the view, covers it. Points are binned in that view plane once per call.
+    /// </summary>
+    void PerfUpdateBlocking()
+    {
+        Vector3 toCam = -cam.transform.forward;
+        Vector3 camPos = cam.transform.position;
+        Vector3 u = Vector3.Cross(toCam, Mathf.Abs(toCam.y) < 0.99f ? Vector3.up : Vector3.right).normalized;
+        Vector3 v = Vector3.Cross(toCam, u);
+
+        int n = protectedPoints.Count;
+        if (perfProj.Length < n) { perfProj = new Vector2[Mathf.NextPowerOfTwo(n)]; perfBinItems = new int[perfProj.Length]; }
+        Vector2 mn = new Vector2(float.MaxValue, float.MaxValue), mx = new Vector2(float.MinValue, float.MinValue);
+        for (int i = 0; i < n; i++)
+        {
+            Vector3 p = protectedPoints[i];
+            var q = new Vector2(Vector3.Dot(p, u), Vector3.Dot(p, v));
+            perfProj[i] = q;
+            mn = Vector2.Min(mn, q);
+            mx = Vector2.Max(mx, q);
+        }
+        if (n > 0)
+        {
+            float extent = Mathf.Max(mx.x - mn.x, mx.y - mn.y);
+            perfBinSize = Mathf.Max(4f, extent / 127f);
+            perfBinsX = Mathf.Clamp(Mathf.FloorToInt((mx.x - mn.x) / perfBinSize) + 1, 1, 128);
+            perfBinsY = Mathf.Clamp(Mathf.FloorToInt((mx.y - mn.y) / perfBinSize) + 1, 1, 128);
+            perfBinMin = mn;
+            int bins = perfBinsX * perfBinsY;
+            if (perfBinStart.Length < bins + 1) perfBinStart = new int[bins + 1];
+            System.Array.Clear(perfBinStart, 0, bins + 1);
+            for (int i = 0; i < n; i++) perfBinStart[PerfBin(perfProj[i]) + 1]++;
+            for (int b = 0; b < bins; b++) perfBinStart[b + 1] += perfBinStart[b];
+            // counting sort (perfBinStart[b] = first slot of bin b; a cursor copy fills it)
+            for (int i = 0; i < n; i++)
+            {
+                int b = PerfBin(perfProj[i]);
+                perfBinItems[perfBinStart[b]++] = i;
+            }
+            for (int b = bins; b > 0; b--) perfBinStart[b] = perfBinStart[b - 1];
+            perfBinStart[0] = 0;
+        }
+
+        foreach (var cell in cells.Values)
+            foreach (var pc in cell.pieces)
+            {
+                Bounds b = pc.local;
+                b.Expand(new Vector3(pathMargin * 2f, pathMarginVertical * 2f, pathMargin * 2f));
+                Quaternion inv = Quaternion.Inverse(pc.rot);
+                bool block = b.Contains(inv * (camPos - pc.pos));   // never swallow the camera
+                if (!block && n > 0)
+                {
+                    Vector3 ld = inv * toCam;
+                    Vector3 wc = pc.pos + pc.rot * b.center, e = b.extents;
+                    Vector3 ax = pc.rot * new Vector3(e.x, 0f, 0f), ay = pc.rot * new Vector3(0f, e.y, 0f), az = pc.rot * new Vector3(0f, 0f, e.z);
+                    float hu = Mathf.Abs(Vector3.Dot(ax, u)) + Mathf.Abs(Vector3.Dot(ay, u)) + Mathf.Abs(Vector3.Dot(az, u)) + 0.05f;
+                    float hv = Mathf.Abs(Vector3.Dot(ax, v)) + Mathf.Abs(Vector3.Dot(ay, v)) + Mathf.Abs(Vector3.Dot(az, v)) + 0.05f;
+                    float cu = Vector3.Dot(wc, u), cv = Vector3.Dot(wc, v);
+                    int bx0 = Mathf.Clamp(Mathf.FloorToInt((cu - hu - perfBinMin.x) / perfBinSize), 0, perfBinsX - 1);
+                    int bx1 = Mathf.Clamp(Mathf.FloorToInt((cu + hu - perfBinMin.x) / perfBinSize), 0, perfBinsX - 1);
+                    int by0 = Mathf.Clamp(Mathf.FloorToInt((cv - hv - perfBinMin.y) / perfBinSize), 0, perfBinsY - 1);
+                    int by1 = Mathf.Clamp(Mathf.FloorToInt((cv + hv - perfBinMin.y) / perfBinSize), 0, perfBinsY - 1);
+                    bool outside = cu + hu < perfBinMin.x || cu - hu > perfBinMin.x + perfBinsX * perfBinSize ||
+                                   cv + hv < perfBinMin.y || cv - hv > perfBinMin.y + perfBinsY * perfBinSize;
+                    for (int by = by0; by <= by1 && !block && !outside; by++)
+                        for (int bx = bx0; bx <= bx1 && !block; bx++)
+                        {
+                            int bin = by * perfBinsX + bx;
+                            for (int k = perfBinStart[bin]; k < perfBinStart[bin + 1]; k++)
+                            {
+                                int i = perfBinItems[k];
+                                Vector2 q = perfProj[i];
+                                if (Mathf.Abs(q.x - cu) > hu || Mathf.Abs(q.y - cv) > hv) continue;
+                                var ray = new Ray(inv * (protectedPoints[i] - pc.pos), ld);
+                                if (b.IntersectRay(ray)) { block = true; break; }
+                            }
+                        }
+                }
+                pc.blocked = block;
+            }
+    }
+
+    int PerfBin(Vector2 q)
+    {
+        int bx = Mathf.Clamp(Mathf.FloorToInt((q.x - perfBinMin.x) / perfBinSize), 0, perfBinsX - 1);
+        int by = Mathf.Clamp(Mathf.FloorToInt((q.y - perfBinMin.y) / perfBinSize), 0, perfBinsY - 1);
+        return by * perfBinsX + bx;
     }
 }

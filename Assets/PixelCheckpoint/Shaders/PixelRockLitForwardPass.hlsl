@@ -25,6 +25,7 @@
 #include "Assets/SpaceCheckpoint/Shaders/SpaceRock.hlsl"
 #include "Assets/SpiceRouteCheckpoint/Shaders/SpiceCommon.hlsl"
 #include "Assets/SpiceRouteCheckpoint/Shaders/SpiceRock.hlsl"
+#include "Assets/TsukiyoCheckpoint/Shaders/TsukiyoRock.hlsl"   // 3.12 level 17: ink-wash karst
 
 // GLES2 has limited amount of interpolators
 #if defined(_PARALLAXMAP) && !defined(SHADER_API_GLES)
@@ -274,6 +275,13 @@ half4 LitPassFragment(Varyings input) : SV_Target
             color.rgb = lerp(color.rgb, SrRockColor(input.positionWS, normalize(input.normalWS)), srAmt);
     }
 
+    // Tsukiyo (3.12 level 17): the reference's ink-wash charcoal karst with moss on the tops (TsukiyoRock.hlsl). It takes no
+    // chasm fog: after the fog below, the rock sinks into the backdrop painting itself with depth (TyBackdrop).
+    float2 tyUV = GetNormalizedScreenSpaceUV(input.positionCS);
+    half tyAmt = TyAt(tyUV);
+    half3 tyRock = 0;
+    if (tyAmt > 0.001h) tyRock = TyRockColor(input.positionWS, normalize(input.normalWS), tyUV);
+
 #if !defined(_CHASM_FOG_NONE)   // with _CHASM_FOG_NONE (ChasmFog.Apply noFog) the rock takes no fog of any kind: not the pack's, not Unity's, not the chasm's
     // Polybox height fog + Unity fog, as the pack does it...
     half3 packFog = color.rgb;
@@ -300,6 +308,8 @@ half4 LitPassFragment(Varyings input) : SV_Target
 #endif
     // Pixel checkpoint: mushrooms and drip beads keep glowing through the fog.
     color.rgb = lerp(color.rgb, pixGlow, saturate(pixGlowAmt) * 0.7h);
+    // Tsukiyo: the painted rock, sinking into the painting the deeper it is (replaces the fog for this level).
+    if (tyAmt > 0.001h) color.rgb = lerp(color.rgb, lerp(tyRock, TyBackdrop(tyUV), max(TyDissolve(input.positionWS, 20.0, 95.0, 1.0h), TyCalm(tyUV, 0.1, 0.26) * 0.3h)), tyAmt);
     color.a = OutputAlpha(color.a, _Surface);
    
 

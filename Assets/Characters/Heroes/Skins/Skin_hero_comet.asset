@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_hero_comet
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: hero_comet
+  displayName: Comet
+  tagline: Hair like a tail of stars.
+  rarity: 3
+  price: 80000
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 471b92b1a8562ee4f8d7c8290c51d1a9, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.24705882, g: 0.8784314, b: 1, a: 1}
+  characterPrefab: {fileID: 6879430868939537820, guid: 866e5a760aa0e784d8eba80c88b3d592, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 0.9098039, g: 0.9843137, b: 1, a: 1}
+  trailMid: {r: 0.24705882, g: 0.8784314, b: 1, a: 1}
+  trailTail: {r: 0.5411765, g: 0.29411766, b: 1, a: 0}
+  attachedParticles: {fileID: 5616544734176767380, guid: 14b0903803153bd47b469de6f900ff38, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3939349353406926244, guid: bcaae0d0c06689744b0215dab3bd0efb, type: 3}

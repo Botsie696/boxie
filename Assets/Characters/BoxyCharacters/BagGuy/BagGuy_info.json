@@ -1,0 +1,120 @@
+{
+  "name": "BagGuy",
+  "description": "Bag guy - cardboard head, hollow eyes, collar and bow tie",
+  "materials": [
+    {
+      "name": "M_BG_body",
+      "hex": "#B9834C",
+      "emission": 0.0,
+      "texture": "T_BG_body.png"
+    },
+    {
+      "name": "M_BG_outline",
+      "hex": "#5B3A1A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BG_lip",
+      "hex": "#E2B57F",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BG_shade",
+      "hex": "#9A6A3A",
+      "emission": 0.0,
+      "texture": "T_BG_shade.png"
+    },
+    {
+      "name": "M_BG_stamp",
+      "hex": "#7A3A1A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BG_shirt",
+      "hex": "#F7F1EE",
+      "emission": 0.0,
+      "texture": "T_BG_shirt.png"
+    },
+    {
+      "name": "M_BG_shirt_in",
+      "hex": "#D9D0CC",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BG_bow",
+      "hex": "#B37A36",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BG_scarf",
+      "hex": "#D2402F",
+      "emission": 0.0,
+      "texture": "T_BG_scarf.png"
+    },
+    {
+      "name": "M_BG_white",
+      "hex": "#120B07",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BG_pupil",
+      "hex": "#FFF3D6",
+      "emission": 1.5,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.068,
+  "eye_count": 2,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Root",
+    "Scarf_L_01",
+    "Scarf_L_02",
+    "Scarf_L_03",
+    "Scarf_L_04",
+    "Scarf_L_05",
+    "Scarf_L_06",
+    "Scarf_R_01",
+    "Scarf_R_02",
+    "Scarf_R_03",
+    "Scarf_R_04",
+    "Scarf_R_05",
+    "Scarf_R_06",
+    "Shirt_B",
+    "Shirt_F",
+    "Shirt_L",
+    "Shirt_R"
+  ],
+  "objects": [
+    "BagGuy",
+    "Body",
+    "Decals",
+    "EyeWhite_L",
+    "EyeWhite_R",
+    "Lids_L",
+    "Lids_R",
+    "Pupil_L",
+    "Pupil_R",
+    "Shirt",
+    "Static",
+    "Streamers",
+    "Totem3D"
+  ]
+}

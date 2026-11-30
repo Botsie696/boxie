@@ -82,6 +82,12 @@ public class Scene310DifficultyProfile : DifficultyProfile
     [Tooltip("Endless: a glide leg at least this often (legs).")]
     public int endlessGlideEvery = 7;
 
+    [Header("Same difficulty as another level")]
+    [Tooltip("x = checkpoint (1-based), y = the checkpoint whose numbers it plays with (speed, durations, T_human, budgets, " +
+             "endless cycle, 3.11 level plan). E.g. (16, 10): the finale plays exactly like level 10. Its length still " +
+             "comes from the portal schedule.")]
+    public Vector2Int[] sameDifficultyAs = new Vector2Int[0];
+
     [Header("Fairness floors (global minimum T_human)")]
     public float globalFloor1 = 0.40f;
     public float globalFloor2 = 0.47f;
@@ -130,8 +136,19 @@ public class Scene310DifficultyProfile : DifficultyProfile
     }
 
     /// <summary>The level whose authored numbers level k uses (itself, or an endless identity), and how many endless cycles in.</summary>
+    /// <summary>The level index (0-based) whose difficulty level k plays with (sameDifficultyAs), else k.</summary>
+    protected int DifficultyIndex(int k)
+    {
+        if (sameDifficultyAs != null)
+            for (int i = 0; i < sameDifficultyAs.Length; i++)
+                if (sameDifficultyAs[i].x == k + 1 && sameDifficultyAs[i].y >= 1 && sameDifficultyAs[i].y != sameDifficultyAs[i].x)
+                    return sameDifficultyAs[i].y - 1;
+        return k;
+    }
+
     protected LevelTuning310 Identity(int k, out int endlessCycle)
     {
+        k = DifficultyIndex(k);
         endlessCycle = 0;
         if (k < levels.Count) return levels[Mathf.Max(0, k)];
         endlessCycle = k - levels.Count + 1;                       // 1 = the first endless cycle
@@ -346,6 +363,9 @@ public static class AdaptiveEasing
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() { loaded = false; }
+
+    /// <summary>The game was reset (SaveSystem.ResetGame): drop the cached counts so they reload (as 0) from PlayerPrefs.</summary>
+    public static void Forget() { loaded = false; System.Array.Clear(deaths, 0, deaths.Length); }
 
     public static int Deaths(int checkpoint)
     {

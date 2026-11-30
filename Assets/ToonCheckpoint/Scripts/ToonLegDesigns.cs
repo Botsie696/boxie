@@ -60,7 +60,10 @@ public class ToonLegDesigns : MonoBehaviour
                 DynamicPathGenerator.Segment seg = segs[s];
                 if (seg == null) continue;
                 live.Add(seg);
-                if (!serials.TryGetValue(seg, out int serial)) { serial = nextSerial++; serials[seg] = serial; }
+                // The generator's own serial (= the score shown on reaching the leg) when it has one, so painters that pick
+                // a design from the level's leg number (Spice Route halves, the finale's acts) stay right after a
+                // start-from-checkpoint too; neighbouring legs still always differ.
+                if (!serials.TryGetValue(seg, out int serial)) { serial = seg.serial >= 0 ? seg.serial : nextSerial++; serials[seg] = serial; }
                 int n = seg.cubes.Count;
                 if (!settled.TryGetValue(seg, out Vector2 st)) { st = new Vector2(Time.time, n); settled[seg] = st; }
                 else if ((int)st.y != n) { st = new Vector2(Time.time, n); settled[seg] = st; }

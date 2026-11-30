@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Ty_Backdrop
+  m_Shader: {fileID: 4800000, guid: 4c1ab2088a10d98438fad02d1d46967e, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 2503
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _TexMoon:
+        m_Texture: {fileID: 2800000, guid: e2c484c53799d5f45b25ce3ec477b30e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _TexScene:
+        m_Texture: {fileID: 2800000, guid: 3d1039bdfd143494186ce103ad194be5, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _TexSky:
+        m_Texture: {fileID: 2800000, guid: f5fc3b1a38c1a6c4681edbf18dfb05b6, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats: []
+    m_Colors:
+    - _Fade: {r: 580, g: 960, b: 600, a: 130}
+    - _Grade: {r: 0.04, g: 0.9, b: 0.22, a: 1}
+    - _MistColor: {r: 0.78, g: 0.8, b: 0.83, a: 1}
+    - _MoonPx: {r: 78, g: 0.78, b: 0, a: 0}
+    - _PicSize: {r: 672, g: 980, b: 274, a: 86}
+    - _Place: {r: 520, g: 0.5, b: 6, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

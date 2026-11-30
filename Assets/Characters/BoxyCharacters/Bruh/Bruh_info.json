@@ -1,0 +1,221 @@
+{
+  "name": "Bruh",
+  "description": "Bruh pigeon - sleepy eyes, BRUH cap, teal neck feathers, boombox",
+  "materials": [
+    {
+      "name": "M_BR_outline",
+      "hex": "#43456A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BR_body",
+      "hex": "#8C8FB8",
+      "emission": 0.0,
+      "texture": "T_BR_body.png"
+    },
+    {
+      "name": "M_BR_lip",
+      "hex": "#C6C8E6",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BR_neck",
+      "hex": "#1E9C8E",
+      "emission": 0.0,
+      "texture": "T_BR_neck.png"
+    },
+    {
+      "name": "M_BR_cap",
+      "hex": "#ECE6D8",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BR_cap_brim",
+      "hex": "#2A3E8F",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BR_cap_text",
+      "hex": "#E0322F",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BR_boom",
+      "hex": "#3F5B5A",
+      "emission": 0.0,
+      "texture": "T_BR_boom.png"
+    },
+    {
+      "name": "M_BR_grill",
+      "hex": "#1F2A2A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BR_accent",
+      "hex": "#F2C230",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BR_dark",
+      "hex": "#1F2A2A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BR_boom_glow",
+      "hex": "#FF4D3D",
+      "emission": 3.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BR_metal",
+      "hex": "#9AA0A8",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BR_tip",
+      "hex": "#E0322F",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BR_feather",
+      "hex": "#5E6188",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BR_feather2",
+      "hex": "#3A3C5E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BR_stripe",
+      "hex": "#555880",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BR_white",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BR_pupil",
+      "hex": "#18151C",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BR_hl",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BR_lid",
+      "hex": "#8C8FB8",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BR_beak",
+      "hex": "#4A4A55",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BR_brow",
+      "hex": "#43456A",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.072,
+  "eye_count": 2,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "BoomAnt_01",
+    "BoomAnt_02",
+    "BoomCable_01",
+    "BoomCable_02",
+    "BoomCable_03",
+    "BoomCable_04",
+    "BoomCable_05",
+    "BoomCable_06",
+    "EQ_0",
+    "EQ_1",
+    "EQ_2",
+    "EQ_3",
+    "EQ_4",
+    "Feather0_01",
+    "Feather0_02",
+    "Feather0_03",
+    "Feather1_01",
+    "Feather1_02",
+    "Feather1_03",
+    "Feather2_01",
+    "Feather2_02",
+    "Feather2_03",
+    "Feather3_01",
+    "Feather3_02",
+    "Feather3_03",
+    "Feather4_01",
+    "Feather4_02",
+    "Feather4_03",
+    "NeckScarf_L_01",
+    "NeckScarf_L_02",
+    "NeckScarf_L_03",
+    "NeckScarf_L_04",
+    "NeckScarf_L_05",
+    "NeckScarf_L_06",
+    "NeckScarf_R_01",
+    "NeckScarf_R_02",
+    "NeckScarf_R_03",
+    "NeckScarf_R_04",
+    "NeckScarf_R_05",
+    "NeckScarf_R_06",
+    "Root"
+  ],
+  "objects": [
+    "Antenna",
+    "Body",
+    "Bruh",
+    "Decals",
+    "EyeWhite_L",
+    "EyeWhite_R",
+    "Face",
+    "FaceDetail",
+    "Glow",
+    "Hair",
+    "Lids_L",
+    "Lids_R",
+    "Neck",
+    "Pupil_L",
+    "Pupil_R",
+    "Static",
+    "Streamers",
+    "Totem3D"
+  ]
+}

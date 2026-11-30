@@ -133,7 +133,7 @@ public partial class DynamicPathGenerator
         foreach (SpecialSlot s in specialSlots)
         {
             if (s.kind != kind || s.done) continue;
-            if (pos > s.at + 4) { s.done = true; continue; }   // its window slipped by: dropped
+            if (pos > s.at + (s.kind == SpecialOneSide ? 14 : 4)) { s.done = true; continue; }   // its window slipped by: dropped (3.12 one-side: a wider window, its own guards keep it clear)
             if (pos < s.at) return false;
             legs = s.legs;
             pendingSpecial = s;

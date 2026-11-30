@@ -28,11 +28,20 @@ public class SkinApplier : MonoBehaviour
         if (catalog == null) catalog = SkinCatalog.Load();
         runner = FindFirstObjectByType<CubeRailRunner>();
         if (catalog == null || runner == null) { enabled = false; return; }
-        skin = catalog.Equipped;
+        // DEBUG 3.12: MainPlayer's debug character wins (the runner spawned it). When that prefab is one the shop sells, its
+        // skin still brings the trail colours, the following particles and the death burst, so the test shows the whole skin.
+        bool debugCharacter = runner.DebugCharacterActive;
+        if (debugCharacter)
+        {
+            foreach (CubeSkin s in catalog.skins)
+                if (s != null && !s.sceneCharacter && s.characterPrefab == runner.debugCharacter) { skin = s; break; }
+        }
+        else skin = catalog.Equipped;
         if (skin == null) { enabled = false; return; }
 
         var list = new System.Collections.Generic.List<MeshRenderer>();
-        if (skin.characterPrefab == null || skin.sceneCharacter)
+        if (debugCharacter) { }
+        else if (skin.characterPrefab == null || skin.sceneCharacter)
             foreach (MeshRenderer r in runner.GetComponentsInChildren<MeshRenderer>(true))
             {
                 var mf = r.GetComponent<MeshFilter>();
@@ -65,6 +74,10 @@ public class SkinApplier : MonoBehaviour
         GameObject ch = Instantiate(skin.characterPrefab, parent, false);
         ch.name = skin.characterPrefab.name;
         foreach (Transform t in ch.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = parent.gameObject.layer;
+        // Heroes and souls hide the plain cube themselves; any other character (Boxy types) gets CubeCover, so the cube, the
+        // totem and the white rim never draw over it and it hides / shows with the cube.
+        if (ch.GetComponent<HeroCharacter>() == null && ch.GetComponent<SoulCharacter>() == null && ch.GetComponent<CubeCover>() == null)
+            ch.AddComponent<CubeCover>();
     }
 
     static Transform FindDeep(Transform t, string name)

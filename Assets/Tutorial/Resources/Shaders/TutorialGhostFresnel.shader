@@ -9,6 +9,7 @@ Shader "Tutorial/GhostFresnel"
         _RimPower ("Rim Power", Range(0.5, 6)) = 2.2
         _Pulse ("Pulse", Range(0, 2)) = 1
         _Fade ("Fade", Range(0, 2)) = 1
+        _XRay ("Behind-the-track strength", Range(0, 1)) = 0.8
     }
     SubShader
     {
@@ -17,8 +18,50 @@ Shader "Tutorial/GhostFresnel"
         ZWrite Off
         Cull Back
 
+        // X-ray: the part of the ghost hidden behind the track (the face to be on is often the far side or the
+        // underside of the leg) still shows, as a bright guidance-coloured silhouette, so the player always sees
+        // exactly which side of the track they need to be on.
         Pass
         {
+            Tags { "LightMode" = "UniversalForward" }
+            ZTest Greater
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #include "UnityCG.cginc"
+
+            half4 _RimColor;
+            half _Pulse;
+            half _Fade;
+            half _XRay;
+
+            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; };
+            struct v2f { float4 pos : SV_POSITION; float3 n : TEXCOORD0; float3 v : TEXCOORD1; };
+
+            v2f vert (appdata i)
+            {
+                v2f o;
+                o.pos = UnityObjectToClipPos(i.vertex);
+                o.n = UnityObjectToWorldNormal(i.normal);
+                float3 wp = mul(unity_ObjectToWorld, i.vertex).xyz;
+                o.v = unity_OrthoParams.w > 0.5 ? -UNITY_MATRIX_V[2].xyz : normalize(_WorldSpaceCameraPos - wp);
+                return o;
+            }
+
+            half4 frag (v2f i) : SV_Target
+            {
+                half ndv = saturate(abs(dot(normalize(i.n), normalize(i.v))));
+                half rim = pow(1.0 - ndv, 1.6);
+                // A flat guidance-coloured body with a brighter edge: reads as "there, behind".
+                half a = lerp(0.38, 0.9, rim) * _XRay * _Pulse * _Fade;
+                return half4(_RimColor.rgb * lerp(0.85, 1.25, rim), saturate(a));
+            }
+            ENDCG
+        }
+
+        Pass
+        {
+            Tags { "LightMode" = "SRPDefaultUnlit" }
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag

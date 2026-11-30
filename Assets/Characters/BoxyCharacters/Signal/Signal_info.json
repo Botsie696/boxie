@@ -1,0 +1,176 @@
+{
+  "name": "Signal",
+  "description": "Signal - yellow loaf TV, pink cyclops eye, teal hoodie, cable tail",
+  "materials": [
+    {
+      "name": "M_SG_outline",
+      "hex": "#6B5208",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SG_body",
+      "hex": "#F7CF2A",
+      "emission": 0.0,
+      "texture": "T_SG_body.png"
+    },
+    {
+      "name": "M_SG_lip",
+      "hex": "#FFF0A6",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SG_hoodie",
+      "hex": "#2EA6A0",
+      "emission": 0.0,
+      "texture": "T_SG_hoodie.png"
+    },
+    {
+      "name": "M_SG_hood_in",
+      "hex": "#1C6E6A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SG_string",
+      "hex": "#F7CF2A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SG_dark",
+      "hex": "#1E1A22",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SG_cable",
+      "hex": "#FF4FC8",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SG_dish",
+      "hex": "#E9E6E0",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SG_metal",
+      "hex": "#C9C6C0",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SG_tip",
+      "hex": "#FF4FC8",
+      "emission": 3.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SG_cable2",
+      "hex": "#FF4FC8",
+      "emission": 1.2,
+      "texture": ""
+    },
+    {
+      "name": "M_SG_white",
+      "hex": "#FF4FC8",
+      "emission": 2.8,
+      "texture": ""
+    },
+    {
+      "name": "M_SG_pupil",
+      "hex": "#FFE1F6",
+      "emission": 3.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SG_lid",
+      "hex": "#0D0B10",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SG_frame",
+      "hex": "#2A2620",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_SG_screen",
+      "hex": "#0D0B10",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.05,
+  "eye_count": 1,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Ant0_01",
+    "Ant0_02",
+    "Hood",
+    "HoodTie_L_01",
+    "HoodTie_L_02",
+    "HoodTie_L_03",
+    "HoodTie_L_04",
+    "HoodTie_L_05",
+    "HoodTie_L_06",
+    "HoodTie_R_01",
+    "HoodTie_R_02",
+    "HoodTie_R_03",
+    "HoodTie_R_04",
+    "HoodTie_R_05",
+    "HoodTie_R_06",
+    "Hoodie_B",
+    "Hoodie_F",
+    "Hoodie_L",
+    "Hoodie_R",
+    "Root",
+    "Signal_01",
+    "Signal_02",
+    "Signal_03",
+    "Signal_04",
+    "Signal_05",
+    "Signal_06",
+    "Sleeve_L_01",
+    "Sleeve_L_02",
+    "Sleeve_R_01",
+    "Sleeve_R_02",
+    "String_L_01",
+    "String_L_02",
+    "String_R_01",
+    "String_R_02",
+    "TailCable_01",
+    "TailCable_02",
+    "TailCable_03"
+  ],
+  "objects": [
+    "Antenna",
+    "Body",
+    "EyeWhite",
+    "FaceDetail",
+    "Hair",
+    "Hood_Mesh",
+    "Hoodie",
+    "Lids",
+    "Pupil",
+    "Signal",
+    "Static",
+    "Streamers",
+    "Totem3D"
+  ]
+}

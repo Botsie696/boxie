@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_hero_baron
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: hero_baron
+  displayName: Baron
+  tagline: All eye. All moustache.
+  rarity: 2
+  price: 70000
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 0a0d4177d72893e46984084da097c22c, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.24705882, g: 0.6627451, b: 0.9607843, a: 1}
+  characterPrefab: {fileID: 3786744516319706993, guid: a336fc88b150d164b977a45f7cbf7037, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 1, b: 1, a: 1}
+  trailMid: {r: 0.24705882, g: 0.6627451, b: 0.9607843, a: 1}
+  trailTail: {r: 1, g: 0.78431374, b: 0.22745098, a: 0}
+  attachedParticles: {fileID: 0}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3661600417227964206, guid: 118afd41ef7176d458d2b4adb8474945, type: 3}

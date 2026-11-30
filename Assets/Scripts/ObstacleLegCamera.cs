@@ -50,11 +50,31 @@ public class ObstacleLegCamera : MonoBehaviour
     [Tooltip("Print the solved framing when an obstacle leg starts.")]
     public bool logSize = false;
 
+    [Header("Exit framing (3.12 only: obstacleDesigns312)")]
+    [Tooltip("From the glide back until the first normal corner is passed, the shot is nudged (and widened a little) so the runner and the next two corners stay on screen - the live shot alone leaves the corner after the exit turn off screen.")]
+    public bool exitCornerFraming = true;
+    [Tooltip("Most the exit framing may widen the live shot (1.25 = 25 % wider).")]
+    [Range(1f, 1.6f)] public float exitMaxWiden = 1.25f;
+    [Tooltip("Corners kept inside this share of the half-width from the centre.")]
+    [Range(0.5f, 0.95f)] public float exitSideLimit = 0.82f;
+    [Tooltip("Seconds the exit correction eases toward its target.")]
+    [Range(0.05f, 1f)] public float exitSmooth = 0.28f;
+    [Tooltip("Seconds it fades out once the runner is on the second leg after the obstacle leg.")]
+    [Range(0.1f, 2f)] public float exitRelease = 0.8f;
+
     CameraParentRotator rig;
     CubeRailRunner runner;
     LookTransitionDirector director;
     DynamicPathGenerator.Segment seg;
     float chaseYaw, chaseOrtho, runnerX, runnerY, anchorAlong, anchorVel;
+
+    // exit framing state
+    DynamicPathGenerator.Segment exitObs;      // the obstacle leg being left (null = off)
+    float exitFade, exitK = 1f, exitKVel;
+    Vector2 exitShift, exitShiftVel;
+    bool exitFresh;
+    Vector3 exitWorldShift;                   // applied to the live pose this frame (WritePose adds it to the live focus)
+    readonly System.Collections.Generic.List<Vector3> exitPts = new System.Collections.Generic.List<Vector3>(4);
 
     /// <summary>0 = the live shot, 1 = fully behind the runner.</summary>
     public float Weight { get; private set; }
@@ -76,22 +96,107 @@ public class ObstacleLegCamera : MonoBehaviour
     void OnCameraOverride(CameraParentRotator r)
     {
         Weight = 0f;
+        exitWorldShift = Vector3.zero;
         if (pathGen == null || runner == null || r.boomCamera == null) return;
-        if (director != null && director.CameraCinematicActive) return;
-        if (runner.IsGameOver || runner.IsRebuilding || !pathGen.PlayerOnObstacleLeg) { seg = null; return; }
+        if (director != null && director.CameraCinematicActive) { exitObs = null; return; }
+        if (runner.IsGameOver || runner.IsRebuilding) { seg = null; exitObs = null; return; }
 
         DynamicPathGenerator.Segment s = pathGen.PlayerSegment;
-        float along = Vector3.Dot(runner.transform.position - s.startPosition, s.direction);
-        if (s != seg) { seg = s; anchorAlong = along; anchorVel = 0f; PickChase(r, s); }
-        anchorAlong = anchorSmooth > 0f ? Mathf.SmoothDamp(anchorAlong, along, ref anchorVel, anchorSmooth) : along;
+        bool onObstacle = pathGen.PlayerOnObstacleLeg;
+        float w = 0f;
+        if (onObstacle)
+        {
+            float along = Vector3.Dot(runner.transform.position - s.startPosition, s.direction);
+            if (s != seg) { seg = s; anchorAlong = along; anchorVel = 0f; PickChase(r, s); }
+            anchorAlong = anchorSmooth > 0f ? Mathf.SmoothDamp(anchorAlong, along, ref anchorVel, anchorSmooth) : along;
 
-        float d = along / Mathf.Max(0.01f, pathGen.cubeSize);
-        float wIn = EaseOut(d / Mathf.Max(0.5f, s.obstacleGlideInCubes));
-        float wOut = 1f - Smoother((d - s.obstacleGlideOutFrom) / Mathf.Max(0.5f, s.obstacleGlideOutCubes));
-        float w = Mathf.Min(wIn, wOut);
+            float d = along / Mathf.Max(0.01f, pathGen.cubeSize);
+            float wIn = EaseOut(d / Mathf.Max(0.5f, s.obstacleGlideInCubes));
+            float wOut = 1f - Smoother((d - s.obstacleGlideOutFrom) / Mathf.Max(0.5f, s.obstacleGlideOutCubes));
+            w = Mathf.Min(wIn, wOut);
+            // the glide back has started: arm the exit framing for this leg (it shapes the live shot the chase fades into)
+            if (exitObs != s && exitCornerFraming && pathGen.obstacleDesigns312 && d >= s.obstacleGlideOutFrom - 0.5f)
+            { exitObs = s; exitFade = 1f; exitFresh = true; }
+        }
+        else seg = null;
+
+        if (exitObs != null) ExitFraming(r, s);
         if (w <= 0.0001f) return;
         Weight = w;
         WritePose(r, s, w);
+    }
+
+    // Exit framing (3.12): after an obstacle leg the live shot is still set up for that long straight leg, so the corner
+    // after the exit turn starts off screen. From the glide back until the runner is on the second leg after it, this
+    // nudges the live pose (and widens it up to exitMaxWiden) so the runner and the next two corners sit inside the
+    // frame (sides: exitSideLimit; top: under the HUD; bottom: half the thumb band), then fades out over exitRelease.
+    void ExitFraming(CameraParentRotator r, DynamicPathGenerator.Segment s)
+    {
+        DynamicPathGenerator.Segment n1 = pathGen.SegmentAfter(exitObs), n2 = n1 != null ? pathGen.SegmentAfter(n1) : null;
+        bool releasing = s != exitObs && s != n1;   // on the second leg after (or anything later): fade out
+        if (s == null || (releasing && s != n2)) { exitObs = null; return; }
+        float dt = Time.deltaTime;
+        if (releasing) exitFade -= dt / Mathf.Max(0.05f, exitRelease);
+        if (exitFade <= 0f) { exitObs = null; return; }
+
+        Camera cam = r.boomCamera;
+        float ortho = cam.orthographicSize, aspect = cam.aspect;
+        float hw = ortho * aspect, hh = ortho;
+
+        // the runner and the corners ahead of it: the end of its leg and the end of the leg after
+        exitPts.Clear();
+        exitPts.Add(runner.transform.position);
+        exitPts.Add(s.endPosition);
+        DynamicPathGenerator.Segment sn = pathGen.SegmentAfter(s);
+        if (sn != null) exitPts.Add(sn.endPosition);
+
+        CameraFeelProfile P = r.FeelProfile;
+        float thumbH = P != null ? P.thumbZoneHeight : fallbackThumbZoneHeight;
+        float hud = P != null ? P.hudTopReserve : fallbackHudTopReserve;
+        float yHi = 1f - 2f * hud, yLo = -1f + thumbH, xLim = exitSideLimit;
+        float pad = 1.5f * pathGen.cubeSize;
+
+        // fit: widen by k (about the centre) and shift by (sx, sy) half-units; drop the farthest corner if it cannot fit
+        float k = 1f, sx = 0f, sy = 0f;
+        for (int count = exitPts.Count; count >= 2; count--)
+        {
+            float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 v = cam.WorldToViewportPoint(exitPts[i]);
+                float x = v.x * 2f - 1f, y = v.y * 2f - 1f;
+                minX = Mathf.Min(minX, x - pad / hw); maxX = Mathf.Max(maxX, x + pad / hw);
+                minY = Mathf.Min(minY, y - pad / hh); maxY = Mathf.Max(maxY, y + pad / hh);
+            }
+            float need = Mathf.Max(1f, Mathf.Max((maxX - minX) / (2f * xLim), (maxY - minY) / (yHi - yLo)));
+            if (need > exitMaxWiden && count > 2) continue;
+            k = Mathf.Min(need, exitMaxWiden);
+            sx = ShiftInto(minX, maxX, -xLim * k, xLim * k);
+            sy = ShiftInto(minY, maxY, yLo * k, yHi * k);
+            break;
+        }
+
+        if (exitFresh) { exitK = k; exitShift = new Vector2(sx, sy); exitKVel = 0f; exitShiftVel = Vector2.zero; exitFresh = false; }
+        else
+        {
+            exitK = Mathf.SmoothDamp(exitK, k, ref exitKVel, exitSmooth, Mathf.Infinity, dt);
+            exitShift = Vector2.SmoothDamp(exitShift, new Vector2(sx, sy), ref exitShiftVel, exitSmooth, Mathf.Infinity, dt);
+        }
+
+        float f = Smoother(exitFade);
+        Transform ct = cam.transform;
+        exitWorldShift = (ct.right * (exitShift.x * hw) + ct.up * (exitShift.y * hh)) * f;
+        r.transform.position += exitWorldShift;
+        cam.orthographicSize = ortho * Mathf.Lerp(1f, exitK, f);
+    }
+
+    // The smallest shift that moves [lo, hi] inside [a, b] (centred when it is wider).
+    static float ShiftInto(float lo, float hi, float a, float b)
+    {
+        if (hi - lo > b - a) return (lo + hi) * 0.5f - (a + b) * 0.5f;
+        if (lo < a) return lo - a;
+        if (hi > b) return hi - b;
+        return 0f;
     }
 
     void PickChase(CameraParentRotator r, DynamicPathGenerator.Segment s)
@@ -151,7 +256,7 @@ public class ObstacleLegCamera : MonoBehaviour
         float liveTilt = ct.localEulerAngles.x;
         if (liveTilt > 180f) liveTilt -= 360f;
         float liveOrtho = cam.orthographicSize;
-        Vector3 liveFocus = r.ViewFocus;
+        Vector3 liveFocus = r.ViewFocus + exitWorldShift;
         float boom = Vector3.Distance(liveFocus, rt.position);
         if (boom < 1f) boom = r.boomDistance;
 

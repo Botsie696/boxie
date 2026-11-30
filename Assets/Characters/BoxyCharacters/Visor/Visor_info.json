@@ -1,0 +1,167 @@
+{
+  "name": "Visor",
+  "description": "Visor - navy robot, salmon visor, lamp eyes, ear disc, spike antennas, cape",
+  "materials": [
+    {
+      "name": "M_VI_body",
+      "hex": "#2F4A6B",
+      "emission": 0.0,
+      "texture": "T_VI_body.png"
+    },
+    {
+      "name": "M_VI_outline",
+      "hex": "#142235",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_VI_lip",
+      "hex": "#7FA2C8",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_VI_rivet",
+      "hex": "#8FA8C4",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_VI_disc",
+      "hex": "#24384F",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_VI_disc2",
+      "hex": "#F08C78",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_VI_tip",
+      "hex": "#F08C78",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_VI_panel",
+      "hex": "#26405D",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_VI_metal",
+      "hex": "#5D7491",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_VI_cape",
+      "hex": "#2A4260",
+      "emission": 0.0,
+      "texture": "T_VI_cape.png"
+    },
+    {
+      "name": "M_VI_cape_in",
+      "hex": "#F08C78",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_VI_visor",
+      "hex": "#F08C78",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_VI_white",
+      "hex": "#FFD9C9",
+      "emission": 1.6,
+      "texture": ""
+    },
+    {
+      "name": "M_VI_rim",
+      "hex": "#C9604E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_VI_pupil",
+      "hex": "#FFF4EC",
+      "emission": 2.6,
+      "texture": ""
+    },
+    {
+      "name": "M_VI_lid",
+      "hex": "#F08C78",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.05,
+  "eye_count": 2,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Ant0_01",
+    "Ant0_02",
+    "Ant2_01",
+    "Ant2_02",
+    "Ant4_01",
+    "Ant4_02",
+    "Ant6_01",
+    "Ant6_02",
+    "Ant8_01",
+    "Ant8_02",
+    "Cape_C_01",
+    "Cape_C_02",
+    "Cape_C_03",
+    "Cape_L_01",
+    "Cape_L_02",
+    "Cape_L_03",
+    "Cape_R_01",
+    "Cape_R_02",
+    "Cape_R_03",
+    "EarTail_L_01",
+    "EarTail_L_02",
+    "EarTail_L_03",
+    "EarTail_L_04",
+    "EarTail_L_05",
+    "EarTail_L_06",
+    "EarTail_R_01",
+    "EarTail_R_02",
+    "EarTail_R_03",
+    "EarTail_R_04",
+    "EarTail_R_05",
+    "EarTail_R_06",
+    "Root"
+  ],
+  "objects": [
+    "Antenna",
+    "Body",
+    "Cape",
+    "Decals",
+    "EyeWhite_L",
+    "EyeWhite_R",
+    "FaceDetail",
+    "Lids_L",
+    "Lids_R",
+    "Pupil_L",
+    "Pupil_R",
+    "Static",
+    "Streamers",
+    "Totem3D",
+    "Visor"
+  ]
+}

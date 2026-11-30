@@ -12,9 +12,11 @@ using UnityEngine.UI;
 ///   Unlocks      Every door crossing (PortalZoneController.DoorCrossed) unlocks checkpoint portal + 1 and records a
 ///                CheckpointSnapshot of that exact moment.
 ///   Start        GameLaunchRequest (set by MainUi) picks the checkpoint. Checkpoint N > 1: the generator lays the
-///                runway out of portal N - 1 (DynamicPathGenerator.Checkpoint.cs), the director puts portal N - 2's look
-///                in force, and the very same crossing a runner gets at that door is played - wipe from the previous look,
-///                camera cinematic, speed dip, "CHECKPOINT N" label. Coins and streak start fresh.
+///                runway out of portal N - 1 (DynamicPathGenerator.Checkpoint.cs), the director puts checkpoint N's OWN
+///                look in force from the first frame and the runner comes out of the door with a SILENT crossing (counted,
+///                unlocks, palette - but no wipe from the previous look, camera cinematic, speed dip or label): a level
+///                picked in the menu, or restarted, opens in its own theme. Only doors reached during a run play the
+///                transition into the next level. Coins and streak start fresh.
 ///   Restart      On a checkpoint run, tap-anywhere restarts at that checkpoint; FROM START (beside MENU) goes back to 1.
 /// </summary>
 [DefaultExecutionOrder(1000)]   // Awake after LookTransitionDirector (-1000) has applied the set; Start after everyone's Start
@@ -67,13 +69,18 @@ public class CheckpointRunController : MonoBehaviour
         int cp = GameLaunchRequest.Consume(out fromMenu);
 #if UNITY_EDITOR
         if (!fromMenu && editorStartCheckpoint > 1) cp = editorStartCheckpoint;
+        if (!fromMenu)   // DEBUG 3.12: MainPlayer's "Debug Start Level" dropdown
+        {
+            var dbgRunner = FindFirstObjectByType<CubeRailRunner>();
+            if (dbgRunner != null && dbgRunner.DebugStartLevelIndex > 0) cp = dbgRunner.DebugStartLevelIndex;
+        }
 #endif
         if (fromMenu && cp > SaveSystem.HighestCheckpoint) cp = SaveSystem.HighestCheckpoint;   // never past what is unlocked
         // ENDLESS (MainUi's infinity button): this level's theme forever, no door, score from 0, own best per level.
         // Set before the path is built.
         bool endless = fromMenu && GameLaunchRequest.ConsumedEndless;
         if (gen != null) gen.endlessLevel = endless ? cp : 0;
-        if (gen != null) gen.levelScoreFromZero = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.Contains("3.11");
+        if (gen != null) gen.levelScoreFromZero = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.Contains("3.11") || UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.Contains("3.12");
         SetStart(cp);
         EndlessRun.Level = endless ? startCheckpoint : 0;
         if (gen != null) gen.endlessLevel = EndlessRun.Level;
@@ -108,13 +115,23 @@ public class CheckpointRunController : MonoBehaviour
         if (zones != null) { zones.DoorCrossed += OnDoorCrossed; zones.OpeningRestored += OnOpeningRestored; }
         SaveSystem.BeforeAppSuspend += BankCoins;
         BuildFromStartButton();
+        // EARLY BOOST: the coin-bought autopilot offered now and then at the start of a fresh run (any level, endless too).
+        if (GetComponent<EarlyBoostOffer>() == null) gameObject.AddComponent<EarlyBoostOffer>();
+        // CHARACTER BONUS: booster characters (SkinPerks) multiply the run's coins at its end (some add diamonds).
+        if (GetComponent<CharacterBonus>() == null) gameObject.AddComponent<CharacterBonus>();
+        // CHALLENGES: progress tracking + run diamonds banking, and the game-over banner / button (after FROM START's tap blocker).
+        if (GetComponent<ChallengeTracker>() == null) gameObject.AddComponent<ChallengeTracker>();
+        if (GetComponent<ChallengeDeathUI>() == null) gameObject.AddComponent<ChallengeDeathUI>();
+        // NEW LEVEL UNLOCKED: a brief padlock-burst celebration on the game-over screen when this run unlocked a level.
+        if (GetComponent<LevelUnlockedUI>() == null) gameObject.AddComponent<LevelUnlockedUI>();
         // Endless runs mark the level's best on the track (gate + burst + themed popup).
         if (EndlessRun.Active && GetComponent<EndlessHighScore>() == null)
             gameObject.AddComponent<EndlessHighScore>().Init(checkpoints != null ? checkpoints.Get(startCheckpoint) : null);
 
         if (startCheckpoint > 1)
         {
-            if (director != null) director.JumpToPortal(startCheckpoint - 2);
+            // the level's own theme from the first frame (not the previous level's), and a silent crossing out of the door
+            if (director != null) director.JumpToPortal(startCheckpoint - 1);
             crossPending = true;           // next LateUpdate: the camera has framed the door zone once
         }
         if (hud != null) hud.hidePlayPanel = true;
@@ -190,7 +207,7 @@ public class CheckpointRunController : MonoBehaviour
         // (The snapshot is still taken at the real door; RecordCheckpoint keeps the first normal-run one.)
         if (gen != null && checkpoints != null && running && !EndlessRun.Active && !gen.levelScoreFromZero)
         {
-            int next = SaveSystem.HighestCheckpoint + 1;
+            int next = SaveSystem.RealHighestCheckpoint + 1;
             if (next <= MaxCheckpoint && gen.Score >= checkpoints.NominalLeg(next)) SaveSystem.RecordCheckpoint(next, null, MaxCheckpoint);
         }
 
@@ -198,7 +215,7 @@ public class CheckpointRunController : MonoBehaviour
 
         if (fromStartButton != null)
         {
-            bool show = IsCheckpointRun && !EndlessRun.Active && over && hud != null && hud.GameOverPanelRect != null && hud.GameOverPanelRect.gameObject.activeInHierarchy;
+            bool show = false;   // FROM START removed from the death screen: MENU alone (the button stays built, hidden, for the tap blocker)
             if (fromStartButton.activeSelf != show)
             {
                 fromStartButton.SetActive(show);
@@ -225,7 +242,9 @@ public class CheckpointRunController : MonoBehaviour
             return;
         }
         crossPending = false;
+        if (director != null) director.silentNextCrossing = true;   // a checkpoint start / restart: no transition
         bool crossed = zones != null && zones.CrossFromCheckpoint();
+        if (director != null) director.silentNextCrossing = false;
         if (!crossed) Debug.LogWarning("[Checkpoint] could not cross into checkpoint " + startCheckpoint + " (no runway out).", this);
         if (runner.IsWaitingToStart) runner.BeginRun();
         enteredAt = Time.unscaledTime;
@@ -238,7 +257,7 @@ public class CheckpointRunController : MonoBehaviour
         if (startCheckpoint <= 1) return;
         if (director != null)
         {
-            director.JumpToPortal(startCheckpoint - 2);
+            director.JumpToPortal(startCheckpoint - 1);   // straight back into the level's own theme
             director.RequestRunwayFor(startCheckpoint - 1);
         }
         crossPending = true;

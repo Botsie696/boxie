@@ -206,6 +206,9 @@ MonoBehaviour:
     debrisPerCell: 0
     futureReach: 80
     futureDrop: 20
+    stopStackAtSolidFog: 1
+    wallDepth: 110
+    wallMaxStack: 5
   toonVeil: 0.1
   toonHazeMax: 0.5
   fogEaseSeconds: 1.5
@@ -489,7 +492,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1cba23cc04e0c2f4aa86ce13e0724801, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MainMenuController
-  checkpoints: {fileID: 11400000, guid: 0ba49aa97e1325245b2578f5e1f2bab5, type: 2}
+  checkpoints: {fileID: 11400000, guid: 225b1b200bc6e0246a8565af1196cd88, type: 2}
   rig: {fileID: 1366551688}
   bandMaterial: {fileID: 2100000, guid: dcd384971ea67db40bfc8628444d6f30, type: 2}
   titleFont: {fileID: 11400000, guid: 6cbb2f99c22678b4d8084f072bdfcb5a, type: 2}
@@ -581,7 +584,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 478b3f522bf44124e8c57ca4cf5bec92, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MenuDioramaRig
-  checkpoints: {fileID: 11400000, guid: 0ba49aa97e1325245b2578f5e1f2bab5, type: 2}
+  checkpoints: {fileID: 11400000, guid: 225b1b200bc6e0246a8565af1196cd88, type: 2}
   slices: {fileID: 11400000, guid: 5e4233337df92a4468bb9a99f98ddf1f, type: 2}
   blockMaterial: {fileID: 2100000, guid: 2cfcdc4db1ad76f46a6c8bde2a989a46, type: 2}
   playerMaterial: {fileID: 2100000, guid: d9d2bca30491764498ad26a765044ca5, type: 2}

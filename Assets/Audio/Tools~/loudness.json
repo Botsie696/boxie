@@ -1,0 +1,190 @@
+{
+ "switch_1": {
+  "seconds": 0.09,
+  "loud50": -10.9
+ },
+ "switch_2": {
+  "seconds": 0.09,
+  "loud50": -10.6
+ },
+ "switch_3": {
+  "seconds": 0.09,
+  "loud50": -11.1
+ },
+ "switch_4": {
+  "seconds": 0.09,
+  "loud50": -10.5
+ },
+ "flip": {
+  "seconds": 0.16,
+  "loud50": -10.2
+ },
+ "coin_1": {
+  "seconds": 0.075,
+  "loud50": -13.5
+ },
+ "coin_2": {
+  "seconds": 0.075,
+  "loud50": -13.4
+ },
+ "coin_3": {
+  "seconds": 0.075,
+  "loud50": -13.5
+ },
+ "hh_switch_1": {
+  "seconds": 0.16,
+  "loud50": -12.3
+ },
+ "hh_switch_2": {
+  "seconds": 0.16,
+  "loud50": -12.4
+ },
+ "hh_switch_3": {
+  "seconds": 0.16,
+  "loud50": -12.2
+ },
+ "hh_switch_4": {
+  "seconds": 0.16,
+  "loud50": -11.9
+ },
+ "hh_flip": {
+  "seconds": 0.22,
+  "loud50": -12.8
+ },
+ "hh_coin_1": {
+  "seconds": 0.08,
+  "loud50": -16
+ },
+ "hh_coin_2": {
+  "seconds": 0.08,
+  "loud50": -15.7
+ },
+ "hh_coin_3": {
+  "seconds": 0.08,
+  "loud50": -14.4
+ },
+ "reward": {
+  "seconds": 0.22,
+  "loud50": -8.1
+ },
+ "close_call": {
+  "seconds": 0.8,
+  "loud50": -8.8
+ },
+ "death": {
+  "seconds": 0.873,
+  "loud50": -13.7
+ },
+ "portal": {
+  "seconds": 2.307,
+  "loud50": -11.3
+ },
+ "power_up": {
+  "seconds": 0.806,
+  "loud50": -10.2
+ },
+ "power_end": {
+  "seconds": 0.626,
+  "loud50": -8.9
+ },
+ "shield": {
+  "seconds": 0.874,
+  "loud50": -10.2
+ },
+ "twist": {
+  "seconds": 0.55,
+  "loud50": -11.7
+ },
+ "twist_impact": {
+  "seconds": 0.3,
+  "loud50": -14.8
+ },
+ "tick": {
+  "seconds": 0.12,
+  "loud50": -11.7
+ },
+ "go": {
+  "seconds": 0.696,
+  "loud50": -8.6
+ },
+ "revive_offer": {
+  "seconds": 0.818,
+  "loud50": -8.6
+ },
+ "revive": {
+  "seconds": 1.565,
+  "loud50": -10.8
+ },
+ "ui_tap": {
+  "seconds": 0.05,
+  "loud50": -13.7
+ },
+ "ui_play": {
+  "seconds": 0.838,
+  "loud50": -8.7
+ },
+ "unlock": {
+  "seconds": 2.219,
+  "loud50": -10.2
+ },
+ "challenge": {
+  "seconds": 1.542,
+  "loud50": -10.5
+ },
+ "buy": {
+  "seconds": 1.148,
+  "loud50": -10.7
+ },
+ "equip": {
+  "seconds": 0.349,
+  "loud50": -11.7
+ },
+ "deny": {
+  "seconds": 0.32,
+  "loud50": -11.4
+ },
+ "marimba_0": {
+  "seconds": 0.624,
+  "loud50": -8.6
+ },
+ "marimba_1": {
+  "seconds": 0.594,
+  "loud50": -8.4
+ },
+ "marimba_2": {
+  "seconds": 0.644,
+  "loud50": -8.1
+ },
+ "marimba_3": {
+  "seconds": 0.523,
+  "loud50": -8.1
+ },
+ "marimba_4": {
+  "seconds": 0.49,
+  "loud50": -8
+ },
+ "marimba_5": {
+  "seconds": 0.507,
+  "loud50": -7.9
+ },
+ "marimba_6": {
+  "seconds": 0.531,
+  "loud50": -8
+ },
+ "marimba_7": {
+  "seconds": 0.497,
+  "loud50": -8
+ },
+ "marimba_8": {
+  "seconds": 0.387,
+  "loud50": -7.9
+ },
+ "marimba_9": {
+  "seconds": 0.421,
+  "loud50": -7.9
+ },
+ "marimba_10": {
+  "seconds": 0.478,
+  "loud50": -8
+ }
+}

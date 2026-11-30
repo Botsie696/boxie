@@ -1,0 +1,126 @@
+{
+  "name": "NeonVibe",
+  "description": "Neon vibe - black cube, magenta glow edges, cyclops eye, pink scarf",
+  "materials": [
+    {
+      "name": "M_NV_body",
+      "hex": "#17151C",
+      "emission": 0.0,
+      "texture": "T_NV_body.png"
+    },
+    {
+      "name": "M_NV_outline",
+      "hex": "#FF3FC8",
+      "emission": 2.2,
+      "texture": ""
+    },
+    {
+      "name": "M_NV_lip",
+      "hex": "#FF9AE6",
+      "emission": 2.8,
+      "texture": ""
+    },
+    {
+      "name": "M_NV_bolt_base",
+      "hex": "#2C2833",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NV_bolt",
+      "hex": "#FF3FC8",
+      "emission": 2.5,
+      "texture": ""
+    },
+    {
+      "name": "M_NV_scarf",
+      "hex": "#FF5BC0",
+      "emission": 0.0,
+      "texture": "T_NV_scarf.png"
+    },
+    {
+      "name": "M_NV_white",
+      "hex": "#FFFFFF",
+      "emission": 3.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NV_rim",
+      "hex": "#FF3FC8",
+      "emission": 3.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NV_pupil",
+      "hex": "#1A0D1F",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NV_hl",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NV_lid",
+      "hex": "#17151C",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_NV_socket",
+      "hex": "#08070A",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.117,
+  "eye_count": 1,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Glow_Bolt_L",
+    "Glow_Bolt_R",
+    "Root",
+    "ScarfLong_L_01",
+    "ScarfLong_L_02",
+    "ScarfLong_L_03",
+    "ScarfLong_L_04",
+    "ScarfLong_L_05",
+    "ScarfLong_L_06",
+    "ScarfLong_R_01",
+    "ScarfLong_R_02",
+    "ScarfLong_R_03",
+    "ScarfLong_R_04",
+    "ScarfLong_R_05",
+    "ScarfLong_R_06",
+    "ScarfTail_L_01",
+    "ScarfTail_L_02",
+    "ScarfTail_R_01",
+    "ScarfTail_R_02"
+  ],
+  "objects": [
+    "Body",
+    "EyeWhite",
+    "FaceDetail",
+    "Glow",
+    "Lids",
+    "NeonVibe",
+    "Pupil",
+    "Scarf",
+    "Static",
+    "Streamers",
+    "Totem3D"
+  ]
+}

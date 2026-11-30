@@ -430,6 +430,7 @@ public class PortalZoneController : MonoBehaviour
         pathGen.PortalCrossed();   // releases the hold so ordinary generation carries on past the runway out
         PlaceRunner(rb, cube0, pendingExitSide, sideUp);
         Haptics.LightImpact();
+        GameAudio.Play(Sfx.Portal);
 
         // Just a colour change - the same call the game already uses to retint the environment,
         // without any sweep/curtain choreography around it.

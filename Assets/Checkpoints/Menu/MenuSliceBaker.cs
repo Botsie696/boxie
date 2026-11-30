@@ -17,9 +17,16 @@ public class MenuSliceBaker : MonoBehaviour
     public static bool Running { get; private set; }
     public static string LastReport = "";
 
-    public static void Bake()
+    static int bakeFrom = 1;
+
+    public static void Bake() => Bake(1);
+
+    /// <summary>Bakes checkpoints fromCheckpoint..last and keeps the slices already baked below it (e.g. 11 = only the new
+    /// levels of 3.12, levels 1-10 stay exactly as they were).</summary>
+    public static void Bake(int fromCheckpoint)
     {
         if (!Application.isPlaying) { Debug.LogError("[MenuSliceBaker] enter Play mode in 3.6 first."); return; }
+        bakeFrom = Mathf.Max(1, fromCheckpoint);
         new GameObject("MenuSliceBaker").AddComponent<MenuSliceBaker>().StartCoroutine(Run());
     }
 
@@ -34,10 +41,10 @@ public class MenuSliceBaker : MonoBehaviour
 
         var data = AssetDatabase.LoadAssetAtPath<MenuSliceData>(AssetPath);
         if (data == null) { data = ScriptableObject.CreateInstance<MenuSliceData>(); AssetDatabase.CreateAsset(data, AssetPath); }
-        data.slices.Clear();
+        data.slices.RemoveAll(sl => sl == null || sl.checkpoint >= bakeFrom);
         var report = new System.Text.StringBuilder();
 
-        for (int cp = 1; cp <= set.Count; cp++)
+        for (int cp = bakeFrom; cp <= set.Count; cp++)
         {
             int seed = 7100 + cp * 37;
             gen.SeedRuns(seed);

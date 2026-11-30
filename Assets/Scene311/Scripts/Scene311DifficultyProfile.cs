@@ -65,10 +65,69 @@ public class Scene311DifficultyProfile : Scene310DifficultyProfile
     public int boostGap = 6;
     public int specialGap = 4;
     public int runwayGap = 8;
+    [Tooltip("More obstacle runways per level (from level 2), on top of the level's own.")]
+    public int extraRunways311 = 2;
+    [Tooltip("More boosts (rush) per level, on top of the level's own (levels that have boosts).")]
+    public int extraBoosts311 = 1;
+    [Tooltip("Legs left between the last obstacle runway and the door (min, max).")]
+    public Vector2Int closingLegsAfter311 = new Vector2Int(5, 7);
+
+    [Header("3.12 level length (off in 3.11)")]
+    [Tooltip("On: a finished obstacle runway counts obstacleLegWorth312 legs - on the score, and towards the door (each level is that much shorter in legs).")]
+    public bool countObstacleLegs312 = false;
+    [Min(1)] public int obstacleLegWorth312 = 5;
+    [Tooltip("From this level on a level never needs more than levelLegCap312 legs (obstacle runways at their worth).")]
+    public int levelCapFrom312 = 10;
+    public int levelLegCap312 = 75;
+    [Tooltip("3.12: level 1 (Start) never needs more than this many legs; the door to level 2 comes right after. 0 = off (the authored length, 40).")]
+    public int firstLevelLegCap312 = 30;
+    [Tooltip("From this level on, at most lateRunwaysMax312 obstacle runways per level.")]
+    public int lateRunwaysFrom312 = 11;
+    public int lateRunwaysMax312 = 2;
 
     [Header("3.11 slow motion")]
     [Tooltip("Most tiny legs in a finale slow-motion section (the finale has to hold the rest of the signature).")]
     public int finaleSlowMoCap = 14;
+
+    // ---- 3.12 only (DynamicPathGeneratorRotateLeg312.cs / RotatingLegFX312 / Revive312); the 3.11 scene never reads them ----
+    [Header("3.12 twist legs (the leg turns 90 deg about its axis under the runner)")]
+    [Tooltip("First level (1 = Start) with a twist section.")]
+    public int rotateFromLevel = 4;
+    [Tooltip("Twist legs in a row in one section (min, max). One section per level from rotateFromLevel.")]
+    public Vector2Int rotateSectionLegs = new Vector2Int(4, 5);
+    [Tooltip("From this level single twist legs are mixed in too (anywhere in the waves, never touching another special).")]
+    public int rotateSinglesFromLevel = 6;
+    [Tooltip("Single twist legs per level at rotateSinglesFromLevel (min, max) ...")]
+    public Vector2Int rotateSinglesPerLevel = new Vector2Int(1, 2);
+    [Tooltip("... one more every this many levels ...")]
+    public int rotateSinglesGrowEvery = 2;
+    [Tooltip("... never more than this.")]
+    public int rotateSinglesMax = 3;
+    [Tooltip("The twist starts when the runner has run this share of the leg (random between the two: inside its first 25%).")]
+    public Vector2 rotateTriggerWindow = new Vector2(0.06f, 0.25f);
+    [Tooltip("Seconds the twist takes (wind-up, swing, settle), game time.")]
+    [Range(0.2f, 1f)] public float rotateTwistSeconds = 0.42f;
+    [Tooltip("Reaction beat after the twist, before the half-turn floor starts counting.")]
+    [Range(0f, 0.6f)] public float rotateReactSeconds = 0.25f;
+    [Tooltip("Time left after the twist = half-turn floor (MinLegSeconds(2), at the leg's speed) x this (x at rotateFromLevel, y by level 10).")]
+    public Vector2 rotateTimeScale = new Vector2(1.3f, 1.12f);
+    [Tooltip("Endless run: legs between two twist sections.")]
+    public Vector2Int rotateEndlessEvery = new Vector2Int(30, 45);
+
+    [Header("3.12 obstacle chains (an obstacle leg that continues into a second one, turning left or right)")]
+    public int obstacleChainFromLevel = 5;
+    [Tooltip("Chance an obstacle leg continues into a second one (x at obstacleChainFromLevel, y by level 10).")]
+    public Vector2 obstacleChainChance = new Vector2(0.45f, 0.7f);
+
+    [Header("3.12 revive (close-call diamonds)")]
+    [Tooltip("Diamonds the first revive of a run costs.")]
+    public int reviveCost = 50;
+    [Tooltip("Each later revive in the same run costs this many times the one before.")]
+    public float reviveCostGrowth = 2f;
+    [Tooltip("Most revives in one run.")]
+    public int reviveMaxPerRun = 1;
+    [Tooltip("Seconds (real time) the revive offer stays up before the normal game over.")]
+    public float reviveOfferSeconds = 4f;
 
     [Header("Freefall (after the last level)")]
     public Vector2 freefallTHuman1 = new Vector2(0.42f, 0.40f);
@@ -111,7 +170,7 @@ public class Scene311DifficultyProfile : Scene310DifficultyProfile
     }
 
     /// <summary>The tier, unless this level is freefall (adaptive off there).</summary>
-    TierMods311 ModsFor(int k) => IsFreefall(k) ? TierMods311.Average : Adaptive311.Mods;
+    TierMods311 ModsFor(int k) => IsFreefall(k) && !Adaptive311.AppliesInFreefall ? TierMods311.Average : Adaptive311.Mods;
 
     // ---------------------------------------------------------------------- overrides
 
@@ -119,7 +178,7 @@ public class Scene311DifficultyProfile : Scene310DifficultyProfile
     {
         float v = base.SpeedForLeg(leg);
         if (!HasLevels) return v;
-        return v * Mathf.Max(0.5f, ModsFor(LevelOf(leg)).speed);
+        return v * Mathf.Clamp(ModsFor(LevelOf(leg)).speed, 0.5f, 1.25f);
     }
 
     public override float THuman(int taps, int leg, bool boost)
@@ -161,7 +220,11 @@ public class Scene311DifficultyProfile : Scene310DifficultyProfile
         LevelSpec311 s = Spec311(k);
         if (s == null) return d;
         float f = s.PlanAt(leg - Door(k)).durScale;
-        return f > 0f ? d * f : d;
+        if (f > 0f) d *= f;
+        // 3.12 difficulty modes: longer / shorter legs. MinLegSeconds (the human floor) still wins in the generator.
+        float ms = ModsFor(k).durScale;
+        if (ms > 0f) d *= Mathf.Clamp(ms, 0.7f, 1.4f);
+        return d;
     }
 
     public override float BuildAvgForCycle(int cycle) => base.BuildAvgForCycle(cycle) * ModsFor(cycle).budget;
@@ -189,6 +252,46 @@ public class Scene311DifficultyProfile : Scene310DifficultyProfile
         if (!HasLevels || leg < 0) return rescueMaxCubes;
         LevelSpec311 s = Spec311(LevelOf(leg));
         return s != null ? s.rescueReach : rescueMaxCubes;
+    }
+
+    // ---------------------------------------------------------------------- 3.12 level length
+
+    /// <summary>Extra points a finished obstacle runway pays on top of its own leg (0 when off).</summary>
+    public int ObstacleLegExtra => countObstacleLegs312 ? Mathf.Max(0, obstacleLegWorth312 - 1) : 0;
+
+    /// <summary>Obstacle runways a level gets (its own + the extra), capped from lateRunwaysFrom312 on.</summary>
+    public int RunwaysFor312(int k, int planned)
+    {
+        if (countObstacleLegs312 && k + 1 >= lateRunwaysFrom312) return Mathf.Min(planned, Mathf.Max(0, lateRunwaysMax312));
+        return planned;
+    }
+
+    // The runways a level is expected to lay (before the difficulty tier and the room trims): its legs are shortened by them.
+    int ExpectedRunways312(int k)
+    {
+        LevelExtra311 x = Extra(k, out int e);
+        bool ff = e > 0;
+        if (k < 1 && !ff) return 0;                                   // level 1 has no specials
+        return RunwaysFor312(k, (ff ? freefallRunways : x.runways) + extraRunways311);
+    }
+
+    int AuthoredLeg(int k) => base.PortalLeg(k, 50);
+
+    /// <summary>3.12: the door legs with each level capped and shortened by its obstacle runways (counted at their worth).</summary>
+    public override int PortalLeg(int k, int uniformL)
+    {
+        if (!countObstacleLegs312 || !HasLevels) return base.PortalLeg(k, uniformL);
+        if (k <= 0) return 0;
+        int leg = 0;
+        for (int j = 0; j < k; j++)
+        {
+            int len = AuthoredLeg(j + 1) - AuthoredLeg(j);
+            if (j + 1 >= levelCapFrom312) len = Mathf.Min(len, Mathf.Max(20, levelLegCap312));
+            if (j == 0 && firstLevelLegCap312 > 0) len = Mathf.Min(len, Mathf.Max(20, firstLevelLegCap312));
+            len -= ObstacleLegExtra * ExpectedRunways312(j);
+            leg += Mathf.Max(20, len);
+        }
+        return leg;
     }
 
     // The 3.11 plan replaces the 3.10 random runway cadence (the generator's specials plan places them).
@@ -320,7 +423,8 @@ public class Scene311DifficultyProfile : Scene310DifficultyProfile
         s.finaleDesigns = x.finaleDesigns;
         s.gapFactor = x.gapFactor;
         s.gapJitter = x.gapJitter;
-        s.sliderSpeed = x.sliderSpeed;
+        float os = m.obstacleSpeed > 0f ? Mathf.Clamp(m.obstacleSpeed, 0.5f, 1.35f) : 1f;   // 3.12 difficulty modes
+        s.sliderSpeed = x.sliderSpeed * os;
         s.maxSliders = x.maxSliders;
 
         s.rescueWindow = ff ? freefallRescue : Mathf.Clamp(x.rescueWindow + m.rescueAdd, m.rescueMin, m.rescueCap);

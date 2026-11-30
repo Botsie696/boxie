@@ -151,11 +151,15 @@ public struct TierMods311
     public int mercyStep;
     // per-feature weak spots: these features get the Below values and 30% less share
     public bool weakDecoy, weakBoost, weakRunway, weakSlowMo, weakTwoRoll;
+    // 3.12 difficulty modes (Scene312/Difficulty); 0 reads as 1
+    public float durScale;      // leg length (seconds) x - the human floor (MinLegSeconds) still wins
+    public float obstacleSpeed; // obstacle-runway slider speed x
 
     public static TierMods311 Average => new TierMods311
     {
         tier = 0f, budget = 1f, tHumanAdd = 0f, rescueAdd = 0f, rescueCap = 0.15f, rescueMin = 0f, stationsAdd = 0,
         stationsMin = 1, stationsMax = 10, boostLength = 1f, decoys = 1f, releaseAdd = 0, shieldFreq = 1f, speed = 1f,
+        durScale = 1f, obstacleSpeed = 1f,
     };
 }
 
@@ -172,6 +176,12 @@ public static class Adaptive311
     public static int Version { get; private set; }
 
     public static TierMods311 Mods => Enabled ? mods : TierMods311.Average;
+
+    // ---- 3.12 difficulty modes (Scene312/Difficulty). Remove these two and their uses to drop the selector. ----
+    /// <summary>Optional: rewrites the modifiers SkillProfile311 hands over: (checkpoint, model's mods) -> mods.</summary>
+    public static Func<int, TierMods311, TierMods311> Filter;
+    /// <summary>True: freefall levels use the modifiers too (a fixed Easy..Ultra pick); false = the authored numbers.</summary>
+    public static bool AppliesInFreefall;
 
     /// <summary>Called at run start and at portals only.</summary>
     public static void Apply(TierMods311 m)

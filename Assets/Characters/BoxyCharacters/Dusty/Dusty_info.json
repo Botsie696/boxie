@@ -1,0 +1,144 @@
+{
+  "name": "Dusty",
+  "description": "Dusty - riveted yellow robot, shocked face, maroon bandana",
+  "materials": [
+    {
+      "name": "M_DU_body",
+      "hex": "#F4C430",
+      "emission": 0.0,
+      "texture": "T_DU_body.png"
+    },
+    {
+      "name": "M_DU_outline",
+      "hex": "#6B5208",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_DU_lip",
+      "hex": "#FFE58A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_DU_rivet",
+      "hex": "#B88E1A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_DU_crack",
+      "hex": "#6B5208",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_DU_bandana",
+      "hex": "#8E2A3B",
+      "emission": 0.0,
+      "texture": "T_DU_bandana.png"
+    },
+    {
+      "name": "M_DU_smoke",
+      "hex": "#BDB6AA",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_DU_white",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_DU_pupil",
+      "hex": "#111111",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_DU_hl",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_DU_lid",
+      "hex": "#F4C430",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_DU_socket",
+      "hex": "#2B2410",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_DU_brow",
+      "hex": "#6B5208",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_DU_mouth",
+      "hex": "#22170A",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.05,
+  "eye_count": 2,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "BandanaLong_L_01",
+    "BandanaLong_L_02",
+    "BandanaLong_L_03",
+    "BandanaLong_L_04",
+    "BandanaLong_L_05",
+    "BandanaLong_L_06",
+    "BandanaLong_R_01",
+    "BandanaLong_R_02",
+    "BandanaLong_R_03",
+    "BandanaLong_R_04",
+    "BandanaLong_R_05",
+    "BandanaLong_R_06",
+    "BandanaTail_L_01",
+    "BandanaTail_L_02",
+    "BandanaTail_R_01",
+    "BandanaTail_R_02",
+    "Root",
+    "Smoke_0",
+    "Smoke_1",
+    "Smoke_2"
+  ],
+  "objects": [
+    "Bandana",
+    "Body",
+    "Decals",
+    "Dusty",
+    "EyeWhite_L",
+    "EyeWhite_R",
+    "Face",
+    "FaceDetail",
+    "Lids_L",
+    "Lids_R",
+    "Pupil_L",
+    "Pupil_R",
+    "Smoke",
+    "Static",
+    "Streamers",
+    "Totem3D"
+  ]
+}

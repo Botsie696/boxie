@@ -83,6 +83,8 @@ public partial class DynamicPathGenerator
         slowMoPlanCycle = -1;
         slowMoEndlessCount = 0;
         slowMoEndSerial = -100;
+        ResetOneSide();   // 3.12 one-side sections (DynamicPathGeneratorOneSide.cs)
+        ResetRotate312(); // 3.12 twist legs + obstacle chains (DynamicPathGeneratorRotateLeg312.cs)
         if (slowMoSections && GetComponent<SlowMoDirector>() == null)
             gameObject.AddComponent<SlowMoDirector>().pathGen = this;
         if (slowMoSections && player != null && player.GetComponent<RunnerSlowMoFX>() == null)
@@ -109,6 +111,7 @@ public partial class DynamicPathGenerator
         DifficultyProfile P = difficultyProfile;
         slowMoRng ??= new System.Random();
 
+        if (slowMoPlanIndex >= slowMoPlanDirs.Count && RotateActive312) return false;   // 3.12: a twist section stays in a row
         if (slowMoPlanIndex >= slowMoPlanDirs.Count)
         {
             int level = SlowMoLevel();
@@ -216,7 +219,8 @@ public partial class DynamicPathGenerator
             float have = SecondsForCubes(lengths[i], v);
             speed = Mathf.Min(speed, have / Mathf.Max(0.01f, need));
         }
-        speed = Mathf.Clamp(speed * P.slowMoSpeedBoost, 0.15f, 1f);   // a bit faster than the floor: it stays hard
+        float faster312 = obstacleDesigns312 ? 1.3f : 1f;   // 3.12 only (every theme): slow motion runs 1.3x faster
+        speed = Mathf.Clamp(speed * P.slowMoSpeedBoost * faster312, 0.15f, 1f);   // a bit faster than the floor: it stays hard
         // The exit leg: an ordinary leg at full speed (everything eases back to normal along it).
         Vector2Int ordinary = GetSegmentLengthRange(segmentSerial + count - 1);
         lengths[count - 1] = slowMoRng.Next(ordinary.x, ordinary.y + 1);

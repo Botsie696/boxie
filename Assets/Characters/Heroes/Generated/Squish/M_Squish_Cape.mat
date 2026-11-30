@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Squish_Cape
+  m_Shader: {fileID: 4800000, guid: 6fb4d3d2555648644b4d9a9c79e4cf68, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _BottomShade: 0.4
+    - _Brightness: 1.05
+    - _CollarWidth: 0.2
+    - _Glow: 0
+    - _HemDepth: 0.07
+    - _HemShape: 4
+    - _HemWidth: 0.08
+    - _LitShade: 0.78
+    - _Pattern: 3
+    - _PatternScale: 4
+    - _PatternSize: 0.16
+    - _ShadeShade: 0.56
+    - _ShoulderShade: 0.3
+    - _TopShade: 1
+    m_Colors:
+    - _CollarColor: {r: 0.95686275, g: 0.9411765, b: 0.9019608, a: 1}
+    - _HemColor: {r: 0.33411768, g: 0.2164706, b: 0.103529416, a: 1}
+    - _LiningColor: {r: 0.95686275, g: 0.9411765, b: 0.9019608, a: 1}
+    - _OuterColor: {r: 0.5568628, g: 0.36078432, b: 0.17254902, a: 1}
+    - _OuterColor2: {r: 0.4454902, g: 0.28862748, b: 0.13803922, a: 1}
+    - _PatternColor: {r: 0.8784314, g: 0.14117648, b: 0.24705882, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

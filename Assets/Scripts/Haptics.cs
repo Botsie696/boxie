@@ -8,9 +8,11 @@ public static class Haptics
     [DllImport("__Internal")] static extern void _HapticLightImpact();
     [DllImport("__Internal")] static extern void _HapticMediumImpact();
 
-    public static void Selection() { _HapticSelection(); }
-    public static void LightImpact() { _HapticLightImpact(); }
-    public static void MediumImpact() { _HapticMediumImpact(); }
+    // honours Settings > HAPTICS everywhere (gameplay used to buzz even with it OFF)
+    static bool On => SaveSystem.Data.settings.haptics;
+    public static void Selection() { if (On) _HapticSelection(); }
+    public static void LightImpact() { if (On) _HapticLightImpact(); }
+    public static void MediumImpact() { if (On) _HapticMediumImpact(); }
 #else
     public static void Selection() { }
     public static void LightImpact() { }

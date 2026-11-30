@@ -1,0 +1,217 @@
+{
+  "name": "LadyLamb",
+  "description": "Lady lamb - curly wool, lashes, blush, wedding gown with veil",
+  "materials": [
+    {
+      "name": "M_LL_outline",
+      "hex": "#C9A9A0",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LL_body",
+      "hex": "#FBEFEA",
+      "emission": 0.0,
+      "texture": "T_LL_body.png"
+    },
+    {
+      "name": "M_LL_lip",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LL_wool_shade",
+      "hex": "#F4E9E4",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LL_wool",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LL_ear",
+      "hex": "#FBEAE4",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LL_ear_in",
+      "hex": "#F4A9B8",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LL_gown",
+      "hex": "#FFFDF8",
+      "emission": 0.0,
+      "texture": "T_LL_gown.png"
+    },
+    {
+      "name": "M_LL_trim",
+      "hex": "#F2E6D6",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LL_bow",
+      "hex": "#F7C9D4",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LL_veil",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": "T_LL_veil.png"
+    },
+    {
+      "name": "M_LL_pearl",
+      "hex": "#FFF8EE",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LL_white",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LL_iris",
+      "hex": "#7A4E9A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LL_pupil",
+      "hex": "#2A1A2E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LL_hl",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LL_lid",
+      "hex": "#FBEFEA",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LL_nose",
+      "hex": "#D9788E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LL_blush",
+      "hex": "#FFB3C4",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LL_lash",
+      "hex": "#2A1A2E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LL_brow",
+      "hex": "#B88A8A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LL_mouth",
+      "hex": "#C2506C",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.032,
+  "eye_count": 2,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Bow",
+    "BowRibbon_L_01",
+    "BowRibbon_L_02",
+    "BowRibbon_L_03",
+    "BowRibbon_L_04",
+    "BowRibbon_L_05",
+    "BowRibbon_L_06",
+    "BowRibbon_R_01",
+    "BowRibbon_R_02",
+    "BowRibbon_R_03",
+    "BowRibbon_R_04",
+    "BowRibbon_R_05",
+    "BowRibbon_R_06",
+    "BowTailL_01",
+    "BowTailL_02",
+    "BowTailR_01",
+    "BowTailR_02",
+    "Ear_L_01",
+    "Ear_L_02",
+    "Ear_L_03",
+    "Ear_R_01",
+    "Ear_R_02",
+    "Ear_R_03",
+    "Root",
+    "Skirt_B",
+    "Skirt_F",
+    "Skirt_L",
+    "Skirt_R",
+    "VeilTrail_01",
+    "VeilTrail_02",
+    "VeilTrail_03",
+    "VeilTrail_04",
+    "VeilTrail_05",
+    "VeilTrail_06",
+    "Veil_C_01",
+    "Veil_C_02",
+    "Veil_C_03",
+    "Veil_L_01",
+    "Veil_L_02",
+    "Veil_L_03",
+    "Veil_R_01",
+    "Veil_R_02",
+    "Veil_R_03",
+    "Wool"
+  ],
+  "objects": [
+    "Body",
+    "Ears",
+    "EyeWhite_L",
+    "EyeWhite_R",
+    "Face",
+    "FaceDetail",
+    "Gown",
+    "LadyLamb",
+    "Lids_L",
+    "Lids_R",
+    "Pupil_L",
+    "Pupil_R",
+    "Static",
+    "Streamers",
+    "Totem3D",
+    "Veil",
+    "Wool_Mesh"
+  ]
+}

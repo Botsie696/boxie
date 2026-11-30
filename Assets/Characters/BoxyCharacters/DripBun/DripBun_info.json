@@ -1,0 +1,225 @@
+{
+  "name": "DripBun",
+  "description": "Drip bunny - black hood ears, glowing X eyes, toothy grin, goo drips, chain + skull",
+  "materials": [
+    {
+      "name": "M_DB_body",
+      "hex": "#18181C",
+      "emission": 0.0,
+      "texture": "T_DB_body.png"
+    },
+    {
+      "name": "M_DB_lip",
+      "hex": "#3A3A44",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_DB_outline",
+      "hex": "#050507",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_DB_hood",
+      "hex": "#1C1C21",
+      "emission": 0.0,
+      "texture": "T_DB_hood.png"
+    },
+    {
+      "name": "M_DB_hood_in",
+      "hex": "#2C2C33",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_DB_ear_in",
+      "hex": "#C4568E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_DB_goo",
+      "hex": "#F7D51D",
+      "emission": 0.35,
+      "texture": ""
+    },
+    {
+      "name": "M_DB_chain",
+      "hex": "#D9DCE2",
+      "emission": 0.0,
+      "texture": "T_DB_chain.png"
+    },
+    {
+      "name": "M_DB_bone",
+      "hex": "#F2EEE2",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_DB_dark",
+      "hex": "#141416",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_DB_cape",
+      "hex": "#1C1C21",
+      "emission": 0.0,
+      "texture": "T_DB_cape.png"
+    },
+    {
+      "name": "M_DB_cape_in",
+      "hex": "#2C2C33",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_DB_fur",
+      "hex": "#141418",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_DB_fur_tip",
+      "hex": "#3A3A44",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_DB_nose",
+      "hex": "#3A2A2E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_DB_maw",
+      "hex": "#2A0E18",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_DB_gum",
+      "hex": "#E06A9A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_DB_tooth",
+      "hex": "#FFFDF2",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_DB_xglow",
+      "hex": "#FFE23A",
+      "emission": 3.5,
+      "texture": ""
+    },
+    {
+      "name": "M_DB_xcore",
+      "hex": "#FFFFFF",
+      "emission": 4.0,
+      "texture": ""
+    },
+    {
+      "name": "M_DB_lash",
+      "hex": "#1A1214",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_DB_lid",
+      "hex": "#18181C",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.083,
+  "eye_count": 2,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Cape_C_01",
+    "Cape_C_02",
+    "Cape_C_03",
+    "Cape_C_04",
+    "Cape_C_05",
+    "Cape_C_06",
+    "Cape_C_07",
+    "Cape_C_08",
+    "Cape_L_01",
+    "Cape_L_02",
+    "Cape_L_03",
+    "Cape_L_04",
+    "Cape_L_05",
+    "Cape_L_06",
+    "Cape_L_07",
+    "Cape_L_08",
+    "Cape_R_01",
+    "Cape_R_02",
+    "Cape_R_03",
+    "Cape_R_04",
+    "Cape_R_05",
+    "Cape_R_06",
+    "Cape_R_07",
+    "Cape_R_08",
+    "Drip_00",
+    "Drip_01",
+    "Drip_02",
+    "Drip_03",
+    "Drip_04",
+    "Drip_05",
+    "Drip_06",
+    "Fur_Left",
+    "Fur_Right",
+    "Hood",
+    "HoodEar_L_01",
+    "HoodEar_L_02",
+    "HoodEar_L_03",
+    "HoodEar_L_04",
+    "HoodEar_L_05",
+    "HoodEar_L_06",
+    "HoodEar_R_01",
+    "HoodEar_R_02",
+    "HoodEar_R_03",
+    "HoodEar_R_04",
+    "HoodEar_R_05",
+    "HoodEar_R_06",
+    "Hoodie_B",
+    "Hoodie_F",
+    "Hoodie_L",
+    "Hoodie_R",
+    "Root"
+  ],
+  "objects": [
+    "Body",
+    "Cape",
+    "Decals",
+    "DripBun",
+    "Drips",
+    "Ears",
+    "EyeWhite_L",
+    "EyeWhite_R",
+    "FaceDetail",
+    "Fur",
+    "HoodUp",
+    "Hoodie",
+    "Lids_L",
+    "Lids_R",
+    "Pupil_L",
+    "Pupil_R",
+    "Static",
+    "Totem3D"
+  ]
+}

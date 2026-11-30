@@ -1,0 +1,152 @@
+{
+  "name": "TomeBiter",
+  "description": "Tome biter - chained midnight book, ember cyclops eye, paper tufts",
+  "materials": [
+    {
+      "name": "M_TB_body",
+      "hex": "#30285A",
+      "emission": 0.0,
+      "texture": "T_TB_body.png"
+    },
+    {
+      "name": "M_TB_outline",
+      "hex": "#120E26",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_TB_lip",
+      "hex": "#7C6FC0",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_TB_gold",
+      "hex": "#E9B949",
+      "emission": 0.0,
+      "texture": "T_TB_gold.png"
+    },
+    {
+      "name": "M_TB_page",
+      "hex": "#EFE3C6",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_TB_page2",
+      "hex": "#D9C9A3",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_TB_chain",
+      "hex": "#B9B3C9",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_TB_fur",
+      "hex": "#F2E7C9",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_TB_fur_tip",
+      "hex": "#D9C9A3",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_TB_white",
+      "hex": "#FF8A1E",
+      "emission": 2.8,
+      "texture": ""
+    },
+    {
+      "name": "M_TB_pupil",
+      "hex": "#230A00",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_TB_pupil_in",
+      "hex": "#FFE6A0",
+      "emission": 3.0,
+      "texture": ""
+    },
+    {
+      "name": "M_TB_lid",
+      "hex": "#30285A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_TB_maw",
+      "hex": "#0D0A17",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_TB_tooth",
+      "hex": "#F1E6C8",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_TB_socket",
+      "hex": "#120E26",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_TB_brow",
+      "hex": "#120E26",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.162,
+  "eye_count": 1,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Chain_01",
+    "Chain_02",
+    "Chain_03",
+    "Chain_04",
+    "Chain_05",
+    "Chain_06",
+    "Fur_Top",
+    "Mark_01",
+    "Mark_02",
+    "Mark_03",
+    "Mark_04",
+    "Mark_05",
+    "Mark_06",
+    "Root"
+  ],
+  "objects": [
+    "Body",
+    "Decals",
+    "EyeWhite",
+    "Face",
+    "FaceDetail",
+    "Fur",
+    "Lids",
+    "Pupil",
+    "Static",
+    "Streamers",
+    "TomeBiter",
+    "Totem3D"
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "name": "MooCow",
+  "fbx": "moocow.fbx",
+  "tris": 25116,
+  "verts": 12603,
+  "bones": 67,
+  "takes": [
+    "Blink",
+    "HairRace",
+    "RaceIdle"
+  ],
+  "fps": 30,
+  "clips": {
+    "MooCow|MooCow_RaceIdle": "loop 4 s: racing-wind hair + 2 blinks",
+    "MooCow|MooCow_HairRace": "loop 4 s: hair only",
+    "MooCow|MooCow_Blink": "one blink (eye channels only)"
+  },
+  "blendshapes": [],
+  "lid_bones": [
+    "Lid_Lower",
+    "Lid_Upper"
+  ],
+  "eye_bones": [
+    "Eye"
+  ],
+  "eye_look_max_deg": [
+    {
+      "left": 11.870630443112034,
+      "right": 11.870630443112034,
+      "up": 11.625404511564168,
+      "down": 16.520311674328028
+    }
+  ],
+  "textures": {
+    "albedo": "Textures/MooCow_BaseColor.png",
+    "normal": "Textures/MooCow_Normal.png",
+    "metallic_smoothness": "Textures/MooCow_MetallicSmoothness.png"
+  },
+  "notes": "Cube is exactly 1x1x1, centred on the pivot (hair may extend past it). Faces Unity +Z. Head never moves; hair = Hair_NN_1..3 bone chains; look = Eye bone; blink = Lid_Upper/Lower bones (slerp rest -> *_Closed) or the Blink blendshape. CubeCharacterControl.cs drives all of it at runtime."
+}

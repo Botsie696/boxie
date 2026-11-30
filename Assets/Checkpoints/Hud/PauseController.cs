@@ -39,6 +39,7 @@ public class PauseController : MonoBehaviour
     CanvasGroup pauseGroup;
     RectTransform pauseRoot;
     TextMeshProUGUI tapText, countText, restartSub;
+    GameObject restartButton;   // hidden while the one-time tutorial runs (a restart would replay its lessons)
     float savedScale = 1f, savedFixed = 0.02f, othersAtPause = 1f;
     float t, overlayAlpha, goT = -1f;
     int lastShown = -1;
@@ -61,6 +62,7 @@ public class PauseController : MonoBehaviour
 
     void OnDestroy()
     {
+        GameAudio.SetPaused(false);
         if (state != State.Playing) RestoreTime(false);
         if (runner != null) { runner.touchBlocker = null; runner.pauseInput = false; }
         CloseCallFX.TimeLocked = null;
@@ -116,10 +118,14 @@ public class PauseController : MonoBehaviour
         tapText.text = "TAP TO CONTINUE";
 
         RectTransform restart = MakeButton(safe, "Restart", "RESTART", new Vector2(-170f, 300f), Restart);
+        restartButton = restart.gameObject;
         restartSub = NewText(restart, "Sub", labelFont, 22f, new Color(1f, 1f, 1f, 0.6f));
         MainMenuController.Place(restartSub.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(300f, 30f), new Vector2(0.5f, 0f));
         restartSub.characterSpacing = 4f;
         MakeButton(safe, "Menu", "MENU", new Vector2(170f, 300f), ToMenu);
+        // sound toggles, small, above RESTART / MENU (settings are saved; the main menu's SETTINGS shows the same)
+        musicToggle = MakeToggle(safe, "MusicToggle", new Vector2(-170f, 455f), () => GameAudio.MusicOn, v => GameAudio.MusicOn = v, "MUSIC");
+        soundToggle = MakeToggle(safe, "SoundToggle", new Vector2(170f, 455f), () => GameAudio.SoundOn, v => GameAudio.SoundOn = v, "SOUND");
         pauseRoot.gameObject.SetActive(false);
 
         // countdown + GO (no raycasts: input is live during the countdown)
@@ -144,6 +150,40 @@ public class PauseController : MonoBehaviour
         t.text = label;
         t.characterSpacing = 4f;
         return rt;
+    }
+
+    System.Action musicToggle, soundToggle;   // refresh their look
+
+    // A slim pill: "MUSIC  ON" bright, "MUSIC  OFF" dim. Tapping it never continues the game (it eats the click).
+    System.Action MakeToggle(Transform parent, string name, Vector2 pos, System.Func<bool> get, System.Action<bool> set, string label)
+    {
+        Image img = MainMenuController.NewImage(parent, name, MenuIcons.Pill, new Color(1f, 1f, 1f, 0.14f));
+        img.type = Image.Type.Sliced;
+        var rt = img.rectTransform;
+        MainMenuController.Place(rt, new Vector2(0.5f, 0f), pos, new Vector2(300f, 96f), new Vector2(0.5f, 0.5f));
+        var b = img.gameObject.AddComponent<Button>();
+        b.targetGraphic = img;
+        img.gameObject.AddComponent<PressScale>();
+        var t = NewText(rt, "Label", labelFont, 30f, Color.white);
+        MainMenuController.Stretch(t.rectTransform);
+        t.characterSpacing = 6f;
+        void Show()
+        {
+            bool on = get();
+            t.text = on ? label + "  ON" : label + "  OFF";
+            t.color = on ? Color.white : new Color(1f, 1f, 1f, 0.45f);
+            img.color = new Color(1f, 1f, 1f, on ? 0.14f : 0.05f);
+        }
+        b.onClick.AddListener(() =>
+        {
+            bool v = !get();
+            set(v);
+            Show();
+            MenuFeedback.Selection();
+            GameAudio.Play(v ? Sfx.UiTap : Sfx.UiBack);   // (silent when SOUND was just turned off)
+        });
+        Show();
+        return Show;
     }
 
     TextMeshProUGUI NewText(Transform parent, string name, TMP_FontAsset font, float size, Color c)
@@ -199,15 +239,20 @@ public class PauseController : MonoBehaviour
         goT = -1f;
         if (ctl != null && ctl.IsCheckpointRun) restartSub.SetText("CHECKPOINT {0}", ctl.StartCheckpoint);
         else restartSub.text = "";
+        if (restartButton != null) restartButton.SetActive(!TutorialManager.Running);
         pauseRoot.gameObject.SetActive(true);
         overlayShown = true;
         MenuFeedback.Light();
+        GameAudio.SetPaused(true);
+        GameAudio.Play(Sfx.UiTap);
+        musicToggle?.Invoke(); soundToggle?.Invoke();
     }
 
     void Continue()
     {
         if (state != State.Paused) return;
         state = State.Resuming;
+        GameAudio.SetPaused(false);
         t = 0f;
         lastShown = -1;
         overlayShown = false;
@@ -217,9 +262,33 @@ public class PauseController : MonoBehaviour
         countText.gameObject.SetActive(true);
     }
 
+    /// <summary>
+    /// 3.12 revive: the same 3, 2, 1, GO as TAP TO CONTINUE, straight from play - time starts slowed (resumeStartScale) and
+    /// eases back to normal, input is live. Ignored unless playing. Pausing during it pauses cleanly, as after a pause.
+    /// </summary>
+    public bool BeginResumeCountdown()
+    {
+        if (state != State.Playing || runner == null) return false;
+        savedScale = Time.timeScale;
+        savedFixed = Time.fixedDeltaTime;
+        othersAtPause = TimeScaleMixer.ProductWithout(TimeScaleMixer.Source.Pause);
+        pendingUntil = -1f;
+        goT = -1f;
+        state = State.Resuming;
+        t = 0f;
+        lastShown = -1;
+        overlayShown = false;
+        runner.pauseInput = false;
+        TimeScaleMixer.Set(TimeScaleMixer.Source.Pause, resumeStartScale);
+        countText.gameObject.SetActive(true);
+        return true;
+    }
+
     void Restart()
     {
         if (state != State.Paused) return;
+        if (TutorialManager.Running) return;   // the tutorial is played once, never restarted
+        GameAudio.Play(Sfx.UiTap);
         if (ctl != null) ctl.BankCoins();
         RestoreTime(false);
         HideAll();
@@ -229,6 +298,7 @@ public class PauseController : MonoBehaviour
     void ToMenu()
     {
         if (state != State.Paused) return;
+        GameAudio.Play(Sfx.UiBack);
         if (ctl != null) ctl.BankCoins();
         SaveSystem.Flush();
         RestoreTime(false);
@@ -250,6 +320,7 @@ public class PauseController : MonoBehaviour
     {
         TimeScaleMixer.Set(TimeScaleMixer.Source.Pause, 1f);
         state = State.Playing;
+        GameAudio.SetPaused(false);
         runner.pauseInput = false;
         CoinCounterUI.FreezeFlights = false;
         if (!check || !(Debug.isDebugBuild || Application.isEditor)) return;
@@ -309,6 +380,7 @@ public class PauseController : MonoBehaviour
                 countText.SetText("{0}", n);
                 countText.color = Color.white;
                 MenuFeedback.Light();
+                GameAudio.Play(Sfx.Tick);
             }
             float u = t - Mathf.Floor(t);
             float pop = u < 0.18f ? Mathf.Lerp(1.3f, 1f, Smooth(u / 0.18f)) : 1f;
@@ -320,6 +392,7 @@ public class PauseController : MonoBehaviour
                 goT = 0f;
                 countText.text = "GO";
                 countText.color = good;
+                GameAudio.Play(Sfx.Go);
             }
         }
         else if (goT >= 0f)

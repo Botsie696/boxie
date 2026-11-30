@@ -44,6 +44,16 @@ public partial class DynamicPathGenerator
         Diamonds += CloseCallStreak;     // the streak pays diamonds only; the score stays one per leg
         closeCallSincePrevCorner = true;
         CloseCallAwarded?.Invoke(CloseCallStreak, CloseCallStreak, Diamonds);
+        GameAudio.CloseCall(CloseCallStreak);   // marimba note climbs with the streak; a broken streak starts at the bottom
+    }
+
+    /// <summary>3.12 revive: pays `n` diamonds of this run's. False (nothing paid) when there are not enough.</summary>
+    public bool SpendDiamonds(int n)
+    {
+        if (n <= 0) return true;
+        if (Diamonds < n) return false;
+        Diamonds -= n;
+        return true;
     }
 
     void ResetCloseCallStreak()

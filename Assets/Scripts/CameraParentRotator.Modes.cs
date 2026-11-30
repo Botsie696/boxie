@@ -395,6 +395,7 @@ public partial class CameraParentRotator
 
         Vector3 focus = mFocus + emOff + SlideWorld();
         transform.SetPositionAndRotation(focus - f * mBoom, Quaternion.Euler(0f, yaw, 0f));
+        EnsureFarPlane(mBoom);
         boomCamera.transform.localPosition = Vector3.zero;
         boomCamera.transform.localRotation = Quaternion.Euler(isometricTiltX, 0f, 0f);
         boomCamera.orthographicSize = ortho;

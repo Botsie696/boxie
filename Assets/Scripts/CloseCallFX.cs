@@ -163,10 +163,28 @@ public class CloseCallFX : MonoBehaviour
         AnimatePopup(dt);
         AnimateEdge(dt);
         AnimateScore(dt);
-        if (rimRenderer != null && cubeRenderer != null) rimRenderer.enabled = cubeRenderer.enabled; // hides with the shatter
+        // Hides with the shatter (the cube's enabled flag), and is only drawn round what it was made to outline: the plain
+        // cube or the scene's totem block. Any character worn over the cube (Hero_*, souls, Curly / Dreadeye / cube
+        // characters, the Boxy debug characters, Boxi / Cubie / Lumi / Poppy...) hides the cube with forceRenderingOff and
+        // switches the totem off - round those the 1.14 white hull read as a white box over the character.
+        if (rimRenderer != null && cubeRenderer != null) rimRenderer.enabled = cubeRenderer.enabled && RimFitsLook();
     }
 
     MeshRenderer rimRenderer, cubeRenderer;
+    Renderer totemRenderer;
+    bool totemLooked;
+
+    bool RimFitsLook()
+    {
+        if (!cubeRenderer.forceRenderingOff) return true;   // the plain cube is what's drawn
+        if (!totemLooked)
+        {
+            totemLooked = true;
+            PlayerTotem totem = GetComponentInChildren<PlayerTotem>(true);
+            if (totem != null) totemRenderer = totem.GetComponent<Renderer>();
+        }
+        return totemRenderer != null && totemRenderer.gameObject.activeInHierarchy && totemRenderer.enabled && !totemRenderer.forceRenderingOff;
+    }
 
     static float EaseOutBack(float x) { const float c = 2.2f; x -= 1f; return 1f + (c + 1f) * x * x * x + c * x * x; }
 

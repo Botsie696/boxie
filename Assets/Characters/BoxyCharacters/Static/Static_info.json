@@ -1,0 +1,177 @@
+{
+  "name": "Static",
+  "description": "Static - glitch TV, ring eye, glitch blocks, dangling cables, glow-hem cape",
+  "materials": [
+    {
+      "name": "M_ST_body",
+      "hex": "#4F6B72",
+      "emission": 0.0,
+      "texture": "T_ST_body.png"
+    },
+    {
+      "name": "M_ST_outline",
+      "hex": "#1E2A2E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_ST_lip",
+      "hex": "#A9D9E0",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_ST_g2",
+      "hex": "#FF3FA4",
+      "emission": 2.0,
+      "texture": ""
+    },
+    {
+      "name": "M_ST_g1",
+      "hex": "#61F1FF",
+      "emission": 2.0,
+      "texture": ""
+    },
+    {
+      "name": "M_ST_cable2",
+      "hex": "#2E3B40",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_ST_cable",
+      "hex": "#151B1E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_ST_cape",
+      "hex": "#1E4A50",
+      "emission": 0.0,
+      "texture": "T_ST_cape.png"
+    },
+    {
+      "name": "M_ST_cape_in",
+      "hex": "#0F2A2E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_ST_hem",
+      "hex": "#61F1FF",
+      "emission": 2.5,
+      "texture": ""
+    },
+    {
+      "name": "M_ST_gl1",
+      "hex": "#61F1FF",
+      "emission": 2.5,
+      "texture": ""
+    },
+    {
+      "name": "M_ST_gl2",
+      "hex": "#FF3FA4",
+      "emission": 2.5,
+      "texture": ""
+    },
+    {
+      "name": "M_ST_white",
+      "hex": "#0A1A1E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_ST_rim",
+      "hex": "#61F1FF",
+      "emission": 3.0,
+      "texture": ""
+    },
+    {
+      "name": "M_ST_pupil",
+      "hex": "#61F1FF",
+      "emission": 3.5,
+      "texture": ""
+    },
+    {
+      "name": "M_ST_lid",
+      "hex": "#071114",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_ST_frame",
+      "hex": "#2B3A3F",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_ST_screen",
+      "hex": "#071114",
+      "emission": 0.0,
+      "texture": "T_ST_screen.png"
+    }
+  ],
+  "pupil_range": 0.09,
+  "eye_count": 1,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Cable0_01",
+    "Cable0_02",
+    "Cable0_03",
+    "Cable1_01",
+    "Cable1_02",
+    "Cable1_03",
+    "Cape_C_01",
+    "Cape_C_02",
+    "Cape_C_03",
+    "Cape_L_01",
+    "Cape_L_02",
+    "Cape_L_03",
+    "Cape_R_01",
+    "Cape_R_02",
+    "Cape_R_03",
+    "Root",
+    "Wire0_01",
+    "Wire0_02",
+    "Wire0_03",
+    "Wire0_04",
+    "Wire0_05",
+    "Wire0_06",
+    "Wire1_01",
+    "Wire1_02",
+    "Wire1_03",
+    "Wire1_04",
+    "Wire1_05",
+    "Wire1_06",
+    "Wire2_01",
+    "Wire2_02",
+    "Wire2_03",
+    "Wire2_04",
+    "Wire2_05",
+    "Wire2_06"
+  ],
+  "objects": [
+    "Body",
+    "Cape",
+    "Decals",
+    "EyeWhite",
+    "FaceDetail",
+    "Hair",
+    "Lids",
+    "Pupil",
+    "Static",
+    "Streamers",
+    "Totem3D"
+  ]
+}

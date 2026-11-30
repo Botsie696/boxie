@@ -30,6 +30,9 @@ public class RunnerHUD : MonoBehaviour
     [System.NonSerialized] public bool hideCornerScore;
     /// <summary>Another prompt starts the run (3.6 tap-to-play): the PLAY panel never shows.</summary>
     [System.NonSerialized] public bool hidePlayPanel;
+    /// <summary>Challenges (3.12): the run's diamonds, shown beside the coins on the game-over screen. Null = no diamond row.</summary>
+    [System.NonSerialized] public System.Func<int> diamondCount;
+    [System.NonSerialized] public System.Func<Sprite> diamondSprite;
     /// <summary>True once PlaceMenuInRow moved MENU into the panel button row.</summary>
     public bool MenuInRow { get; private set; }
     /// <summary>Moves MENU from the top-right corner into the game-over panel button row (centre-anchored position, size).</summary>
@@ -121,6 +124,10 @@ public class RunnerHUD : MonoBehaviour
                 coins.SetHidden(true); // its counter now lives in the game-over screen
             }
             coinRow.gameObject.SetActive(haveCoins);
+            Sprite gs = diamondSprite != null ? diamondSprite() : null;
+            bool haveGems = diamondCount != null && gs != null;
+            if (haveGems) { EnsureGemRow(); gemIcon.sprite = gs; gemCountText.text = diamondCount().ToString(); }
+            if (gemRow != null) gemRow.gameObject.SetActive(haveGems);
             gameOverPanel.SetActive(true);
             overlayT = 0f;
         }
@@ -138,9 +145,18 @@ public class RunnerHUD : MonoBehaviour
         if (coinRow.gameObject.activeSelf)
         {
             float ec = EaseOut((overlayT - 0.15f) / SlideSeconds);
-            coinRow.anchoredPosition = new Vector2(Mathf.Lerp(700f, 0f, ec), -240f);
+            bool pair = gemRow != null && gemRow.gameObject.activeSelf;
+            coinRow.anchoredPosition = new Vector2(Mathf.Lerp(700f, pair ? -210f : 0f, ec), -240f);
             coinCountText.color = new Color(1f, 0.93f, 0.7f, ec);
             coinIcon.color = new Color(1f, 1f, 1f, ec);
+        }
+        if (gemRow != null && gemRow.gameObject.activeSelf)
+        {
+            float eg = EaseOut((overlayT - 0.27f) / SlideSeconds);
+            gemRow.anchoredPosition = new Vector2(Mathf.Lerp(900f, coinRow.gameObject.activeSelf ? 190f : 0f, eg), -240f);
+            gemCountText.color = new Color(0.72f, 0.94f, 1f, eg);
+            gemIcon.color = new Color(1f, 1f, 1f, eg);
+            if (diamondCount != null) { string g = diamondCount().ToString(); if (gemCountText.text != g) gemCountText.text = g; }
         }
         promptText.color = new Color(0.75f, 0.97f, 1f, Mathf.Lerp(0.55f, 1f, pulse));
 
@@ -150,7 +166,33 @@ public class RunnerHUD : MonoBehaviour
         if (Input.GetMouseButtonDown(0)) tapped = true;
         if (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began) { tapped = true; pos = Input.GetTouch(0).position; }
         if (tapped && !RectTransformUtility.RectangleContainsScreenPoint(menuRect, pos, null)
-            && !TutorialReplayButton.Contains(pos) && (tapBlocker == null || !tapBlocker(pos))) runner.Restart(); // TUTORIAL ADDITION: the "?" (false where there is none)
+            && (tapBlocker == null || !tapBlocker(pos))) runner.Restart();
+    }
+
+    RectTransform gemRow;
+    Image gemIcon;
+    Text gemCountText;
+
+    // The diamond row: built on first use, a twin of the coin row.
+    void EnsureGemRow()
+    {
+        if (gemRow != null) return;
+        Font font = coinCountText.font;
+        var row = new GameObject("DiamondRow", typeof(RectTransform));
+        row.transform.SetParent(gameOverPanel.transform, false);
+        gemRow = (RectTransform)row.transform;
+        Place(gemRow, new Vector2(0, -240), new Vector2(600, 120));
+        gemIcon = new GameObject("Icon", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        gemIcon.transform.SetParent(gemRow, false);
+        Place(gemIcon.rectTransform, new Vector2(-70, 0), new Vector2(96, 96));
+        gemIcon.preserveAspect = true;
+        gemIcon.raycastTarget = false;
+        gemCountText = MakeText(gemRow, "Count", font, 80, TextAnchor.MiddleLeft, new Color(0.72f, 0.94f, 1f));
+        gemCountText.rectTransform.anchorMin = gemCountText.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+        gemCountText.rectTransform.pivot = new Vector2(0f, 0.5f);
+        gemCountText.rectTransform.anchoredPosition = new Vector2(-5, 2);
+        gemCountText.rectTransform.sizeDelta = new Vector2(300, 100);
+        gemCountText.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(3, -3);
     }
 
     void SetScore(int value)

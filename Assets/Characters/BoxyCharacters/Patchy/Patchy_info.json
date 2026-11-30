@@ -1,0 +1,212 @@
+{
+  "name": "Patchy",
+  "description": "Patchy - battered yellow TV, pink eyes, cyan-glow cans, stickers, backpack",
+  "materials": [
+    {
+      "name": "M_PA_body",
+      "hex": "#F2C21B",
+      "emission": 0.0,
+      "texture": "T_PA_body.png"
+    },
+    {
+      "name": "M_PA_outline",
+      "hex": "#6B5208",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_PA_lip",
+      "hex": "#FFE98A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_PA_hp_band",
+      "hex": "#F4F2EE",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_PA_hp_cup",
+      "hex": "#F4F2EE",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_PA_hp_ring",
+      "hex": "#C9C6C0",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_PA_pack",
+      "hex": "#8A4E2A",
+      "emission": 0.0,
+      "texture": "T_PA_pack.png"
+    },
+    {
+      "name": "M_PA_accent",
+      "hex": "#B86A3A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_PA_strap",
+      "hex": "#5A3018",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_PA_hp_glow",
+      "hex": "#4FE3FF",
+      "emission": 3.5,
+      "texture": ""
+    },
+    {
+      "name": "M_PA_glow",
+      "hex": "#7CDB5A",
+      "emission": 3.0,
+      "texture": ""
+    },
+    {
+      "name": "M_PA_s1",
+      "hex": "#3FA9F5",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_PA_s2",
+      "hex": "#FF5A5A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_PA_s3",
+      "hex": "#7CDB5A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_PA_s4",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_PA_metal",
+      "hex": "#9AA0A8",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_PA_jacket",
+      "hex": "#2E8FA6",
+      "emission": 0.0,
+      "texture": "T_PA_jacket.png"
+    },
+    {
+      "name": "M_PA_jacket_in",
+      "hex": "#1D6273",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_PA_flag",
+      "hex": "#FF4FC8",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_PA_flag2",
+      "hex": "#4FE3FF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_PA_white",
+      "hex": "#FF4FC8",
+      "emission": 2.8,
+      "texture": ""
+    },
+    {
+      "name": "M_PA_pupil",
+      "hex": "#FFD1F0",
+      "emission": 3.0,
+      "texture": ""
+    },
+    {
+      "name": "M_PA_lid",
+      "hex": "#0D0B10",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_PA_frame",
+      "hex": "#2A2620",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_PA_screen",
+      "hex": "#0D0B10",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.041,
+  "eye_count": 2,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Flag_01",
+    "Flag_02",
+    "Flag_03",
+    "Flag_04",
+    "Flag_05",
+    "Flag_06",
+    "Glow_HP_L",
+    "Glow_HP_R",
+    "Jacket_B",
+    "Jacket_F",
+    "Jacket_L",
+    "Jacket_R",
+    "PackAnt_01",
+    "PackAnt_02",
+    "PackCable_01",
+    "PackCable_02",
+    "PackCable_03",
+    "PackCable_04",
+    "PackCable_05",
+    "PackCable_06",
+    "PackLight",
+    "Root"
+  ],
+  "objects": [
+    "Antenna",
+    "Body",
+    "Decals",
+    "EyeWhite_L",
+    "EyeWhite_R",
+    "FaceDetail",
+    "Glow",
+    "Jacket",
+    "Lids_L",
+    "Lids_R",
+    "Patchy",
+    "Pupil_L",
+    "Pupil_R",
+    "Static",
+    "Streamers",
+    "Totem3D"
+  ]
+}

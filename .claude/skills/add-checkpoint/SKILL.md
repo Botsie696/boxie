@@ -99,6 +99,9 @@ allocation). The fog backdrop is on layer 30 (`MenuDioramaRig.BackdropLayer`) so
    change may differ, never `MainScene prop camera 3.5.unity` or a look/sequence asset 3.5 uses.
 6. Switch back to the real save (`SaveSystem.UseFile(null)`) and delete test saves/screenshots you made.
 
+## Its own music
+Every new level needs its own music: a slight variation of the main theme (no hip-hop music any more), never a copy of another level's; keep it at +1 or +2 semitones (faster, the user loves that), never slower than the original. Add a recipe to `R` in `Assets/Audio/Tools~/remix.mjs` (level order = recipe order; key shift, pump, tone, parts) and add the level to `HIPHOP_SFX_LEVELS` there if it should use the hip-hop switch/coin sounds, `node remix.mjs <decoded dir> ../Music`, then Tools > Audio > Rebuild Sound Bank. See `Assets/Audio/README.md`.
+
 ## Within-level leg stages (scene 3.10)
 After a new checkpoint has its look, give it its 3 in-level leg colours + obstacle colours + obstacle-runway design with the `within_level_legs_Design` skill (LegStagePalette level index = portals crossed). Only legs change; never the environment.
 

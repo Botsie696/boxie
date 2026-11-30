@@ -267,6 +267,10 @@ Shader "PixelCheckpoint/FlatFaceBlockPixel"
             // mashrabiya, carpets, zellige, ebru (SpiceLeg.hlsl).
             #include "Assets/SpiceRouteCheckpoint/Shaders/SpiceCommon.hlsl"
             #include "Assets/SpiceRouteCheckpoint/Shaders/SpiceLeg.hlsl"
+            // Levels 11-16 of 3.12 (NeonLeg.hlsl): haunted, snow neon, neon shore, arcade 84, offworld, green valley. Off = no change.
+            #include "Assets/NeonCheckpoints/Shaders/NeonLeg.hlsl"
+            #include "Assets/NeonCheckpoints/Shaders/NeonObstacle.hlsl"
+            #include "Assets/PixelCheckpoint/Shaders/RaceLeg.hlsl"
             float4 _ToonDesign;   // ToonCheckpointController: x designs on, y ink, z light, w moss (opacity of each paint)
 
             struct Attributes
@@ -588,6 +592,14 @@ Shader "PixelCheckpoint/FlatFaceBlockPixel"
                 if (srAmt > 0.001h && _LTRole < 1.5h)
                     col = lerp(col, SrLegColor(i.positionOS, i.normalOS, n, i.positionWS, col, lLeft, lRight, tint, _ToonLeg), srAmt);
 
+                // ---- levels 11-16 (3.12): every leg painted for its level ----
+                float nlLevel;
+                half nlAmt = NlAt(GetNormalizedScreenSpaceUV(i.positionCS), nlLevel);
+                if (nlAmt > 0.001h && _LTRole < 1.5h && nlLevel > 0.5)
+                    col = lerp(col, NlLegColor(nlLevel, i.positionOS, i.normalOS, n, i.positionWS, col, lLeft, lRight, tint, _ToonLeg), nlAmt);
+                else if (nlAmt > 0.001h && _LTRole > 2.5h && nlLevel > 0.5)   // the obstacle pillar cap
+                    col = lerp(col, NlObstacle((int)(nlLevel + 0.5), 1, i.positionOS, n), nlAmt);
+
                 // ---- in-level leg stage, after the leg textures: pick one hue band (moss, roofs) and move it; stripes on
                 // obstacle runways; a pale line round the first cube of a new stage. All zero = nothing. ----
                 if (_LTRole < 1.5h)
@@ -615,6 +627,12 @@ Shader "PixelCheckpoint/FlatFaceBlockPixel"
                         col = lerp(col, lerp(col, half3(1, 1, 1), 0.65h) * 1.15h, lsLine * (half)_LegStageSel2.z);
                     }
                 }
+
+                // ---- fast mode (RunnerPowerFX autopilot / run-start BOOST): the legs it drives become race legs over every
+                // theme - one design over the whole leg (RaceLeg.hlsl) - so the player sees the fast stretch coming ----
+                half raceAmt = RaceAt(_ToonLeg);
+                if (raceAmt > 0.001h && _LTRole < 1.5h)
+                    col = lerp(col, RaceLeg(col, i.positionOS, i.normalOS, n, i.positionWS, _ToonLeg, max(max(tint.r, tint.g), max(tint.b, 1e-3h))), raceAmt);
 
                 // ---- form shading (FaceFormController, scene 3.11 only - zero everywhere else): after every leg texture, so each
                 // theme keeps its own painting and only gains a gentle read of its planes. Top / lit side / shade side / foot

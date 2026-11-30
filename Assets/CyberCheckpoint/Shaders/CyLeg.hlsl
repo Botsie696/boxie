@@ -1,0 +1,209 @@
+#ifndef CY_CP_LEG_INCLUDED
+#define CY_CP_LEG_INCLUDED
+
+// "Cyber City" legs (3.12, design 13 - NeonLeg.hlsl hands L == 13 here). The block is checkpoint 2's leg shading (the
+// look copies Crimson's shadow / rim / grain / softness) in an electric violet instead of red, so the faces read exactly
+// as level 2's do: a bright deck, a mid right side, a deep left side. On top of it, ONE composition per leg laid out in
+// leg coordinates (u along the whole leg, never per cube):
+//   deck    a dark bevel along both rims with a neon tube just inside, chase lights running toward the leg's end, faint
+//           panel seams on a pitch that never lines up with the cubes - the middle stays clean for the runner
+//   sides   a LONG NEON SIGN along the leg: a dark board framed in a neon tube, a run of glowing kana or a word repeated
+//           (NEON, RAMEN, HOTEL, CLUB ...) - one letter flickers like a dying tube; under it a row of lit windows; a neon
+//           tube along the top edge so the leg's silhouette is outlined (its depth reads at a glance)
+//   ends    a neon frame
+//   vertical legs  ONE vertical sign over the whole column (stacked kana, a tube frame), like the reference's signs
+// Neon is emissive (> 1, it blooms); it ignores cast shadows mostly. No red anywhere on a leg (red = danger).
+
+#include "Assets/NeonCheckpoints/Shaders/NeonCommon.hlsl"
+#include "Assets/FinaleCheckpoint/Shaders/FinaleLeg.hlsl"   // FnColumnFrame
+#include "Assets/CyberCheckpoint/Shaders/CyCommon.hlsl"
+
+// The words a leg's sign may repeat: NEON, CLUB, RAMEN, HOTEL, SUSHI, DISCO, CINEMA, RADIO.
+static const int kCyLegWords[8] = { 5, 4, 16, 15, 20, 9, 3, 8 };
+
+// One glyph of the leg's writing at (x along the run, y 0..1 up the band). kind 0 = kana run, else a word (pixel font).
+half CyLegWriting(float x, float y, float serial, int word, bool kana, float aa)
+{
+    if (kana)
+    {
+        const float cw = 0.44;
+        float gi = floor(x / cw);
+        // a gap (a dot) every so often, so the run reads as words
+        float run = fmod(gi + floor(NlHash1(serial) * 5.0), 7.0);
+        float2 q = float2(frac(x / cw) * 1.18 - 0.09, y * 1.12 - 0.06);
+        if (run > 5.5) return SrFill(length(q - 0.5) - 0.09, aa / cw);
+        return CyKana(q, gi * 2.3 + serial * 7.1, 0.1, aa / cw);
+    }
+    // a word in the pixel font, repeated with a kana pair between
+    int n = NlWordLen(word);
+    const float px = 0.068;                  // one font texel (5 rows ~ 0.34)
+    float wl = (n * 4.0 - 1.0) * px;
+    float period = wl + 1.1;
+    float xi = floor(x / period);
+    float xr = x - xi * period;
+    if (xr < wl)
+    {
+        float2 p = float2(xr / px, (y - 0.5) * 0.34 / px + 2.5);
+        return NlText(int2((int)floor(p.x), (int)floor(p.y)), word);
+    }
+    float k = (xr - wl - 0.15) / 0.4;
+    if (k < 0.0 || k >= 2.0) return 0.0h;
+    float2 q = float2(frac(k) * 1.2 - 0.1, y * 1.12 - 0.06);
+    return CyKana(q, floor(k) + xi * 5.0 + serial * 3.3, 0.1, aa / 0.4);
+}
+
+half3 CyLegColor(float3 posOS, float3 nOS, float3 nWS, float3 wp, half3 col, half3 lLeft, half3 lRight, half3 tint, float4 leg)
+{
+    half tintMax = max(max(tint.r, tint.g), max(tint.b, 1e-3h));
+    half glowMul = 0.75h + 0.25h * saturate(tintMax);
+    float aa = max(length(fwidth(wp)) * 0.75, 1e-4);
+    float t = _NlBackdrop.y;
+
+    float3 origin = float3(unity_ObjectToWorld._m03, unity_ObjectToWorld._m13, unity_ObjectToWorld._m23);
+    float3 legW = normalize(float3(unity_ObjectToWorld._m02, unity_ObjectToWorld._m12, unity_ObjectToWorld._m22));
+    bool hasLeg = leg.w > 0.5;
+    float L = hasLeg ? max(leg.y, 1.0) : 6.0;
+    float u = hasLeg ? leg.x + posOS.z : frac((dot(origin, legW) + posOS.z) / 6.0) * 6.0;
+    float3 lateral = origin - legW * dot(origin, legW);
+    float serial = hasLeg ? floor(leg.z + 0.5) : floor(frac(dot(round(lateral * 2.0), float3(0.173, 0.311, 0.071))) * 977.0);
+
+    float3 an = abs(nOS);
+    bool cap = an.z > 0.5;
+    float3 upOS = normalize(mul((float3x3)unity_WorldToObject, float3(0, 1, 0)));
+    bool lvl = abs(upOS.z) < 0.5;
+    float3 latOS = lvl ? normalize(cross(upOS, float3(0, 0, 1))) : float3(1, 0, 0);
+    float v = dot(posOS, upOS) + 0.5;
+    float lat = dot(posOS, latOS) + 0.5;
+
+    float h1 = NlHash1(serial * 0.37 + 1.3), h2 = NlHash1(serial * 0.53 + 4.1), h3 = NlHash1(serial * 0.71 + 8.7);
+    // Tubes and writing contrast with EVERY face (lilac deck, magenta lit side, indigo shade side): cyan / ice white only.
+    // Amber and lime are kept for the turn arrows, red for danger.
+    half3 tube = h1 < 0.5 ? NlHex(34, 226, 255) : NlHex(226, 214, 255);
+    half3 ink = h2 < 0.55 ? NlHex(150, 245, 255) : NlHex(255, 246, 255);
+    half3 c = col;
+
+    // ---------------------------------------------------------------- the deck
+    if (nWS.y > 0.6)
+    {
+        float x = lvl && !cap ? u : posOS.x + 0.5;
+        float yy = lvl && !cap ? lat : posOS.y + 0.5;
+        float rim = min(yy, 1.0 - yy);
+        // the edge where the deck meets a side catches the light: a crisp bright lip, so the deck and its sides part clearly
+        c = lerp(c, c * 1.3h + NlHex(60, 50, 90), SrFill(rim - 0.028, aa));
+        c = lerp(c, c * 0.86h, SrLine(frac(x / 2.65 + h2) - 0.5, 0.004, aa / 2.65) * (half)step(0.12, rim));   // panel seams
+        half tl = SrLine(rim - 0.075, 0.012, aa);
+        c = lerp(c, tube * 1.5h * glowMul, tl * 0.85h);                                        // the rim tube
+        // chase lights on the tube, running toward the leg's end
+        float cl = frac(x / 0.9 - t * 0.9);
+        half chase = SrFill(length(float2((cl - 0.5) * 0.9, rim - 0.075)) - 0.028, aa) * (half)step(cl, 0.98);
+        c = lerp(c, NlHex(255, 255, 255) * 1.8h * glowMul, chase * (half)smoothstep(0.0, 0.6, x) * 0.9h);
+        return c;
+    }
+    if (nWS.y < -0.6) return c * 0.8h;
+
+    float3 camR = UNITY_MATRIX_V[0].xyz;
+    half sideLit = (half)smoothstep(-0.3, 0.3, -dot(nWS, camR));
+
+    // ---------------------------------------------------------------- a vertical leg: one sign over the whole column
+    if (!lvl)
+    {
+        float a, hb;
+        FnColumnFrame(posOS, nWS, legW, u, L, a, hb);
+        float edge = min(a, 1.0 - a);
+        c *= (half)lerp(0.8, 1.0, smoothstep(0.0, 0.2, edge));                                  // the column rounds into its corners
+        c = lerp(c, tube * 1.6h * glowMul, SrLine(edge - 0.07, 0.014, aa));                   // the frame tube
+        float top = L - 0.35;
+        c = lerp(c, tube * 1.6h * glowMul, SrLine(hb - top, 0.014, aa) * (half)step(0.07, edge));
+        c = lerp(c, tube * 1.2h * glowMul, SrLine(hb - 0.3, 0.012, aa) * (half)step(0.07, edge));
+        // stacked kana down the middle
+        const float gh = 0.6;
+        float gy = (top - 0.1 - hb) / gh;
+        float gi = floor(gy);
+        if (gy > 0.0 && hb > 0.45 && abs(a - 0.5) < 0.31)
+        {
+            float2 q = float2((a - 0.5) / 0.62 + 0.5, 1.0 - frac(gy));
+            half g = CyKana(q * 1.15 - 0.075, gi * 3.1 + serial * 5.3, 0.1, aa / 0.62);
+            half fl = (half)(gi == floor(h3 * 5.0) ? step(0.25, frac(t * 0.7 + h2) + 0.2 * sin(t * 37.0)) : 1.0);
+            c = lerp(c, ink * 1.9h * glowMul, g * fl);
+            c += ink * (half)(0.12 * SrFill(abs(q.x - 0.5) - 0.42, aa)) * glowMul;           // the board's glow
+        }
+        return c;
+    }
+
+    // ---------------------------------------------------------------- the ends: a neon frame
+    if (cap)
+    {
+        float2 q = float2(lat, v) - 0.5;
+        float fr = 0.5 - max(abs(q.x), abs(q.y));
+        c = lerp(c, tube * 1.5h * glowMul, SrLine(fr - 0.08, 0.014, aa));
+        return c;
+    }
+
+    // ---------------------------------------------------------------- the sides
+    bool sideA = dot(nOS, latOS) > 0.0;
+    float x = sideA ? u : L - u;                        // reads left to right on both sides
+    c = lerp(c, c * 0.84h, SrLine(frac(u / 1.9 + h3) - 0.5, 0.003, aa / 1.9));           // panel seams
+    // DEPTH: the side darkens toward its foot, its top edge catches the light, a neon tube just under it outlines the leg
+    c *= (half)lerp(0.62, 1.0, smoothstep(0.0, 0.45, v));
+    c = lerp(c, c * 1.45h + NlHex(40, 30, 60), SrFill(0.972 - v, aa));
+    c = lerp(c, tube * 1.6h * glowMul, SrLine(v - 0.915, 0.012, aa));
+
+    // the long sign: from 0.55 in from each end of the leg (short legs: the whole length)
+    float m0 = L > 2.5 ? 0.55 : 0.2;
+    float sx = x - m0, sl = L - 2.0 * m0;
+    float by0 = 0.36, by1 = 0.82;
+    half inBoard = SrFill(max(max(-sx, sx - sl), max(by0 - v, v - by1)), aa);
+    if (inBoard > 0.0h)
+    {
+        c = lerp(c, c * 0.62h + ink * 0.03h, inBoard);                                      // a darker board, the face colour still showing
+        float fr = min(min(sx, sl - sx), min(v - by0, by1 - v));
+        c = lerp(c, tube * 1.35h * glowMul, SrLine(fr - 0.03, 0.009, aa) * inBoard);      // its tube frame
+        float yy = (v - by0 - 0.07) / (by1 - by0 - 0.14);
+        if (yy > 0.0 && yy < 1.0 && sx > 0.12 && sx < sl - 0.12)
+        {
+            bool kana = h2 < 0.5;
+            int word = kCyLegWords[(int)floor(h3 * 7.99)];
+            half g = CyLegWriting(sx - 0.12, yy, serial, word, kana, aa);
+            // one letter of the leg flickers like a dying tube
+            float gi = floor((sx - 0.12) / 0.44);
+            half dying = (half)(abs(gi - floor(h1 * 9.0)) < 0.5 ? step(0.3, frac(t * 0.53 + h3) + 0.3 * sin(t * 41.0)) : 1.0);
+            c = lerp(c, ink * 2.0h * glowMul, g * dying);
+        }
+    }
+    // a row of lit windows under the sign
+    if (v > 0.1 && v < 0.29)
+    {
+        const float pw = 0.24;
+        float wi = floor(u / pw);
+        float2 wq = float2(frac(u / pw) - 0.5, (v - 0.195) / 0.19);
+        half win = SrFill(SrBox(wq * float2(pw, 0.19), float2(pw * 0.32, 0.05)), aa);
+        float wh = NlHash(float2(wi, serial));
+        half3 wc = wh < 0.3 ? NlHex(255, 200, 110) : wh < 0.5 ? NlHex(120, 230, 255) : wh < 0.62 ? NlHex(255, 110, 200) : c * 0.4h;
+        half on = (half)(wh < 0.62 ? 1.0 : 0.0) * (half)(0.85 + 0.15 * sin(t * 0.5 + wi));
+        c = lerp(c, lerp(c * 0.55h, wc * 1.3h * glowMul, on), win);
+    }
+    return c;
+}
+
+// ---------------------------------------------------------------- the obstacle pillar cap: a red hazard block
+
+half3 CyObstacle(int block, float3 d, float3 n)
+{
+    half3 red = NlHex(255, 36, 60);
+    float t = _NlBackdrop.y;
+    if (block == 0) return red * 1.8h;
+    bool top = n.y > 0.7, bottom = n.y < -0.7;
+    float3 right = normalize(cross(abs(n.y) > 0.7 ? float3(0, 0, 1) : n, float3(0, 1, 0)));
+    float2 uv = top || bottom ? d.xz + 0.5 : float2(dot(d, right), d.y) + 0.5;
+    float2 q = uv - 0.5;
+    float aa = max(fwidth(uv.x) + fwidth(uv.y), 1e-4);
+    half3 c = NlHex(30, 14, 26);
+    float fr = 0.5 - max(abs(q.x), abs(q.y));
+    c = lerp(c, red * 1.7h, SrLine(fr - 0.07, 0.03, aa));
+    float x = min(SrSeg(q, float2(-0.22, -0.22), float2(0.22, 0.22)), SrSeg(q, float2(-0.22, 0.22), float2(0.22, -0.22)));
+    half pulse = (half)(0.8 + 0.4 * sin(t * 5.0));
+    c = lerp(c, red * 2.0h * pulse, SrLine(x, 0.055, aa));
+    return c * (top ? 1.0h : bottom ? 0.5h : 0.9h);
+}
+
+#endif

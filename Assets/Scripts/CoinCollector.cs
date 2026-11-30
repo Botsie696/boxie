@@ -31,6 +31,7 @@ public class CoinCollector : MonoBehaviour
     {
         currentScore += scorePerCoin;
         Haptics.LightImpact();
+        GameAudio.Coin();
         CoinCollected?.Invoke(currentScore, worldPosition);
     }
 
@@ -39,6 +40,7 @@ public class CoinCollector : MonoBehaviour
     {
         currentScore += scorePerCoin * Mathf.Max(1, coins);
         Haptics.MediumImpact();
+        GameAudio.Play(Sfx.Reward, 2.5f);   // the big gate coin: a brighter tink than the chain
         CoinCollected?.Invoke(currentScore, worldPosition);
     }
 }

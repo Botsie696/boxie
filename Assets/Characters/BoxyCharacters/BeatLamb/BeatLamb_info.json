@@ -1,0 +1,209 @@
+{
+  "name": "BeatLamb",
+  "description": "Red lamb cube - wool fringe, cyclops oval eye, white hoodie, glowing cans",
+  "materials": [
+    {
+      "name": "M_BL_body",
+      "hex": "#E3202F",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BL_outline",
+      "hex": "#7A0E18",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BL_lip",
+      "hex": "#FF8C95",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BL_wool",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BL_wool_shade",
+      "hex": "#F2EBE3",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BL_ear",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BL_ear_in",
+      "hex": "#F7A6AE",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BL_hp_band",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BL_hp_cup",
+      "hex": "#F4F4F6",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BL_hp_ring",
+      "hex": "#E3202F",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BL_hp_glow",
+      "hex": "#FF3B4E",
+      "emission": 3.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BL_hoodie",
+      "hex": "#F7F5F2",
+      "emission": 0.0,
+      "texture": "T_BL_hoodie.png"
+    },
+    {
+      "name": "M_BL_hood_in",
+      "hex": "#D8D2CC",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BL_string",
+      "hex": "#E3202F",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BL_dark",
+      "hex": "#1E1A22",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BL_print",
+      "hex": "#E3202F",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BL_white",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BL_pupil",
+      "hex": "#151018",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BL_hl",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BL_lid",
+      "hex": "#E3202F",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BL_socket",
+      "hex": "#B0121F",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BL_brow",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_BL_mouth",
+      "hex": "#2B0A10",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.054,
+  "eye_count": 1,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Ear_L_01",
+    "Ear_L_02",
+    "Ear_L_03",
+    "Ear_R_01",
+    "Ear_R_02",
+    "Ear_R_03",
+    "Glow_HP_L",
+    "Glow_HP_R",
+    "Hood",
+    "Hoodie_B",
+    "Hoodie_F",
+    "Hoodie_L",
+    "Hoodie_R",
+    "Ribbon_L_01",
+    "Ribbon_L_02",
+    "Ribbon_L_03",
+    "Ribbon_L_04",
+    "Ribbon_L_05",
+    "Ribbon_L_06",
+    "Ribbon_R_01",
+    "Ribbon_R_02",
+    "Ribbon_R_03",
+    "Ribbon_R_04",
+    "Ribbon_R_05",
+    "Ribbon_R_06",
+    "Root",
+    "String_L_01",
+    "String_L_02",
+    "String_R_01",
+    "String_R_02",
+    "Wool"
+  ],
+  "objects": [
+    "BeatLamb",
+    "Body",
+    "Decals",
+    "Ears",
+    "EyeWhite",
+    "Face",
+    "FaceDetail",
+    "Glow",
+    "Hood_Mesh",
+    "Hoodie",
+    "Lids",
+    "Pupil",
+    "Static",
+    "Streamers",
+    "Totem3D",
+    "Wool_Mesh"
+  ]
+}

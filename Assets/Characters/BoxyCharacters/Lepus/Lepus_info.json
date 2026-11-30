@@ -1,0 +1,332 @@
+{
+  "name": "Lepus",
+  "description": "HERO hare - dense fur coat, ears trailing ~3 cube lengths, realistic face",
+  "materials": [
+    {
+      "name": "M_LP_body",
+      "hex": "#8A7258",
+      "emission": 0.0,
+      "texture": "T_LP_body.png"
+    },
+    {
+      "name": "M_LP_lip",
+      "hex": "#D9C3A3",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LP_outline",
+      "hex": "#3E3023",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LP_cloak",
+      "hex": "#D8CBB0",
+      "emission": 0.0,
+      "texture": "T_LP_cloak.png"
+    },
+    {
+      "name": "M_LP_cloak_in",
+      "hex": "#2F4A3A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LP_cloak_hem",
+      "hex": "#B8923E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LP_clasp",
+      "hex": "#B8923E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LP_fur",
+      "hex": "#6E5A45",
+      "emission": 0.0,
+      "texture": "T_LP_fur.png"
+    },
+    {
+      "name": "M_LP_fur_tip",
+      "hex": "#C9B394",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LP_cream",
+      "hex": "#EFE6D6",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LP_cream_tip",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LP_ear_in",
+      "hex": "#E9A6A0",
+      "emission": 0.0,
+      "texture": "T_LP_ear_in.png"
+    },
+    {
+      "name": "M_LP_ear",
+      "hex": "#8E765B",
+      "emission": 0.0,
+      "texture": "T_LP_ear.png"
+    },
+    {
+      "name": "M_LP_ear_tip",
+      "hex": "#1E1814",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LP_fringe",
+      "hex": "#C9B394",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LP_tail2",
+      "hex": "#EFE6D6",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LP_tail",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LP_scarf2",
+      "hex": "#B8923E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LP_scarf",
+      "hex": "#2F4A3A",
+      "emission": 0.0,
+      "texture": "T_LP_scarf.png"
+    },
+    {
+      "name": "M_LP_muzzle",
+      "hex": "#F3ECE0",
+      "emission": 0.0,
+      "texture": "T_LP_muzzle.png"
+    },
+    {
+      "name": "M_LP_nose",
+      "hex": "#C77A7E",
+      "emission": 0.0,
+      "texture": "T_LP_nose.png"
+    },
+    {
+      "name": "M_LP_lipline",
+      "hex": "#3E2A22",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LP_tooth",
+      "hex": "#FFFDF6",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LP_whisker",
+      "hex": "#F7F3EA",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LP_white",
+      "hex": "#3A2312",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LP_rim",
+      "hex": "#E8DCC8",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LP_iris",
+      "hex": "#6B3A17",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LP_pupil",
+      "hex": "#0B0604",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LP_hl",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LP_lash",
+      "hex": "#2A1C12",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LP_lid",
+      "hex": "#7A644C",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LP_brow",
+      "hex": "#C9B394",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.022,
+  "eye_count": 2,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Cape_C_01",
+    "Cape_C_02",
+    "Cape_C_03",
+    "Cape_C_04",
+    "Cape_C_05",
+    "Cape_C_06",
+    "Cape_C_07",
+    "Cape_C_08",
+    "Cape_L_01",
+    "Cape_L_02",
+    "Cape_L_03",
+    "Cape_L_04",
+    "Cape_L_05",
+    "Cape_L_06",
+    "Cape_L_07",
+    "Cape_L_08",
+    "Cape_R_01",
+    "Cape_R_02",
+    "Cape_R_03",
+    "Cape_R_04",
+    "Cape_R_05",
+    "Cape_R_06",
+    "Cape_R_07",
+    "Cape_R_08",
+    "Chest_Front",
+    "Chest_Left",
+    "Chest_Right",
+    "Ear_L_01",
+    "Ear_L_02",
+    "Ear_L_03",
+    "Ear_L_04",
+    "Ear_L_05",
+    "Ear_L_06",
+    "Ear_L_07",
+    "Ear_L_08",
+    "Ear_R_01",
+    "Ear_R_02",
+    "Ear_R_03",
+    "Ear_R_04",
+    "Ear_R_05",
+    "Ear_R_06",
+    "Ear_R_07",
+    "Ear_R_08",
+    "Fur2_Back",
+    "Fur2_Left",
+    "Fur2_Right",
+    "Fur2_Top",
+    "Fur3_Front",
+    "Fur_Back",
+    "Fur_Front",
+    "Fur_Left",
+    "Fur_Right",
+    "Fur_Top",
+    "Mane00_01",
+    "Mane00_02",
+    "Mane00_03",
+    "Mane01_01",
+    "Mane01_02",
+    "Mane01_03",
+    "Mane02_01",
+    "Mane02_02",
+    "Mane02_03",
+    "Mane03_01",
+    "Mane03_02",
+    "Mane03_03",
+    "Mane04_01",
+    "Mane04_02",
+    "Mane04_03",
+    "Mane05_01",
+    "Mane05_02",
+    "Mane05_03",
+    "Mane06_01",
+    "Mane06_02",
+    "Mane06_03",
+    "Mane07_01",
+    "Mane07_02",
+    "Mane07_03",
+    "Mane08_01",
+    "Mane08_02",
+    "Mane08_03",
+    "Mane09_01",
+    "Mane09_02",
+    "Mane09_03",
+    "Root",
+    "Scarf_L_01",
+    "Scarf_L_02",
+    "Scarf_L_03",
+    "Scarf_L_04",
+    "Scarf_L_05",
+    "Scarf_L_06",
+    "Scarf_R_01",
+    "Scarf_R_02",
+    "Scarf_R_03",
+    "Scarf_R_04",
+    "Scarf_R_05",
+    "Scarf_R_06",
+    "Tail"
+  ],
+  "objects": [
+    "Body",
+    "Cape",
+    "Ears",
+    "EyeRim",
+    "EyeWhite_L",
+    "EyeWhite_R",
+    "Face",
+    "FaceDetail",
+    "Fur",
+    "Lepus",
+    "Lids_L",
+    "Lids_R",
+    "Mane",
+    "Pupil_L",
+    "Pupil_R",
+    "Static",
+    "Streamers",
+    "Tail_Mesh",
+    "Totem3D"
+  ]
+}

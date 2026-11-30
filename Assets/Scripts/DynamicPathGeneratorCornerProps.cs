@@ -121,6 +121,9 @@ public partial class DynamicPathGenerator
     void PlaceCornerProp(Segment incoming, Vector3 nextDir)
     {
         if ((!spawnCornerProps && !cornerFillOtherTurns) || incoming == null || incoming.cubes.Count == 0) return;
+        // TUTORIAL ADDITION: the lesson corners stay clear - a prop there hides the runner and the ghost on the
+        // face it has to be on, right where the player has to look.
+        if (TutorialLegOf(incoming) >= 0) return;
 
         int zone = GateZoneIndex;
         if (zone != cornerPropZone) { cornerPropZone = zone; cornerPropLeg = 0; cornerSpecialGap = -1; cornerSpecialCount = 0; }

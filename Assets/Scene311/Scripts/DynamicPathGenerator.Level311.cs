@@ -175,8 +175,8 @@ public partial class DynamicPathGenerator
         // Wave specials: runways, boosts, slow motion (placed below). Level 1 has none.
         if (level >= 2 || L.freefall)
         {
-            for (int i = 0; i < L.runways; i++) items.Add(new SpecialSlot { kind = SpecialRunway, legs = 1 });
-            for (int i = 0; i < L.boosts; i++)
+            for (int i = 0, nr = P.RunwaysFor312(cycleIndex, L.runways + P.extraRunways311); i < nr; i++) items.Add(new SpecialSlot { kind = SpecialRunway, legs = 1 });
+            for (int i = 0; i < (L.boosts > 0 ? L.boosts + P.extraBoosts311 : 0); i++)
             {
                 int mode = RollBoostMode(L);
                 float b = Mathf.Lerp(L.boostLegs.x, L.boostLegs.y, (float)specialsRng.NextDouble());
@@ -185,6 +185,8 @@ public partial class DynamicPathGenerator
             }
             for (int i = 0; i < L.slowMos; i++)
                 items.Add(new SpecialSlot { kind = SpecialSlowMo, legs = RollSlowMoLegs(level, P.slowMoLegCap) });
+            AddOneSideSpecials(items, level);   // 3.12: from level 2 or 3 (rolled per run)
+            AddRotateSpecials312(items, level); // 3.12: twist section (+ singles from level 6)
         }
 
         // The room inside the waves: from the first leg after the release to a few legs before the finale (a Mild
@@ -193,7 +195,8 @@ public partial class DynamicPathGenerator
         int to = (L.signature == FinaleSignature311.Mild ? L.exhaleStart : L.finaleStart) - 2;
         int room = Mathf.Max(0, to - from);
         // Legs a special takes plus the clear legs after it (4 to anything; boost to boost 6, see the order below).
-        int Footprint(SpecialSlot s) => s.kind == SpecialRunway ? 2 + P.specialGap : s.kind == SpecialBoost ? s.legs + P.specialGap : s.legs + 2 + P.specialGap;
+        // (3.12 one-side: its legs + the long exit leg, which is itself the breather, + 2 clear legs.)
+        int Footprint(SpecialSlot s) => s.kind == SpecialRunway ? 2 + P.specialGap : s.kind == SpecialBoost ? s.legs + P.specialGap : s.kind == SpecialOneSide ? s.legs + 3 : s.kind == SpecialRotate ? s.legs + P.specialGap : s.legs + 2 + P.specialGap;
         int Count(int kind) { int c = 0; foreach (var s in items) if (s.kind == kind) c++; return c; }
         // Boosts are kept apart by the others where they can be; the pairs that must touch need the extra 2 legs.
         int Total()
@@ -203,6 +206,7 @@ public partial class DynamicPathGenerator
             return t + Mathf.Max(0, b - o - 1) * (P.boostGap - P.specialGap);
         }
         int minBoost = Mathf.Max(3, Mathf.FloorToInt(L.boostLegs.x * 0.8f));
+        bool oneSideSwapped = false, oneSideSwappedRunway = false;
         while (Total() > room && items.Count > 0)
         {
             // 1. shorten boosts (down to 80% of the level's shortest), 2. drop slow motion, 3. a boost, 4. a runway
@@ -211,6 +215,17 @@ public partial class DynamicPathGenerator
             if (shrunk) continue;
             int drop = -1;
             if (Count(SpecialSlowMo) > 0) drop = items.FindLastIndex(s => s.kind == SpecialSlowMo);
+            else if (DropRotateSingle312(items, 1)) continue;   // 3.12: extra twist singles go first (one is kept)
+            // 3.12: a full level swaps one of its boosts for the one-side section (same density of specials), then
+            // the section shortens to 3 legs, and only then goes.
+            else if (Count(SpecialOneSide) > 0 && Count(SpecialRunway) > 2 && !oneSideSwappedRunway) { drop = items.FindLastIndex(s => s.kind == SpecialRunway); oneSideSwappedRunway = true; }
+            else if (Count(SpecialOneSide) > 0 && Count(SpecialBoost) > 1 && !oneSideSwapped) { drop = items.FindLastIndex(s => s.kind == SpecialBoost); oneSideSwapped = true; }
+            else if (ShrinkOneSide(items)) continue;
+            else if (Count(SpecialRotate) > 0 && Count(SpecialBoost) > 1) drop = items.FindLastIndex(s => s.kind == SpecialBoost);   // 3.12: twist modes outrank extra boosts
+            else if (DropRotateSingle312(items, 0)) continue;   // 3.12: the last twist single
+            else if (Count(SpecialRotate) > 0 && Count(SpecialRunway) > 2) drop = items.FindLastIndex(s => s.kind == SpecialRunway);   // ... and runways past two
+            else if (DropRotate312(items, true)) continue;   // 3.12: then the twist section
+            else if (Count(SpecialOneSide) > 0) drop = items.FindLastIndex(s => s.kind == SpecialOneSide);
             else if (Count(SpecialBoost) > 1) drop = items.FindLastIndex(s => s.kind == SpecialBoost);
             else if (Count(SpecialRunway) > 1) drop = items.FindLastIndex(s => s.kind == SpecialRunway);
             if (drop >= 0) { items.RemoveAt(drop); continue; }
@@ -256,16 +271,46 @@ public partial class DynamicPathGenerator
             }
             specialSlots.Add(new SpecialSlot { kind = f.kind, at = f.at, legs = legs, mode = (int)f.mode, finale = true });
         }
+        if (level >= 2 || L.freefall) AddClosingRunway311(L, P);
         specialSlots.Sort((a, b) => a.at.CompareTo(b.at));
 
         if (logBoosts || logSlowMo)
         {
             var sb = new System.Text.StringBuilder();
             foreach (var s in specialSlots)
-                sb.Append(s.kind == SpecialBoost ? "boost" + (BoostMode311)s.mode : s.kind == SpecialSlowMo ? "slowmo" : "runway")
+                sb.Append(s.kind == SpecialBoost ? "boost" + (BoostMode311)s.mode : s.kind == SpecialSlowMo ? "slowmo" : s.kind == SpecialOneSide ? "oneside" : s.kind == SpecialRotate ? "twist" : "runway")
                   .Append('@').Append(s.at).Append('x').Append(s.legs).Append(s.finale ? "F" : "").Append(' ');
             Debug.Log($"[Specials311] level {level} ({L.length} legs, finale {L.finaleStart}-{L.exhaleStart - 1}, {L.signature}): {sb}");
         }
+    }
+
+    /// <summary>The last obstacle runway sits so only a few legs (closingLegsAfter311) follow it before the door.</summary>
+    void AddClosingRunway311(LevelSpec311 L, Scene311DifficultyProfile P)
+    {
+        int lo = Mathf.Min(P.closingLegsAfter311.x, P.closingLegsAfter311.y), hi = Mathf.Max(P.closingLegsAfter311.x, P.closingLegsAfter311.y);
+        int lastAt = -100;
+        foreach (var s in specialSlots) if (s.kind == SpecialRunway) lastAt = Mathf.Max(lastAt, s.at);
+        if (lastAt >= L.length - 1 - hi) return;   // already close enough to the door
+        int want = specialsRng.Next(lo, hi + 1);
+        for (int after = want; after <= want + 14; after++)
+        {
+            int p = L.length - 1 - after;
+            if (p <= L.releaseEnd + 2) break;
+            if (!RunwayFits311(p, P)) continue;
+            specialSlots.Add(new SpecialSlot { kind = SpecialRunway, at = p, legs = 1 });
+            return;
+        }
+    }
+
+    bool RunwayFits311(int p, Scene311DifficultyProfile P)
+    {
+        foreach (var s in specialSlots)
+        {
+            int span = s.kind == SpecialRunway ? 1 : s.kind == SpecialBoost ? s.legs : s.legs + 2;
+            int gap = s.kind == SpecialRunway ? P.runwayGap : P.specialGap;
+            if (p < s.at + span + gap && s.at < p + 1 + gap) return false;
+        }
+        return true;
     }
 
     int RollBoostMode(LevelSpec311 L)

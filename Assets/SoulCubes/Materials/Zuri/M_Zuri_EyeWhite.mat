@@ -33,7 +33,7 @@ Material:
     - _ShadeShade: 0.68
     - _StripeAmount: 0
     - _StripeFreq: 0
-    - _ToneAmount: 0.12
+    - _ToneAmount: 0.1
     - _TopShade: 1
     m_Colors:
     - _BaseColor: {r: 1, g: 0.99, b: 0.96, a: 1}

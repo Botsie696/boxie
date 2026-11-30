@@ -1,0 +1,172 @@
+{
+  "name": "LambTee",
+  "description": "Lamb tee - cream lamb, floppy ears, oversized tee",
+  "materials": [
+    {
+      "name": "M_LT_outline",
+      "hex": "#9C8E70",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LT_body",
+      "hex": "#EDE4CF",
+      "emission": 0.0,
+      "texture": "T_LT_body.png"
+    },
+    {
+      "name": "M_LT_lip",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LT_wool",
+      "hex": "#F7F1E3",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LT_wool_shade",
+      "hex": "#E3D8BE",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LT_ear",
+      "hex": "#E9DFC6",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LT_ear_in",
+      "hex": "#4A4E5E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LT_tee",
+      "hex": "#E3DDC4",
+      "emission": 0.0,
+      "texture": "T_LT_tee.png"
+    },
+    {
+      "name": "M_LT_tee_in",
+      "hex": "#B9B29A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LT_stripe",
+      "hex": "#C8202E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LT_scarf",
+      "hex": "#C8202E",
+      "emission": 0.0,
+      "texture": "T_LT_scarf.png"
+    },
+    {
+      "name": "M_LT_white",
+      "hex": "#20242E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LT_pupil",
+      "hex": "#05060A",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LT_hl",
+      "hex": "#FFFFFF",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LT_lid",
+      "hex": "#D9CFB6",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LT_nose",
+      "hex": "#3A2A2E",
+      "emission": 0.0,
+      "texture": ""
+    },
+    {
+      "name": "M_LT_mouth",
+      "hex": "#3A2A2E",
+      "emission": 0.0,
+      "texture": ""
+    }
+  ],
+  "pupil_range": 0.013,
+  "eye_count": 2,
+  "clips": [
+    "Idle",
+    "Run"
+  ],
+  "blendshapes": [
+    "Angry",
+    "Blink",
+    "Happy",
+    "Sad",
+    "Sleepy",
+    "Surprised"
+  ],
+  "bones": [
+    "Ear_L_01",
+    "Ear_L_02",
+    "Ear_L_03",
+    "Ear_R_01",
+    "Ear_R_02",
+    "Ear_R_03",
+    "Root",
+    "Scarf_L_01",
+    "Scarf_L_02",
+    "Scarf_L_03",
+    "Scarf_L_04",
+    "Scarf_L_05",
+    "Scarf_L_06",
+    "Scarf_R_01",
+    "Scarf_R_02",
+    "Scarf_R_03",
+    "Scarf_R_04",
+    "Scarf_R_05",
+    "Scarf_R_06",
+    "Sleeve_L_01",
+    "Sleeve_L_02",
+    "Sleeve_R_01",
+    "Sleeve_R_02",
+    "Tail",
+    "Tee_B",
+    "Tee_F",
+    "Tee_L",
+    "Tee_R",
+    "Wool"
+  ],
+  "objects": [
+    "Body",
+    "Decals",
+    "Ears",
+    "EyeWhite_L",
+    "EyeWhite_R",
+    "Face",
+    "FaceDetail",
+    "LambTee",
+    "Lids_L",
+    "Lids_R",
+    "Pupil_L",
+    "Pupil_R",
+    "Streamers",
+    "Tail_Mesh",
+    "Tee",
+    "Totem3D",
+    "Wool_Mesh"
+  ]
+}
