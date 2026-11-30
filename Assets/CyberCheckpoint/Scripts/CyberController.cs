@@ -313,7 +313,7 @@ public class CyberController : MonoBehaviour
                 Inst i = kv.Value;
                 if (i == Empty) { if (far) scratch.Add(kv.Key); continue; }
                 bool stray = i.top < ry - 30f || i.top > ry + 30f;   // left far below a climb, or towering after a drop
-                if ((far || stray) && (Swinging || !Visible(i.pos, i.top, i.half))) scratch.Add(kv.Key);
+                if ((far || stray) && (!Visible(i.pos, i.top, i.half) || (Swinging && !RoofCentral(i.pos, i.top)))) scratch.Add(kv.Key);
             }
             foreach (Vector2Int k in scratch) { Release(live[k]); live.Remove(k); }
         }

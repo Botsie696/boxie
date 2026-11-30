@@ -5423,6 +5423,78 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1772606379}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1786031523
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1786031525}
+  - component: {fileID: 1786031524}
+  m_Layer: 0
+  m_Name: VerdantSpiresLevel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1786031524
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1786031523}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 133b90ad53661744ca76864eaa033377, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VerdantSpiresController
+  backdropMaterial: {fileID: 2100000, guid: 83557d5a57aaedd449267e7682e5812f, type: 2}
+  propMaterial: {fileID: 2100000, guid: d74aedccd3329714d8a226a9a17b85bf, type: 2}
+  birdMaterial: {fileID: 2100000, guid: de6cd1b2ec1a4e446afdeef60504e8c1, type: 2}
+  sparkMaterial: {fileID: 2100000, guid: ed6258302cb41e44889ccdb2b1a187b8, type: 2}
+  cell: 20
+  reachScale: 2.6
+  density: 0.5
+  corridor: {x: 14, y: 46}
+  farDensity: 0.1
+  platformShare: 0.16
+  ledgeShare: 0.22
+  pathKeepOut: 10
+  pathDrop: 14
+  spawnsPerFrame: 1
+  slabSpan: 6
+  deckDepth: {x: 18, y: 40}
+  deckThreshold: {x: 0.57, y: 0.48}
+  flocks: 4
+  birdSpeed: 5
+  wind: 0.08
+  air: {r: 0.66, g: 0.76, b: 0.5, a: 1}
+  fogVeil: 0.03
+  fogHaze: 0.12
+  fogEaseSeconds: 1.5
+  pathGen: {fileID: 0}
+  runner: {fileID: 0}
+  rig: {fileID: 0}
+  swingDegPerSec: 25
+--- !u!4 &1786031525
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1786031523}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1786146953
 GameObject:
   m_ObjectHideFlags: 0
@@ -6159,6 +6231,27 @@ MonoBehaviour:
     trailIntensity: 1
     decor: 0.4
     bloomCut: 0.6
+  - name: Neon 17 Verdant Spires
+    ladder: 0
+    litShare: 0.6
+    shadeShare: 0.35
+    bottomShare: 0.15
+    runnerLadder: 1
+    litRight: 0
+    lip: 0
+    lipWidth: 0.045
+    contactColor: {r: 0.18039216, g: 0.21960784, b: 0.13333334, a: 1}
+    contact: 0.35
+    contactSize: 0.9
+    runnerRim: 0
+    railColor: {r: 0.18039216, g: 0.21960784, b: 0.13333334, a: 1}
+    rail: 0.25
+    railWidth: 0.04
+    trailTint: {r: 1, g: 1, b: 1, a: 1}
+    trailTintAmount: 0
+    trailIntensity: 1
+    decor: 0.4
+    bloomCut: 0.6
   blendSeconds: 1.6
   railBehind: 0.35
   railEndBoost: 3
@@ -6433,6 +6526,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: f7fc2f374821a65458871985a2c4b8d6, type: 2}
   - {fileID: 11400000, guid: 00a3ff16fbb16ea47a524a328e087441, type: 2}
   - {fileID: 11400000, guid: 87db628e0f7fac14db028e3d008b5dd9, type: 2}
+  - {fileID: 11400000, guid: ed773b30cb4d5d94593fa8b72b588eae, type: 2}
   director: {fileID: 0}
   background: {fileID: 0}
   pathGen: {fileID: 0}
@@ -6462,6 +6556,7 @@ MonoBehaviour:
   - {r: 1, g: 0.85, b: 0.55, a: 0.9}
   - {r: 0.55, g: 0.95, b: 1, a: 0.9}
   - {r: 0.75, g: 1, b: 0.97, a: 0.9}
+  - {r: 1, g: 0.95, b: 0.55, a: 0.9}
 --- !u!1 &1915455556
 GameObject:
   m_ObjectHideFlags: 0
@@ -7848,6 +7943,7 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 11400000, guid: e76cd69d8889bc145bff18fbed64c69a, type: 2}
   - {fileID: 0}
+  - {fileID: 0}
   cornerPropCell: 0
   cornerPropHeight: 7
   cornerPropMaxHeight: 8
@@ -9026,3 +9122,4 @@ SceneRoots:
   - {fileID: 516371407}
   - {fileID: 626993720}
   - {fileID: 224100904}
+  - {fileID: 1786031525}

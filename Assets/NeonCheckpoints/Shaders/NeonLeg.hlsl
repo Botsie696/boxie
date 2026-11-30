@@ -19,6 +19,7 @@
 #include "Assets/LanternPeaksCheckpoint/Shaders/LpLeg.hlsl"  // 12 = "Lantern Peaks" (wooden walkways between lantern-lit pillars)
 #include "Assets/AtlantisCheckpoint/Shaders/UwLeg.hlsl"   // design 14 Atlantis
 #include "Assets/CyberCheckpoint/Shaders/CyLeg.hlsl"         // 13 = "Cyber City" (violet legs, long neon writing, lit windows)
+#include "Assets/VerdantSpiresCheckpoint/Shaders/VsLeg.hlsl"  // 15 = "Verdant Spires" (printed comic-ink walkways)
 
 half NlTrail(float serial, float3 wp)
 {
@@ -434,6 +435,7 @@ half3 NlLegColor(float level, float3 posOS, float3 nOS, float3 nWS, float3 wp, h
     if (L == 12) return LpLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Lantern Peaks
     if (L == 14) return UwLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Atlantis
     if (L == 13) return CyLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Cyber City
+    if (L == 15) return VsLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Verdant Spires
     half tintMax = max(max(tint.r, tint.g), max(tint.b, 1e-3h));
     float aa = max(length(fwidth(wp)) * 0.75, 1e-4);
     float t = _NlBackdrop.y;

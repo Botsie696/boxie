@@ -29,6 +29,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d7d64a2c30348a443bf04930044907d4, type: 2}
   - {fileID: 11400000, guid: 467e10d35627e524f97b810a8d6b8bdc, type: 2}
   - {fileID: 11400000, guid: f279d6be4b48fd84e849dd58aac17f49, type: 2}
+  - {fileID: 11400000, guid: 7aa1ee25ab18cf24098462289acda5e5, type: 2}
   legsBetweenPortals: 50
   defaultTiming:
     followThrough: 0.8

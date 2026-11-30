@@ -6,7 +6,7 @@ using UnityEngine;
 public enum ObstacleTheme312
 {
     Totem, RuinColumn, CoralTower, CastleTurret, Tulip, VoxelTree, Pencil, Rocket, Minaret,
-    LanternStack, Cairn, BookStack, NeonPagoda, BarnSilo, OvergrownTree, Tram, LampTower, NeonBollard, HoverTruck, SeaMines, Submarine,
+    LanternStack, Cairn, BookStack, NeonPagoda, BarnSilo, OvergrownTree, Tram, LampTower, NeonBollard, HoverTruck, SeaMines, Submarine, DomePod,
 }
 
 /// <summary>
@@ -25,6 +25,7 @@ public enum ObstacleTheme312
 ///  11 Tsukiyo           a stack of red paper lanterns (chochin) glowing from inside
 ///  12 Green Valley      a cairn of red sandstone, moss on top
 ///  11 Lantern Peaks     a red-lacquered lamp tower: braced posts, a glowing lookout cabin, a pagoda roof
+///  17 Verdant Spires    a red-domed sentinel pod on an ochre tower stub, a glowing orb on a bracket
 ///  13 Apocalypse        a dead tree in danger-red leaf with a signal lamp; the MOVING obstacles are an orange tram
 ///     (Grimoire, benched, keeps its red spellbooks stacked under a glowing crystal)
 ///  14 Neo Edo           a black pagoda with red roofs and neon trim
@@ -60,6 +61,7 @@ public static class ObstacleThemes312
         if (s.Contains("lantern peaks")) return ObstacleTheme312.LampTower;
         if (s.Contains("cyber")) return ObstacleTheme312.NeonBollard;
         if (s.Contains("atlantis")) return ObstacleTheme312.SeaMines;
+        if (s.Contains("verdant")) return ObstacleTheme312.DomePod;
         return ObstacleTheme312.Totem;
     }
 
@@ -110,6 +112,7 @@ public static class ObstacleThemes312
             case ObstacleTheme312.HoverTruck: HoverTruck(b); break;
             case ObstacleTheme312.SeaMines: SeaMines(b); break;
             case ObstacleTheme312.Submarine: Submarine(b); break;
+            case ObstacleTheme312.DomePod: DomePod(b); break;
         }
         m = b.ToMesh("ObstacleTheme312_" + t);
         bodies[t] = m;
@@ -469,6 +472,36 @@ public static class ObstacleThemes312
         b.Sphere(new Vector3(0f, y + 0.86f, 0f), 0.075f, 1f, 6, 3);
     }
 
+
+    // Verdant Spires: a sentinel pod like the reference's red dome - an ochre tower stub with ring bands, a glowing orb on
+    // a bracket, crowned by a big red dome with an antenna. Red = danger, as every level 11+ obstacle.
+    static void DomePod(MB b)
+    {
+        Color ochre = Hex(0xD6A422), ochreD = Hex(0x9A7420), steel = Hex(0x3E4A34), red = Hex(0xF2321A), redD = Hex(0xB01E12), orb = Hex(0xFFF496);
+        b.Paint(steel, 0f);
+        b.Lathe(Vector3.zero, new[] { 0f, 0.18f }, new[] { 0.46f, 0.42f }, 10);
+        b.Paint(ochre, 0f);
+        b.Lathe(Vector3.zero, new[] { 0.18f, 1.2f, 2.3f }, new[] { 0.36f, 0.33f, 0.36f }, 10);
+        b.Paint(steel, 0f);
+        b.Lathe(Vector3.zero, new[] { 0.95f, 1.08f }, new[] { 0.4f, 0.4f }, 10);
+        b.Lathe(Vector3.zero, new[] { 1.9f, 2.02f }, new[] { 0.4f, 0.4f }, 10);
+        b.Paint(ochreD, 0f);
+        b.Box(new Vector3(0.36f, 1.5f, 0f), new Vector3(0.22f, 0.4f, 0.3f));                      // a side pod
+        b.Paint(steel, 0f);
+        b.Box(new Vector3(0f, 1.62f, 0.42f), new Vector3(0.05f, 0.05f, 0.24f));                    // the orb's bracket
+        b.Paint(orb, 0f, 1f);
+        b.Sphere(new Vector3(0f, 1.52f, 0.56f), 0.1f, 1f, 8, 4);
+        b.Paint(steel, 0f);
+        b.Lathe(Vector3.zero, new[] { 2.3f, 2.42f }, new[] { 0.46f, 0.46f }, 10);                 // the dome's rim
+        b.Paint(red, 0f, 0.15f);
+        b.Sphere(new Vector3(0f, 2.42f, 0f), 0.46f, 0.85f, 12, 6);                               // the red dome
+        b.Paint(redD, 0f);
+        b.Lathe(Vector3.zero, new[] { 2.42f, 2.5f }, new[] { 0.47f, 0.45f }, 10);
+        b.Paint(steel, 0f);
+        b.Lathe(Vector3.zero, new[] { 2.8f, 3.6f }, new[] { 0.04f, 0.02f }, 6);                   // antenna
+        b.Paint(red, 0f, 1f);
+        b.Sphere(new Vector3(0f, 3.62f, 0f), 0.06f, 1f, 6, 3);
+    }
 
     // Lantern Peaks: a red-lacquered wooden lamp tower like the reference's lattice towers - four posts with X-bracing, a
     // lookout cabin glowing from inside, a pagoda roof with a gold finial. Red = danger, as every level 11+ obstacle.

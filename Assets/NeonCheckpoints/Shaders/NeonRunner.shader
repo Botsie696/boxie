@@ -48,6 +48,7 @@ Shader "NeonCheckpoints/Runner"
         #include "Assets/NeonCheckpoints/Shaders/NeonCommon.hlsl"
         #include "Assets/ApocalypseCheckpoint/Shaders/ApCommon.hlsl"
         #include "Assets/LanternPeaksCheckpoint/Shaders/LpCommon.hlsl"
+        #include "Assets/VerdantSpiresCheckpoint/Shaders/VsCommon.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
             float _BlockIndex;
@@ -299,6 +300,26 @@ Shader "NeonCheckpoints/Runner"
                             half scan = SrFill(length(float2((p.x - sx) * 0.6, p.y - 0.06)) - 0.06, aa) * band;
                             e += half3(0.1h, 0.9h, 1.0h) * (scan * 1.6h + band * (half)(0.12 * exp(-abs(p.x - sx) * 6.0)));
                             col = lerp(col, half3(1.0h, 0.25h, 0.7h), SrLine(p.y + 0.27, 0.018, aa) * 0.9h);
+                        }
+                    }
+                    else if (L == 15)
+                    {
+                        // the wanderer (Verdant Spires): an orange cloak in printed halftone with a hatched fold, a yellow hood
+                        // with a red visor mark on top
+                        col = half3(0.84h, 0.42h, 0.09h);
+                        float fs = no.x * 1.7 + no.y * 2.9 + no.z * 4.3;
+                        if (topF)
+                        {
+                            float hood = length(p) - 0.3;
+                            col = lerp(col, half3(0.1h, 0.12h, 0.07h), SrFill(hood - 0.03, aa));
+                            col = lerp(col, half3(0.93h, 0.76h, 0.2h), SrFill(hood, aa));
+                            col = lerp(col, half3(0.85h, 0.2h, 0.08h), SrFill(SrBox(p - float2(0.0, 0.08), float2(0.03, 0.12)), aa));
+                        }
+                        else
+                        {
+                            col = lerp(col, col * half3(0.6h, 0.55h, 0.5h), VsHatch((p + fs) * 18.0, 0.55, aa * 18.0) * (half)step(0.1, p.x) * 0.8h);
+                            col = lerp(col, col * 0.75h, VsHalftone(p * 14.0, 0.3, aa * 14.0) * 0.5h);
+                            col = lerp(col, half3(0.1h, 0.12h, 0.07h), SrLine(p.x - 0.1 - 0.05 * sin(p.y * 6.0 + fs), 0.012, aa));
                         }
                     }
                     else if (L == 14)

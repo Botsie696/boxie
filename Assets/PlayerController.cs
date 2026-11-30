@@ -11,7 +11,7 @@ public class CubeRailRunner : MonoBehaviour
     // cartoon cow world, MooCheckpoint), Apocalypse (ApocalypseCheckpoint); 14 = the grand finale Neo Edo (FinaleCheckpoint).
     // Haunted, Neon Shore, Offworld, Green Valley and Tsukiyo are benched (assets kept, NeonLevelsBuilder.Lineup).
     public enum DebugLevel { Off = 0, Level1 = 1, Level2, Level3, Level4, Level5, Level6, Level7, Level8, Level9, Level10,
-        Level11_LanternPeaks, Level12_TheMooooo, Level13_Apocalypse, Level14_NeoEdoFinale, Level15_CyberCity, Level16_Atlantis = 16 }
+        Level11_LanternPeaks, Level12_TheMooooo, Level13_Apocalypse, Level14_NeoEdoFinale, Level15_CyberCity, Level16_Atlantis = 16, Level17_VerdantSpires = 17 }
     const string DebugScene = "MainScene prop camera 3.12";
 
     [Header("DEBUG - Scene 3.12 only (Editor only)")]

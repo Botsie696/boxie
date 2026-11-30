@@ -107,6 +107,13 @@ public static class NeonLevelsBuilder
                   chTop = "0E3A56", chBot = "03101C", chGlow = "60E0E8", sun = "C8F4FF", sunI = 0.95f, amSky = "6AA8C0", amEq = "3A7890", amGround = "102030", bg = "06182A", door = "60F0E0", plank = "E8D2A8",
                   bloomT = 0.85f, bloomI = 0.5f, sat = 6f, contrast = 12f,
                   shot = new MenuCameraPreset { motion = MenuShotMotion.HighOrbit, positionOffset = new Vector3(0f, 13f, -15f), angles = new Vector2(35f, -120f), fov = 42f, motionSpeed = 0.03f, motionAmplitude = 35f } },
+        // 14 = "Verdant Spires" (VerdantSpiresCheckpoint: a comic-book city of tall ochre towers with orange domes, cables and
+        // glowing orbs in a light green mist - printed walkway legs with posters, drifting cloud puffs - Tools > Neon Levels >
+        // Build Verdant Spires). left / right have near-equal luminance on purpose (VsLeg.hlsl prints the faces itself).
+        new Def { id = "VerdantSpires", display = "Verdant Spires", top = "D6A422", left = "C8962A", right = "8E9A52", bottom = "2E3822", skyTop = "E6E4B0", skyMid = "A8C278", skyBot = "406A42",
+                  chTop = "B4CA88", chBot = "405E38", chGlow = "FCF472", sun = "FFF6D8", sunI = 1.05f, amSky = "D8E0B8", amEq = "C8C890", amGround = "4A5A34", bg = "A8C278", door = "FCE45A", plank = "D6A422",
+                  bloomT = 0.92f, bloomI = 0.4f, sat = 4f, contrast = 10f,
+                  shot = new MenuCameraPreset { motion = MenuShotMotion.LowSideTrack, positionOffset = new Vector3(0f, 3.5f, -12.5f), angles = new Vector2(12f, 30f), fov = 46f, motionSpeed = 0.03f, motionAmplitude = 5f } },
     };
 
     [MenuItem("Tools/Neon Levels/Build Assets")]
@@ -160,7 +167,7 @@ public static class NeonLevelsBuilder
 
     /// <summary>Which designs keep their assets (look, materials, post, profile). Index = the design (Defs / the shader's level
     /// id - 1). Snow Neon (1) and Arcade 84 (3) were cut and deleted. Which of these are levels, and in what order, is Lineup.</summary>
-    public static readonly int[] Kept = { 0, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 };
+    public static readonly int[] Kept = { 0, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 };
     static readonly int[] Cut = { 1, 3 };
 
     /// <summary>The 3.12 levels after the Spice Route, in order: level 11 = Lineup[0], 12 = Lineup[1], ... The last one is the
@@ -170,7 +177,7 @@ public static class NeonLevelsBuilder
     /// Benched 2026-11-28: Offworld (4); Neon Shore (2) - Tsukiyo took its place; Haunted (0) - cut by the user, 14 levels;
     /// Green Valley (5) - The Mooooo (9) took its place; Grimoire (6) - Apocalypse (10) took its place.
     /// Benched 2026-11-29: Tsukiyo (8) - Lantern Peaks (11) took its place as level 11.</summary>
-    public static readonly int[] Lineup = { 11, 9, 10, 7, 12, 13 };   // Lantern Peaks, The Mooooo, Apocalypse, Neo Edo (grand finale), Cyber City, Atlantis
+    public static readonly int[] Lineup = { 11, 9, 10, 7, 12, 13, 14 };   // Lantern Peaks, The Mooooo, Apocalypse, Neo Edo, Cyber City, Atlantis, Verdant Spires
 
     /// <summary>The level a design plays as (11+), or -1 when it is benched.</summary>
     public static int LevelOf(int design) { int k = System.Array.IndexOf(Lineup, design); return k < 0 ? -1 : 11 + k; }
