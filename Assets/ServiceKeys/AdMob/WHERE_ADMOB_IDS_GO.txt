@@ -1,0 +1,6 @@
+AdMob ids are code constants, split iOS / Android, in Assets/Monetization/Scripts/AdsConfig.cs:
+  IosAdMobAppId, AndroidAdMobAppId            (ca-app-pub-XXXX~YYYY, AdMob > Apps > App settings)
+  IosInterstitialId, IosRewardedId            (ca-app-pub-XXXX/ZZZZ, AdMob > Apps > Ad units)
+  AndroidInterstitialId, AndroidRewardedId
+The two App IDs also go in Assets > Google Mobile Ads > Settings after the plugin is imported.
+Send them to Claude and they get filled in; see ../README.md for the full map.

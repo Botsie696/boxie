@@ -186,5 +186,41 @@
  "marimba_10": {
   "seconds": 0.478,
   "loud50": -8
+ },
+ "mode_boost_in": {
+  "seconds": 0.81,
+  "loud50": -13
+ },
+ "mode_boost_out": {
+  "seconds": 0.557,
+  "loud50": -11.1
+ },
+ "mode_boost_loop": {
+  "seconds": 3,
+  "loud50": -12.5
+ },
+ "mode_fast_loop": {
+  "seconds": 2,
+  "loud50": -17.1
+ },
+ "mode_slow_in": {
+  "seconds": 1.6,
+  "loud50": -14.6
+ },
+ "mode_slow_out": {
+  "seconds": 0.827,
+  "loud50": -13.3
+ },
+ "mode_slow_loop": {
+  "seconds": 2.4,
+  "loud50": -18
+ },
+ "mode_side_in": {
+  "seconds": 0.888,
+  "loud50": -7.7
+ },
+ "mode_side_loop": {
+  "seconds": 4,
+  "loud50": -9
  }
 }

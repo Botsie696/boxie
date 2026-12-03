@@ -424,7 +424,7 @@ public class MainMenuControllerLR : MainMenuController
         float cy = -topBarHeight * 0.5f;
         var title = NewText(topBar, "Title", titleFont, 66f, Color.white, TextAlignmentOptions.Left);
         Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(margin, cy), new Vector2(520f, 100f), new Vector2(0f, 0.5f));
-        title.text = "BOXICLE";
+        title.text = "BLOOP.IO";
         title.characterSpacing = 4f;
         AddShadow(title);
         if (best > 0)

@@ -1,0 +1,224 @@
+PERFORMANCE + BUG RESEARCH  -  scene "MainScene prop camera 3.12" and the JourneyMenu
+Date: 2026-12-02.   Status: RESEARCH ONLY - nothing below has been changed in the project.
+==========================================================================================================
+
+Goal: find where the game can drop frames or freeze for a moment ("frame stuck"), and how to make it faster
+WITHOUT changing how it looks. Each item says: what, where, why it costs, a fix that keeps the look, risk, effort.
+Impact guesses: HIGH = a visible hitch or several ms per frame on a phone; MED = 1-3 ms or a rare hitch; LOW = < 1 ms.
+
+Already done before today (not repeated here): MobilePerf312 (lean full-screen passes, single AA, half-res SSAO,
+2048 shadow map, bloom fast filter, optimised rock backdrop), door-crossing hitch fix (staged rock rebuild, async
+SaveSystem write, lookahead laid over frames; door frame ~130 ms -> ~25 ms on desktop), BoostScreenFX removed.
+NOTE: another agent was working on transition / level-start perf (MobilePerf312, PathBackgroundGenerator,
+"PerfStartShow") at the same time as this research - check its notes before acting on section A7.
+
+
+----------------------------------------------------------------------------------------------------------
+A. HITCHES - moments where a frame gets stuck  (do these first)
+----------------------------------------------------------------------------------------------------------
+
+A1. Music for levels 10-14 loads and decompresses on the main thread when it starts            HIGH, trivial fix
+    Where:  Assets/Audio/Music/theme_v9.wav ... theme_v13.wav (.meta): loadType DecompressOnLoad, preload off,
+            load in background off. theme_v1..v8 are Streaming, as the sound-bank builder intends
+            (Audio/Editor/GameAudioBankBuilder.cs: variations = Streaming). README also says "variations stream".
+    Why:    level N plays theme_v(N-1). Entering levels 10-14 starts a clip that is not loaded yet: Unity loads
+            the Vorbis file and decodes ~75 s of stereo audio (~13 MB PCM) right then, on the door frame - the
+            same frame as the level transition. Also keeps ~13 MB of RAM per clip after.
+    Fix:    Tools > Audio > Rebuild Sound Bank (re-applies Streaming to every variation), or set those 5 clips to
+            Streaming by hand. Sounds identical.
+    Risk:   none.
+
+A2. Going back to the menu freezes the screen (sync load + 19 dioramas built in one frame)    HIGH
+    Where:  PauseController.cs:306 and RunnerHUD.cs:430 use SceneManager.LoadScene (synchronous).
+            JourneyMenuController.Awake -> MenuDioramaRig.Build() (Checkpoints/Menu/MenuDioramaRig.cs:163-330)
+            builds ALL 19 level dioramas at once: for each, every baked cube as its own GameObject + renderer,
+            a PortalDoor, a particle system, a camera, a sky quad + material and a 620x347 RenderTexture.
+    Why:    the old scene unloads, the new one loads and every diorama is created in the same frame -> the game
+            sits frozen on the last game frame for a noticeable moment on a phone.
+    Fix:    LoadSceneAsync behind a short fade (the game->menu direction is the only sync one left; menu->game
+            already uses LoadSceneAsync). Build dioramas lazily: only the ones the map can show (current, next two,
+            and on scroll), a couple per frame, RenderTexture created on first Request(). Same look.
+    Risk:   low (the shop and the card read rig.TextureFor - return null until built, they already handle null).
+
+A3. Entering the game: every level's world is built in the activation frame                     HIGH
+    Where:  all 19 level controllers build in Start(): e.g. AtlantisController.Start (BuildLife, two camera
+            quads), MooController.Start (BuildBackdrop/BuildAir/BuildBubble), CyberController (BuildRain),
+            OceanDriveController (props, cliffs), Tsukiyo, Lantern Peaks, Verdant, Apocalypse, Neo Edo ...
+            plus LookTransitionDirector.Start/SwapInCopies, which scans every Renderer in the scene
+            (FindObjectsByType<Renderer>(Include)) and FindObjectsByType<MeshRenderer>.
+    Why:    the async load hides the file loading, but scene activation (Awake/Start of everything) is still one
+            long frame. A run usually only ever reaches 1-3 levels, yet all 19 worlds are built and kept in
+            memory (meshes, particles, painting textures).
+    Fix:    build a level's world when it is one door away (or behind the start fade, a few per frame).
+            Same look. The level controllers already early-out per frame, so only the build moves.
+    Risk:   medium (each controller must tolerate "not built yet" in LateUpdate); do one level first, measure.
+
+A4. First time each shader / look is drawn: Metal shader + pipeline compile                    HIGH on first play
+    Where:  PixelCheckpoint/Shaders/FlatFaceBlockPixel.shader is an uber shader: every level's leg art (Toon,
+            Pixel, Storybook, Flower, Voxel, Pencil, Space, Spice, Neon, Race legs) + lighting multi_compiles
+            (shadows x soft shadows x additional lights x cluster loop x SSAO x instancing ~ hundreds of
+            variants). Plus each level's full-screen pass, obstacle and sky shaders.
+            transition-perf memory: "Not done: shader prewarm (no SVC/preload in project)".
+    Why:    on iOS the first draw with a new variant / pipeline state compiles it on the spot -> a stall at the
+            first door into a level, first boost (race legs), first revive panel, etc. Only on the first time
+            per app launch, which is exactly a new player's first impression.
+    Fix:    Unity 6 GraphicsStateCollection: record PSOs in a dev play-through of all levels, ship the
+            collection, warm it up on the journey menu / loading fade. (Or ShaderVariantCollection.WarmUp,
+            weaker on Metal.) No visual change.
+    Risk:   low. Effort: medium (one recording pass per big shader change).
+
+A5. Path cubes are created and destroyed, never pooled                                          MED (spiky)
+    Where:  DynamicPathGenerator.cs:1039-1044 - per cube: Instantiate(cubePrefab), a formatted name string
+            ($"PathCube_S{..}_C{..}"), SetParent AFTER instantiating, SetActive. PathDepthShading.GetEntry
+            (PathDepthShading.cs:526-570) then adds a second "visual" child GameObject per cube.
+            DynamicPathGenerator.cs:1209-1225 culls a whole zone in one frame: every cube (+ visual child),
+            decoys, bridge arches, coins, gems, corner props, power-ups.
+    Why:    each new leg = 15-30 x (2 GameObjects + collider + string garbage) on one frame; each zone cull =
+            a few hundred Destroy calls on one frame. Shows as small regular spikes + GC pressure.
+    Fix:    a cube pool (reuse the cube with its visual child and collider; reset transform / material /
+            property block), Instantiate(prefab, pos, rot, parent) when the pool is empty, no per-cube name in
+            builds. Spread zone culls over a few frames. Same look.
+    Risk:   medium (many systems hang things on cubes: planks, decoys, coins, BridgePlankGuard - all must reset).
+
+A6. Difficulty save written on the main thread at every restart                                 LOW-MED
+    Where:  Scene312/Difficulty/Difficulty312.cs FinishRun -> Save -> AutoSave312.Save (AutoDifficulty312.cs):
+            File.WriteAllText + File.Delete + File.Move on the restart frame (IsRebuilding) and on destroy.
+    Why:    SaveSystem was already moved to a worker thread for this reason; this file was not.
+    Fix:    same pattern as SaveSystem.FlushInBackground (serialize on main thread, write on a worker).
+    Risk:   low.
+
+A7. Door crossing / level start                                                                 (in progress)
+    Door frame was ~25 ms on desktop after the earlier fix (several x on a phone). A4 (first-time shader
+    compile) and A1 (music) land on the same frame for levels 10-14. Re-measure with
+    TransitionHitchProbe.Begin(...) after A1 and A4. Another agent is working on this area right now.
+
+A8. Restart "rise" moves every collider                                                         LOW-MED (measure)
+    Where:  DynamicPathGeneratorReset.RiseFromVoid moves the generator transform (all cubes, each with a
+            collider and no rigidbody) every frame for the rise.
+    Why:    moving static colliders makes PhysX update its broadphase for each of them.
+    Check:  Profiler, Physics.SyncColliderTransform / Physics.Processing during a restart. If it shows: rise only
+            the visual children (colliders stay put; the runner is not moving during the rise anyway).
+
+
+----------------------------------------------------------------------------------------------------------
+B. STEADY FPS - CPU per frame
+----------------------------------------------------------------------------------------------------------
+
+B1. PathDepthShading walks every cube on the route every frame                                  MED-HIGH
+    Where:  Scripts/PathDepthShading.cs:237-389. Per cube per frame: dictionary lookup (GetEntry),
+            transform reads, TargetColor, renderer.enabled written every frame even when unchanged,
+            GetPropertyBlock/SetPropertyBlock when the colour moved; plus a linear search for the runner's cube
+            (248-249) and a full pass over the dictionary to find dead cubes (386-388).
+    Why:    cost grows with the number of cubes alive (long runways keep hundreds). The early skip at 303 helps
+            only for hidden cubes.
+    Fix:    keep a window [rear .. frontier] of route indices and only touch those + the ones fading; write
+            renderer.enabled only on change; start the runner search from the last index; remove dead entries
+            when the generator culls (callback) instead of scanning. Same look.
+
+B2. Per-cube MaterialPropertyBlock turns off the SRP Batcher for the track                      MED-HIGH (GPU+CPU)
+    Where:  PathDepthShading.cs:374-380 (and the menu dioramas, MenuDioramaRig.cs:251-254).
+    Why:    in URP a renderer with a MaterialPropertyBlock drops out of SRP batching: every visible cube is its
+            own fully set-up draw call, although they share mesh + material.
+    Fix:    keep the per-cube colour but make it batch: GPU instancing (the shader already has
+            multi_compile_instancing; put _BaseColor/_Color/_EmissionColor in an instancing buffer and enable
+            instancing on the copied materials), or draw the visuals with Graphics.RenderMeshInstanced.
+            Same look. Check first in the Frame Debugger ("SRP Batch" vs "not compatible: MaterialPropertyBlock").
+
+B3. JourneyMenu: one big canvas re-batched every frame                                          MED (menu)
+    Where:  JourneyMenuController.Update (JourneyMenuController.cs:2505-2587) animates halos, sparkles, the
+            current node's rotating dash, the PLAY breathe, challenge glow, pin, motes, rail - every frame, on
+            the same canvas as the whole static map (19 nodes, labels, path, regions, fog).
+    Why:    any change re-batches the whole canvas (Canvas.BuildBatch / SendWillRenderCanvases in the profiler).
+    Fix:    move the always-animating pieces onto their own nested Canvas(es); static map stays cached.
+            Same look.
+
+B4. TurnFaceArrows: 10 physics queries + component searches every frame                        LOW
+    Where:  Scripts/TurnFaceArrows.cs:257-271 (OverlapSphereNonAlloc + GetComponentsInChildren per hint).
+    Fix:    the corner -> cube -> renderer only changes when a leg is laid: cache per corner.
+
+B5. Level controllers' LateUpdate                                                               LOW
+    19 controllers + NeonLevelsController run every frame but early-out after one Shader.GetGlobalVector.
+    Fine as is.
+
+
+----------------------------------------------------------------------------------------------------------
+C. GPU
+----------------------------------------------------------------------------------------------------------
+
+C1. Which quality level does a phone actually run?                                              check first
+    ProjectSettings/QualitySettings.asset lists a per-platform default only for "Nintendo Switch 2"; editor
+    uses Ultra (index 5). Ultra URP asset: render scale 1.0, depth texture required, soft shadows HIGH, shadow
+    map 4096 (2048 at runtime via MobilePerf312), MSAA 2x (off at runtime via MobilePerf312), HDR off.
+    Do:     log QualitySettings.GetQualityLevel() + Screen size on device once; set an explicit iOS default.
+
+C2. Full native resolution with several full-screen passes                                      HIGH (GPU-bound)
+    iPhone native ~1170x2532 = ~3 M pixels, each with: the uber block shader, SSAO (half res), bloom, the
+    level's full-screen look pass, depth copy. Render scale 0.85-0.9 + URP spatial upscaler / FSR is hard to
+    see on a retina phone and cuts pixel work ~20-30%.  THIS IS A QUALITY TRADE-OFF - only with a side-by-side
+    test. Same for soft shadows HIGH -> MEDIUM and checking whether SSAO is visible on the flat-shaded cubes.
+
+C3. Uber leg shader register pressure                                                           MED (measure)
+    All levels' leg art is compiled into one fragment program; untaken branches still raise the register
+    count, which lowers occupancy on Apple GPUs. Measure in an Xcode GPU frame capture (shader statistics).
+    If high: per-look keyword variants on the runtime material copies (at most two looks are on screen).
+
+C4. JourneyMenu live level views                                                                MED (menu, battery)
+    Where:  MenuDioramaRig (scene: postProcessing 1, maxCamerasPerFrame 4, renderScale 0.62 -> 620x347 RTs).
+    Why:    up to 4 extra URP camera renders per frame, each with post-processing, into small node views; 19
+            RenderTextures (~1.3 MB each, ~25 MB) exist even for levels that are never on screen.
+    Fix:    post-processing off for the node views (they are small) or show the baked postcards and render live
+            only for the current level; create RTs on first Request; maxCamerasPerFrame 2 (nodes refresh every
+            2-6 frames anyway). Check visually - the post look on the views is the only thing that could change.
+
+
+----------------------------------------------------------------------------------------------------------
+D. PROJECT / PLAYER SETTINGS
+----------------------------------------------------------------------------------------------------------
+D1. accelerometerFrequency = 60 Hz, but no script reads the accelerometer/gyro -> set to Disabled.
+    Free CPU + battery, no visible change.
+D2. Metal API Validation is ON for the generated Xcode project: slows runs launched from Xcode (not TestFlight).
+    Turn it off in the scheme when measuring, otherwise numbers look worse than they are.
+D3. enableFrameTimingStats = off. Turn on to read real CPU/GPU frame times on device (FrameTimingManager)
+    for a small dev overlay.
+D4. Incremental GC is on (good). Script call optimisation "slow and safe" - leave (the saves use exceptions).
+D5. Application.targetFrameRate = 60 is set only by the menus (it carries into the game because JourneyMenu is
+    build scene 0). If the game scene is ever opened first (deep link / tutorial path), it would run at the
+    iOS default 30 fps. Cheap insurance: set it in the game scene too.
+
+
+----------------------------------------------------------------------------------------------------------
+E. BUGS FOUND (not performance)
+----------------------------------------------------------------------------------------------------------
+E1. AutoSave312.Levels = 17, but 3.12 has 19 levels. Auto's per-level equalizer clamps to index 16, so levels
+    16, 17, 18 and 19 share one "how hard is this level for you" slot - dying a lot in one of them eases all
+    four. Fix: Levels = 24 (Fix() already resizes the saved arrays).
+E2. Music import mismatch for theme_v9..v13 (A1).
+E3. Level 8 (Pencil) arrow colour is graphite (0.15, 0.15, 0.16) but the chevron shader is ADDITIVE, so on the
+    white paper the corner arrows are close to invisible. (Covered by today's ArrowClarity312 backing.)
+E4. Game -> menu uses a synchronous LoadScene (A2): the only scene switch without a fade/async load.
+
+
+----------------------------------------------------------------------------------------------------------
+F. HOW TO MEASURE (before / after each fix)
+----------------------------------------------------------------------------------------------------------
+- Door hitches: TransitionHitchProbe.Begin(startCheckpoint, transitions, timeScale) (Assets/Scene312, editor)
+  -> Logs/TransitionHitch.txt.
+- On device: Development Build + Autoconnect Profiler; Xcode Instruments "Time Profiler" (CPU) and
+  "Metal System Trace" / GPU frame capture (GPU, shader stats). Turn off Metal API Validation first (D2).
+- Frame Debugger in the editor for B2 (look for "not SRP batched: MaterialPropertyBlock").
+- Memory: Memory Profiler package snapshot after reaching level 3 (all 19 worlds built - A3).
+
+
+----------------------------------------------------------------------------------------------------------
+G. SUGGESTED ORDER (impact / effort)
+----------------------------------------------------------------------------------------------------------
+ 1. A1 music import          minutes, removes a real door hitch on levels 10-14
+ 2. D1 accelerometer off     minutes
+ 3. E1 Auto levels 17 -> 24  minutes
+ 4. A2 async menu load + lazy dioramas
+ 5. A4 PSO warm-up (GraphicsStateCollection)
+ 6. B2 + B1 track shading (batching + windowed update)
+ 7. A5 cube pooling
+ 8. A3 lazy level worlds
+ 9. B3 / C4 menu canvas split + live views
+10. C1-C3 GPU: confirm quality level, then decide on render scale with a side-by-side test

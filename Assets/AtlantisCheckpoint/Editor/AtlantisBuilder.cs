@@ -198,7 +198,7 @@ public static class AtlantisBuilder
         ctl.looks = looks.ToArray();
         var guides = new List<Color>(ctl.guideColors ?? new Color[0]);
         while (guides.Count < Design + 1) guides.Add(Color.white);
-        guides[Design] = new Color(0.75f, 1f, 0.97f, 0.9f);
+        guides[Design] = new Color(0.1f, 1.5f, 1.8f, 1f);   // glowing electric cyan: clear on the pale sand deck and the dark water
         ctl.guideColors = guides.ToArray();
         EditorUtility.SetDirty(ctl);
 

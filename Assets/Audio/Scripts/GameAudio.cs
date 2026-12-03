@@ -21,7 +21,7 @@ using UnityEngine.SceneManagement;
 /// Nothing allocates per play.
 /// </summary>
 [DefaultExecutionOrder(-50)]
-public class GameAudio : MonoBehaviour
+public partial class GameAudio : MonoBehaviour   // + GameAudio.Modes.cs: boost / fast / slow / one-side mode sounds
 {
     public static GameAudio I { get; private set; }
 
@@ -111,7 +111,9 @@ public class GameAudio : MonoBehaviour
         OnSceneLoaded(SceneManager.GetActiveScene(), LoadSceneMode.Single);
     }
 
-    static bool IsAudioScene(string name) => name == GameLaunchRequest.MenuScene || name == GameLaunchRequest.GameScene;
+    static bool IsAudioScene(string name) => IsMenuScene(name) || GameLaunchRequest.IsGameScene(name);
+    /// <summary>MainUi, and the prototype journey map menu (JourneyMenu) which plays the same menu music.</summary>
+    static bool IsMenuScene(string name) => name == GameLaunchRequest.MenuScene || name == "JourneyMenu";
 
     static void OnSceneLoaded(Scene s, LoadSceneMode mode)
     {
@@ -141,6 +143,7 @@ public class GameAudio : MonoBehaviour
 
         deckA = NewDeck("MusicA");
         deckB = NewDeck("MusicB");
+        InitModes();
 
         pool = new Voice[PoolSize];
         for (int i = 0; i < PoolSize; i++)
@@ -182,12 +185,13 @@ public class GameAudio : MonoBehaviour
 
     void OnScene(Scene s)
     {
-        inMenu = s.name == GameLaunchRequest.MenuScene;
+        inMenu = IsMenuScene(s.name);
         gamePaused = false;
         runner = inMenu ? null : FindFirstObjectByType<CubeRailRunner>();
         gen = inMenu ? null : FindFirstObjectByType<DynamicPathGenerator>();
         ctl = inMenu ? null : FindFirstObjectByType<CheckpointRunController>();
         StopAllSfx();
+        ResetModes();
         duckAmount = 0f;
         pendingLevel = 0;
     }
@@ -243,6 +247,7 @@ public class GameAudio : MonoBehaviour
             if (paused && v.src.isPlaying) { v.src.Pause(); v.paused = true; }
             else if (!paused && v.paused) { v.src.UnPause(); v.paused = false; }
         }
+        I.PauseBeds(paused);
     }
 
     /// <summary>Dips the music by `amount` (0..1) for `seconds`.</summary>
@@ -278,7 +283,7 @@ public class GameAudio : MonoBehaviour
         v.src.clip = clip;
         float jitterDb = e.volumeJitterDb > 0f ? Random.Range(-e.volumeJitterDb, e.volumeJitterDb) : 0f;
         v.src.volume = Mathf.Clamp01(e.volume * volume * Mathf.Pow(10f, jitterDb / 20f) * SaveSystem.Data.settings.sfxVolume);
-        float key = e.followsKey ? Mathf.Pow(2f, KeyShift / 12f) : 1f;
+        float key = e.followsKey ? Mathf.Pow(2f, KeyShift / 12f) * modePitch : 1f;   // + the special mode's music shift
         v.src.pitch = e.pitch * pitch * key * (1f + (e.pitchJitter > 0f ? Random.Range(-e.pitchJitter, e.pitchJitter) : 0f));
         v.src.panStereo = Mathf.Clamp(pan, -1f, 1f);
         v.src.Play();
@@ -381,11 +386,13 @@ public class GameAudio : MonoBehaviour
     {
         float dt = Time.unscaledDeltaTime;
         bool dead = runner != null && runner.IsGameOver;
+        UpdateModes(dt, dead);
 
         float target = MusicOn ? (inMenu ? bank.musicMenu : bank.musicGame) * SaveSystem.Data.settings.musicVolume : 0f;
         float cut = 22000f;
         if (gamePaused) { target *= bank.musicPaused; cut = bank.pausedCutoffHz; }
         else if (dead) { target *= bank.musicDead; cut = bank.deadCutoffHz; }
+        if (modeCut < cut) cut = modeCut;   // slow motion muffles it too
         target *= 1f - CurrentDuck();
 
         // which level's track: switch once the wanted level has held for a moment (no flicker during a restart)
@@ -425,6 +432,7 @@ public class GameAudio : MonoBehaviour
         float v = musicLevel * Mathf.Sin(d.gain * Mathf.PI * 0.5f);
         d.intro.volume = v;
         d.loop.volume = v;
+        d.intro.pitch = d.loop.pitch = modePitch;   // special modes: up a gear / sinking in slow motion (1 in the menu)
         float c = Mathf.Min(cutoff, d.sweep);
         bool filt = c < 18000f;
         d.introLp.enabled = d.loopLp.enabled = filt;

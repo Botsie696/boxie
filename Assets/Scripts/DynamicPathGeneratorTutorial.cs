@@ -156,17 +156,22 @@ public partial class DynamicPathGenerator
     /// </summary>
     /// <summary>
     /// The fixed tutorial track: the heading of scripted legs 1..8, in the opening leg's frame (F = its heading,
-    /// R = its right, D = down). Every run lays the same legs, so every lesson corner is the same shape each time:
-    ///   F -> R (1 tap) -> D (1 tap) -> B (1 tap) -> R (1 tap) -> D (1 tap) -> L (no tap) -> D (flip) -> L (flip, then the obstacle leg).
-    /// With the scene's own taps (MainScene prop camera 3.11) the five one-tap corners ask right, right, left,
-    /// left, left, so both halves are taught on the track and not only standing still.
-    /// Only drops, never climbs: after a climb the runner comes out on the underside of the next level leg, out of
-    /// sight of the camera, which is where the old searched layout sometimes sent the player.
+    /// R = its right, U = up, D = down). Every run lays the same legs, so every lesson corner is the same shape each time:
+    ///   F -> R (1 tap) -> U (1 tap) -> B (1 tap) -> R (1 tap) -> D (1 tap) -> L (no tap) -> D (flip) -> L (flip, then the obstacle leg).
+    /// Nothing UNDER the beam in the first corners (2026-12-02, the user: going under first is hard to understand): a
+    /// right turn, a climb (its safe side is the TOP, in plain view), a left turn - and only then the first underside, as
+    /// the runner comes out under that left leg after the climb (it rolls off it onto a visible side). The first corner
+    /// that asks the player to roll UNDER the beam is the fifth (into the drop), then the flip under and the obstacle.
+    /// Why a climb at the second corner: five one-tap corners in a row force the second one onto a vertical leg (a
+    /// one-roll turn is always square to both the leg and the face the runner lands on), so it is up or down - and down
+    /// means rolling to the hidden underside at the second corner (the old layout: R, D, B, ...).
+    /// The lesson camera (3.13 Tut313LessonView) sees the right and back sides and the top, so corners 1-4's safe sides
+    /// face it. Clear of itself at both lesson-leg length sets (3.12 / 3.13) with pathClearance 3.
     /// </summary>
     enum TutorialHeading { F, R, L, B, U, D }
     static readonly TutorialHeading[] TutorialPreset =
     {
-        TutorialHeading.R, TutorialHeading.D, TutorialHeading.B, TutorialHeading.R,
+        TutorialHeading.R, TutorialHeading.U, TutorialHeading.B, TutorialHeading.R,
         TutorialHeading.D, TutorialHeading.L, TutorialHeading.D, TutorialHeading.L
     };
 

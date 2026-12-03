@@ -4,7 +4,7 @@ using UnityEditor.Build.Reporting;
 using UnityEngine;
 
 /// <summary>Exports the iOS Xcode project (every enabled build scene; MainUi first) to Builds/iOS_Xcode_3_14 and writes a
-/// one-line result to Builds/iOS_Xcode_3_14_result.txt. Names / signing come from Player Settings (Boxicle,
+/// one-line result to Builds/iOS_Xcode_3_14_result.txt. Names / signing come from Player Settings (Bloop.io,
 /// com.botsie.boxicle, automatic signing, team picked on the Mac).</summary>
 public static class NeonIosBuild
 {
@@ -18,8 +18,40 @@ public static class NeonIosBuild
         EditorApplication.delayCall += Run;
     }
 
+    /// <summary>Compiles the leg shader's ForwardLit fragment for Metal (~5 s). Returns null if it compiles, else the reason.
+    /// Guards against a repeat of 3_15 / 3_16: Metal timed out on this shader, the build cache then reported 0 errors and
+    /// the device drew no legs.</summary>
+    public static string MetalLegShaderCheck()
+    {
+        const string path = "Assets/PixelCheckpoint/Shaders/FlatFaceBlockPixel.shader";
+        var sh = AssetDatabase.LoadAssetAtPath<Shader>(path);
+        if (sh == null) return null;
+        var sub = ShaderUtil.GetShaderData(sh).GetSerializedSubshader(0);
+        for (int i = 0; i < sub.PassCount; i++)
+        {
+            var p = sub.GetPass(i);
+            if (p.Name != "ForwardLit") continue;
+            var t0 = System.DateTime.Now;
+            var info = p.CompileVariant(UnityEditor.Rendering.ShaderType.Fragment, new string[0],
+                UnityEditor.Rendering.ShaderCompilerPlatform.Metal, BuildTarget.iOS, true);
+            if (info.Success) return null;
+            string err = "leg shader " + path + " ForwardLit does not compile for Metal (" +
+                         (System.DateTime.Now - t0).TotalSeconds.ToString("F0") + " s) - legs would be missing on iOS:";
+            if (info.Messages != null) foreach (var m in info.Messages) err += "\n  " + m.message;
+            return err;
+        }
+        return null;
+    }
+
     static void Run()
     {
+        string metal = MetalLegShaderCheck();
+        if (metal != null)
+        {
+            System.IO.File.WriteAllText(ResultFile, "ABORTED " + metal);
+            Debug.LogError("[NeonIosBuild] ABORTED " + metal);
+            return;
+        }
         var scenes = new System.Collections.Generic.List<string>();
         foreach (var sc in EditorBuildSettings.scenes) if (sc.enabled) scenes.Add(sc.path);
         var opts = new BuildPlayerOptions

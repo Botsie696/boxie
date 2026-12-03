@@ -362,7 +362,7 @@ public class MainMenuController : MonoBehaviour
         float cy = -topBarHeight * 0.5f;
         var title = NewText(topBar, "Title", titleFont, 66f, Color.white, TextAlignmentOptions.Left);
         Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(margin, cy), new Vector2(520f, 100f), new Vector2(0f, 0.5f));
-        title.text = "BOXICLE";
+        title.text = "BLOOP.IO";
         title.characterSpacing = 4f;
         AddShadow(title);
         // the best score, small and quiet under the title (only once there is one)
@@ -386,12 +386,24 @@ public class MainMenuController : MonoBehaviour
         Place(gearHit.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(124f, 124f), new Vector2(0.5f, 0.5f));
         gearBtn.onClick.AddListener(() => ShowSettings(true));
 
+        // round tutorial button left of the gear, same look: replays the short tutorial any time (Tut313Replay -
+        // scene "MainScene prop camera 3.13 tutorial", which ends back on the menu)
+        Button helpBtn = NewButton(topBar, "Tutorial", MenuIcons.Round, panel, out RectTransform helpRt);
+        Place(helpRt, new Vector2(1f, 1f), new Vector2(-margin - 96f - 20f, cy), new Vector2(96f, 96f), new Vector2(1f, 0.5f));
+        var helpMark = NewText(helpRt, "Mark", titleFont, 60f, new Color(1f, 1f, 1f, 0.92f), TextAlignmentOptions.Center);
+        Place(helpMark.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(96f, 96f), new Vector2(0.5f, 0.5f));
+        helpMark.text = "?";
+        helpMark.raycastTarget = false;
+        var helpHit = NewImage(helpRt, "Hit", null, new Color(0f, 0f, 0f, 0f));
+        Place(helpHit.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(124f, 124f), new Vector2(0.5f, 0.5f));
+        helpBtn.onClick.AddListener(() => { MenuFeedback.Selection(); GameAudio.Play(Sfx.UiTap); Tut313Replay.Open(); });
+
         // glass coin pill that hugs its content: icon, 12 px, number
         Image pill = NewImage(topBar, "Coins", MenuIcons.Pill, panel);
         pill.pixelsPerUnitMultiplier = 32f / 40f;
         pill.raycastTarget = false;
         coinPill = pill.rectTransform;
-        Place(coinPill, new Vector2(1f, 1f), new Vector2(-margin - 96f - 20f, cy), new Vector2(200f, 80f), new Vector2(1f, 0.5f));
+        Place(coinPill, new Vector2(1f, 1f), new Vector2(-margin - 2f * (96f + 20f), cy), new Vector2(200f, 80f), new Vector2(1f, 0.5f));
         Image ci = NewImage(coinPill, "Icon", MenuIcons.Coin, Color.white);
         Place(ci.rectTransform, new Vector2(0f, 0.5f), new Vector2(14f, 0f), new Vector2(56f, 56f), new Vector2(0f, 0.5f));
         ci.raycastTarget = false;

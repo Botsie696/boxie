@@ -1,0 +1,4 @@
+Android Firebase config goes in this folder: google-services.json
+Firebase console (project bloop-ca080) > Project settings > Your apps > Add app > Android
+Package name: com.Botsie.Boxicle (exact case) > Download google-services.json > put it here.
+Delete this note once the file is in.

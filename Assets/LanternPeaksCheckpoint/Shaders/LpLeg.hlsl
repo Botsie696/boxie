@@ -26,11 +26,13 @@ void LpWood(int variant, out half3 base, out half3 dark, out half3 light)
     else                   { base = NlHex(158, 112, 80);  dark = NlHex(86, 56, 42);   light = NlHex(200, 156, 116); }   // walnut
 }
 
-// The face tone: deck in the last warm light, the side turned to screen-left warm, the other a cool blue shade.
+// The face tone. Under the orthographic camera the three visible faces must part by VALUE (the user: the legs were hard
+// to read): deck brightest in the last warm light, the side turned to screen-left clearly a step darker and warm, the other
+// side a deep cool blue shade - three distinct steps, never two faces alike.
 half3 LpTone(half3 c, half sideLit, bool deck)
 {
-    if (deck) return c * half3(1.04h, 1.0h, 0.94h);
-    return lerp(c * half3(0.5h, 0.55h, 0.76h), c * half3(0.9h, 0.86h, 0.8h), sideLit);
+    if (deck) return c * half3(1.12h, 1.07h, 0.98h);
+    return lerp(c * half3(0.34h, 0.4h, 0.6h), c * half3(0.74h, 0.66h, 0.56h), sideLit);
 }
 
 // A stepped pillar with a house and a curved roof on it, as a silhouette (for the paintings). Returns its SDF.
@@ -211,6 +213,8 @@ half3 LpLegColor(float3 posOS, float3 nOS, float3 nWS, float3 wp, half3 col, hal
             c = lerp(c, ink, SrFill(endD - 0.014, aa));
         }
         c = lerp(c, ink, SrFill(rim - 0.012, aa));
+        // a bright lip just inside the ink outline: the deck's edge catches the light, so the deck parts from its sides
+        c = lerp(c, woodL * 1.25h, SrFill(abs(rim - 0.022) - 0.008, aa) * 0.85h);
         c = LpTone(c, 1.0h, true);
         return c * shadeMul + glow;
     }
@@ -275,7 +279,9 @@ half3 LpLegColor(float3 posOS, float3 nOS, float3 nWS, float3 wp, half3 col, hal
     float sj = (u + offR) / lenR;
     float si = floor(sj);
     float sh = PixHash2(float2(si, row * 7.0 + serial));
-    c = lerp(wood, woodL, (half)(0.1 + 0.45 * sh));
+    // the siding is stained darker than the deck planks, so the walking surface always pops
+    half3 stain = lerp(wood, woodD, 0.42h);
+    c = lerp(stain, wood, (half)(0.1 + 0.4 * sh));
     c *= (half)(1.0 + 0.06 * sin(u * 20.0 + LpWash(float2(u * 0.6, row * 3.0 + y * 6.0)) * 6.0));
     c = lerp(c, woodD * 0.6h, SrFill(min(frac(sj), 1.0 - frac(sj)) * lenR - 0.01, aa));        // butt joints
     c = lerp(c, woodD * 0.55h, SrFill(abs(ry * 0.2 - 0.0) - 0.008, aa) * (half)step(0.02, y)); // row gaps
@@ -284,7 +290,7 @@ half3 LpLegColor(float3 posOS, float3 nOS, float3 nWS, float3 wp, half3 col, hal
     half3 beam = lerp(woodD, wood, 0.5h) * (half)(1.0 + 0.06 * sin(u * 9.0 + LpWash(float2(u * 0.4, 3.0)) * 8.0));
     c = lerp(c, beam, SrFill(0.8 - y, aa));
     c = lerp(c, c * 0.6h, SrFill(abs(y - 0.79) - 0.012, aa));
-    c = lerp(c, c * 1.25h + 0.02h, SrFill(abs(y - 0.965) - 0.012, aa));
+    c = lerp(c, woodL * 1.15h, SrFill(abs(y - 0.962) - 0.014, aa) * 0.9h);                  // the lit top lip (strong)
 
     // the paintings: one slot per ~9 units of leg (a long leg gets several, never every slot), each centred in its slot
     float nSlots = max(1.0, floor(L / 9.0));
@@ -337,6 +343,8 @@ half3 LpLegColor(float3 posOS, float3 nOS, float3 nWS, float3 wp, half3 col, hal
     float moss = LpWash(float2(u * 1.3 + serial, 2.0)) + (y - 0.86) * 1.2 - 0.62;
     c = lerp(c, LpLeafCol(float2(u, y) * 2.0 + serial, sideLit * 0.8h), SrFill(-moss, aa) * (half)step(0.8, y) * (half)step(0.5, h3));
 
+    // depth: the side darkens toward its foot (the deck above shades it)
+    c *= (half)lerp(0.68, 1.0, smoothstep(0.0, 0.55, y));
     // ink round the leg: foot, deck edge, ends
     c = lerp(c, ink, SrFill(y - 0.03, aa));
     if (hasLeg) c = lerp(c, ink, SrFill(endD - 0.03, aa));

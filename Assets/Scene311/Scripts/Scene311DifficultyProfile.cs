@@ -435,6 +435,9 @@ public class Scene311DifficultyProfile : Scene310DifficultyProfile
         s.shieldGapScale = 1f / Mathf.Max(0.05f, pf * m.shieldFreq);
 
         ApplySignature(s, x, m, ff);
+        // 3.12 learner level 1 (brand new player): the only half turns are the planned ones (the finale's singles).
+        if (!ff && m.learner >= 0.75f)
+            for (int p = 0; p < len; p++) if (s.plan[p].wantTaps != 2) s.plan[p].oneTap = true;
         return s;
     }
 
@@ -447,7 +450,9 @@ public class Scene311DifficultyProfile : Scene310DifficultyProfile
         switch (s.signature)
         {
             case FinaleSignature311.TwoRollPairs:
-                for (int p = fs + 2; p + 1 < fe; p += 6) { s.plan[p].wantTaps = 2; s.plan[p + 1].wantTaps = 2; }
+                // 3.12 learner level 1: one half turn at a time (a pair right after the tutorial was the main killer).
+                bool singles = !ff && m.learner >= 0.5f;
+                for (int p = fs + 2; p + 1 < fe; p += 6) { s.plan[p].wantTaps = 2; if (!singles) s.plan[p + 1].wantTaps = 2; }
                 break;
             case FinaleSignature311.Staircase:
                 for (int p = fs; p < fe; p++) { s.plan[p].family = 0; s.plan[p].durScale = staircaseDurScale; }

@@ -100,6 +100,8 @@ public class ShopController : MonoBehaviour
     const float PanelH = 640f, PrimaryY = 46f, PrimaryH = 150f, CarouselY = 228f;
     int selected = -1;
     bool snapping, dragging, open, busy;
+    /// <summary>The shop is on screen (analytics: TelemetryGameHooks).</summary>
+    public bool IsOpen => open;
     float snapTarget, shownCoins, denyT, reveal = -1f, toastT = -1f, hintT;
     int lastCoins = int.MinValue;
     float perkPop;

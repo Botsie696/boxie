@@ -262,6 +262,7 @@ namespace Heroes.Build
             var runner = UnityEngine.Object.FindFirstObjectByType<CubeRailRunner>();
             if (runner == null) return "no runner";
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Kit.PrefabDir + "/Hero_" + name + ".prefab");
+            if (prefab == null) prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Kit.PrefabDir + "/" + name + ".prefab");   // Curly, cube / screen characters
             if (prefab == null) return "no prefab " + name;
             foreach (HeroCharacter old in runner.GetComponentsInChildren<HeroCharacter>(true)) UnityEngine.Object.Destroy(old.gameObject);
             Transform parent = FindDeep(runner.transform, "CubeMesh");

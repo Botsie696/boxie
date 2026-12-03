@@ -1,4 +1,4 @@
-// Boxicle 3.12 sound effects - every SFX is synthesised here (no samples), tuned to the notes BOTH level themes share
+// Bloop.io 3.12 sound effects - every SFX is synthesised here (no samples), tuned to the notes BOTH level themes share
 // (theme = D/A major, hip-hop = E minor, both over an A bass): A + the D major pentatonic D E F# A B. Chords are sus2
 // (A B E) - open and modern, never nursery-major. GameAudio also shifts these with each level's music key.
 //
@@ -300,6 +300,129 @@ S.deny = (() => {
   const bump = () => { const x = buf(0.12); let p = 0; for (let i = 0; i < x.length; i++) { const t = i / SR; p += TAU * NOTE.E4 * (1 - 0.06 * t / 0.12) / SR; x[i] = (Math.sin(p) + 0.3 * Math.sin(2 * p) + 0.12 * Math.sin(3 * p)) * env(t, 0.004, 0.035); } return x; };
   add(b, bump(), 0, 0.6); add(b, bump(), 0.13, 0.5);
   return fadeEdges(lowpass(b, 2500), 0.5, 20);
+})();
+
+// ------------------------------------------------------------------ SPECIAL MODES (GameAudio.Modes.cs)
+// So a player hears that a special stretch has begun without having to look: a stinger as it starts, a quiet bed while it
+// lasts (a seamless loop GameAudio crossfades in and out), and the music itself shifts live on the decks (up a semitone
+// on boost legs / fast mode, down and muffled in slow motion). Obstacle legs keep their own sounds.
+//   boost  (zig-zag boost legs, camera zooms out)   ZOOM in, wind rush bed, falling whoosh out
+//   fast   (autopilot: power diamond / bought boost) engine + turbine bed (spooled up and down live; power_up/end exist)
+//   slow   (slow-motion legs)                        tape-stop dive in, slow heartbeat + dark drone bed, spin-up out
+//   side   (one-side zone: every tap on one side)    double sonar ping in, open-fifth shimmer bed (both panned to that side)
+// Loops: rendered past their length and the extra crossfaded into the start. 'power' for noise (uncorrelated), 'linear'
+// for beds built from whole cycles of the loop length (the tail IS the head, so gains must sum to 1).
+function loopify(b, L, curve = 'power') {
+  const n = Math.round(L * SR), x = b.length - n; const o = b.slice(0, n);
+  for (let i = 0; i < x; i++) {
+    const k = i / x; const gi = curve === 'linear' ? k : Math.sin(k * Math.PI / 2), go = curve === 'linear' ? 1 - k : Math.cos(k * Math.PI / 2);
+    o[i] = b[i] * gi + b[n + i] * go;
+  }
+  return o;
+}
+// a soft low punch with the harmonics a phone speaker can play (f falls from f0 + df to f0)
+function punch(len, f0, df, dropT, tau, h2 = 0.5, h3 = 0.25) {
+  const b = buf(len); let p = 0;
+  for (let i = 0; i < b.length; i++) { const t = i / SR; p += TAU * (f0 + df * Math.exp(-t / dropT)) / SR; b[i] = (Math.sin(p) + h2 * Math.sin(2 * p) + h3 * Math.sin(3 * p) + 0.12 * Math.sin(4 * p)) * env(t, 0.003, tau); }
+  return tailFade(b);
+}
+// a tone gliding from f0 to f1 (glide(t) 0..1), a few soft harmonics, own envelope
+function glideTone(len, f0, f1, glide, a, tau, harm = [1, 0.45, 0.25, 0.12]) {
+  const b = buf(len); let p = 0;
+  for (let i = 0; i < b.length; i++) { const t = i / SR; p += TAU * f0 * Math.pow(f1 / f0, glide(t)) / SR; let s = 0; harm.forEach((h, k) => { s += h * Math.sin((k + 1) * p); }); b[i] = s * env(t, a, tau); }
+  return tailFade(b);
+}
+
+// BOOST IN - "zoom": the rush of air past (noise band sweeping up, swelling, streaming away), the engine note jumping a
+// gear (A3 -> E5, fast then easing) and a soft kick-off punch. ~0.9 s.
+S.mode_boost_in = (() => {
+  const b = buf(1.0);
+  add(b, noiseSweep(0.9, 250, 7000, 2.2, (t, k) => Math.pow(Math.sin(Math.PI * Math.min(1, k * 1.6)), 2) * Math.exp(-Math.max(0, t - 0.32) / 0.25) * 0.7));
+  add(b, lowpass(glideTone(0.6, NOTE.A3, NOTE.E5, t => 1 - Math.exp(-t / 0.12), 0.03, 0.16), 3500), 0.02, 0.32);
+  add(b, punch(0.2, 70, 110, 0.02, 0.05), 0, 0.5);
+  return fadeEdges(trim(reverb(b, 0.12, 0.7, 0.3)), 1, 40);
+})();
+// BOOST OUT - the air dropping away: a falling whoosh and the gear note sliding back down (E5 -> A3). ~0.5 s.
+S.mode_boost_out = (() => {
+  const b = buf(0.6);
+  add(b, noiseSweep(0.5, 5000, 350, 1.8, (t, k) => Math.pow(Math.sin(Math.PI * Math.min(1, k * 2.5 + 0.05)), 1.5) * Math.exp(-t / 0.22) * 0.6));
+  add(b, lowpass(glideTone(0.4, NOTE.E5, NOTE.A3, t => 1 - Math.exp(-t / 0.1), 0.005, 0.1, [1, 0.35, 0.15]), 3000), 0, 0.22);
+  return fadeEdges(trim(reverb(b, 0.1, 0.7, 0.25)), 0.5, 30);
+})();
+// BOOST BED - wind rushing past: two noise bands whose centres and level drift in gusts (cycles that fit the loop). 3 s.
+S.mode_boost_loop = (() => {
+  const L = 3.0, b = buf(L + 0.4); let lp1 = 0, bp1 = 0, lp2 = 0, bp2 = 0;
+  for (let i = 0; i < b.length; i++) {
+    const t = i / SR, u = TAU * t / L;
+    const f1 = 900 * Math.pow(2, 0.6 * Math.sin(u + 0.3) + 0.25 * Math.sin(3 * u + 1.1)), f2 = 3200 * Math.pow(2, 0.4 * Math.sin(2 * u + 2.0));
+    const F1 = 2 * Math.sin(Math.PI * f1 / SR), F2 = 2 * Math.sin(Math.PI * f2 / SR);
+    let h = noise() - lp1 - bp1 / 1.6; bp1 += F1 * h; lp1 += F1 * bp1;
+    h = noise() - lp2 - bp2 / 2.5; bp2 += F2 * h; lp2 += F2 * bp2;
+    b[i] = (bp1 * 0.8 + bp2 * 0.35) * (0.75 + 0.25 * Math.sin(2 * u + 0.7) * Math.sin(u));
+  }
+  return loopify(b, L, 'power');
+})();
+// FAST BED (autopilot) - an engine: a buzzy A1 body (harmonics up to ~900 Hz carry it on a phone), its fifth, a soft 6 Hz
+// flutter, a turbine whine on A5 breathing once per loop, low rumble. Whole cycles in 2 s (55, 82.5, 880 Hz, 6 Hz).
+S.mode_fast_loop = (() => {
+  const L = 2.0, b = buf(L + 0.3); let p = 0, q = 0, w = 0, lp = 0;
+  for (let i = 0; i < b.length; i++) {
+    const t = i / SR, u = TAU * t / L, fl = 1 + 0.004 * Math.sin(TAU * 6 * t);
+    p += TAU * 55 * fl / SR; q += TAU * 82.5 * fl / SR; w += TAU * 880 * (1 + 0.003 * Math.sin(u)) / SR;
+    let s = 0; for (let h = 1; h <= 16; h++) s += Math.sin(h * p) / h * (h >= 3 ? 1 : 0.5);
+    let s2 = 0; for (let h = 1; h <= 10; h++) s2 += Math.sin(h * q) / h;
+    lp += 0.02 * (noise() - lp);
+    b[i] = s * 0.35 + s2 * 0.15 + Math.sin(w) * 0.06 * (0.6 + 0.4 * Math.sin(u)) + lp * 1.5;
+  }
+  return loopify(lowpass(lowpass(b, 2400), 2400), L, 'linear');
+})();
+// SLOW IN - time sinking: a tape-stop dive (A4 falling two octaves, slowing as it goes), the air going thick (falling
+// whoosh) and a deep soft boom, in a long dark tail. ~1.5 s.
+S.mode_slow_in = (() => {
+  const b = buf(1.6);
+  add(b, lowpass(glideTone(1.2, NOTE.A4, NOTE.A4 / 4, t => Math.min(1, Math.pow(t / 0.9, 0.7)), 0.01, 0.45, [1, 0.5, 0.3, 0.15]), 2500), 0, 0.4);
+  add(b, noiseSweep(1.0, 4500, 250, 1.6, (t, k) => Math.sin(Math.PI * Math.min(1, k * 1.4)) * Math.exp(-t / 0.5) * 0.45));
+  add(b, punch(0.8, 45, 60, 0.06, 0.22, 0.6, 0.35), 0.02, 0.55);
+  return fadeEdges(trim(reverb(b, 0.25, 0.82, 0.8)), 1, 60);
+})();
+// SLOW OUT - time snapping back: a tape spin-up (A2 -> A4, accelerating), a rising whoosh, a small A5 "back" chime. ~0.7 s.
+S.mode_slow_out = (() => {
+  const b = buf(0.8);
+  add(b, lowpass(glideTone(0.45, NOTE.A3 / 2, NOTE.A3 * 2, t => Math.min(1, Math.pow(t / 0.3, 1.6)), 0.02, 0.14, [1, 0.5, 0.25]), 3000), 0, 0.35);
+  add(b, noiseSweep(0.45, 300, 5500, 1.8, (t, k) => Math.pow(Math.sin(Math.PI * k), 2) * 0.4));
+  add(b, bell(NOTE.A5, 0.4, { a: 0.003, tau: 0.12 }), 0.3, 0.12);
+  return fadeEdges(trim(reverb(b, 0.15, 0.72, 0.35)), 0.5, 30);
+})();
+// SLOW BED - a slow heartbeat (50 bpm, lub-dub every 1.2 s, deep knocks with phone-speaker harmonics) over a dark breathing
+// drone (A2 + E3 as 110 / 165 Hz: whole cycles in the 2.4 s loop). The beats sit clear of the crossfade at the loop point.
+S.mode_slow_loop = (() => {
+  const L = 2.4, b = buf(L + 0.3);
+  const beat = (gain, f) => lowpass(punch(0.35, f, f * 0.6, 0.015, 0.07, 0.7, 0.4), 1200).map(v => v * gain);
+  for (const at of [0.4, 1.6]) { add(b, beat(1, 62), at); add(b, beat(0.6, 58), at + 0.27); }
+  for (let i = 0; i < b.length; i++) {
+    const t = i / SR, u = TAU * t / L, p = TAU * 110 * t, q = TAU * 165 * t;
+    b[i] += (Math.sin(p) + 0.3 * Math.sin(2 * p) + 0.6 * Math.sin(q) + 0.2 * Math.sin(2 * q)) * 0.08 * (0.7 + 0.3 * Math.sin(u));
+  }
+  return loopify(lowpass(b, 1800), L, 'linear');
+})();
+// SIDE IN - "this side": a soft double sonar ping (E5 then A5) with a little swish; GameAudio pans it to the tap side. ~0.6 s.
+S.mode_side_in = (() => {
+  const b = buf(0.7);
+  add(b, fmBell(NOTE.E5, 0.5, { ratio: 2, index: 0.8, tau: 0.14, itau: 0.03 }), 0, 0.4);
+  add(b, fmBell(NOTE.A5, 0.55, { ratio: 2, index: 0.9, tau: 0.18, itau: 0.03 }), 0.11, 0.45);
+  add(b, noiseSweep(0.18, 1200, 4500, 1.5, (t, k) => Math.sin(Math.PI * k) * 0.1));
+  return fadeEdges(trim(reverb(b, 0.2, 0.75, 0.4)), 0.5, 30);
+})();
+// SIDE BED - an open-fifth shimmer (A4 E5 A5, each with a partner 0.25 Hz up for a slow chorus; every partial whole
+// cycles in 4 s), each swelling on its own slow cycle. A fifth over the A bass sits under every chord of the theme. Panned.
+S.mode_side_loop = (() => {
+  const L = 4.0, b = buf(L + 0.5), P = [[NOTE.A4, 1], [NOTE.E5, 0.7], [NOTE.A5, 0.35]];
+  for (let i = 0; i < b.length; i++) {
+    const t = i / SR, u = TAU * t / L; let s = 0;
+    P.forEach(([f, a], k) => { s += a * (Math.sin(TAU * f * t) + Math.sin(TAU * (f + 0.25) * t + k)) * (0.65 + 0.35 * Math.sin(u * (k + 1) + k * 1.7)); });
+    b[i] = s;
+  }
+  return loopify(lowpass(b, 5000), L, 'linear');
 })();
 
 // ------------------------------------------------------------------ write

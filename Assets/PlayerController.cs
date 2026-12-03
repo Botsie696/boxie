@@ -11,7 +11,7 @@ public class CubeRailRunner : MonoBehaviour
     // cartoon cow world, MooCheckpoint), Apocalypse (ApocalypseCheckpoint); 14 = the grand finale Neo Edo (FinaleCheckpoint).
     // Haunted, Neon Shore, Offworld, Green Valley and Tsukiyo are benched (assets kept, NeonLevelsBuilder.Lineup).
     public enum DebugLevel { Off = 0, Level1 = 1, Level2, Level3, Level4, Level5, Level6, Level7, Level8, Level9, Level10,
-        Level11_LanternPeaks, Level12_TheMooooo, Level13_Apocalypse, Level14_NeoEdoFinale, Level15_CyberCity, Level16_Atlantis = 16, Level17_VerdantSpires = 17 }
+        Level11_LanternPeaks, Level12_TheMooooo, Level13_Apocalypse, Level14_NeoEdoFinale, Level15_CyberCity, Level16_Atlantis = 16, Level17_VerdantSpires = 17, Level18_NewFriend = 18, Level19_OceanDrive = 19 }
     const string DebugScene = "MainScene prop camera 3.12";
 
     [Header("DEBUG - Scene 3.12 only (Editor only)")]
@@ -27,7 +27,8 @@ public class CubeRailRunner : MonoBehaviour
         get
         {
 #if UNITY_EDITOR
-            return SceneManager.GetActiveScene().name == DebugScene;
+            string sn = SceneManager.GetActiveScene().name;
+            return sn == DebugScene || GameLaunchRequest.IsTestCopy(sn);
 #else
             return false;
 #endif
@@ -363,6 +364,7 @@ public class CubeRailRunner : MonoBehaviour
         missPending = plankPending = rescuedThisLeg = fallLatched = false;
         cornerFor = null;
         cornerOk = false;
+        forkOk = false;   // 3.15
         zCarry = 0f;
         earlyWasOff = false;
         earlyTurnDist = -1f;
@@ -1166,7 +1168,7 @@ public class CubeRailRunner : MonoBehaviour
         {
             // DifficultyProfile: the real next leg is taken by the exact corner check (FairCornerStep), not by
             // whichever physics step the probe first reaches it on. Anything else it hits (a decoy) is taken here.
-            if (hit.transform != currentCube && !(FairCorners && cornerOk && hit.transform == cornerNext))
+            if (hit.transform != currentCube && !(FairCorners && cornerOk && (hit.transform == cornerNext || (forkOk && hit.transform == forkNext))))
             {
                 // An OLDER leg still standing (not culled yet) in the way: a crash, never a landing - landing on it
                 // would carry the runner back along the track it already ran and the run would never end.
@@ -1248,6 +1250,7 @@ public class CubeRailRunner : MonoBehaviour
         plankPendingId = plankRescuedId = plankFailedId = int.MinValue;
         cornerFor = null;
         cornerOk = false;
+        forkOk = false;   // 3.15
         zCarry = 0f;
         nextLegBuffer.Clear();
         flyCause = "offtrack";
@@ -1268,7 +1271,26 @@ public class CubeRailRunner : MonoBehaviour
         if (pathGen == null) pathGen = FindFirstObjectByType<DynamicPathGenerator>();
         cornerOk = pathGen != null && pathGen.TryGetCornerAfter(currentCube, out cornerNext, out cornerIn, out cornerOut, out cornerLast, out cornerLeg);
         if (cornerOk) cornerInner = SideFacing(cornerOut);
+        // 3.15 branches: a fork's corner has a second way on - the other branch, taken from its own face.
+        forkOk = cornerOk && pathGen.TryGetForkOther(currentCube, out forkNext, out forkOut);
+        if (forkOk) forkInner = SideFacing(forkOut);
     }
+
+    // ---- 3.15 branches (DynamicPathGenerator.Fork315.cs): forkOk is never set in any other scene ----
+    private bool forkOk;
+    private Transform forkNext;
+    private Vector3 forkOut;
+    private int forkInner, forkMissMinRolls;
+
+    // The runner goes the other branch's way: the corner it takes is that one from here on.
+    void UseForkBranch()
+    {
+        cornerNext = forkNext;
+        cornerOut = forkOut;
+        cornerInner = forkInner;
+        forkOk = false;
+    }
+    // ---- end 3.15 ----
 
     float CommitA => profile.cornerCommitOffset * (cornerNext != null ? cornerNext.lossyScale.x : WorldScale);
 
@@ -1295,7 +1317,8 @@ public class CubeRailRunner : MonoBehaviour
         if (runState != RunState.Playing || missPending || currentCube == null) return false;
         RefreshCorner();
         if (!cornerOk) return false;
-        if (PredictSide(out _) != cornerInner) return false;     // not on the face yet: the tap is for this corner
+        int predicted = PredictSide(out _);
+        if (predicted != cornerInner && !(forkOk && predicted == forkInner)) return false;     // not on the face yet: the tap is for this corner
         return SecondsToCorner < profile.preCornerBuffer;
     }
 
@@ -1362,12 +1385,13 @@ public class CubeRailRunner : MonoBehaviour
 
         // Early-turn bonus: remember how far before the corner the runner arrived on the turn face (only if it
         // had to turn on this leg).
-        if (currentSideIndex != cornerInner) { earlyWasOff = true; earlyTurnDist = -1f; }
+        if (currentSideIndex != cornerInner && !(forkOk && currentSideIndex == forkInner)) { earlyWasOff = true; earlyTurnDist = -1f; }
         else if (earlyWasOff && earlyTurnDist < 0f) earlyTurnDist = Mathf.Max(0f, -over);
 
         if (over < 0f) return false;
 
         // The corner is decided now, at its exact point (sub-step: the overshoot is carried onto the next leg).
+        if (forkOk && currentSideIndex == forkInner) UseForkBranch();   // 3.15: on the other branch's face - that way
         if (currentSideIndex == cornerInner)
         {
             bool early = earlyWasOff && earlyTurnDist >= 0f && profile.earlyTurnBonusCubes > 0f
@@ -1381,6 +1405,8 @@ public class CubeRailRunner : MonoBehaviour
 
         // A correct input already given but held back by the roll cooldown counts as on time.
         int predicted = PredictSide(out int moves);
+        if (forkOk && inputQueue.Count > 0 && predicted == forkInner && moves == DynamicPathGenerator.Rolls(currentSideIndex, forkInner))
+            UseForkBranch();   // 3.15: the queued rolls end on the other branch's face
         if (inputQueue.Count > 0 && predicted == cornerInner && moves == DynamicPathGenerator.Rolls(currentSideIndex, cornerInner))
         {
             while (inputQueue.Count > 0) ExecuteCode(DequeueInput());
@@ -1399,6 +1425,7 @@ public class CubeRailRunner : MonoBehaviour
         }
         missPending = true;
         missMinRolls = DynamicPathGenerator.Rolls(currentSideIndex, cornerInner);
+        forkMissMinRolls = forkOk ? DynamicPathGenerator.Rolls(currentSideIndex, forkInner) : -1;   // 3.15: either branch can rescue
         missMoves = 0;
         return true;
     }
@@ -1412,6 +1439,18 @@ public class CubeRailRunner : MonoBehaviour
         float over = AlongCorner - CommitA;
         float window = RescueWindowNow;
 
+        // 3.15 branches: reaching the other branch's face rescues onto that branch, by the same rule.
+        if (forkOk && currentSideIndex == forkInner && inputQueue.Count == 0)
+        {
+            if (missMoves == forkMissMinRolls && LastExecutedTapTime <= missTime + window + 0.0001f)
+            {
+                UseForkBranch();
+                Rescue(over);
+                return true;
+            }
+            FailMiss();
+            return true;
+        }
         if (currentSideIndex == cornerInner && inputQueue.Count == 0)
         {
             if (missMoves == missMinRolls && LastExecutedTapTime <= missTime + window + 0.0001f)

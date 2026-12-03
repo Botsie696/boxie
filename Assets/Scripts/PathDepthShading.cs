@@ -156,6 +156,10 @@ public class PathDepthShading : MonoBehaviour
         public bool plank;                // a bridge plank (DynamicPathGeneratorBridge.cs): tinted as its own material
         public float farAlpha = 1f;       // opacity from distance alone (far track fades), for things that sit on the cube
         public float farSize = 1f;        // size from distance alone (far track shrinks)
+        // 3.15 branches: a cube of the branch the runner did not take, and how it looked when it started to go.
+        public bool dying;
+        public float dieAlpha, dieShown, dieScale = 1f, dieGlow;
+        public Color dieColor;
     }
 
     private readonly Dictionary<GameObject, Entry> entries = new Dictionary<GameObject, Entry>();
@@ -212,6 +216,9 @@ public class PathDepthShading : MonoBehaviour
     /// has shrunk (1 near, farScale far ahead) - so coins and props on it can fade and shrink exactly like it.</summary>
     public float TrackOpacity(GameObject cube) => cube != null && entries.TryGetValue(cube, out Entry e) ? e.farAlpha : 1f;
     public float TrackSize(GameObject cube) => cube != null && entries.TryGetValue(cube, out Entry e) ? e.farSize : 1f;
+    /// <summary>The opacity the cube is drawn at right now - reveal, distance fade and crossed fade all in (0 = not drawn).</summary>
+    public float DrawnAlpha(GameObject cube) =>
+        cube != null && entries.TryGetValue(cube, out Entry e) && e.renderer != null && e.renderer.enabled && e.initialised ? e.shown.a : 0f;
 
     /// <summary>0 = the runner has not left this cube's leg .. 1 = left behind (eased over crossedFadeSeconds).</summary>
     public float CrossedAmount(GameObject cube)
@@ -381,12 +388,77 @@ public class PathDepthShading : MonoBehaviour
             }
         }
 
+        // 3.15 branches: the branch the runner did not take fades out, from the fork corner outward.
+        if (pathGen.ForkCollectDying(dyingCubes, dyingGone))
+            for (int i = 0; i < dyingCubes.Count; i++) FadeDying(dyingCubes[i], dyingGone[i], frame, first);
+
         // Forget cubes the generator has culled.
         dead.Clear();
         foreach (var kv in entries)
             if (kv.Key == null || kv.Value.seenFrame != frame) dead.Add(kv.Key);
         foreach (GameObject g in dead) entries.Remove(g);
     }
+
+    // ---- 3.15 branches (DynamicPathGenerator.Fork315.cs; nothing is ever dying in any other scene) ----
+    private readonly List<GameObject> dyingCubes = new List<GameObject>();
+    private readonly List<float> dyingGone = new List<float>();
+
+    // A cube of the unchosen branch: it keeps the colour it had and goes like a crossed leg (see-through, shrinking).
+    void FadeDying(GameObject cube, float gone, int frame, Transform first)
+    {
+        if (cube == null) return;
+        Entry e = GetEntry(cube, cube.transform != first);
+        e.seenFrame = frame;
+        if (e.renderer == null) return;
+        if (!e.dying)
+        {
+            e.dying = true;
+            // The colour on screen right now (level paint included), so nothing pops as the branch starts to go.
+            e.renderer.GetPropertyBlock(block);
+            Color now = block.HasColor(BaseColorId) ? block.GetColor(BaseColorId) : e.shown;
+            e.dieColor = now;
+            e.dieAlpha = e.initialised ? Mathf.Min(e.shown.a, now.a) : 0f;
+            e.dieShown = e.shownAmount;
+            e.dieScale = e.scale;
+            e.dieGlow = e.glow;
+        }
+        float keep = 1f - Mathf.Clamp01(gone);
+        e.shownAmount = e.dieShown * keep;
+        e.crossFade = 1f;
+        Color c = e.dieColor;
+        c.a = e.dieAlpha * keep;
+        bool fading = c.a < 0.999f;
+        if (fading != e.fading || !e.ghost)
+        {
+            e.fading = fading;
+            e.ghost = true;
+            e.renderer.sharedMaterial = fading ? GhostMaterialFor(e.opaque) : e.opaque;
+        }
+        if (e.visual != null)
+        {
+            e.renderer.enabled = e.shownAmount > 0.01f && c.a > 0.01f;
+            float s = e.dieScale * Mathf.Lerp(0.55f, 1f, keep);
+            if (Mathf.Abs(s - e.scale) > 0.001f) { e.scale = s; e.visual.localScale = new Vector3(s, s, 1f); }
+        }
+        else e.renderer.enabled = keep > 0.005f;
+        if (!e.renderer.enabled) return;
+        e.glow = e.dieGlow * keep;
+        e.shown = c;
+        e.renderer.GetPropertyBlock(block);
+        block.SetColor(BaseColorId, c);
+        block.SetColor(ColorId, c);
+        block.SetColor(EmissionId, new Color(c.r, c.g, c.b, 1f) * e.glow);
+        e.renderer.SetPropertyBlock(block);
+    }
+
+    // A tracked edge cube on a branch that just died moves to the same spot on the branch that was taken.
+    GameObject ForkRemapped(GameObject cube)
+    {
+        if (cube == null || routeIndex.ContainsKey(cube)) return cube;
+        GameObject to = pathGen.ForkRemap(cube);
+        return to != null ? to : cube;
+    }
+    // ---- end 3.15 ----
 
     void OnDisable()
     {
@@ -683,6 +755,15 @@ public class PathDepthShading : MonoBehaviour
                         extraPos.Add(legStart + d);
                         extraLeg.Add(leg);
                     }
+                // 3.15 branches: a waiting fork's other leg is drawn exactly like this (its twin) leg, cube for cube.
+                if (seg.forkAlt != null)
+                    for (int d = 0; d < seg.forkAlt.cubes.Count; d++)
+                    {
+                        if (seg.forkAlt.cubes[d] == null) continue;
+                        extraCube.Add(seg.forkAlt.cubes[d]);
+                        extraPos.Add(legStart + d);
+                        extraLeg.Add(leg);
+                    }
             }
         }
 
@@ -730,6 +811,7 @@ public class PathDepthShading : MonoBehaviour
         if (activeBoostFirst >= 0) target = Mathf.Min(target, activeBoostFirst);
 
         float pos;
+        rearCube = ForkRemapped(rearCube);   // 3.15: a branch swap keeps the edge where it was
         if (rearCube != null && routeIndex.TryGetValue(rearCube, out int ri))
         {
             pos = ri + rearFrac;
@@ -812,6 +894,7 @@ public class PathDepthShading : MonoBehaviour
         if (activeBoostLast >= 0) target = Mathf.Max(target, activeBoostLast);
 
         float pos;
+        frontierCube = ForkRemapped(frontierCube);   // 3.15: a branch swap keeps the drawn edge where it was (no pop)
         if (frontierCube != null && routeIndex.TryGetValue(frontierCube, out int fi))
         {
             pos = fi + frontierFrac;

@@ -18,6 +18,9 @@ public class SkillProfile311 : MonoBehaviour
     public static SkillProfile311 Instance { get; private set; }
     /// <summary>Bot tests: nothing is recorded or saved (the player's profile is left alone).</summary>
     public static bool RecordingOff;
+    /// <summary>Studies (L1Study312): everything is recorded as usual, but into a fresh profile that is never written to
+    /// disk (the editor's own skill311.json is left alone). Set with UseSandbox; lasts until play mode ends.</summary>
+    public static bool Sandbox { get; private set; }
     public SkillModel311 Model { get; private set; }
     /// <summary>The checkpoint whose level the current modifiers were made for, and how.</summary>
     public int AppliedCheckpoint { get; private set; }
@@ -223,7 +226,7 @@ public class SkillProfile311 : MonoBehaviour
 
     public void Save()
     {
-        if (Model == null || RecordingOff) return;
+        if (Model == null || RecordingOff || Sandbox) return;
         Model.S.sessionSeconds += Time.unscaledTime - sessionStart;
         sessionStart = Time.unscaledTime;
         try
@@ -236,6 +239,17 @@ public class SkillProfile311 : MonoBehaviour
         }
         catch (System.Exception e) { Debug.LogWarning("[SkillProfile311] could not save: " + e.Message); }
     }
+
+    /// <summary>Study: a brand-new player's profile from now on, kept in memory only (see Sandbox).</summary>
+    public void UseSandbox()
+    {
+        Sandbox = true;
+        Model = new SkillModel311(tuning, SkillSave311.New(tuning.startRating));
+        overlayDirty = true;
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetSandbox() { Sandbox = false; }
 
     /// <summary>Dev menu: wipe the skill profile.</summary>
     public void ResetProfile()

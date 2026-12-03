@@ -194,6 +194,15 @@ public partial class DynamicPathGenerator
         return false;
     }
 
+    /// <summary>PlaceStanding312 with the Ocean Drive palms on (these designs are never an L).</summary>
+    bool PlaceStandingPalms312(System.Collections.Generic.List<GameObject> cubes, DesignKind kind, int faces, int face, float meet, float span)
+    {
+        palmStanding312 = true;
+        bool done = PlaceStanding312(cubes, kind, faces, face, meet, span);
+        palmStanding312 = false;
+        return done;
+    }
+
     void Pole312(System.Collections.Generic.List<GameObject> cubes, int n, int ci, int face, bool spike, int blocks)
     {
         ci = Mathf.Clamp(ci, 0, n - 1);
@@ -248,6 +257,8 @@ public partial class DynamicPathGenerator
 
     ObstacleTheme312 theme312;   // the theme of the obstacle leg being laid (BuildPillarBody)
     bool sliderBody312;          // BuildSlider is building a moving obstacle's pillars
+    bool palmStanding312;        // Ocean Drive: laying a STANDING design that is not an L - its pillars are palms
+    int palmSerial312;           // which palm design / angle comes next
     CheckpointSet themeSet312;
 
     // Portals crossed when leg `serial` is laid, ignoring obstacleDesignLevelOverride (DesignLevelOf without the test hook).
@@ -298,7 +309,12 @@ public partial class DynamicPathGenerator
         if (sliderBody312 && theme312 == ObstacleTheme312.OvergrownTree) bodyTheme = ObstacleTheme312.Tram;
         else if (sliderBody312 && theme312 == ObstacleTheme312.NeonBollard) bodyTheme = ObstacleTheme312.HoverTruck;
         else if (sliderBody312 && theme312 == ObstacleTheme312.SeaMines) bodyTheme = ObstacleTheme312.Submarine;   // Atlantis
-        Mesh mesh = ObstacleThemes312.Body(bodyTheme);
+        else if (sliderBody312 && theme312 == ObstacleTheme312.LifeguardTower) bodyTheme = ObstacleTheme312.CruiserCar;   // Ocean Drive
+        // Ocean Drive: the standing obstacles (not the L, not the moving / spinning ones) are palms - a design and an
+        // angle of their own each, swaying in the wind.
+        bool palm = !sliderBody312 && palmStanding312 && bodyTheme == ObstacleTheme312.LifeguardTower;
+        int pick = palmSerial312++;
+        Mesh mesh = palm ? ObstacleThemes312.Palm(pick) : ObstacleThemes312.Body(bodyTheme);
         Material mat = ObstacleThemes312.Material;
         if (mesh == null || mat == null) return false;
         var body = new GameObject("ThemeBody") { layer = go.gameObject.layer };
@@ -307,6 +323,13 @@ public partial class DynamicPathGenerator
         float hs = pillarMaxBlocks312 > 0 ? Mathf.Clamp(pillarMaxBlocks312 / 4f, 0.25f, 1f) : 1f;
         float s = cubeSize * obstacleLegPillarBlockSize;
         body.transform.localScale = new Vector3(s, s * hs, s);
+        if (palm)
+        {
+            // a short stair palm keeps its proportions a little (not a squashed pancake)
+            float ws = Mathf.Max(hs, 0.7f);
+            body.transform.localScale = new Vector3(s * ws, s * hs, s * ws);
+            body.transform.localRotation = Quaternion.Euler(0f, (pick * 137.5f + 23f) % 360f, 0f);
+        }
         body.AddComponent<MeshFilter>().sharedMesh = mesh;
         var mr = body.AddComponent<MeshRenderer>();
         mr.sharedMaterial = mat;

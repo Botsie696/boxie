@@ -1,0 +1,58 @@
+#if UNITY_EDITOR
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+
+/// <summary>
+/// The build's scene list for a 3.15 build: only the scenes the game opens - JourneyMenu (menu, scene 0), 3.15 (the game:
+/// GameLaunchRequest.PlayScene picks it whenever it is in the list) and the 3.13 tutorial (HOW TO PLAY replay). The other
+/// scenes in the normal list (old prop camera looks, MainUi, 3.12) are never opened by the game but shipped everything they
+/// reference - about 540 MB (Optimization_Notes_3.12.txt, S1). Nothing is deleted or changed in any scene or asset.
+///
+/// Undo: Tools > Build Scenes > Restore Saved List puts back the list as it was before the first switch (saved to
+/// BuildScenes_saved_before_3_15.txt in the project folder; a raw copy of the settings file is in
+/// EditorBuildSettings_before_3_15_build.asset.bak). With 3.15 out of the list the menu launches 3.12 again.
+/// </summary>
+public static class BuildScenes315
+{
+    public const string SavedFile = "BuildScenes_saved_before_3_15.txt";
+    public static readonly string[] Set315 =
+    {
+        "Assets/JourneyMenu/JourneyMenu.unity",
+        "Assets/MainScene prop camera 3.15.unity",
+        "Assets/MainScene prop camera 3.13 tutorial.unity",
+    };
+
+    [MenuItem("Tools/Build Scenes/Use 3.15 Set (Journey Menu + 3.15 + Tutorial)")]
+    static void Use315Menu() => Debug.Log("[BuildScenes315] " + Use315());
+
+    [MenuItem("Tools/Build Scenes/Restore Saved List")]
+    static void RestoreMenu() => Debug.Log("[BuildScenes315] " + Restore());
+
+    public static string Use315()
+    {
+        foreach (string p in Set315) if (!File.Exists(p)) return "NOT switched: missing " + p;
+        EditorBuildSettingsScene[] now = EditorBuildSettings.scenes;
+        if (now.Length == Set315.Length && now.Select(s => s.path).SequenceEqual(Set315) && now.All(s => s.enabled))
+            return "already the 3.15 set";
+        // Keep the FIRST list (the normal one): a second switch never overwrites it.
+        if (!File.Exists(SavedFile)) File.WriteAllLines(SavedFile, now.Select(s => (s.enabled ? "1 " : "0 ") + s.path));
+        EditorBuildSettings.scenes = Set315.Select(p => new EditorBuildSettingsScene(p, true)).ToArray();
+        AssetDatabase.SaveAssets();
+        return "build scenes = " + string.Join(" | ", Set315) + "; the list before is in " + SavedFile;
+    }
+
+    public static string Restore()
+    {
+        if (!File.Exists(SavedFile)) return "nothing to restore (" + SavedFile + " not found)";
+        EditorBuildSettingsScene[] list = File.ReadAllLines(SavedFile)
+            .Where(l => l.Length > 2)
+            .Select(l => new EditorBuildSettingsScene(l.Substring(2), l[0] == '1'))
+            .ToArray();
+        EditorBuildSettings.scenes = list;
+        AssetDatabase.SaveAssets();
+        return "restored " + list.Length + " build scenes from " + SavedFile;
+    }
+}
+#endif

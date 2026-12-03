@@ -55,6 +55,11 @@ public partial class DynamicPathGenerator
     [Range(0f, 0.9f)] public float wrongSideStartFraction = 0.2f;
     [Tooltip("Size of a wrong-side coin relative to a normal one.")]
     [Range(0.2f, 1f)] public float wrongSideCoinScale = 0.6f;
+    [Tooltip("Level 1 (up to the first door; not endless runs): no wrong-side runs - every coin sits on the face the runner needs for the coming turn, so the coins themselves show where to be.")]
+    public bool level1CoinsOnTurnFace = true;
+
+    // Level 1 of a run: the coins teach the rule, so none of them lure the runner off the safe face.
+    bool Level1Coins(Segment s) => level1CoinsOnTurnFace && endlessLevel <= 0 && RealLevelOf312(s.serial) == 0;
 
     [Header("Coin Look")]
     [Tooltip("Width of a coin in world units (a path cube is 1).")]
@@ -208,12 +213,18 @@ public partial class DynamicPathGenerator
             int wrongEnd = Mathf.Min(usableEnd, backCount - 1 - startSkip);
             if (wrongEnd >= usableStart)
             {
-                usableEnd = wrongEnd;
-                maxCoins = (usableEnd - usableStart) / spacing + 1;
-                targetMax = Mathf.Min(Mathf.Max(1, maxCoinsPerRun), maxCoins);
-                targetMin = Mathf.Min(targetMin, targetMax);
-                wrongPick = coinRng.Next(0, 3);
-                sizeScale = wrongSideCoinScale;
+                int pick = coinRng.Next(0, 3);
+                // Level 1: the run stays a normal one on the turn face. Its pick is still drawn above, so the coin
+                // stream - every later level's coins - is exactly as before.
+                if (!Level1Coins(incoming))
+                {
+                    usableEnd = wrongEnd;
+                    maxCoins = (usableEnd - usableStart) / spacing + 1;
+                    targetMax = Mathf.Min(Mathf.Max(1, maxCoinsPerRun), maxCoins);
+                    targetMin = Mathf.Min(targetMin, targetMax);
+                    wrongPick = pick;
+                    sizeScale = wrongSideCoinScale;
+                }
             }
         }
 

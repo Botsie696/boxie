@@ -68,7 +68,7 @@ public static class SaveSystem
         if (d.snapshots == null) d.snapshots = new System.Collections.Generic.List<CheckpointSnapshot>();
         if (d.ownedSkins == null || d.ownedSkins.Count == 0) d.ownedSkins = new System.Collections.Generic.List<string> { DefaultSkin };
         if (!d.ownedSkins.Contains(DefaultSkin)) d.ownedSkins.Add(DefaultSkin);
-        if (string.IsNullOrEmpty(d.equippedSkin) || (!d.ownedSkins.Contains(d.equippedSkin) && !UnlockAllSkinsDebug)) d.equippedSkin = DefaultSkin;
+        if (string.IsNullOrEmpty(d.equippedSkin) || (!d.ownedSkins.Contains(d.equippedSkin) && !AllSkinsOpenDebug)) d.equippedSkin = DefaultSkin;
         if (d.settings == null) d.settings = new SaveSettings();
         if (d.challenges == null) d.challenges = new ChallengeSave();
         d.highestCheckpointUnlocked = Mathf.Max(1, d.highestCheckpointUnlocked);
@@ -242,15 +242,21 @@ public static class SaveSystem
 
     // ------------------------------------------------------------------ checkpoints
 
-    /// <summary>DEBUG "UNLOCK ALL" (difficulty pop-up): every level reads unlocked while on. The real progress is never touched
-    /// (RealHighestCheckpoint keeps counting) and is what shows again when it is switched off.</summary>
     /// <summary>Coins paid for each newly unlocked level (RecordCheckpoint).</summary>
     public const int LevelUnlockReward = 10000;
 
+    /// <summary>DEBUG "UNLOCK ALL" (difficulty pop-up, journey menu's ALL LEVELS): every level reads unlocked while on, and
+    /// every character reads owned (AllSkinsOpenDebug). The real progress and purchases are never touched
+    /// (RealHighestCheckpoint keeps counting) and are what show again when it is switched off.</summary>
     public static bool UnlockAllDebug
     {
         get => PlayerPrefs.GetInt(UnlockAllKey, 0) == 1;
-        set { PlayerPrefs.SetInt(UnlockAllKey, value ? 1 : 0); PlayerPrefs.Save(); }
+        set
+        {
+            PlayerPrefs.SetInt(UnlockAllKey, value ? 1 : 0);
+            PlayerPrefs.Save();
+            UnequipUnboughtSkin();
+        }
     }
     const string UnlockAllKey = "Debug.UnlockAllLevels";
     const int AllLevels = 999;   // callers clamp to their checkpoint count
@@ -305,7 +311,7 @@ public static class SaveSystem
     // ------------------------------------------------------------------ skins
 
     public static string EquippedSkin => Data.equippedSkin;
-    public static bool Owns(string skinId) => UnlockAllSkinsDebug || Data.ownedSkins.Contains(skinId);
+    public static bool Owns(string skinId) => AllSkinsOpenDebug || Data.ownedSkins.Contains(skinId);
     /// <summary>Bought (or the default) for real, ignoring the debug unlock.</summary>
     public static bool ReallyOwns(string skinId) => Data.ownedSkins.Contains(skinId);
 
@@ -318,12 +324,23 @@ public static class SaveSystem
         {
             PlayerPrefs.SetInt(UnlockSkinsKey, value ? 1 : 0);
             PlayerPrefs.Save();
-            SaveData d = Data;
-            if (!value && !d.ownedSkins.Contains(d.equippedSkin)) d.equippedSkin = DefaultSkin;
-            MarkDirty();
+            UnequipUnboughtSkin();
         }
     }
     const string UnlockSkinsKey = "Debug.UnlockAllSkins";
+
+    /// <summary>Either debug unlock is on (ALL SKINS, or UNLOCK ALL / ALL LEVELS, which opens the characters too).</summary>
+    public static bool AllSkinsOpenDebug => UnlockAllSkinsDebug || UnlockAllDebug;
+
+    // Both debug unlocks off: a skin that was only worn through them goes back to the default.
+    static void UnequipUnboughtSkin()
+    {
+        if (AllSkinsOpenDebug) return;
+        SaveData d = Data;
+        if (d.ownedSkins.Contains(d.equippedSkin)) return;
+        d.equippedSkin = DefaultSkin;
+        MarkDirty();
+    }
 
     public static void GrantSkin(string skinId)
     {

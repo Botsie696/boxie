@@ -21,6 +21,12 @@ public class AutoSave312
     public float bestRun, avgRunEma = -1f;                // seconds, any mode
     public float lastSkill = -1f;                         // the 0..10 rating last shown (for the menu)
     public float lastApplied = -1f;                       // the D the current/last run was laid with
+    // version 2: the first clear of level 1 places a new player (AutoDifficulty312.Place)
+    public bool placed;
+    public float placedAt = -1f;                          // the D it placed them at
+    public float placeFirstTap = -1f, placeClean = -1f;   // what it read: median first-tap time (s), clean corner share
+    public int placeAttempts;                             // attempts at level 1 up to that first clear
+    public int runsAtPlacement;                           // S.runs then: the fast learning restarts after a placement
 
     public void Fix()
     {
@@ -74,8 +80,9 @@ public class AutoTuning312
     public float minRunSeconds = 1.5f;
 
     [Header("Learning")]
-    [Tooltip("D a brand-new player starts at (5 = as designed): a gentle first impression.")]
-    public float newPlayerLevel = 4f;
+    [Tooltip("D a brand-new player starts at (5 = as designed, Easy = 2.5). Level 1 itself is the learner level below; this is " +
+             "where everything else starts until the first clear of level 1 places the player.")]
+    public float newPlayerLevel = 2.5f;
     [Tooltip("Legs before the Elo skill rating is trusted fully.")]
     public float eloConfidenceLegs = 150f;
     [Tooltip("Run length every run is pulled towards (inside the 45-90 band; easing is biased, so a little above its middle).")]
@@ -98,6 +105,33 @@ public class AutoTuning312
     [Tooltip("This many runs in a row under quickDeathSeconds: ease at once by quickDeathEase.")]
     public int quickDeathStreak = 3;
     public float quickDeathSeconds = 20f, quickDeathEase = 0.5f;
+
+    [Header("Level 1 for a new player (learner)")]
+    [Tooltip("Off = level 1 is laid like every other level (Auto D, the authored half-turn pairs), as before the learner level.")]
+    public bool learnerLevelOn = true;
+    [Tooltip("Level 1's D before the player has ever cleared it. With it: single half turns only (no pairs, no random ones), " +
+             "legs x(1 + learnerDurAdd), more release legs.")]
+    public float firstLevelStart = 0.5f;
+    [Tooltip("Each failed attempt at level 1 before its first clear lowers it by this (never under 0).")]
+    public float firstLevelMercy = 0.25f;
+    [Tooltip("After one clear of level 1 its D is at most this (pairs of half turns stay out, random ones come back).")]
+    public float firstLevelSecond = 2f;
+    [Tooltip("Learner legs last this much longer on top of the D curve (the profile never makes a leg longer than x1.4).")]
+    public float learnerDurAdd = 0.1f;
+
+    [Header("Placement: the first clear of level 1 sets the new player's level")]
+    [Tooltip("D for an average first-tap time, average accuracy and a first-try clear.")]
+    public float placeBase = 1.5f;
+    [Tooltip("Median first-tap time on one-roll legs (landing -> first tap, s) that reads as average, and D per 0.1 s quicker.")]
+    public float placeTapMid = 0.50f, placeTapGain = 1.3f;
+    public float placeTapMin = -1.5f, placeTapMax = 2.5f;
+    [Tooltip("Clean corner share (no wrong tap, no close call) that reads as average; D per 0.04 above it, and the range.")]
+    public float placeCleanMid = 0.93f, placeCleanGain = 0.5f, placeCleanMin = -0.75f, placeCleanMax = 0.5f;
+    [Tooltip("D off per failed attempt before the first clear (counted up to 3).")]
+    public float placePerAttempt = 0.5f;
+    [Tooltip("Fewer first-tap samples than this: the first-tap term is left out.")]
+    public int placeMinSamples = 6;
+    public float placeMin = 0f, placeMax = 6f;
 
     [Header("Per level")]
     [Tooltip("Level equalizer step per attempt, and its range (D).")]
@@ -123,6 +157,12 @@ public class AutoTuning312
 /// easing x easeBias, capped per run (no rubber band: it moves at run start / doors only, a little at a time).
 /// The level equalizer nudges each level by levelEta x (cleared - typical clear rate), so a level the player dies in
 /// far more than the others gets gentler and a level they always walk through gets firmer, within +-levelRange.
+///
+/// NEW PLAYERS (fresh install = Auto): everything starts at newPlayerLevel (Easy, 2.5) and level 1 is the LEARNER level
+/// until it is cleared once: D firstLevelStart (0.5, minus firstLevelMercy per failed try), single half turns only,
+/// legs x(1 + learnerDurAdd). Its first clear PLACES the player (Placement): base + quick first taps + clean corners -
+/// failed tries, about 0-1 for a struggling newcomer, ~2 typical, ~4+ for someone who plays like an expert from the start.
+/// Learner runs never feed the run-length or clear-rate controllers (they are learning, not their level).
 /// </summary>
 public class AutoDifficulty312
 {
@@ -181,20 +221,69 @@ public class AutoDifficulty312
             if (streak) delta -= T.quickDeathEase;
         }
         if (delta < 0f) delta *= T.easeBias;
-        if (S.runs <= T.fastRuns) delta *= T.fastScale;
-        delta = Mathf.Clamp(delta, -T.maxEase * (S.runs <= T.fastRuns ? T.fastScale : 1f), T.maxHarden * (S.runs <= T.fastRuns ? T.fastScale : 1f));
+        bool fast = S.runs - S.runsAtPlacement <= T.fastRuns;
+        if (fast) delta *= T.fastScale;
+        delta = Mathf.Clamp(delta, -T.maxEase * (fast ? T.fastScale : 1f), T.maxHarden * (fast ? T.fastScale : 1f));
         S.offset = Mathf.Clamp(S.offset + delta, -T.offsetRange, T.offsetRange);
     }
 
     /// <summary>A level attempt ended: cleared (door crossed) or died in it. Auto runs only.</summary>
-    public void OnLevel(int checkpoint, bool cleared)
+    public void OnLevel(int checkpoint, bool cleared, bool learner = false)
     {
         int c = Mathf.Clamp(checkpoint, 1, AutoSave312.Levels - 1);
         S.levelAttempts[c]++;
         if (cleared) S.levelClears[c]++;
+        if (learner) return;   // the learner level 1 is counted, never taken as the player's clear rate
         float r = cleared ? 1f : 0f;
         S.clearRateEma = Mathf.Lerp(S.clearRateEma, r, 0.08f);
         S.levelOffset[c] = Mathf.Clamp(S.levelOffset[c] + T.levelEta * (r - S.clearRateEma), -T.levelRange, T.levelRange);
+    }
+
+    // ------------------------------------------------------------------ level 1 learner + placement
+
+    /// <summary>Learner strength for level 1: 1 = never cleared it (a new player), 0.5 = cleared it once, 0 = not a learner.
+    /// newPlayer = the game has never been past level 1 (the caller checks the progress save).</summary>
+    public float Learner(bool newPlayer)
+    {
+        if (!T.learnerLevelOn) return 0f;
+        int clears = S.levelClears[1];
+        if (clears == 0) return newPlayer && !S.placed ? 1f : 0f;
+        return clears == 1 && S.placed ? 0.5f : 0f;
+    }
+
+    /// <summary>Level 1's D for a learner (strength from Learner): never above the learner cap.</summary>
+    public float LearnerLevel(float d, float learner)
+    {
+        if (learner >= 1f)
+        {
+            int fails = Mathf.Max(0, S.levelAttempts[1] - S.levelClears[1]);
+            return Mathf.Min(d, Mathf.Max(0f, T.firstLevelStart - T.firstLevelMercy * fails));
+        }
+        return learner > 0f ? Mathf.Min(d, T.firstLevelSecond) : d;
+    }
+
+    /// <summary>The D a new player is placed at from their first clear of level 1.</summary>
+    public float Placement(float firstTap, int samples, float clean, int attempts)
+    {
+        float tap = samples >= T.placeMinSamples && firstTap > 0f
+            ? Mathf.Clamp((T.placeTapMid - firstTap) * 10f * T.placeTapGain, T.placeTapMin, T.placeTapMax) : 0f;
+        float cl = clean >= 0f ? Mathf.Clamp((clean - T.placeCleanMid) / 0.04f * T.placeCleanGain, T.placeCleanMin, T.placeCleanMax) : 0f;
+        float tries = -T.placePerAttempt * Mathf.Min(Mathf.Max(0, attempts - 1), 3);
+        return Mathf.Clamp(T.placeBase + tap + cl + tries, T.placeMin, T.placeMax);
+    }
+
+    /// <summary>Places the player: from now on Skill reads d (the run-length offset absorbs the difference) and the fast
+    /// learning starts again. skillNow = Skill as it reads now.</summary>
+    public void Place(float d, float skillNow, float firstTap, float clean, int attempts)
+    {
+        S.offset = Mathf.Clamp(S.offset + (d - skillNow), -T.offsetRange, T.offsetRange);
+        S.placed = true;
+        S.placedAt = d;
+        S.placeFirstTap = firstTap;
+        S.placeClean = clean;
+        S.placeAttempts = attempts;
+        S.runsAtPlacement = S.runs;
+        S.recent.Clear();   // the learner runs were learning, not the player's level
     }
 
     public float Percentile(float p)

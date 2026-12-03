@@ -56,7 +56,7 @@ public partial class GameOverSequence : MonoBehaviour
         runnerCollider = GetComponent<Collider>();
         runnerMeshes = GetComponentsInChildren<MeshRenderer>();
         scale = Mathf.Max(0.01f, transform.lossyScale.x);
-        juicy = gameObject.scene.name == JuicyScene;
+        juicy = gameObject.scene.name == JuicyScene || GameLaunchRequest.IsTestCopy(gameObject.scene.name);
         if (juicy) BuildJuicyPool(); else BuildShardPool();
     }
 

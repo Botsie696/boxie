@@ -183,7 +183,7 @@ public static class CyberBuilder
         ctl.looks = looks.ToArray();
         var guides = new List<Color>(ctl.guideColors ?? new Color[0]);
         while (guides.Count < Design + 1) guides.Add(Color.white);
-        guides[Design] = new Color(0.55f, 0.95f, 1f, 0.9f);
+        guides[Design] = NeonLevelsBuilder.ClearGuide(Design);   // neon lime, as the arrows
         ctl.guideColors = guides.ToArray();
         EditorUtility.SetDirty(ctl);
 

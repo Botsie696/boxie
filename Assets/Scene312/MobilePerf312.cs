@@ -4,7 +4,8 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 /// <summary>
-/// Mobile performance switches for "MainScene prop camera 3.12" ONLY. This component lives in that scene alone; while it
+/// Mobile performance switches for "MainScene prop camera 3.12" ONLY (and its copy, the 3.13 tutorial scene - see
+/// AppliesTo). This component lives in those scenes alone; while it
 /// is enabled <see cref="Active"/> is true and the shared scripts (PathBackgroundGenerator, TurnFaceArrows,
 /// SpiceRouteCheckpointController) take their optimised code paths. Every other scene never has this component, so
 /// Active stays false there and they run exactly the code they always did.
@@ -45,8 +46,10 @@ public class MobilePerf312 : MonoBehaviour
 
     static MobilePerf312 instance;
 
-    /// <summary>The one scene this applies to.</summary>
+    /// <summary>The scene this applies to - and its copy the tutorial (3.13 tutorial), the first scene a new player runs on
+    /// a phone, which used to miss every switch below (full MSAA + SSAO, 4096 shadows, the unoptimised backdrop).</summary>
     public const string SceneName = "MainScene prop camera 3.12";
+    static bool AppliesTo(string scene) => scene == SceneName || scene == Tut313Replay.Scene || GameLaunchRequest.IsTestCopy(scene);
 
     // Added at runtime to the 3.12 scene only (so the scene file itself is not touched), and created inside that
     // scene so it goes away with it. Any other scene loading never gets one.
@@ -62,7 +65,7 @@ public class MobilePerf312 : MonoBehaviour
 
     static void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
     {
-        if (scene.name != SceneName || instance != null) return;
+        if (!AppliesTo(scene.name) || instance != null) return;
         foreach (GameObject root in scene.GetRootGameObjects())
             if (root.GetComponentInChildren<MobilePerf312>(true) != null) return;   // placed by hand: use that one
         var go = new GameObject("MobilePerf312");

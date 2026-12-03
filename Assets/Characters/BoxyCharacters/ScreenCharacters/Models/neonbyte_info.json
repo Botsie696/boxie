@@ -1,0 +1,60 @@
+{
+  "name": "NeonByte",
+  "fbx": "neonbyte.fbx",
+  "tris": 28283,
+  "verts": 13945,
+  "bones": 64,
+  "takes": [
+    "Blink",
+    "HairRace",
+    "RaceIdle"
+  ],
+  "fps": 30,
+  "clips": {
+    "NeonByte|NeonByte_RaceIdle": "loop 4 s: racing-wind hair + 2 blinks + glances",
+    "NeonByte|NeonByte_HairRace": "loop 4 s: hair only",
+    "NeonByte|NeonByte_Blink": "one blink (blink bones only)"
+  },
+  "blendshapes": [],
+  "lid_bones": [],
+  "eye_bones": [
+    "Eye",
+    "Eye_Squash"
+  ],
+  "eye_look_max_deg": [
+    [
+      5.0,
+      4.0,
+      4.0
+    ]
+  ],
+  "textures": {
+    "albedo": "Textures/NeonByte_BaseColor.png",
+    "normal": "Textures/NeonByte_Normal.png",
+    "metallic_smoothness": "Textures/NeonByte_MetallicSmoothness.png",
+    "screen": "Textures/NeonByte_Screen.png"
+  },
+  "notes": "Cube is exactly 1x1x1, centred on the pivot (hair/cables/goggles may extend past it). Faces Unity +Z. Head never moves. Hair = Hair_NN_1..3 bone chains. Look = Eye bone (rotates about the screen/lens curvature centre, so the eye slides over the glass). Blink = Eye_Squash scale along up (1 -> 0.06). CubeCharacterControl.cs drives all of it at runtime.",
+  "materials": [
+    "M_NeonByte (body: albedo + normal embedded, MetallicSmoothness separate)",
+    "M_NeonByte_Screen (emissive face atlas NeonByte_Screen.png - CubeCharacterControl turns emission on)"
+  ],
+  "face": {
+    "kind": "screen",
+    "design": "neon",
+    "pivot": [
+      -0.004422613661227814,
+      0.7582268157275663,
+      0.0020401180296926447
+    ],
+    "look_R": 1.2909355280071666,
+    "shutter_closed_scale": 33.3333,
+    "squash_closed_scale": 0.06
+  },
+  "blink_bones": [
+    [
+      "Eye_Squash",
+      "squash"
+    ]
+  ]
+}

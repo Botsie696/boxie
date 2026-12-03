@@ -166,7 +166,8 @@ public class NeonLevelsController : MonoBehaviour
 
         if (onScreen) PushRunner();
         UpdateBackdrop(onScreen);
-        UpdateRocks(ZoneLevel > 0 && !(ZoneLevel == TsukiyoController.Design && TsukiyoController.VillageOn));   // level 17 keeps rocks only with its village on
+        UpdateRocks(ZoneLevel > 0 && !(ZoneLevel == TsukiyoController.Design && TsukiyoController.VillageOn)
+                    && !(ZoneLevel == OceanDriveController.Design && OceanDriveController.IslandsOn));   // Tsukiyo (village) and Ocean Drive (palm islands) keep their rocks
         UpdateFog(onScreen);
         UpdateGuide(onScreen ? (runnerLevel > 0 ? runnerLevel : Mathf.Max(a, b)) : 0);
         SwapRunner(runnerLevel > 0);

@@ -118,6 +118,7 @@ public partial class DynamicPathGenerator
     {
         nextCube = null; inDir = outDir = lastCubePos = Vector3.zero; leg = null;
         if (legCube == null || allSegments.Count == 0) return false;
+        ForkCommitCheck315();   // 3.15: a runner that just landed on a branch's first leg has chosen it (no-op elsewhere)
 
         int s = -1;
         int from = Mathf.Clamp(currentPlayerSegmentIdx - 1, 0, allSegments.Count - 1);

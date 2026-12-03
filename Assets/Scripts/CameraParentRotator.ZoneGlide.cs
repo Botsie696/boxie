@@ -22,13 +22,14 @@ public partial class CameraParentRotator
 
     string ModeSub() => activeMode == CameraMode.A_ZoneGlide ? (aState == AState.Glide ? "GLIDE" : "HOLD")
                       : activeMode == CameraMode.D_Rail ? "RAIL"
+                      : activeMode == CameraMode.M_Preview ? "PREVIEW"
                       : activeMode == CameraMode.E_ZoneDrift ? (eTrans ? "ZONEDRIFT-TRANS" : "ZONEDRIFT")
                       : "FOLLOW";
 
     float ModeTargetYaw()
     {
         if (activeMode == CameraMode.A_ZoneGlide) return aState == AState.Glide ? gYawTo : mYaw;
-        if (activeMode == CameraMode.D_Rail) return rRotating ? rYawTo : mYaw;
+        if (activeMode == CameraMode.D_Rail || activeMode == CameraMode.M_Preview) return rRotating ? rYawTo : mYaw;
         if (activeMode == CameraMode.E_ZoneDrift) return eTrans ? eToYaw : mYaw;
         return bRotating ? bYawTo : mYaw;
     }

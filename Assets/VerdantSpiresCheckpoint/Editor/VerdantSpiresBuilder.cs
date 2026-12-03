@@ -149,7 +149,7 @@ public static class VerdantSpiresBuilder
         ctl.looks = looks.ToArray();
         var guides = new List<Color>(ctl.guideColors ?? new Color[0]);
         while (guides.Count < Design + 1) guides.Add(Color.white);
-        guides[Design] = new Color(1f, 0.95f, 0.55f, 0.9f);
+        guides[Design] = NeonLevelsBuilder.ClearGuide(Design);   // the shared clear-guide table: glowing electric blue on the gold deck
         ctl.guideColors = guides.ToArray();
         EditorUtility.SetDirty(ctl);
 

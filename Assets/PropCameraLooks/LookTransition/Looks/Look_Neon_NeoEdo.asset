@@ -119,8 +119,8 @@ MonoBehaviour:
   wispColorA: {r: 1, g: 0.78431374, b: 0.23529412, a: 1}
   wispColorB: {r: 1, g: 0.3529412, b: 0.41568628, a: 1}
   trailSwitchColor: {r: 1, g: 0.78431374, b: 0.23529412, a: 1}
-  faceColor: {r: 1, g: 1, b: 1, a: 1}
-  faceSwitchColor: {r: 1, g: 0.78431374, b: 0.23529412, a: 1}
+  faceColor: {r: 1, g: 0.7307693, b: 0.13461539, a: 0.85}
+  faceSwitchColor: {r: 1, g: 0.87884617, b: 0.6105769, a: 0.95}
   arrowColor: {r: 1, g: 1, b: 1, a: 1}
   plankColor: {r: 0.9098039, g: 0.78431374, b: 0.5647059, a: 1}
   obstacleGlowColor: {r: 1, g: 0.1882353, b: 0.2509804, a: 1}

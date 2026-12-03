@@ -53,6 +53,7 @@ public partial class CameraParentRotator
         else if (Input.GetKeyDown(KeyCode.V)) cameraMode = CameraMode.D_Rail;
         else if (Input.GetKeyDown(KeyCode.B)) cameraMode = CameraMode.E_ZoneDrift;
 #endif
+        ModeMInput();   // mode M (3.14): the M key, only on a rig with a CameraModeMProfile
     }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -61,6 +62,17 @@ public partial class CameraParentRotator
     [System.NonSerialized] public bool hideModeLabel;
     void OnGUI()
     {
+        if (modeMProfile != null && Time.unscaledTime < mToastUntil)
+        {
+            // mode M (3.14): a short note when the M key switches the camera, also under the 3.6 HUD
+            if (modeLabelStyle == null)
+            {
+                modeLabelStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, fontSize = Mathf.RoundToInt(Screen.height * 0.018f) };
+                modeLabelStyle.normal.textColor = new Color(1f, 0.85f, 0.4f);
+            }
+            string note = cameraMode == CameraMode.M_Preview ? "CAMERA M - PREVIEW   [M = back to D]" : "CAMERA " + cameraMode.ToString().Substring(0, 1) + "   [M = mode M]";
+            GUI.Label(new Rect(0f, Screen.height * 0.16f, Screen.width, Screen.height * 0.035f), note, modeLabelStyle);
+        }
         if (hideModeLabel) return;
         if (modeLabelStyle == null)
         {
@@ -68,7 +80,8 @@ public partial class CameraParentRotator
             modeLabelStyle.normal.textColor = new Color(1f, 0.85f, 0.4f);
         }
         string name = activeMode == CameraMode.A_ZoneGlide ? "A - ZONE GLIDE" : activeMode == CameraMode.B_Follow ? "B - FOLLOW"
-                    : activeMode == CameraMode.D_Rail ? "D - RAIL" : activeMode == CameraMode.E_ZoneDrift ? "E - ZONE DRIFT" : "C - ORIGINAL";
+                    : activeMode == CameraMode.D_Rail ? "D - RAIL" : activeMode == CameraMode.E_ZoneDrift ? "E - ZONE DRIFT"
+                    : activeMode == CameraMode.M_Preview ? "M - PREVIEW" : "C - ORIGINAL";
         bool live = activeMode == CameraMode.C_Original || (feelProfile != null && modeInit);
         GUI.Label(new Rect(0f, Screen.height * 0.045f, Screen.width, Screen.height * 0.035f), "CAMERA " + name + (live ? "  (active)" : "  (no profile - running C)") + "   [Z A  X B  C C  V D  B E]", modeLabelStyle);
     }
@@ -150,7 +163,7 @@ public partial class CameraParentRotator
             Vector3 pose = mFocus + emOff + SlideWorld();
             mYaw += mLean; mLean = 0f;
             activeMode = to;
-            if (to == CameraMode.D_Rail || to == CameraMode.E_ZoneDrift) { mFocus = pose; emOff = emVel = Vector3.zero; emergencyActive = false; }
+            if (to == CameraMode.D_Rail || to == CameraMode.E_ZoneDrift || to == CameraMode.M_Preview) { mFocus = pose; emOff = emVel = Vector3.zero; emergencyActive = false; }
             ResetSubStates();
         }
     }

@@ -6,7 +6,7 @@ using UnityEngine;
 public enum ObstacleTheme312
 {
     Totem, RuinColumn, CoralTower, CastleTurret, Tulip, VoxelTree, Pencil, Rocket, Minaret,
-    LanternStack, Cairn, BookStack, NeonPagoda, BarnSilo, OvergrownTree, Tram, LampTower, NeonBollard, HoverTruck, SeaMines, Submarine, DomePod,
+    LanternStack, Cairn, BookStack, NeonPagoda, BarnSilo, OvergrownTree, Tram, LampTower, NeonBollard, HoverTruck, SeaMines, Submarine, DomePod, JellyStack, LifeguardTower, CruiserCar,
 }
 
 /// <summary>
@@ -62,6 +62,8 @@ public static class ObstacleThemes312
         if (s.Contains("cyber")) return ObstacleTheme312.NeonBollard;
         if (s.Contains("atlantis")) return ObstacleTheme312.SeaMines;
         if (s.Contains("verdant")) return ObstacleTheme312.DomePod;
+        if (s.Contains("new friend")) return ObstacleTheme312.JellyStack;
+        if (s.Contains("ocean drive")) return ObstacleTheme312.LifeguardTower;
         return ObstacleTheme312.Totem;
     }
 
@@ -113,6 +115,9 @@ public static class ObstacleThemes312
             case ObstacleTheme312.SeaMines: SeaMines(b); break;
             case ObstacleTheme312.Submarine: Submarine(b); break;
             case ObstacleTheme312.DomePod: DomePod(b); break;
+            case ObstacleTheme312.JellyStack: JellyStack(b); break;
+            case ObstacleTheme312.LifeguardTower: LifeguardTower(b); break;
+            case ObstacleTheme312.CruiserCar: CruiserCar(b); break;
         }
         m = b.ToMesh("ObstacleTheme312_" + t);
         bodies[t] = m;
@@ -779,6 +784,292 @@ public static class ObstacleThemes312
         b.Sphere(new Vector3(0f, 0.95f, -0.95f), 0.1f, 1f, 6, 3);
     }
 
+    // New Friend: three red jelly blobs stacked like a snowman, sleepy eyes on each, a glowing drop on top.
+    // Red = danger, as every level 11+ obstacle.
+    static void JellyStack(MB b)
+    {
+        Color red = Hex(0xE42C34), redD = Hex(0xB01E2A), dark = Hex(0x3A1420), white = Hex(0xFFF4EC), glow = Hex(0xFFB050);
+        b.Paint(dark, 0f);
+        b.Lathe(Vector3.zero, new[] { 0f, 0.14f }, new[] { 0.46f, 0.42f }, 10);
+        float[] ys = { 0.62f, 1.55f, 2.4f };
+        float[] rs = { 0.47f, 0.41f, 0.34f };
+        for (int k = 0; k < 3; k++)
+        {
+            float y = ys[k], r = rs[k];
+            b.Paint(k == 1 ? redD : red, 0f);
+            b.Sphere(new Vector3(0f, y, 0f), r, 1.05f, 12, 6, 15f * k);
+            foreach (float sz in new[] { 1f, -1f })
+            {
+                b.Paint(white, 0f, 0.2f);
+                b.Sphere(new Vector3(-r * 0.32f, y + r * 0.2f, sz * r * 0.9f), r * 0.17f, 0.6f, 8, 3);
+                b.Sphere(new Vector3(r * 0.32f, y + r * 0.2f, sz * r * 0.9f), r * 0.17f, 0.6f, 8, 3);
+                b.Paint(dark, 0f);
+                b.Sphere(new Vector3(-r * 0.32f, y + r * 0.17f, sz * r * 0.96f), r * 0.08f, 0.6f, 6, 3);
+                b.Sphere(new Vector3(r * 0.32f, y + r * 0.17f, sz * r * 0.96f), r * 0.08f, 0.6f, 6, 3);
+            }
+        }
+        b.Paint(glow, 0f, 1f);
+        b.Sphere(new Vector3(0f, 2.86f, 0f), 0.1f, 1.4f, 8, 4);
+    }
+
+    // 19 Ocean Drive: a red lifeguard tower - white stilts, a red deck and cabin with a white band, a red hip roof, a red
+    // flag and a glowing lamp. Same footprint as the totem.
+    static void LifeguardTower(MB b)
+    {
+        Color red = Hex(0xE8283C), redD = Hex(0xA81A30), white = Hex(0xFFF4EC), dark = Hex(0x2A1A2A), glow = Hex(0xFFC070), glass = Hex(0x203850);
+        b.Paint(dark, 0f);
+        b.Box(new Vector3(0f, 0.06f, 0f), new Vector3(0.92f, 0.12f, 0.92f));
+        b.Paint(white, 0f);
+        foreach (float sx in new[] { -0.36f, 0.36f })
+            foreach (float sz in new[] { -0.36f, 0.36f })
+                b.Box(new Vector3(sx, 0.86f, sz), new Vector3(0.1f, 1.5f, 0.1f));
+        b.Box(new Vector3(0f, 0.8f, 0.36f), new Vector3(0.8f, 0.07f, 0.06f), Quaternion.Euler(0f, 0f, 35f));   // braces
+        b.Box(new Vector3(0f, 0.8f, -0.36f), new Vector3(0.8f, 0.07f, 0.06f), Quaternion.Euler(0f, 0f, -35f));
+        b.Paint(red, 0f);
+        b.Box(new Vector3(0f, 1.66f, 0f), new Vector3(1.0f, 0.12f, 1.0f));                                    // the deck
+        b.Box(new Vector3(0f, 2.22f, 0f), new Vector3(0.84f, 1.0f, 0.84f));                                    // the cabin
+        b.Paint(white, 0f);
+        b.Box(new Vector3(0f, 2.02f, 0f), new Vector3(0.86f, 0.14f, 0.86f));                                   // the band
+        b.Paint(glass, 0f, 0.3f);
+        foreach (float sz in new[] { 1f, -1f }) b.Box(new Vector3(0f, 2.42f, sz * 0.42f), new Vector3(0.56f, 0.26f, 0.04f));
+        b.Paint(redD, 0f);
+        b.Lathe(new Vector3(0f, 2.72f, 0f), new[] { 0f, 0.48f }, new[] { 0.7f, 0.05f }, 4, 45f);               // the roof
+        b.Paint(white, 0f);
+        b.Box(new Vector3(0.3f, 3.25f, 0.3f), new Vector3(0.04f, 0.62f, 0.04f));                               // the flag pole
+        b.Paint(red, 0f, 0.5f);
+        b.Box(new Vector3(0.3f, 3.42f, 0.5f), new Vector3(0.03f, 0.22f, 0.36f));                               // the flag
+        b.Paint(glow, 0f, 1f);
+        b.Sphere(new Vector3(0f, 3.3f, 0f), 0.11f, 1.2f, 8, 4);                                                // the lamp
+    }
+
+    // 19 Ocean Drive, the MOVING obstacles: a red classic cruiser - long low body, a white side stripe, whitewall wheels,
+    // chrome bumpers, glowing head / tail lights and a pink neon underglow. It rides the face it blocks.
+    static void CruiserCar(MB b)
+    {
+        Color red = Hex(0xE02838), redD = Hex(0x9C1828), white = Hex(0xFFF4EC), dark = Hex(0x1C1620), chrome = Hex(0xD8D4E0),
+              glass = Hex(0x2A4A66), pink = Hex(0xFF3CAC), head = Hex(0xFFF2D8), tail = Hex(0xFF2050);
+        const float hl = 0.92f, hw = 0.47f;
+        b.Paint(pink, 0f, 1f);
+        b.Box(new Vector3(0f, 0.1f, 0f), new Vector3(hw * 1.5f, 0.05f, hl * 1.7f));                            // underglow
+        b.Paint(dark, 0f);
+        foreach (float sx in new[] { -1f, 1f })
+            foreach (float sz in new[] { -0.62f, 0.62f })
+            {
+                b.Paint(dark, 0f);
+                b.Box(new Vector3(sx * (hw - 0.06f), 0.24f, sz), new Vector3(0.18f, 0.44f, 0.44f));
+                b.Paint(white, 0f);
+                b.Box(new Vector3(sx * (hw + 0.035f), 0.24f, sz), new Vector3(0.02f, 0.3f, 0.3f));                 // whitewalls
+                b.Paint(chrome, 0f, 0.2f);
+                b.Box(new Vector3(sx * (hw + 0.05f), 0.24f, sz), new Vector3(0.02f, 0.14f, 0.14f));               // hubcaps
+            }
+        b.Paint(red, 0f);
+        b.Box(new Vector3(0f, 0.56f, 0f), new Vector3(hw * 2f, 0.46f, hl * 2f));                               // the body
+        b.Paint(redD, 0f);
+        b.Box(new Vector3(0f, 0.97f, -0.1f), new Vector3(hw * 1.7f, 0.36f, hl * 1.0f));                         // the cabin
+        b.Paint(glass, 0f, 0.35f);
+        b.Box(new Vector3(0f, 0.97f, -0.1f), new Vector3(hw * 1.74f, 0.24f, hl * 0.86f));                        // side windows
+        b.Box(new Vector3(0f, 0.95f, 0.38f), new Vector3(hw * 1.6f, 0.28f, 0.05f), Quaternion.Euler(-30f, 0f, 0f));
+        b.Paint(white, 0f);
+        foreach (float sx in new[] { -1f, 1f }) b.Box(new Vector3(sx * (hw + 0.005f), 0.62f, 0f), new Vector3(0.02f, 0.06f, hl * 1.9f));   // side stripes
+        b.Paint(chrome, 0f, 0.2f);
+        foreach (float sz in new[] { 1f, -1f }) b.Box(new Vector3(0f, 0.38f, sz * (hl + 0.02f)), new Vector3(hw * 2.04f, 0.1f, 0.06f));   // bumpers
+        b.Paint(head, 0f, 1f);
+        foreach (float sx in new[] { -0.3f, 0.3f }) b.Box(new Vector3(sx, 0.62f, hl + 0.01f), new Vector3(0.18f, 0.1f, 0.04f));
+        b.Paint(tail, 0f, 1f);
+        foreach (float sx in new[] { -0.3f, 0.3f }) b.Box(new Vector3(sx, 0.62f, -hl - 0.01f), new Vector3(0.22f, 0.08f, 0.04f));
+    }
+
+    // ------------------------------------------------------------------ Ocean Drive palms
+
+    /// <summary>Ocean Drive's STANDING obstacles: cartoon palms in a red planter (red = danger), several designs, each
+    /// leaning its own way; the fronds sway slowly in the wind (uv.y, Boxie/ObstacleTheme312). Same footprint and
+    /// height as every themed pillar (one cube across, ~3.6 out of the face). The L-shapes keep the lifeguard tower.</summary>
+    public const int PalmVariants = 4;
+    static readonly Mesh[] palms = new Mesh[PalmVariants];
+
+    public static Mesh Palm(int variant)
+    {
+        variant = ((variant % PalmVariants) + PalmVariants) % PalmVariants;
+        if (palms[variant] != null) return palms[variant];
+        var b = new MB();
+        switch (variant)
+        {
+            case 0:   // one tall palm, a gentle lean
+                PalmPot(b, 0.44f, 0.5f);
+                PalmTree(b, new Vector3(0f, 0.48f, 0f), 2.66f, new Vector3(0.2f, 0f, 0.05f), 0.15f, 0.095f, 9, 0.84f, 9, 0.2f, 0);
+                break;
+            case 1:   // twins splaying apart
+                PalmPot(b, 0.46f, 0.46f);
+                PalmTree(b, new Vector3(-0.12f, 0.44f, 0.02f), 2.76f, new Vector3(-0.24f, 0f, 0.06f), 0.13f, 0.085f, 9, 0.72f, 8, 0.1f, 1);
+                PalmTree(b, new Vector3(0.14f, 0.44f, -0.04f), 1.9f, new Vector3(0.26f, 0f, -0.08f), 0.115f, 0.08f, 7, 0.62f, 7, 0.4f, 2);
+                break;
+            case 2:   // a bunch of three in a planter box, a shrub at their feet
+                PalmBox(b, 0.9f, 0.42f);
+                PalmTree(b, new Vector3(-0.16f, 0.4f, 0.12f), 2.9f, new Vector3(-0.12f, 0f, 0.1f), 0.125f, 0.08f, 9, 0.68f, 8, 0f, 3);
+                PalmTree(b, new Vector3(0.18f, 0.4f, 0.1f), 2.1f, new Vector3(0.24f, 0f, 0.06f), 0.11f, 0.075f, 7, 0.6f, 7, 0.5f, 4);
+                PalmTree(b, new Vector3(0.02f, 0.4f, -0.2f), 1.35f, new Vector3(0.06f, 0f, -0.22f), 0.1f, 0.07f, 5, 0.52f, 6, 0.9f, 5);
+                Shrub(b, new Vector3(0.22f, 0.42f, -0.18f), 0.2f);
+                Shrub(b, new Vector3(-0.24f, 0.42f, -0.12f), 0.16f);
+                break;
+            default:  // a banana-curved leaner with a fan palm at its foot
+                PalmPot(b, 0.44f, 0.5f);
+                PalmTree(b, new Vector3(-0.08f, 0.48f, 0f), 2.72f, new Vector3(0.3f, 0f, 0f), 0.15f, 0.095f, 9, 0.82f, 9, 0.6f, 6, 0.25f);
+                FanPalm(b, new Vector3(-0.1f, 0.5f, 0.08f), 0.6f, 6);
+                break;
+        }
+        palms[variant] = b.ToMesh("ObstacleTheme312_Palm" + variant);
+        return palms[variant];
+    }
+
+    /// <summary>Ocean Drive's corner props: palm clusters on a sand mound with a red-cement curb, several palms of
+    /// different heights leaning different ways (~6 tall, crowns up to ~3 across, the foot one unit across). Built new
+    /// each call (the builder saves them as assets). Same vertex layout as the obstacles: rgb colour, uv.x glow, uv.y wind.</summary>
+    public const int CornerPalmVariants = 4;
+
+    public static Mesh CornerPalms(int variant)
+    {
+        var b = new MB();
+        // the island: a red-cement curb ring, a white lip, a sand mound, grass tufts
+        b.Paint(Hex(0xC8483C), 0f);
+        b.Lathe(Vector3.zero, new[] { 0f, 0.16f }, new[] { 0.5f, 0.48f }, 10, 18f);
+        b.Paint(Hex(0xFFF4EC), 0f);
+        b.Lathe(new Vector3(0f, 0.16f, 0f), new[] { 0f, 0.05f }, new[] { 0.49f, 0.47f }, 10, 18f);
+        b.Paint(Hex(0xF2D6A2), 0f);
+        b.Sphere(new Vector3(0f, 0.18f, 0f), 0.44f, 0.4f, 10, 4, 18f);
+        switch (((variant % CornerPalmVariants) + CornerPalmVariants) % CornerPalmVariants)
+        {
+            case 0:   // three, fanning out
+                PalmTree(b, new Vector3(-0.1f, 0.3f, 0.08f), 5.3f, new Vector3(-0.8f, 0f, 0.35f), 0.15f, 0.09f, 14, 1.25f, 9, 0.1f, 10, 0.5f);
+                PalmTree(b, new Vector3(0.12f, 0.3f, -0.05f), 4.1f, new Vector3(0.9f, 0f, -0.2f), 0.13f, 0.085f, 11, 1.1f, 8, 0.45f, 11, 0.45f);
+                PalmTree(b, new Vector3(0f, 0.3f, -0.16f), 2.7f, new Vector3(0.1f, 0f, -0.75f), 0.12f, 0.08f, 8, 0.95f, 8, 0.85f, 12, 0.5f);
+                Shrub(b, new Vector3(0.2f, 0.3f, 0.2f), 0.24f);
+                break;
+            case 1:   // two tall ones crossing, a shrub
+                PalmTree(b, new Vector3(-0.14f, 0.3f, 0f), 5.6f, new Vector3(0.9f, 0f, 0.15f), 0.15f, 0.09f, 14, 1.25f, 9, 0.2f, 13, 0.55f);
+                PalmTree(b, new Vector3(0.14f, 0.3f, 0.04f), 4.7f, new Vector3(-0.95f, 0f, -0.1f), 0.14f, 0.085f, 12, 1.15f, 9, 0.7f, 14, 0.55f);
+                Shrub(b, new Vector3(-0.18f, 0.3f, -0.2f), 0.26f);
+                Shrub(b, new Vector3(0.22f, 0.3f, 0.16f), 0.18f);
+                break;
+            case 2:   // a bunch of four, tallest at the back
+                PalmTree(b, new Vector3(-0.12f, 0.3f, 0.14f), 5.4f, new Vector3(-0.35f, 0f, 0.55f), 0.14f, 0.085f, 14, 1.15f, 9, 0f, 15, 0.4f);
+                PalmTree(b, new Vector3(0.16f, 0.3f, 0.1f), 4.5f, new Vector3(0.7f, 0f, 0.3f), 0.13f, 0.08f, 12, 1.05f, 8, 0.3f, 16, 0.4f);
+                PalmTree(b, new Vector3(-0.16f, 0.3f, -0.14f), 3.4f, new Vector3(-0.6f, 0f, -0.45f), 0.12f, 0.08f, 9, 0.95f, 8, 0.6f, 17, 0.45f);
+                PalmTree(b, new Vector3(0.14f, 0.3f, -0.16f), 2.2f, new Vector3(0.35f, 0f, -0.6f), 0.11f, 0.075f, 7, 0.85f, 7, 0.9f, 18, 0.5f);
+                FanPalm(b, new Vector3(0f, 0.32f, 0f), 0.75f, 19);
+                break;
+            default:  // one grand curved palm and a little one
+                PalmTree(b, new Vector3(-0.06f, 0.3f, 0f), 5.9f, new Vector3(1.1f, 0f, 0.2f), 0.16f, 0.095f, 15, 1.35f, 10, 0.35f, 20, 0.15f);
+                PalmTree(b, new Vector3(0.15f, 0.3f, -0.12f), 2.1f, new Vector3(-0.45f, 0f, -0.35f), 0.11f, 0.075f, 6, 0.85f, 7, 0.8f, 21, 0.5f);
+                FanPalm(b, new Vector3(-0.15f, 0.32f, 0.15f), 0.7f, 22);
+                break;
+        }
+        return b.ToMesh("OdCornerPalms" + variant);
+    }
+
+    // A red planter pot: a white band, a pink neon ring round the rim, dark soil.
+    static void PalmPot(MB b, float r, float h)
+    {
+        b.sway = 0f;
+        b.Paint(Hex(0xE8283C), 0f);
+        b.Lathe(Vector3.zero, new[] { 0f, h * 0.8f }, new[] { r * 0.78f, r }, 10, 18f);
+        b.Paint(Hex(0xFFF4EC), 0f);
+        b.Lathe(new Vector3(0f, h * 0.36f, 0f), new[] { 0f, h * 0.16f }, new[] { r * 0.9f + 0.012f, r * 0.94f + 0.012f }, 10, 18f, 1f, false, false);
+        b.Paint(Hex(0xB01A32), 0f);
+        b.Lathe(new Vector3(0f, h * 0.8f, 0f), new[] { 0f, h * 0.2f }, new[] { r * 1.06f, r * 1.06f }, 10, 18f);
+        b.Paint(Hex(0xFF5AB4), 0f, 1f);
+        b.Lathe(new Vector3(0f, h * 0.86f, 0f), new[] { 0f, 0.04f }, new[] { r * 1.08f + 0.012f, r * 1.08f + 0.012f }, 10, 18f, 1f, false, false);
+        b.Paint(Hex(0x4A2E26), 0f);
+        b.Lathe(new Vector3(0f, h - 0.01f, 0f), new[] { 0f, 0.012f }, new[] { r * 0.98f, r * 0.98f }, 10, 18f);
+    }
+
+    // A red planter box for the bunch: white trim and a pink neon strip.
+    static void PalmBox(MB b, float w, float h)
+    {
+        b.sway = 0f;
+        b.Paint(Hex(0xE8283C), 0f);
+        b.Box(new Vector3(0f, h * 0.5f, 0f), new Vector3(w, h, w));
+        b.Paint(Hex(0xFFF4EC), 0f);
+        b.Box(new Vector3(0f, h - 0.03f, 0f), new Vector3(w + 0.05f, 0.07f, w + 0.05f));
+        b.Paint(Hex(0xFF5AB4), 0f, 1f);
+        b.Box(new Vector3(0f, h * 0.42f, 0f), new Vector3(w + 0.02f, 0.045f, w + 0.02f));
+        b.Paint(Hex(0x4A2E26), 0f);
+        b.Box(new Vector3(0f, h + 0.005f, 0f), new Vector3(w - 0.06f, 0.012f, w - 0.06f));
+    }
+
+    /// <summary>A cartoon palm: a ringed trunk curving from `root` up `height` to root + lean (two tones per ring, each
+    /// ring a little cup), coconuts under a crown of `fronds` creased fronds of length `fl`. phase turns the crown;
+    /// seed varies frond length / lift; bend = where along the trunk the curve happens (0 even .. 1 all at the top).</summary>
+    static void PalmTree(MB b, Vector3 root, float height, Vector3 lean, float r0, float r1, int rings, float fl, int fronds, float phase, int seed, float bend = 0.45f)
+    {
+        Color barkA = Hex(0xC98F55), barkB = Hex(0x9C6438), nut = Hex(0x6B3F22);
+        Color[] tops = { Hex(0x5CD13C), Hex(0x3FB84A), Hex(0x78DC3A) };
+        Color under = Hex(0x1F6B3A);
+        Vector3 top = root + new Vector3(lean.x, height, lean.z);
+        Vector3 ctrl = root + new Vector3(lean.x * (1f - bend) * 0.5f, height * Mathf.Lerp(0.45f, 0.75f, bend), lean.z * (1f - bend) * 0.5f);
+        Vector3 Pt(float f) => (1 - f) * (1 - f) * root + 2f * (1 - f) * f * ctrl + f * f * top;
+        const float swTop = 0.45f;
+        for (int k = 0; k < rings; k++)
+        {
+            float f0 = k / (float)rings, f1 = (k + 1) / (float)rings;
+            Vector3 a = Pt(f0), c = Pt(f1);
+            float r = Mathf.Lerp(r0, r1, f0);
+            b.Paint((k & 1) == 0 ? barkA : barkB, 0f);
+            b.Tube(a, c, r * 1.14f, r * 0.86f, 7, swTop * f0 * f0, swTop * f1 * f1);
+        }
+        // the crown
+        Vector3 head = top + Vector3.up * 0.02f;
+        b.sway = swTop;
+        b.Paint(barkB, 0f);
+        b.Sphere(head, r1 * 1.5f, 0.9f, 7, 3);
+        b.Paint(nut, 0f);
+        for (int k = 0; k < 3; k++)
+        {
+            float a = (phase * 360f + 120f * k + 30f) * Mathf.Deg2Rad;
+            b.Sphere(head + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r1 * 1.4f - Vector3.up * r1 * 1.1f, fl * 0.11f, 1f, 6, 3);
+        }
+        var rng = new System.Random(seed * 7919 + 17);
+        for (int k = 0; k < fronds; k++)
+        {
+            float a = (phase * 360f + 360f * k / fronds + (float)(rng.NextDouble() - 0.5) * 20f) * Mathf.Deg2Rad;
+            Vector3 dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+            float len = fl * (0.85f + 0.3f * (float)rng.NextDouble());
+            float lift = 0.35f + 0.35f * (float)rng.NextDouble();
+            float droop = 0.75f + 0.5f * (float)rng.NextDouble();
+            b.Frond(head, dir, len, fl * 0.2f, lift, droop, tops[k % tops.Length], under, swTop, 1f);
+        }
+        // the young fronds standing up in the middle
+        for (int k = 0; k < 3; k++)
+        {
+            float a = (phase * 360f + 120f * k + 60f) * Mathf.Deg2Rad;
+            b.Frond(head, new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)), fl * 0.5f, fl * 0.14f, 1.4f, 0.9f, tops[2], under, swTop, 0.8f);
+        }
+        b.sway = 0f;
+    }
+
+    // A low fan palm (a bush of short upright fronds).
+    static void FanPalm(MB b, Vector3 root, float size, int seed)
+    {
+        Color under = Hex(0x1F6B3A);
+        var rng = new System.Random(seed * 131 + 7);
+        for (int k = 0; k < 8; k++)
+        {
+            float a = (45f * k + (float)rng.NextDouble() * 20f) * Mathf.Deg2Rad;
+            b.Frond(root, new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)), size * (0.8f + 0.3f * (float)rng.NextDouble()), size * 0.22f, 1.5f, 1.2f, (k & 1) == 0 ? Hex(0x4FC444) : Hex(0x6CD83E), under, 0.05f, 0.6f);
+        }
+    }
+
+    // A round shrub of three lumps.
+    static void Shrub(MB b, Vector3 at, float r)
+    {
+        b.sway = 0.08f;
+        b.Paint(Hex(0x2E9A44), 0f);
+        b.Sphere(at + new Vector3(0f, r * 0.6f, 0f), r, 0.85f, 7, 4);
+        b.Paint(Hex(0x4CC24A), 0f);
+        b.Sphere(at + new Vector3(r * 0.6f, r * 0.45f, r * 0.2f), r * 0.7f, 0.85f, 6, 3);
+        b.Sphere(at + new Vector3(-r * 0.5f, r * 0.4f, -r * 0.3f), r * 0.65f, 0.85f, 6, 3);
+        b.sway = 0f;
+    }
+
     // ------------------------------------------------------------------ helpers
 
     static Color Hex(int rgb) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, 1f);
@@ -803,18 +1094,81 @@ public static class ObstacleThemes312
             this.glow = Mathf.Clamp01(glow);
         }
 
-        public void Tri(Vector3 a, Vector3 b, Vector3 cc, Vector3 outward)
+        /// <summary>Wind weight written to uv.y of what is built next (0 = rigid; the shader sways it slowly).</summary>
+        public float sway;
+
+        public void Tri(Vector3 a, Vector3 b, Vector3 cc, Vector3 outward) => TriS(a, b, cc, outward, sway, sway, sway);
+
+        /// <summary>A triangle with its own wind weight per corner (bends: the root stays, the tip moves).</summary>
+        public void TriS(Vector3 a, Vector3 b, Vector3 cc, Vector3 outward, float sa, float sb, float sc)
         {
             Vector3 nrm = Vector3.Cross(b - a, cc - a);
             if (nrm.sqrMagnitude < 1e-12f) return;
-            if (Vector3.Dot(nrm, outward) < 0f) { Vector3 tmp = b; b = cc; cc = tmp; nrm = -nrm; }
+            if (Vector3.Dot(nrm, outward) < 0f) { Vector3 tmp = b; b = cc; cc = tmp; float ts = sb; sb = sc; sc = ts; nrm = -nrm; }
             nrm.Normalize();
             int i = v.Count;
             v.Add(a); v.Add(b); v.Add(cc);
-            for (int k = 0; k < 3; k++) { n.Add(nrm); c.Add(col); uv.Add(new Vector2(glow, 0f)); t.Add(i + k); }
+            uv.Add(new Vector2(glow, sa)); uv.Add(new Vector2(glow, sb)); uv.Add(new Vector2(glow, sc));
+            for (int k = 0; k < 3; k++) { n.Add(nrm); c.Add(col); t.Add(i + k); }
         }
 
         void Quad(Vector3 a, Vector3 b, Vector3 cc, Vector3 d, Vector3 outward) { Tri(a, b, cc, outward); Tri(a, cc, d, outward); }
+
+        void QuadS(Vector3 a, Vector3 b, Vector3 cc, Vector3 d, Vector3 outward, float sa, float sb, float sc, float sd)
+        {
+            TriS(a, b, cc, outward, sa, sb, sc);
+            TriS(a, cc, d, outward, sa, sc, sd);
+        }
+
+        /// <summary>A tapered tube from a (radius ra, wind sa) to bb (radius rb, wind sb), capped at both ends.</summary>
+        public void Tube(Vector3 a, Vector3 bb, float ra, float rb, int sides, float sa, float sb)
+        {
+            Vector3 ax = (bb - a).normalized;
+            Vector3 u = Vector3.Cross(ax, Mathf.Abs(ax.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
+            Vector3 w = Vector3.Cross(ax, u);
+            for (int s = 0; s < sides; s++)
+            {
+                float a0 = 2f * Mathf.PI * s / sides, a1 = 2f * Mathf.PI * (s + 1) / sides;
+                Vector3 d0 = u * Mathf.Cos(a0) + w * Mathf.Sin(a0), d1 = u * Mathf.Cos(a1) + w * Mathf.Sin(a1);
+                Vector3 dm = (d0 + d1).normalized;
+                QuadS(a + d0 * ra, a + d1 * ra, bb + d1 * rb, bb + d0 * rb, dm, sa, sa, sb, sb);
+                TriS(a, a + d0 * ra, a + d1 * ra, -ax, sa, sa, sa);
+                TriS(bb, bb + d0 * rb, bb + d1 * rb, ax, sb, sb, sb);
+            }
+        }
+
+        /// <summary>A cartoon palm frond from root along the horizontal `dir`: rises by lift, droops by droop (x len),
+        /// a creased top in `top`, a darker flat underside, a notched (leaflet) edge. Wind grows toward the tip.</summary>
+        public void Frond(Vector3 root, Vector3 dir, float len, float width, float lift, float droop, Color top, Color under, float swRoot, float swTip)
+        {
+            dir.y = 0f; dir.Normalize();
+            Vector3 side = Vector3.Cross(Vector3.up, dir).normalized;
+            const int segs = 6;
+            var P = new Vector3[segs + 1];
+            var W = new float[segs + 1];
+            var S = new float[segs + 1];
+            for (int k = 0; k <= segs; k++)
+            {
+                float f = k / (float)segs;
+                P[k] = root + dir * (len * f) + Vector3.up * (len * (lift * f - droop * f * f));
+                float prof = f < 0.3f ? Mathf.Lerp(0.3f, 1f, f / 0.3f) : Mathf.Pow(Mathf.Max(0f, (1f - f) / 0.7f), 0.8f);
+                W[k] = width * prof * ((k & 1) == 1 ? 1f : 0.62f);   // the notches between leaflets
+                S[k] = Mathf.Lerp(swRoot, swTip, f);
+            }
+            Color keep = col;
+            for (int k = 0; k < segs; k++)
+            {
+                Vector3 a = P[k], b2 = P[k + 1];
+                Vector3 la = a - side * W[k], ra = a + side * W[k], lb = b2 - side * W[k + 1], rb = b2 + side * W[k + 1];
+                Vector3 ca = a + Vector3.up * (W[k] * 0.32f), cb = b2 + Vector3.up * (W[k + 1] * 0.32f);   // the crease
+                Paint(top, 0f);
+                QuadS(la, ca, cb, lb, Vector3.up - side * 0.6f, S[k], S[k], S[k + 1], S[k + 1]);
+                QuadS(ca, ra, rb, cb, Vector3.up + side * 0.6f, S[k], S[k], S[k + 1], S[k + 1]);
+                Paint(under, 0f);
+                QuadS(la, ra, rb, lb, Vector3.down, S[k], S[k], S[k + 1], S[k + 1]);
+            }
+            col = keep;
+        }
 
         public void Box(Vector3 centre, Vector3 size) => Box(centre, size, Quaternion.identity);
 

@@ -545,6 +545,7 @@ public partial class DynamicPathGenerator : MonoBehaviour
         CaptureAuthoredBias();
         EnsureBoostFX();
         ApplyProfileOverrides(); // DifficultyProfile: camera caps, feedback FX, telemetry (no-op without a profile)
+        ForkStart315();          // 3.15 branches (no-op in every other scene)
 
         CleanupExistingScenePath();
         GenerateNewPath();
@@ -596,6 +597,7 @@ public partial class DynamicPathGenerator : MonoBehaviour
 
         zones.Clear();
         allSegments.Clear();
+        ForgetCentreLine();   // new path = new camera epoch, even when its first leg's serial matches the old one
         occupiedCells.Clear();
         segmentSerial = 0;
         currentPlayerSegmentIdx = 0;
@@ -620,6 +622,7 @@ public partial class DynamicPathGenerator : MonoBehaviour
         ResetPortal();
         ResetWaves();
         Reset311();            // scene 3.11 level-plan state (fields only; inert elsewhere)
+        ResetFork315();        // 3.15 branches: the waiting fork and the fading branches go too (inert elsewhere)
         ResetTutorialLayout(); // TUTORIAL ADDITION
 
         lastPosition = firstCube.position;
@@ -637,6 +640,7 @@ public partial class DynamicPathGenerator : MonoBehaviour
     {
         if (!initialized || player == null || allSegments.Count == 0) return;
 
+        ForkTick315();   // 3.15 branches: commit a fork the runner has chosen, fade the unchosen branch (inert elsewhere)
         int newIdx = FindPlayerSegment();
         if (newIdx != currentPlayerSegmentIdx)
         {
@@ -854,11 +858,12 @@ public partial class DynamicPathGenerator : MonoBehaviour
     void EnsureZonesAhead(int maxThisFrame)
     {
         // A zone door ends the track: nothing is laid past it until the runner has gone through.
-        if (portalHold) return;
+        // 3.15: so does a fork, until the runner has chosen a branch (DynamicPathGenerator.Fork315.cs).
+        if (portalHold || ForkHolding) return;
 
         int guard = 0, laid = 0;
         while ((SealedZonesAhead() < Mathf.Max(2, minZonesAhead) || SegmentsAhead() < minSegmentsAhead) &&
-               !portalHold && guard++ < 256)
+               !portalHold && !ForkHolding && guard++ < 256)
         {
             if (laid >= maxThisFrame && SegmentsAhead() >= 2) return;   // the rest on the next frames
             AppendSegment();
@@ -1068,6 +1073,10 @@ public partial class DynamicPathGenerator : MonoBehaviour
         // A door's runway out keeps a shot of its own when the doors are framed separately (DynamicPathGeneratorPortal.cs).
         if (!(portalRole == 2 && portalIslandExit && portalSeparateDoorShots) && portalRole != 3) ExtendPreviousZoneOverHandover(seg);
 
+        // 3.15 branches (DynamicPathGenerator.Fork315.cs; false everywhere else): a fork may start at this leg's corner -
+        // its second leg is laid now - or the fork being laid gets this leg's twin on its other branch.
+        bool forkCorner = ForkAfterLaid(seg, legBefore, decoyEligible && !bridgeActive && seg.decoyCubes == null && !chainLeg);
+
         // The leg behind this corner now knows which way the path turns next.
         if (allSegments.Count >= 2)
         {
@@ -1076,10 +1085,10 @@ public partial class DynamicPathGenerator : MonoBehaviour
             bool faces = !NoFaceItems312(behind);   // 3.12: a twist leg's visuals turn - nothing may sit on its faces
             if (faces) SpawnCoinsBehindTurn(behind, currentDir);
             if (faces) PlaceCornerGem(behind, currentDir);
-            PlaceCornerProp(behind, currentDir);   // no-op unless spawnCornerProps (MainScene prop camera 3.7)
+            if (!forkCorner) PlaceCornerProp(behind, currentDir);   // no-op unless spawnCornerProps (MainScene prop camera 3.7); a fork's corner stays open for both ways
             if (faces && !NoFaceItems312(seg)) PlacePowerUps(behind, seg);
             if (faces) TryPlaceGateBehindTurn(behind, seg, currentDir);   // no-op unless gateSections (MainScene prop camera 3.6)
-            if (faces) TryPlaceObstacleBehindTurn(behind, currentDir);
+            if (faces && !forkCorner && !ForkKeepsPlain(behind)) TryPlaceObstacleBehindTurn(behind, currentDir);   // 3.15: nothing blocks a branch or its calm legs
             FinalizeLeg(behind);
         }
 

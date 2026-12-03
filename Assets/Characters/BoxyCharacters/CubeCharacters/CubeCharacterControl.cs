@@ -8,6 +8,10 @@ using UnityEngine;
 ///           blendshape on characters that use one) + look direction (Eye bone, rotated about the eyeball).
 ///  - Hair : optional procedural "racing wind" on the Hair_NN_n bones (same motion as the RaceIdle clip,
 ///           but with live strength / speed / direction).
+///  - Screen / lens faces (computerguy, greenscreen, neonbyte, toby, nova): blink = "Eye_Squash" (screen eye squashes
+///           to a line) or "Shutter_Upper"/"Shutter_Lower" (lens shutters slide shut) - bone scale along the
+///           character's up axis; look = Eye bone (pivots at the glass curvature centre); the "*_Screen" material
+///           gets its emission switched on (glow / tint / flicker below).
 /// Runs in LateUpdate, so whatever is enabled here wins over the Animator for those channels.
 /// The head itself is never moved.
 /// </summary>
@@ -29,6 +33,24 @@ public class CubeCharacterControl : MonoBehaviour
     [Tooltip("Eye bone rotation at look = +-1 (degrees). Per-character values are in <name>_info.json.")]
     public float maxLookSideways = 14f, maxLookUp = 7f, maxLookDown = 10f;
 
+    [Tooltip("Screen/lens characters: use their own look limits (5 deg sideways, 4-4.5 up/down) instead of the values above.")]
+    public bool autoLookLimits = true;
+    [Tooltip("Eye_Squash scale along up when closed (screen eyes).")]
+    public float squashClosedScale = 0.06f;
+    [Tooltip("Shutter_* scale along up when closed (lens shutters are stored squashed to 3% = open).")]
+    public float shutterClosedScale = 33.333f;
+
+    [Header("Cube")]
+    [Tooltip("Add an exact 1x1x1 BoxCollider around the cube body (pivot = cube centre). Renderer bounds include " +
+             "hair/cables, the collider is the true cube.")]
+    public bool addCubeCollider = false;
+
+    [Header("Screen / lens glow (*_Screen material)")]
+    public bool driveScreen = true;
+    public Color screenTint = Color.white;
+    [Range(0f, 4f)] public float screenGlow = 1.3f;
+    [Range(0f, 0.5f)] public float screenFlicker = 0.04f;
+
     [Header("Hair (procedural racing wind)")]
     [Tooltip("Animate the hair bones from code. Leave off to use the HairRace / RaceIdle clips instead.")]
     public bool proceduralHair = false;
@@ -47,6 +69,13 @@ public class CubeCharacterControl : MonoBehaviour
     readonly List<Quaternion> lidOpen = new List<Quaternion>();
     readonly List<Quaternion> lidClosed = new List<Quaternion>();
     float nextBlink, blinkStart = -10f;
+    // scale blinks: bone, rest scale, closed scale (rest with the up-axis component multiplied)
+    readonly List<Transform> scaleBlink = new List<Transform>();
+    readonly List<Vector3> scaleOpen = new List<Vector3>();
+    readonly List<Vector3> scaleClosed = new List<Vector3>();
+    readonly List<Material> screenMats = new List<Material>();
+    static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
+    static readonly int EmissionMap = Shader.PropertyToID("_EmissionMap");
 
     class HairBone
     {
@@ -74,7 +103,8 @@ public class CubeCharacterControl : MonoBehaviour
         }
         foreach (var t in GetComponentsInChildren<Transform>(true))
         {
-            if (t.name == "Eye" || t.name.StartsWith("Eye_"))
+            // Eye_Squash is the blink bone, a child of Eye on the same pivot: rotating it too doubled the look
+            if (t.name == "Eye" || (t.name.StartsWith("Eye_") && t.name != "Eye_Squash"))
             {
                 eyes.Add(t); eyeRest.Add(t.localRotation);
                 eyeRestToRoot.Add(Quaternion.Inverse(transform.rotation) * t.rotation);
@@ -84,6 +114,45 @@ public class CubeCharacterControl : MonoBehaviour
                 var closed = t.parent.Find(t.name + "_Closed");
                 if (closed != null) { lids.Add(t); lidOpen.Add(t.localRotation); lidClosed.Add(closed.localRotation); }
             }
+            if (t.name == "Eye_Squash" || t.name.StartsWith("Shutter_"))
+            {
+                // which local axis is the character's up? scale only that one
+                Vector3 up = t.InverseTransformDirection(transform.up);
+                int ax = Mathf.Abs(up.x) > Mathf.Abs(up.y) ? (Mathf.Abs(up.x) > Mathf.Abs(up.z) ? 0 : 2)
+                                                            : (Mathf.Abs(up.y) > Mathf.Abs(up.z) ? 1 : 2);
+                Vector3 open = t.localScale, closedS = open;
+                closedS[ax] *= t.name == "Eye_Squash" ? squashClosedScale : shutterClosedScale;
+                scaleBlink.Add(t); scaleOpen.Add(open); scaleClosed.Add(closedS);
+            }
+        }
+        if (autoLookLimits && scaleBlink.Count > 0)
+        {
+            bool lens = scaleBlink.Exists(b => b.name.StartsWith("Shutter_"));
+            maxLookSideways = 5f; maxLookUp = lens ? 4.5f : 4f; maxLookDown = lens ? 4.5f : 4f;
+        }
+        if (driveScreen)
+        {
+            foreach (var r in GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                bool any = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var m = mats[i];
+                    if (m == null || !m.name.Contains("_Screen")) continue;
+                    m = new Material(m) { name = m.name + " (live)" };   // only the screen is instanced (glow per character)
+                    if (m.HasProperty(EmissionMap) && m.GetTexture(EmissionMap) == null) m.SetTexture(EmissionMap, m.mainTexture);
+                    m.EnableKeyword("_EMISSION");
+                    m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                    mats[i] = m; screenMats.Add(m); any = true;
+                }
+                if (any) r.sharedMaterials = mats;
+            }
+        }
+        if (addCubeCollider && GetComponent<Collider>() == null)
+        {
+            var bc = gameObject.AddComponent<BoxCollider>();
+            bc.center = Vector3.zero; bc.size = Vector3.one;
         }
         CollectHair(transform);
         // gust wave scaled to the hair's size (same as the baked clips) so fused neighbouring locks stay in step
@@ -128,6 +197,8 @@ public class CubeCharacterControl : MonoBehaviour
         for (int i = 0; i < t.childCount; i++) CollectHair(t.GetChild(i));
     }
 
+    void OnDestroy() { foreach (var m in screenMats) if (m != null) Destroy(m); }
+
     void ScheduleBlink() { nextBlink = Time.time + Random.Range(blinkInterval.x, blinkInterval.y); }
 
     /// <summary>Trigger one blink now.</summary>
@@ -140,6 +211,13 @@ public class CubeCharacterControl : MonoBehaviour
     {
         if (driveEyes) UpdateEyes();
         if (proceduralHair && hair.Count > 0) UpdateHair();
+        if (driveScreen && screenMats.Count > 0)
+        {
+            float fl = 1f - screenFlicker * (0.5f + 0.5f * Mathf.PerlinNoise(Time.time * 7f, 0.37f))
+                          - (Random.value < 0.004f ? screenFlicker * 2f : 0f);
+            Color c = screenTint * (screenGlow * fl);
+            foreach (var m in screenMats) m.SetColor(EmissionColor, c);
+        }
     }
 
     void UpdateEyes()
@@ -152,6 +230,8 @@ public class CubeCharacterControl : MonoBehaviour
         for (int i = 0; i < lids.Count; i++)
             lids[i].localRotation = Quaternion.Slerp(lidOpen[i], lidClosed[i], closedAmount);
         if (smr != null && iBlink >= 0) smr.SetBlendShapeWeight(iBlink, closedAmount * 100f);
+        for (int i = 0; i < scaleBlink.Count; i++)
+            scaleBlink[i].localScale = Vector3.Lerp(scaleOpen[i], scaleClosed[i], closedAmount);
         // character faces +Z: its left is -X, so looking left = yaw toward -X; looking up = pitch toward +Y
         float yaw = -lookX * maxLookSideways;
         float pitch = -(lookY >= 0f ? lookY * maxLookUp : lookY * maxLookDown);

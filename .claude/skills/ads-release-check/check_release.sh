@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+# Release / debug state report for Bloop (cube-rail runner): ads, Remove Ads IAP, debug unlocks, build flags.
+# Read-only. Usage (from anywhere):
+#   bash ".claude/skills/ads-release-check/check_release.sh"                      # project only
+#   bash ".claude/skills/ads-release-check/check_release.sh" Builds/iOS_Xcode_3_18  # + an Xcode export
+#   bash ".claude/skills/ads-release-check/check_release.sh" path/to/app.aab|.apk|gradle-export-dir
+# Each line: [OK] / [DEBUG] / [TODO] / [WARN] / [INFO]. Exit code = number of [WARN] lines (0 = nothing alarming).
+
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+A="$ROOT/Assets"
+CFG="$A/Monetization/Scripts/AdsConfig.cs"
+STORE="$A/Monetization/Scripts/Store.cs"
+PS="$ROOT/ProjectSettings/ProjectSettings.asset"
+MAN="$ROOT/Packages/manifest.json"
+BUILD="$1"
+warn=0
+ok()   { echo "[OK]    $*"; }
+dbg()  { echo "[DEBUG] $*"; }
+todo() { echo "[TODO]  $*"; }
+wrn()  { echo "[WARN]  $*"; warn=$((warn+1)); }
+info() { echo "[INFO]  $*"; }
+val()  { grep -m1 -E "$1" "$CFG" | sed -E 's/.*= *"?([^";]*)"?;.*/\1/'; }
+
+echo "== Ads / Remove Ads (Assets/Monetization) =="
+if [ ! -f "$CFG" ]; then wrn "AdsConfig.cs missing - monetization scaffold gone?"; else
+  da=$(val 'bool UseDebugAds *='); ds=$(val 'bool UseDebugStore *=')
+  [ "$da" = "true" ] && dbg "UseDebugAds = true  (fake TEST AD overlay, no revenue)" || ok "UseDebugAds = false (real Google AdMob)"
+  [ "$ds" = "true" ] && dbg "UseDebugStore = true (fake store sheet, no money)" || ok "UseDebugStore = false (real store)"
+  tu=$(val 'bool UseGoogleTestUnits *=')
+  [ "$tu" = "true" ] && dbg "UseGoogleTestUnits = true (Google test ad units, no revenue - right for testing builds)" || ok "UseGoogleTestUnits = false (real ad units)"
+  for k in IosAdMobAppId AndroidAdMobAppId IosInterstitialId IosRewardedId AndroidInterstitialId AndroidRewardedId; do
+    v=$(val "const string $k *=")
+    if [ -z "$v" ]; then [ "$da" = "true" ] && todo "$k empty" || wrn "$k empty while real ads are on"; else ok "$k set"; fi
+  done
+  info "Remove Ads product id = $(val 'RemoveAdsProductId *='), price label $(val 'RemoveAdsFallbackPrice *=')"
+fi
+if [ -d "$A/GoogleMobileAds" ]; then ok "Google Mobile Ads plugin imported (Assets/GoogleMobileAds)"; else
+  [ "$da" = "false" ] && wrn "UseDebugAds=false but the Google Mobile Ads plugin is NOT imported" || todo "Google Mobile Ads plugin not imported yet"; fi
+for plat in iPhone Android; do
+  line=$(awk '/scriptingDefineSymbols:/{f=1;next} f&&/^  [a-zA-Z]/{f=0} f' "$PS" | grep -m1 "^ *$plat:")
+  if echo "$line" | grep -q GOOGLE_MOBILE_ADS; then ok "GOOGLE_MOBILE_ADS define on $plat"; else
+    [ "$da" = "false" ] && wrn "GOOGLE_MOBILE_ADS define missing on $plat (AdMobAdsBackend not compiled -> debug ads ship!)" || todo "GOOGLE_MOBILE_ADS define not on $plat yet"; fi
+done
+if grep -q '"com.unity.purchasing"' "$MAN"; then ok "Unity IAP package installed"; else
+  [ "$ds" = "false" ] && wrn "UseDebugStore=false but Unity IAP (com.unity.purchasing) not installed" || todo "Unity IAP not installed yet"; fi
+if grep -qE '^\s*if \(!AdsConfig.UseDebugStore\) backend = new UnityIapBackend' "$STORE"; then ok "Store uses UnityIapBackend when not debug (buy + launch restore + RESTORE PURCHASES)"; else
+  [ "$ds" = "false" ] && wrn "Store.cs still has the UnityIapBackend line commented out -> debug store ships" || todo "UnityIapBackend not written yet"; fi
+for plat in iPhone Android; do
+  line=$(awk '/scriptingDefineSymbols:/{f=1;next} f&&/^  [a-zA-Z]/{f=0} f' "$PS" | grep -m1 "^ *$plat:")
+  if echo "$line" | grep -q UNITY_IAP; then ok "UNITY_IAP define on $plat"; else
+    [ "$ds" = "false" ] && wrn "UNITY_IAP define missing on $plat (UnityIapBackend not compiled -> FAKE store ships!)" || todo "UNITY_IAP define not on $plat yet"; fi
+done
+
+n=$(grep -rlE "Ads\.(ShowRewarded|TryInterstitial|RunFinished)" "$A" --include=*.cs | grep -v "/Monetization/" | wc -l)
+[ "$n" -gt 0 ] && info "ad placements wired in $n gameplay file(s): $(grep -rlE 'Ads\.(ShowRewarded|TryInterstitial|RunFinished)' "$A" --include=*.cs | grep -v /Monetization/ | sed "s|$A/||" | tr '\n' ' ')" \
+               || todo "no ad placements in gameplay yet (death screen continue / double coins / restart interstitial)"
+echo; echo "== Analytics / crashes (Assets/Analytics, Firebase) =="
+TCFG="$A/Analytics/Scripts/TelemetryConfig.cs"
+if [ ! -f "$TCFG" ]; then wrn "TelemetryConfig.cs missing - analytics scaffold gone?"; else
+  dan=$(grep -m1 -E 'bool UseDebugAnalytics *=' "$TCFG" | sed -E 's/.*= *([a-z]+);.*/\1/')
+  [ "$dan" = "true" ] && dbg "UseDebugAnalytics = true (console + local file only, nothing reaches Firebase)" || ok "UseDebugAnalytics = false (Firebase Analytics + Crashlytics)"
+  if [ -d "$A/Firebase" ]; then ok "Firebase Unity SDK imported (Assets/Firebase)"; else
+    [ "$dan" = "false" ] && wrn "UseDebugAnalytics=false but the Firebase SDK is NOT imported" || todo "Firebase SDK not imported yet (FirebaseAnalytics + FirebaseCrashlytics)"; fi
+  for cf in GoogleService-Info.plist google-services.json; do
+    if find "$A" -name "$cf" -not -path "*/Library/*" | grep -q .; then ok "$cf present"; else
+      [ "$dan" = "false" ] && wrn "$cf missing - Firebase cannot start on that platform" || todo "$cf not added yet"; fi
+  done
+  for plat in iPhone Android; do
+    line=$(awk '/scriptingDefineSymbols:/{f=1;next} f&&/^  [a-zA-Z]/{f=0} f' "$PS" | grep -m1 "^ *$plat:")
+    if echo "$line" | grep -q FIREBASE_SDK; then ok "FIREBASE_SDK define on $plat"; else
+      [ "$dan" = "false" ] && wrn "FIREBASE_SDK define missing on $plat (no analytics, no crash reports!)" || todo "FIREBASE_SDK define not on $plat yet"; fi
+  done
+  [ -f "$A/Analytics/Editor/IosInfoPlistPostBuild.cs" ] && ok "iOS post-build sets ITSAppUsesNonExemptEncryption=NO" || info "no iOS Info.plist post-build"
+fi
+
+echo; echo "== Debug unlocks & tools (shown only in Development builds via Debug.isDebugBuild) =="
+info "Journey menu Settings: ALL LEVELS (PlayerPrefs Debug.UnlockAllLevels), DEV +1000, REPLAY UNLOCK"
+info "Old MainUi settings: ALL SKINS (Debug.UnlockAllSkins); Remove Ads sheet: DEBUG ads/store block"
+info "A fresh install never has those PlayerPrefs; they only matter on a device that was used for testing."
+for f in "$A/JourneyMenu/Scripts/JourneyMenuController.cs" "$A/Checkpoints/Menu/MainMenuController.cs" "$A/Monetization/Scripts/RemoveAdsUI.cs"; do
+  grep -q "Debug.isDebugBuild" "$f" && ok "debug UI gated by isDebugBuild: ${f#$A/}" || wrn "no isDebugBuild gate found in ${f#$A/} - debug UI may ship"
+done
+# anything forced on in code
+if grep -nE "UnlockAllDebug *=> *true|AllSkinsOpenDebug *=> *true|HighestCheckpoint *=> *AllLevels" "$A/Checkpoints/Scripts/SaveSystem.cs" >/dev/null; then wrn "SaveSystem has a debug unlock hard-coded ON"; else ok "no debug unlock hard-coded in SaveSystem"; fi
+bo=$(grep -m1 -oE "options = BuildOptions\.[A-Za-z| .]*" "$A/NeonCheckpoints/Editor/NeonIosBuild.cs")
+echo "$bo" | grep -q Development && dbg "NeonIosBuild: $bo (Development -> debug panels visible)" || ok "NeonIosBuild: $bo (release -> debug panels hidden)"
+
+echo; echo "== Versions / ids (ProjectSettings) =="
+info "bundleVersion $(grep -m1 'bundleVersion:' "$PS" | awk '{print $2}'), iOS build $(awk '/buildNumber:/{f=1;next} f&&/iPhone:/{print $2;exit}' "$PS"), Android versionCode $(grep -m1 AndroidBundleVersionCode "$PS" | awk '{print $2}')"
+info "ids: $(awk '/applicationIdentifier:/{f=1;next} f&&/^  [a-zA-Z]/{f=0} f' "$PS" | tr -s ' ' | tr '\n' ' ')"
+
+if [ -n "$BUILD" ]; then
+  echo; echo "== Build: $BUILD =="
+  [ -e "$BUILD" ] || BUILD="$ROOT/$BUILD"
+  if [ -f "$BUILD/Classes/Preprocessor.h" ]; then
+    dev=$(grep -m1 "define UNITY_DEVELOPER_BUILD" "$BUILD/Classes/Preprocessor.h" | awk '{print $3}')
+    [ "$dev" = "1" ] && dbg "Xcode export is a DEVELOPMENT build (debug panels + DEBUG ads block visible)" || ok "Xcode export is a release build (UNITY_DEVELOPER_BUILD 0)"
+    P="$BUILD/Info.plist"
+    info "Info.plist version $(grep -A1 CFBundleShortVersionString "$P" | tail -1 | sed -E 's/.*<string>(.*)<\/string>.*/\1/') build $(grep -A1 '<key>CFBundleVersion' "$P" | tail -1 | sed -E 's/.*<string>(.*)<\/string>.*/\1/') name $(grep -A1 CFBundleDisplayName "$P" | tail -1 | sed -E 's/.*<string>(.*)<\/string>.*/\1/')"
+    grep -q NSUserTrackingUsageDescription "$P" && ok "ATT text (NSUserTrackingUsageDescription) present" || { [ "$da" = "false" ] && wrn "no NSUserTrackingUsageDescription - ATT prompt will fail review" || todo "no ATT text yet (Google Mobile Ads Settings > User Tracking Usage Description)"; }
+    sk=$(grep -c SKAdNetworkIdentifier "$P")
+    [ "$sk" -gt 0 ] && ok "SKAdNetworkItems: $sk ids" || { [ "$da" = "false" ] && wrn "no SKAdNetworkItems in Info.plist (iOS ad revenue drops a lot)" || todo "no SKAdNetwork ids yet"; }
+    grep -q GADApplicationIdentifier "$P" && ok "AdMob GADApplicationIdentifier present" || { [ "$da" = "false" ] && wrn "no GADApplicationIdentifier - AdMob SDK crashes at launch" || todo "no AdMob app id yet"; }
+    [ -d "$BUILD/Pods" ] || [ -f "$BUILD/Podfile" ] && info "Podfile present: run 'pod install' on the Mac and open the .xcworkspace" || true
+    grep -rqs "Google-Mobile-Ads-SDK" "$BUILD/Podfile" && ok "Podfile pulls Google-Mobile-Ads-SDK" || { [ "$da" = "false" ] && wrn "Podfile without Google-Mobile-Ads-SDK" || true; }
+  elif [ -f "$BUILD" ] && echo "$BUILD" | grep -qiE '\.(apk|aab)$'; then
+    tmp=$(mktemp -d); unzip -q -o "$BUILD" 'AndroidManifest.xml' 'base/manifest/*' 'assets/bin/Data/boot.config' 'base/assets/bin/Data/boot.config' -d "$tmp" 2>/dev/null
+    bc=$(find "$tmp" -name boot.config | head -1)
+    [ -n "$bc" ] && info "boot.config: $(tr '\n' ' ' < "$bc")" && grep -q "player-connection" "$bc" && dbg "looks like a DEVELOPMENT build (player-connection in boot.config)"
+    unzip -l "$BUILD" | grep -qi "gms/ads|play-services-ads|google/android/gms/ads" && ok "Google Mobile Ads packaged" || { [ "$da" = "false" ] && wrn "no Google Mobile Ads in the package"; }
+    info "binary manifest: check APPLICATION_ID (AdMob) with 'bundletool dump manifest' if real ads are on"
+    rm -rf "$tmp"
+  elif [ -d "$BUILD" ]; then
+    m=$(find "$BUILD" -name AndroidManifest.xml | head -3)
+    for f in $m; do grep -q "com.google.android.gms.ads.APPLICATION_ID" "$f" && ok "AdMob APPLICATION_ID in ${f#$BUILD/}"; done
+    grep -rqs "isDebuggable\|android:debuggable=\"true\"" $m && dbg "debuggable manifest (development build)"
+    grep -rqs "play-services-ads" "$BUILD" --include=*.gradle && ok "gradle pulls play-services-ads" || { [ "$da" = "false" ] && wrn "gradle without play-services-ads"; }
+  else wrn "build path not found: $BUILD"; fi
+fi
+
+echo; echo "warnings: $warn"
+exit $warn

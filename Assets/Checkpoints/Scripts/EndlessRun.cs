@@ -15,8 +15,8 @@ public static class EndlessRun
     static void ResetStatics() { Level = 0; }
 
     /// <summary>The saved best of one level's endless runs.</summary>
-    public static string BestKey(string scene, int level) => "RunnerBest_" + scene + "_Endless" + level;
+    public static string BestKey(string scene, int level) => "RunnerBest_" + GameLaunchRequest.SaveScene(scene) + "_Endless" + level;   // 3.15 keeps 3.12's bests
 
     /// <summary>The key the running game saves its best score under: the level's endless key in an endless run, else the scene's.</summary>
-    public static string CurrentBestKey(string scene) => Active ? BestKey(scene, Level) : "RunnerBest_" + scene;
+    public static string CurrentBestKey(string scene) => Active ? BestKey(scene, Level) : "RunnerBest_" + GameLaunchRequest.SaveScene(scene);
 }

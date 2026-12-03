@@ -9,7 +9,9 @@ using UnityEngine;
 ///     top faces is turned most toward the camera - never the back (the cape) or the bottom (the rail), and never the top
 ///     when the character wears something on its head. It changes face inside a blink, so it never jumps.
 ///   - the pupil looks the way the runner is going and swings to the next leg as a corner comes up; it wanders a little
-///   - a robot head (turret) turns instead of the eye changing face: toward the player, and round to the next leg
+///   - a robot head (turret) never changes eye face; it turns toward the player and round to the next leg (the user likes
+///     it on the existing turret characters: Curly, Dreadeye, Lovely, Moo Cow, the screen characters, Scrappy).
+///     turretLockedInRun = true keeps one square on the body in runs like the totem
 ///   - in a run (spawned by SkinApplier / the 3.12 debug character on the runner's CubeMesh): hides the plain cube and the
 ///     scene's own totem, shows and hides with the cube (death, restart, the door), squashes a little on a landing
 ///   - in the shop (no runner): the same eye logic against the shop camera, breathing
@@ -59,6 +61,9 @@ public class HeroCharacter : MonoBehaviour
     [Range(0f, 1f)] public float turretCamShare = 0.7f;
     [Range(0f, 180f)] public float turretMaxYaw = 120f;
     [Range(0.02f, 0.6f)] public float turretSmooth = 0.14f;
+    [Tooltip("On: in a run the head stays square on the body like the totem (turns only when the runner turns). Off (default): " +
+             "the head turns toward the player and round to the next leg. The shop always turns it.")]
+    public bool turretLockedInRun = false;
 
     [Header("Feel")]
     [Range(0f, 0.3f)] public float landingSquash = 0.1f;
@@ -274,6 +279,13 @@ public class HeroCharacter : MonoBehaviour
 
     void UpdateTurret(Vector3 toCam, Vector3 lookWorld, float corner)
     {
+        if (runner != null && turretLockedInRun)
+        {
+            // Like the totem: no turn of its own on the leg; the eye's pupil still looks ahead.
+            turretYaw = turretVel = 0f;
+            turret.localRotation = turretBase;
+            return;
+        }
         float yawCam = 0f, yawLook = 0f;
         Vector3 c = transform.InverseTransformDirection(toCam); c.y = 0f;
         if (c.sqrMagnitude > 1e-4f) yawCam = Mathf.Clamp(Mathf.Atan2(c.x, c.z) * Mathf.Rad2Deg, -turretMaxYaw, turretMaxYaw);

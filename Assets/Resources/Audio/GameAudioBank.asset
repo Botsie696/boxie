@@ -471,3 +471,120 @@ MonoBehaviour:
     duckMusic: 0
     duckSeconds: 0.6
     followsKey: 0
+  - id: 28
+    clips:
+    - {fileID: 8300000, guid: cfc97f30f74534c58e35b3ec945bea89, type: 3}
+    volume: 0.42
+    pitch: 1
+    pitchJitter: 0.02
+    volumeJitterDb: 0.5
+    minInterval: 0.5
+    maxVoices: 1
+    ui: 0
+    duckMusic: 0.15
+    duckSeconds: 0.6
+    followsKey: 1
+  - id: 29
+    clips:
+    - {fileID: 8300000, guid: 71f9e45f08491f6c1f6a387eba25f343, type: 3}
+    volume: 0.18
+    pitch: 1
+    pitchJitter: 0.02
+    volumeJitterDb: 0.5
+    minInterval: 0.5
+    maxVoices: 1
+    ui: 0
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 1
+  - id: 30
+    clips:
+    - {fileID: 8300000, guid: ad41a86585e387e529582f713501dbf1, type: 3}
+    volume: 0.12
+    pitch: 1
+    pitchJitter: 0
+    volumeJitterDb: 0
+    minInterval: 0
+    maxVoices: 1
+    ui: 0
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 0
+  - id: 31
+    clips:
+    - {fileID: 8300000, guid: 7301bdb178e16ecf087cc2f35b145f7e, type: 3}
+    volume: 0.2
+    pitch: 1
+    pitchJitter: 0
+    volumeJitterDb: 0
+    minInterval: 0
+    maxVoices: 1
+    ui: 0
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 1
+  - id: 32
+    clips:
+    - {fileID: 8300000, guid: abcff95406315f3ccaa3600cecdc5e9f, type: 3}
+    volume: 0.54
+    pitch: 1
+    pitchJitter: 0
+    volumeJitterDb: 0.5
+    minInterval: 0.5
+    maxVoices: 1
+    ui: 0
+    duckMusic: 0.2
+    duckSeconds: 0.9
+    followsKey: 1
+  - id: 33
+    clips:
+    - {fileID: 8300000, guid: 40d50d6018eeb8ec435acd7d791f33f9, type: 3}
+    volume: 0.26
+    pitch: 1
+    pitchJitter: 0
+    volumeJitterDb: 0.5
+    minInterval: 0.5
+    maxVoices: 1
+    ui: 0
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 1
+  - id: 34
+    clips:
+    - {fileID: 8300000, guid: 26616ec8e5e42855246d05fee162c267, type: 3}
+    volume: 0.3
+    pitch: 1
+    pitchJitter: 0
+    volumeJitterDb: 0
+    minInterval: 0
+    maxVoices: 1
+    ui: 0
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 1
+  - id: 35
+    clips:
+    - {fileID: 8300000, guid: 366590b6f2bb8243f6095fe3b63ab539, type: 3}
+    volume: 0.17
+    pitch: 1
+    pitchJitter: 0
+    volumeJitterDb: 0.5
+    minInterval: 0.5
+    maxVoices: 1
+    ui: 0
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 1
+  - id: 36
+    clips:
+    - {fileID: 8300000, guid: ea0be8f4659844d413faafca9d718bef, type: 3}
+    volume: 0.056
+    pitch: 1
+    pitchJitter: 0
+    volumeJitterDb: 0
+    minInterval: 0
+    maxVoices: 1
+    ui: 0
+    duckMusic: 0
+    duckSeconds: 0.6
+    followsKey: 1

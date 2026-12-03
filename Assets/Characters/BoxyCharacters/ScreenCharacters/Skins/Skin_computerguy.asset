@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_computerguy
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: computerguy
+  displayName: Computer Guy
+  tagline: Eyes on the screen. Cables in the wind.
+  rarity: 2
+  price: 60000
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 96098c9377fcfad4d992aa78779e03eb, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.30980393, g: 0.7647059, b: 1, a: 1}
+  characterPrefab: {fileID: 5783890965677367654, guid: cc217a4bba388db4390b7b743dff48af, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 0.9019608, g: 0.972549, b: 1, a: 1}
+  trailMid: {r: 0.30980393, g: 0.7647059, b: 1, a: 1}
+  trailTail: {r: 0.1, g: 0.3, b: 0.6, a: 0}
+  attachedParticles: {fileID: 0}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3661600417227964206, guid: 118afd41ef7176d458d2b4adb8474945, type: 3}

@@ -10,8 +10,14 @@ using UnityEngine;
 /// is tested from the camera's point of view - if it would draw over any cube of the path, it is shrunk away until it no longer does.
 /// The foot of every wall fades into the camera's background colour (the pack's height fog), so the rocks never look planted on a floor.
 /// Tick <see cref="enableBackground"/> off to remove the whole effect.
+///
+/// Runs after every level controller (they end at 1052, OceanDriveController): a level's own rock layout and its RockTopBuilt
+/// dressing are in place before the first fill, and a layout change asked for in a frame is acted on in that frame. Before,
+/// a level picked in the menu first filled the view with the scene's default rocks, then kept them on screen (and held its
+/// own islands hidden) until the camera looked away - Ocean Drive's bay stayed empty for seconds after a start.
 /// </summary>
 [DisallowMultipleComponent]
+[DefaultExecutionOrder(1060)]
 public class PathBackgroundGenerator : MonoBehaviour
 {
     [Header("Master switch")]
@@ -154,6 +160,22 @@ public class PathBackgroundGenerator : MonoBehaviour
     // wants. Cells in view are never touched (as before), so what the camera shows is the same.
     [Tooltip("MobilePerf312 (3.12) only: milliseconds per frame the backdrop may spend building rock cells after a level change or a big refresh; the rest carries on next frame. At least one cell is always built per frame.")]
     [Range(1f, 12f)] public float perfBuildBudgetMs = 3f;
+    // Level starts (3.12): the field is filled at the start, but the route past the start door is laid over the next frames
+    // and the level may swap the layout - and a cell in view used to be held hidden until the camera looked away, so a
+    // level picked in the menu (or a restart) showed a bare backdrop for seconds. For a moment after the first fill and
+    // after a soft restart, cells in view are built / swapped and shown at once, like the first fill.
+    [Tooltip("MobilePerf312 (3.12) only: seconds after the first fill and after a soft restart during which rock cells the camera can see are built and shown at once (and a layout change swaps them too), instead of waiting until the camera looks away.")]
+    [Range(0f, 4f)] public float perfStartShowSeconds = 1.5f;
+    [Tooltip("MobilePerf312 (3.12) only: the per-frame build budget during that start moment.")]
+    [Range(1f, 20f)] public float perfStartBudgetMs = 8f;
+    float perfStartShowUntil = -1f;
+    int perfStartShowFrame = -1;   // and at least this many frames: a phone's first frames after a load can be slow
+    bool PerfStartShow => perf && (Time.unscaledTime < perfStartShowUntil || Time.frameCount < perfStartShowFrame);
+    void PerfArmStartShow()
+    {
+        perfStartShowUntil = Time.unscaledTime + perfStartShowSeconds;
+        perfStartShowFrame = Time.frameCount + Mathf.RoundToInt(perfStartShowSeconds * 40f);
+    }
     bool perfRebuildPending;
     int perfLayoutGen;
     readonly List<Vector2Int> perfStale = new List<Vector2Int>();      // cells built with the old layout, nearest first
@@ -240,6 +262,8 @@ public class PathBackgroundGenerator : MonoBehaviour
         if (perf)
         {
             perfWork.Restart();
+            // a soft restart: the path is rebuilt and the camera rewinds to the start - a start again
+            if (player.IsRebuilding) PerfArmStartShow();
             UnityEngine.Profiling.Profiler.BeginSample("Backdrop.StagedBuild");
             if (perfRebuildPending) { perfRebuildPending = false; PerfStartRebuild(); }
             built = PerfBuildPending() | PerfReplaceStale();
@@ -274,6 +298,8 @@ public class PathBackgroundGenerator : MonoBehaviour
         Plane[] frustum = GeometryUtility.CalculateFrustumPlanes(cam);
         bool first = !filled;
         filled = true;
+        if (first && perf) PerfArmStartShow();
+        bool showNow = first || PerfStartShow;   // the first fill, or the moment after a start: cells in view are shown too
         UnityEngine.Profiling.Profiler.BeginSample("Backdrop.RetireUnfit");
         if (belowViewRays) RetireUnfit(frustum);
         UnityEngine.Profiling.Profiler.EndSample();
@@ -294,12 +320,13 @@ public class PathBackgroundGenerator : MonoBehaviour
                 if (perf ? !PerfWanted(key, c, p) : !Wanted(c, p)) continue;
                 wanted.Add(key);
                 if (cells.ContainsKey(key)) continue;
-                // Nothing is ever built (or removed) in the camera's sight, except the very first fill.
-                if (!first && retryAt.TryGetValue(key, out float t) && Time.time < t) continue;
+                // Nothing is ever built (or removed) in the camera's sight, except the very first fill (3.12: and the
+                // moment after a start, PerfStartShow).
+                if (!showNow && retryAt.TryGetValue(key, out float t) && Time.time < t) continue;
                 if (perf && perfHeld.TryGetValue(key, out Cell held))
                 {
                     // Built earlier while in view: show it as soon as the camera has looked away.
-                    if (held.pieces.Count > 0 && InSight(held, frustum)) { retryAt[key] = Time.time + 1f; continue; }
+                    if (!showNow && held.pieces.Count > 0 && InSight(held, frustum)) { retryAt[key] = Time.time + 1f; continue; }
                     perfHeld.Remove(key);
                     held.hidden = false;
                     held.root.gameObject.SetActive(true);
@@ -309,7 +336,7 @@ public class PathBackgroundGenerator : MonoBehaviour
                 // 3.12: out of time this frame - build it on the next one (it is not in view: nothing to see missing).
                 if (perf && !first && PerfOverBudget()) { PerfQueue(key); continue; }
                 Cell built = BuildCell(x, z);
-                if (!first && InSight(built, frustum))
+                if (!showNow && InSight(built, frustum))
                 {
                     if (perf)
                     {
@@ -901,7 +928,7 @@ public class PathBackgroundGenerator : MonoBehaviour
 
     // ---------- MobilePerf312 helpers (only ever called when perf is on, i.e. in 3.12) ----------
 
-    bool PerfOverBudget() => perfWork.Elapsed.TotalMilliseconds >= perfBuildBudgetMs;
+    bool PerfOverBudget() => perfWork.Elapsed.TotalMilliseconds >= (PerfStartShow ? perfStartBudgetMs : perfBuildBudgetMs);
 
     void PerfQueue(Vector2Int key) { if (perfPendingSet.Add(key)) perfPending.Add(key); }
 
@@ -958,7 +985,8 @@ public class PathBackgroundGenerator : MonoBehaviour
             if (done > 0 && PerfOverBudget()) break;
             Vector2Int key = perfStale[perfStaleNext++];
             if (!cells.TryGetValue(key, out Cell cell) || cell.gen == perfLayoutGen) continue;
-            if (InSight(cell, perfFrustum)) { perfStaleInView.Add(key); continue; }   // never change what is on screen
+            // never change what is on screen - except at a start (PerfStartShow), where the old layout must not stay
+            if (!PerfStartShow && InSight(cell, perfFrustum)) { perfStaleInView.Add(key); continue; }
             PerfReleaseCell(cell);
             cells.Remove(key);
             done++;
@@ -999,7 +1027,7 @@ public class PathBackgroundGenerator : MonoBehaviour
     void PerfPlace(Vector2Int key, Plane[] frustum)
     {
         Cell built = BuildCell(key.x, key.y);
-        if (InSight(built, frustum))
+        if (!PerfStartShow && InSight(built, frustum))
         {
             foreach (Piece hp in built.pieces) if (hp.root != null && hp.renderers == null) PerfCacheRenderers(hp);
             built.hidden = true;

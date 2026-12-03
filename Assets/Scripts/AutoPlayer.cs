@@ -21,7 +21,7 @@ using UnityEngine;
 /// held), and flag any frame where the runner's position along the route jumps. With
 /// takeScreenshots on it saves a picture at those moments to Assets/Screenshots.
 /// </summary>
-public class AutoPlayer : MonoBehaviour
+public partial class AutoPlayer : MonoBehaviour
 {
     [Header("Steering")]
     [Tooltip("Seconds before a corner at which the bot notices it and starts to act.")]
@@ -115,6 +115,11 @@ public class AutoPlayer : MonoBehaviour
     readonly List<(float at, string name)> scheduledShots = new List<(float, string)>();
     readonly List<Vector3> nearest = new List<Vector3>();
 
+#if !UNITY_EDITOR
+    // A test tool only: if one was ever saved into a scene by mistake, it must never steer a player's run in a build.
+    void Awake() { Destroy(this); }
+#endif
+
     void Start()
     {
         player = FindFirstObjectByType<CubeRailRunner>();
@@ -159,7 +164,7 @@ public class AutoPlayer : MonoBehaviour
         if (cube == null || player.isFlying || player.IsGameOver) return;
 
         if (SteerGate()) return;   // a triangle gate ahead owns the steering until the runner is through it
-        SteerCorner(cube);
+        if (learner) SteerCornerLearner(cube); else SteerCorner(cube);   // learner: a new human (AutoPlayer.Learner.cs)
         SteerHazard(cube);
         SteerObstacle(cube);
     }
@@ -192,6 +197,7 @@ public class AutoPlayer : MonoBehaviour
         var corners = pathGen.GetUpcomingCorners(1);
         if (corners.Count == 0) { hasPending = false; return; }
         DynamicPathGenerator.PathCorner corner = corners[0];
+        pathGen.ForkBotCorner(ref corner);   // 3.15 branches: at a fork the bot may take the other way (no-op elsewhere)
 
         // The generator can move on to the next leg a moment before the runner lands on it; the
         // current cube's axis is only right for this corner once the runner is on its incoming leg.

@@ -32,7 +32,7 @@ public partial class CameraParentRotator : MonoBehaviour
     public enum CameraState { Static, Transitioning }
 
     /// <summary>C = the original rig below, untouched. A / B / D / E = the experimental modes in CameraParentRotator.ZoneGlide.cs / .Follow.cs / .Rail.cs / .ZoneDrift.cs.</summary>
-    public enum CameraMode { C_Original = 0, A_ZoneGlide = 1, B_Follow = 2, D_Rail = 3, E_ZoneDrift = 4 }
+    public enum CameraMode { C_Original = 0, A_ZoneGlide = 1, B_Follow = 2, D_Rail = 3, E_ZoneDrift = 4, M_Preview = 5 }
 
     [Header("Camera Mode (A / B / D / E are experimental; C is the original behaviour)")]
     [Tooltip("C_Original runs the code in this file exactly as before. A_ZoneGlide / B_Follow / D_Rail / E_ZoneDrift use the Feel Profile. In the Editor and development builds the keys C / Z / X / V / B switch to C / A / B / D / E at runtime.")]

@@ -6,7 +6,9 @@ public enum Sfx
     Switch, Flip, Coin, CloseCall, StreakNote, Death, Portal, PowerUp, PowerEnd, Shield, Twist, TwistImpact,
     Tick, Go, ReviveOffer, Revive, UiTap, UiBack, UiPlay, Unlock, Challenge, Reward, Buy, Equip, Deny,
     // hip-hop SFX levels (LevelTrack.hipHopSfx): GameAudio.Switch / Coin use these there (appended: ids above stay put)
-    SwitchHipHop, FlipHipHop, CoinHipHop
+    SwitchHipHop, FlipHipHop, CoinHipHop,
+    // special modes (GameAudio.Modes.cs): stingers as a mode starts / ends, and the looped beds while it lasts
+    ModeBoostIn, ModeBoostOut, ModeBoostLoop, ModeFastLoop, ModeSlowIn, ModeSlowOut, ModeSlowLoop, ModeSideIn, ModeSideLoop
 }
 
 /// <summary>
@@ -91,6 +93,18 @@ public class GameAudioBank : ScriptableObject
     [Tooltip("Two side switches closer than this play a little quieter (a burst of taps never gets loud).")]
     public float switchBurstGap = 0.13f;
     [Range(0f, 1f)] public float switchBurstVolume = 0.75f;
+
+    [Header("Special modes (GameAudio.Modes.cs)")]
+    [Tooltip("Boost legs and fast mode: the music goes up this many semitones (its tempo with it - a gear change), tonal sounds too. 0 = off.")]
+    [Range(0f, 2f)] public float modeSpeedSemis = 1f;
+    [Tooltip("Slow motion: the music sinks this many semitones at the full slow-down, like a tape slowing (follows the real time scale). 0 = off.")]
+    [Range(-4f, 0f)] public float modeSlowSemis = -2f;
+    [Tooltip("Slow motion: the music is muffled through this low-pass at the full slow-down.")]
+    public float modeSlowCutoffHz = 1500f;
+    [Tooltip("All the mode beds (wind, engine, heartbeat, shimmer) x this. 0 = stingers and music shift only.")]
+    [Range(0f, 2f)] public float modeBedLevel = 1f;
+    [Tooltip("One-side zone: its ping and shimmer lean toward the side the taps go on (0 = centre, 1 = hard).")]
+    [Range(0f, 1f)] public float modeSidePan = 0.45f;
 
     [Header("Sounds")]
     public Entry[] entries;

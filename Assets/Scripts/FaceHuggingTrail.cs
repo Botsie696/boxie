@@ -74,7 +74,15 @@ public class FaceHuggingTrail : MonoBehaviour
     float travelled;
     Vector3 lastRunnerPos;
     bool hasLast;
-    int lastTrailCount;
+    bool wasGameOver;
+    Material drawMaterial;
+    // The runner moves in FixedUpdate with Rigidbody interpolation: its drawn position lags the physics position,
+    // but currentCube switches on the physics step. For a frame or two after a change the drawn runner is still on
+    // the cube before, so that one is kept to project onto.
+    Transform seenCube, prevCube;
+
+    // Drawn after ActiveFaceHighlight's lane (Runner/FaceLane, Transparent+150) so the lane never covers the trail.
+    const int RibbonQueue = 3000 + 160;
 
     // Play-test counters (read by test scripts).
     [System.NonSerialized] public int statNoSurface, statBreaks, statClears, statSkippedOdd;
@@ -96,7 +104,9 @@ public class FaceHuggingTrail : MonoBehaviour
             mesh.MarkDynamic();
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = material;
+            drawMaterial = new Material(material) { name = material.name + " (FaceHuggingTrail)" };
+            drawMaterial.renderQueue = Mathf.Max(material.renderQueue, RibbonQueue);
+            mr.sharedMaterial = drawMaterial;
             mr.shadowCastingMode = ShadowCastingMode.Off;
             mr.receiveShadows = false;
             mr.lightProbeUsage = LightProbeUsage.Off;
@@ -117,12 +127,14 @@ public class FaceHuggingTrail : MonoBehaviour
     {
         if (go != null) Destroy(go);
         if (mesh != null) Destroy(mesh);
+        if (drawMaterial != null) Destroy(drawMaterial);
     }
 
     void Clear()
     {
         samples.Clear();
         hasLast = false;
+        seenCube = prevCube = null;
         statClears++;
         if (mesh != null) mesh.Clear();
     }
@@ -132,17 +144,27 @@ public class FaceHuggingTrail : MonoBehaviour
         if (trail == null) return;
         if (!trail.forceRenderingOff) trail.forceRenderingOff = true;
 
-        // The runner cleared its trail (a restart): clear this one too.
-        int trailCount = trail.positionCount;
-        if (trailCount == 0 && lastTrailCount > 0) Clear();
-        lastTrailCount = trailCount;
+        // A new run after a game over (restart / revive): start a fresh ribbon. (This used to follow the hidden
+        // TrailRenderer's positionCount going to 0, which also happened mid-run and wiped the ribbon at random.)
+        bool over = runner.IsGameOver;
+        if (wasGameOver && !over) Clear();
+        wasGameOver = over;
 
         // A jump much further than a frame of running (a teleport, a rescue snap): break the ribbon there.
         Vector3 runnerPos = transform.position;
         float maxStep = Mathf.Max(1.2f, runner.forwardSpeed * Time.deltaTime * 3f);
-        bool jumped = hasLast && (runnerPos - lastRunnerPos).magnitude > maxStep;
+        float step = hasLast ? (runnerPos - lastRunnerPos).magnitude : 0f;
+        // A teleport far away (a restart / revive at the start of a leg): the old ribbon goes, it is not left hanging.
+        if (step > Mathf.Max(8f * Mathf.Max(0.01f, transform.lossyScale.x), maxStep * 3f)) { Clear(); step = 0f; }
+        bool jumped = hasLast && step > maxStep;
         lastRunnerPos = runnerPos;
         hasLast = true;
+
+        if (runner.currentCube != seenCube)
+        {
+            prevCube = seenCube;
+            seenCube = runner.currentCube;
+        }
 
         float now = Time.time;
         float life = Mathf.Max(0.05f, trail.time);
@@ -199,12 +221,20 @@ public class FaceHuggingTrail : MonoBehaviour
         Transform cube = runner.currentCube;
         if (cube == null || runner.isFlying) return false;
 
-        Vector3 local = cube.InverseTransformPoint(transform.position);
+        // The drawn (interpolated) runner can still be on the cube before for a frame or two after currentCube
+        // changed: project onto whichever of the two it is actually over, so no point lands on a wrong face.
+        Vector3 at = transform.position;
+        Vector3 local = cube.InverseTransformPoint(at);
+        if (!OverCube(local) && prevCube != null && prevCube != cube && prevCube.gameObject.activeInHierarchy)
+        {
+            Vector3 prevLocal = prevCube.InverseTransformPoint(at);
+            if (OverCube(prevLocal)) { cube = prevCube; local = prevLocal; }
+        }
+
         Vector2 d = new Vector2(local.x, local.y);
         if (d.sqrMagnitude < 1e-6f) return false;
         // The runner rides about 1.05 cubes out from the leg's axis (nearer mid-flip, when it cuts across).
-        // Much further means it is not round this leg yet (the frame it changes leg at a corner): skip rather
-        // than drop a point on a wrong face.
+        // Much further means it is not round this leg (yet): skip rather than drop a point on a wrong face.
         float far = Mathf.Max(Mathf.Abs(d.x), Mathf.Abs(d.y));
         if (far < 0.05f || far > 1.6f) { statSkippedOdd++; return false; }
 
@@ -222,6 +252,14 @@ public class FaceHuggingTrail : MonoBehaviour
         edge = 1f - Mathf.Abs(Mathf.Abs(g.x) - Mathf.Abs(g.y));
         edge = edge * edge;
         return true;
+    }
+
+    // A point (in a cube's local space) that is alongside this cube and round its axis at riding distance.
+    static bool OverCube(Vector3 local)
+    {
+        if (Mathf.Abs(local.z) > 0.52f) return false;
+        float far = Mathf.Max(Mathf.Abs(local.x), Mathf.Abs(local.y));
+        return far >= 0.05f && far <= 1.6f;
     }
 
     // Smooth corners: the ribbon's direction at sample i is taken across a window of +-half a ribbon width along

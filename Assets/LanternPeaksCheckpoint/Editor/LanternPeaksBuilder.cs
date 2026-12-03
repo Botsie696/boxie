@@ -147,7 +147,7 @@ public static class LanternPeaksBuilder
         ctl.looks = looks.ToArray();
         var guides = new List<Color>(ctl.guideColors ?? new Color[0]);
         while (guides.Count < Design + 1) guides.Add(Color.white);
-        guides[Design] = new Color(1f, 0.85f, 0.55f, 0.9f);
+        guides[Design] = NeonLevelsBuilder.ClearGuide(Design);   // the shared clear-guide table: glowing electric cyan on the wood
         ctl.guideColors = guides.ToArray();
         EditorUtility.SetDirty(ctl);
 

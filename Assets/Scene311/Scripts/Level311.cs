@@ -76,6 +76,7 @@ public struct LegPlan311
     public float decoyScale;    // multiplier on the level's decoy chance
     public float durScale;      // multiplier on the leg-duration range (short-leg bursts < 1)
     public bool spike;          // L9 double spike: the cap rule is lifted after this leg
+    public bool oneTap;         // 3.12 learner level 1: the turn at the end of this leg needs at most one roll
 }
 
 /// <summary>A special the 3.11 level plan places (generator-side SpecialSlot is built from it).</summary>
@@ -154,6 +155,9 @@ public struct TierMods311
     // 3.12 difficulty modes (Scene312/Difficulty); 0 reads as 1
     public float durScale;      // leg length (seconds) x - the human floor (MinLegSeconds) still wins
     public float obstacleSpeed; // obstacle-runway slider speed x
+    // 3.12 level-1 learner (AutoDifficulty312): 0 = off; >= 0.5 the finale's 2-roll pairs are single half turns;
+    // >= 0.75 no random half turns either (only those planned ones). Read by Scene311DifficultyProfile.BuildSpec.
+    public float learner;
 
     public static TierMods311 Average => new TierMods311
     {

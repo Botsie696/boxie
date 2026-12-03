@@ -44,6 +44,7 @@ public partial class CameraParentRotator
         rHavePrev = false; rFocusVel = Vector3.zero;
         rlBlending = true; rlBlendT = 0f;    // the first frames glide from the pose on screen (no pop)
         ResetZoneDrift();
+        ResetModeM();
     }
 
     // ------------------------------------------------------------------
@@ -55,6 +56,7 @@ public partial class CameraParentRotator
         RailFrameLimits(P);
         RailUpdate(dt, P);
         if (activeMode == CameraMode.D_Rail) TickRailD(dt, P);
+        else if (activeMode == CameraMode.M_Preview) TickRailM(dt, P, modeMProfile);   // mode M (CameraParentRotator.ModeM.cs)
         else TickZoneDrift(dt, P);
         RailNet(dt, P);
         RailMeasureFlow(dt, P);
@@ -138,11 +140,43 @@ public partial class CameraParentRotator
     // ------------------------------------------------------------------
     // MODE D
     // ------------------------------------------------------------------
+    // ---- 3.12 FIRST LEG HOLD (scene "MainScene prop camera 3.12" only; every other scene / mode is unchanged) ----
+    // On a run's first leg (game start, restart, level start out of the door) DesiredYaw's "near the zone end: use the
+    // next zone's yaw" peek (and the first zone's own framing, often ~180 degrees from the opening shot) swung the camera
+    // hard right before the first corner, so the corner was hard to read. While the runner is on that first leg no
+    // planned rotation starts: the opening angle holds and the rail focus still leads along the route, so the corner and
+    // the leg after it come into view. The turn is planned once the runner lands on the next leg, at the profile's
+    // normal rotation rhythm (RotationSeconds, unchanged). Lean, focus, zoom and the safety net are untouched.
+    const string FirstLegHoldScene = "MainScene prop camera 3.12";
+    int flhScene = -1;              // -1 unknown, 0 off, 1 on
+    bool flhArmed = true;           // a new run is starting (set again whenever the runner is not running)
+    int flhSerial = -1, flhPortals;
+    float flhAge;
+
+    /// <summary>True while the runner is on the first leg of this run (3.12 only).</summary>
+    bool FirstLegHold(float dt)
+    {
+        if (flhScene < 0) flhScene = gameObject.scene.name == FirstLegHoldScene || GameLaunchRequest.IsTestCopy(gameObject.scene.name) ? 1 : 0;
+        if (flhScene == 0) return false;
+        if (!player.IsRunning) { flhArmed = true; flhSerial = -1; return false; }
+        if (!flhArmed) return false;
+        DynamicPathGenerator.Segment seg = pathGen.PlayerSegment;
+        if (seg == null) return flhSerial >= 0;
+        if (flhSerial < 0) { flhSerial = seg.serial; flhPortals = pathGen.PortalsTaken; flhAge = 0f; return true; }
+        flhAge += dt;
+        // a level start crosses out of the start tower's door just after the run begins: its runway is the first leg
+        if (pathGen.PortalsTaken != flhPortals && flhAge < 0.6f) { flhSerial = seg.serial; flhPortals = pathGen.PortalsTaken; return true; }
+        if (seg.serial != flhSerial) { flhArmed = false; return false; }   // on the next leg: normal camera from here on
+        return true;
+    }
+
     void TickRailD(float dt, CameraFeelProfile P)
     {
         // ---- yaw: C's plan decides when / what; a zone change without a yaw change does nothing ----
         float desired = DesiredYaw(out DynamicPathGenerator.PathZone zone);
-        bool allow = !RailRotationBlocked(zone, P);
+        bool holdFirstLeg = FirstLegHold(dt);
+        if (holdFirstLeg && !rRotating) desired = mYaw;   // first leg: the opening angle holds, no turn before the first corner
+        bool allow = !holdFirstLeg && !RailRotationBlocked(zone, P);
         RailBudget(dt, P, rRotating ? RailPlannedYawRate() : (allow && Mathf.Abs(Mathf.DeltaAngle(mYaw, desired)) > 1f ? 45f : 0f));
         RailRotationTick(dt, P, desired, allow);
 

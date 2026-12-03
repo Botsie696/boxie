@@ -90,7 +90,8 @@ public partial class DynamicPathGenerator
     [System.NonSerialized] public float PowerZoom = 1f;
 
     /// <summary>True while the leg about to be laid must stay plain (no boost / bridge / portal / decoy / obstacle).</summary>
-    bool PowerQuiet => (powerDiamonds || earlyBoostQuiet) && segmentSerial >= powerQuietFrom && segmentSerial <= powerQuietUntil;
+    bool PowerQuiet => (powerDiamonds || earlyBoostQuiet) && segmentSerial >= powerQuietFrom && segmentSerial <= powerQuietUntil
+                       || ForkQuiet;   // 3.15: a fork's branches and the calm legs after them are plain too (false in every other scene)
     bool PowerHandoverLeg(int serial) => (powerDiamonds || earlyBoostQuiet) && serial == powerHandoverSerial;
     bool PowerBlocksObstacle(Segment s) => s != null && (((powerDiamonds || earlyBoostQuiet) && s.serial >= powerQuietFrom && s.serial <= powerQuietUntil) || powerUpLegs.Contains(s.serial));
 

@@ -2163,6 +2163,84 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4473180227409255219, guid: 1452d49d2de869945ab802a3204639a7, type: 3}
   m_PrefabInstance: {fileID: 5034839201351797914}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &566009807
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 566009809}
+  - component: {fileID: 566009808}
+  m_Layer: 0
+  m_Name: OceanDriveLevel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &566009808
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 566009807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 57f041506f357c44d85b8ee9e224e366, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OceanDriveController
+  backdropMaterial: {fileID: 2100000, guid: 4b4b7b4c1b174bf43b891ab714d6d314, type: 2}
+  propMaterial: {fileID: 2100000, guid: 2f75278d8c0cc1e40bcb989d00a262b3, type: 2}
+  look: {fileID: 11400000, guid: 94391bf02bd50464d8971a0e6678d9dd, type: 2}
+  islands: 1
+  odRocks:
+    wallChance: 0.5
+    wallsPerCell: 1
+    wallWidth: {x: 10, y: 17}
+    wallTopRange: {x: -46, y: -28}
+    wallClearance: 28
+    floatingChance: 0
+    floatingPerCell: 0
+    floatingWidth: {x: 4, y: 8}
+    floatingHeightRange: {x: -20, y: -9}
+    floatingClearance: 12
+    debrisPerCell: 0
+    futureReach: 80
+    futureDrop: 24
+  palmsMin: 3
+  palmsMax: 6
+  hotelChance: 0.3
+  lifeguardChance: 0.2
+  sink: 0.2
+  duskRange: {x: 0.05, y: 1}
+  duskSeconds: 150
+  duskEase: 0.05
+  veil: 0
+  hazeMax: 0.06
+  fogEaseSeconds: 1.5
+  pathGen: {fileID: 0}
+  rig: {fileID: 0}
+  neon: {fileID: 0}
+  background: {fileID: 0}
+  director: {fileID: 0}
+--- !u!4 &566009809
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 566009807}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &577375257
 GameObject:
   m_ObjectHideFlags: 0
@@ -6252,6 +6330,48 @@ MonoBehaviour:
     trailIntensity: 1
     decor: 0.4
     bloomCut: 0.6
+  - name: Neon 18 New Friend
+    ladder: 0
+    litShare: 0.6
+    shadeShare: 0.35
+    bottomShare: 0.15
+    runnerLadder: 1
+    litRight: 0
+    lip: 0
+    lipWidth: 0.045
+    contactColor: {r: 0.22745098, g: 0.16470589, b: 0.1882353, a: 1}
+    contact: 0.35
+    contactSize: 0.9
+    runnerRim: 0
+    railColor: {r: 0.22745098, g: 0.16470589, b: 0.1882353, a: 1}
+    rail: 0.25
+    railWidth: 0.04
+    trailTint: {r: 1, g: 1, b: 1, a: 1}
+    trailTintAmount: 0
+    trailIntensity: 1
+    decor: 0.4
+    bloomCut: 0.6
+  - name: Neon 19 Ocean Drive
+    ladder: 0
+    litShare: 0.6
+    shadeShare: 0.35
+    bottomShare: 0.15
+    runnerLadder: 1
+    litRight: 0
+    lip: 0
+    lipWidth: 0.045
+    contactColor: {r: 0.13333334, g: 0.15686275, b: 0.23529412, a: 1}
+    contact: 0.35
+    contactSize: 0.9
+    runnerRim: 0
+    railColor: {r: 0.13333334, g: 0.15686275, b: 0.23529412, a: 1}
+    rail: 0.25
+    railWidth: 0.04
+    trailTint: {r: 1, g: 1, b: 1, a: 1}
+    trailTintAmount: 0
+    trailIntensity: 1
+    decor: 0.4
+    bloomCut: 0.6
   blendSeconds: 1.6
   railBehind: 0.35
   railEndBoost: 3
@@ -6527,6 +6647,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 00a3ff16fbb16ea47a524a328e087441, type: 2}
   - {fileID: 11400000, guid: 87db628e0f7fac14db028e3d008b5dd9, type: 2}
   - {fileID: 11400000, guid: ed773b30cb4d5d94593fa8b72b588eae, type: 2}
+  - {fileID: 11400000, guid: d9679578bb464624ba5085cff5a3c6a5, type: 2}
+  - {fileID: 11400000, guid: 94391bf02bd50464d8971a0e6678d9dd, type: 2}
   director: {fileID: 0}
   background: {fileID: 0}
   pathGen: {fileID: 0}
@@ -6542,21 +6664,23 @@ MonoBehaviour:
   hazeMax: 0.2
   fogEaseSeconds: 1.5
   guideColors:
-  - {r: 0.75, g: 1, b: 0.7, a: 0.9}
+  - {r: 0.3, g: 1.8, b: 2.4, a: 0.95}
   - {r: 1, g: 0.85, b: 0.95, a: 0.9}
-  - {r: 0.6, g: 1, b: 0.95, a: 0.9}
+  - {r: 0.3, g: 1.8, b: 2.4, a: 0.95}
   - {r: 1, g: 0.7, b: 0.95, a: 0.9}
-  - {r: 1, g: 0.9, b: 0.55, a: 0.9}
-  - {r: 1, g: 0.95, b: 0.7, a: 0.9}
-  - {r: 1, g: 0.8, b: 0.45, a: 0.9}
-  - {r: 1, g: 0.96, b: 0.86, a: 0.9}
-  - {r: 1, g: 0.92, b: 0.68, a: 0.9}
-  - {r: 1, g: 0.92, b: 0.62, a: 0.9}
-  - {r: 1, g: 0.96, b: 0.8, a: 0.9}
-  - {r: 1, g: 0.85, b: 0.55, a: 0.9}
-  - {r: 0.55, g: 0.95, b: 1, a: 0.9}
-  - {r: 0.75, g: 1, b: 0.97, a: 0.9}
-  - {r: 1, g: 0.95, b: 0.55, a: 0.9}
+  - {r: 0.3, g: 1.8, b: 2.4, a: 0.95}
+  - {r: 0.3, g: 1.8, b: 2.4, a: 0.95}
+  - {r: 0.3, g: 1.8, b: 2.4, a: 0.95}
+  - {r: 2.6, g: 1.9, b: 0.35, a: 0.95}
+  - {r: 0.3, g: 1.2, b: 2.6, a: 0.95}
+  - {r: 2.4, g: 0.35, b: 1.5, a: 0.95}
+  - {r: 0.3, g: 1.9, b: 2.4, a: 0.95}
+  - {r: 0.25, g: 1.7, b: 2.4, a: 0.95}
+  - {r: 0.45, g: 1, b: 0.08, a: 1}
+  - {r: 0.2, g: 1.9, b: 2.6, a: 0.95}
+  - {r: 0.3, g: 1.5, b: 2.6, a: 0.95}
+  - {r: 2.4, g: 0.35, b: 1.6, a: 0.95}
+  - {r: 0.15, g: 1.9, b: 2.3, a: 0.95}
 --- !u!1 &1915455556
 GameObject:
   m_ObjectHideFlags: 0
@@ -6885,7 +7009,6 @@ GameObject:
   - component: {fileID: 1930843275}
   - component: {fileID: 1930843276}
   - component: {fileID: 1930843277}
-  - component: {fileID: 1930843278}
   m_Layer: 3
   m_Name: MainPlayer
   m_TagString: Untagged
@@ -6906,8 +7029,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubeRailRunner
   debugOverrideCharacter: 1
-  debugCharacter: {fileID: 948524184087546701, guid: 9961236483b60ee4095a5c18578800c1, type: 3}
-  debugStartLevel: 2
+  debugCharacter: {fileID: 8362488191218795, guid: b4065f803a2771544b53569d5c0c4072, type: 3}
+  debugStartLevel: 19
   forwardSpeed: 11.2
   maxSpeed: 47.6
   sideSwitchSpeed: 30
@@ -7336,38 +7459,6 @@ MonoBehaviour:
   pointSpacing: 0.08
   smoothCorners: 1
   cornerGlow: 0.6
---- !u!114 &1930843278
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1930843266}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 47a077ebc6c1b13469ca4b7651a2e87f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::AutoPlayer
-  noticeLeadSeconds: 1.3
-  reactionSeconds: 0.2
-  humanBot: 0
-  humanMean: 0.3
-  humanSd: 0.07
-  lateChance: 0.03
-  lateExtraSeconds: 0.12
-  humanSeed: 12345
-  report: 1
-  takeScreenshots: 0
-  maxScreenshots: 24
-  offTrackDistance: 2.4
-  cornersHandled: 0
-  offTrackEvents: 0
-  offTrackSeconds: 0
-  cameraTransitions: 0
-  routeJumps: 0
-  longestJump: 0
-  zoomMin: 3.4028235e+38
-  zoomMax: 0
 --- !u!1 &1937650165
 GameObject:
   m_ObjectHideFlags: 0
@@ -7944,6 +8035,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e76cd69d8889bc145bff18fbed64c69a, type: 2}
   - {fileID: 0}
   - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 11400000, guid: 996a5edf99e748f4dbf5726a63c66934, type: 2}
   cornerPropCell: 0
   cornerPropHeight: 7
   cornerPropMaxHeight: 8
@@ -8520,6 +8613,56 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2054543471}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2092805853
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2092805855}
+  - component: {fileID: 2092805854}
+  m_Layer: 0
+  m_Name: NewFriendLevel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2092805854
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2092805853}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f90b27625080604c9175c09901e744e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NewFriendController
+  backdropMaterial: {fileID: 2100000, guid: d9825e4bf444f304699750e44a1d021a, type: 2}
+  moteMaterial: {fileID: 2100000, guid: ed6258302cb41e44889ccdb2b1a187b8, type: 2}
+  fogVeil: 0.03
+  fogHaze: 0.12
+  fogEaseSeconds: 1.5
+  rig: {fileID: 0}
+--- !u!4 &2092805855
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2092805853}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -9123,3 +9266,5 @@ SceneRoots:
   - {fileID: 626993720}
   - {fileID: 224100904}
   - {fileID: 1786031525}
+  - {fileID: 2092805855}
+  - {fileID: 566009809}

@@ -237,6 +237,10 @@ Shader "PixelCheckpoint/FlatFaceBlockPixel"
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_instancing
+            // iOS: this pass holds every level's leg design in one fragment. The default Metal path (FXC + HLSLcc)
+            // timed out on it in the iOS build (Compiler timed out, 0x80000008), so the device got no leg shader and
+            // drew no legs. DXC compiles it for Metal; DX11 in the editor is unaffected.
+            #pragma use_dxc metal
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             // ChasmFog's backdrop colour and fog layers (all zero / off when the scene has no ChasmFog).

@@ -41,7 +41,7 @@ public partial class CameraParentRotator
     float tgT = -1f;
     bool tgPending, tgHavePrev;
 
-    bool RailMode => activeMode == CameraMode.D_Rail || activeMode == CameraMode.E_ZoneDrift;
+    bool RailMode => activeMode == CameraMode.D_Rail || activeMode == CameraMode.E_ZoneDrift || activeMode == CameraMode.M_Preview;
 
     /// <summary>Screen flow this frame, % of screen height per second (position + rotation + zoom). D / E only.</summary>
     public float ModeFlow => RailMode ? rFlow : 0f;
@@ -354,8 +354,10 @@ public partial class CameraParentRotator
         }
         if (need) rLastNetTime = Time.time;
         emergencyActive = need;
-        if (need) emOff = Vector3.SmoothDamp(emOff, emOff + mRight * sx + mUp * sy, ref emVel, Mathf.Max(0.02f, P.railNetSmooth), float.MaxValue, dt);
-        else emOff = Vector3.SmoothDamp(emOff, Vector3.zero, ref emVel, Mathf.Max(0.05f, P.railNetRelease), float.MaxValue, dt);
+        bool mm = activeMode == CameraMode.M_Preview && modeMProfile != null;   // mode M: a softer net
+        float netSmooth = mm ? modeMProfile.netSmooth : P.railNetSmooth, netRelease = mm ? modeMProfile.netRelease : P.railNetRelease;
+        if (need) emOff = Vector3.SmoothDamp(emOff, emOff + mRight * sx + mUp * sy, ref emVel, Mathf.Max(0.02f, netSmooth), float.MaxValue, dt);
+        else emOff = Vector3.SmoothDamp(emOff, Vector3.zero, ref emVel, Mathf.Max(0.05f, netRelease), float.MaxValue, dt);
     }
 
     // ------------------------------------------------------------------

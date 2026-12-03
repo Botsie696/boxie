@@ -101,6 +101,7 @@ public class TurnFaceArrows : MonoBehaviour
     void OnDisable()
     {
         foreach (var h in hints) if (h.go != null) h.go.SetActive(false);
+        foreach (var h in forkHints) if (h.go != null) h.go.SetActive(false);   // 3.15
         if (laneCur != null) laneCur.SetActive(false);    // TUTORIAL ADDITION
         if (laneNext != null) laneNext.SetActive(false);  // TUTORIAL ADDITION
     }
@@ -108,6 +109,7 @@ public class TurnFaceArrows : MonoBehaviour
     void OnDestroy()
     {
         foreach (var h in hints) { if (h.go != null) Destroy(h.go); if (h.mat != null) Destroy(h.mat); }
+        ClearForkHints();   // 3.15
         if (runtimeMat != null) Destroy(runtimeMat);
         if (chevronTex != null) Destroy(chevronTex);
         // TUTORIAL ADDITION
@@ -147,7 +149,47 @@ public class TurnFaceArrows : MonoBehaviour
             Animate(h);
         }
         UpdateLanes(enhNext, cs);   // TUTORIAL ADDITION (hides itself outside the tutorial)
+        UpdateForkHints(cs);        // 3.15 branches (nothing to show in any other scene)
     }
+
+    // ---- 3.15 branches: a waiting fork's other branch gets the same chevrons on its turn faces ----
+    private readonly List<Hint> forkHints = new List<Hint>();
+    private readonly List<DynamicPathGenerator.PathCorner> forkCorners = new List<DynamicPathGenerator.PathCorner>();
+
+    void UpdateForkHints(float cs)
+    {
+        int n = path.player.IsGameOver ? 0 : path.GetForkOtherCorners(forkCorners);
+        if (n == 0)
+        {
+            for (int i = 0; i < forkHints.Count; i++) if (forkHints[i].go.activeSelf) forkHints[i].go.SetActive(false);
+            return;
+        }
+        if (forkHints.Count > 0 && forkHints[0].colors.Length != QuadCount * 4) ClearForkHints();
+        while (forkHints.Count < n * 2) forkHints.Add(MakeHint("TurnFaceArrows fork " + forkHints.Count, (forkHints.Count & 1) == 1));
+        for (int i = 0; i < forkHints.Count; i++)
+        {
+            Hint h = forkHints[i];
+            int ci = i >> 1;
+            h.enh = 0f;
+            h.placed = false;
+            if (ci >= n || !Place(h, forkCorners[ci], cs)) { h.go.SetActive(false); continue; }
+            h.placed = true;
+            h.hold = holdCue && h.onLeg && !h.next && !path.player.IsRevolving &&
+                     Vector3.Dot(path.player.SideNormal(path.player.currentSideIndex), forkCorners[ci].outgoingDirection.normalized) > 0.9f;
+            h.go.SetActive(true);
+            h.mat.color = arrowColor;
+            h.mat.SetFloat(IntensityId, glowIntensity * (1f + 1.6f * burst) * (h.hold ? 1.15f : 1f));
+            h.mat.SetFloat(ZTestId, (float)CompareFunction.LessEqual);
+            Animate(h);
+        }
+    }
+
+    void ClearForkHints()
+    {
+        foreach (var h in forkHints) { if (h.go != null) Destroy(h.go); if (h.mat != null) Destroy(h.mat); }
+        forkHints.Clear();
+    }
+    // ---- end 3.15 ----
 
     // ---- TUTORIAL ADDITION ----
 
@@ -387,21 +429,26 @@ public class TurnFaceArrows : MonoBehaviour
         for (int i = 0; i < cornersAhead * 2; i++)
         {
             bool next = i >= cornersAhead;
-            var go = new GameObject("TurnFaceArrows " + (next ? "next " : "") + i);
-            go.transform.SetParent(transform, true);
-            var mesh = new Mesh { name = "TurnFaceArrows" };
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var r = go.AddComponent<MeshRenderer>();
-            var mat = new Material(runtimeMat);   // own copy: the depth test differs per hint
-            r.sharedMaterial = mat;
-            r.shadowCastingMode = ShadowCastingMode.Off;
-            r.receiveShadows = false;
-            r.lightProbeUsage = LightProbeUsage.Off;
-            r.reflectionProbeUsage = ReflectionProbeUsage.Off;
-            go.SetActive(false);
-            hints.Add(new Hint { go = go, mesh = mesh, mat = mat, colors = new Color[QuadCount * 4], next = next });
+            hints.Add(MakeHint("TurnFaceArrows " + (next ? "next " : "") + i, next));
         }
         builtCount = QuadCount;
+    }
+
+    Hint MakeHint(string name, bool next)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(transform, true);
+        var mesh = new Mesh { name = "TurnFaceArrows" };
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var r = go.AddComponent<MeshRenderer>();
+        var mat = new Material(runtimeMat);   // own copy: the depth test differs per hint
+        r.sharedMaterial = mat;
+        r.shadowCastingMode = ShadowCastingMode.Off;
+        r.receiveShadows = false;
+        r.lightProbeUsage = LightProbeUsage.Off;
+        r.reflectionProbeUsage = ReflectionProbeUsage.Off;
+        go.SetActive(false);
+        return new Hint { go = go, mesh = mesh, mat = mat, colors = new Color[QuadCount * 4], next = next };
     }
 
     // One unit quad per chevron (the set is scaled to the chevron width), stepped back along -y.

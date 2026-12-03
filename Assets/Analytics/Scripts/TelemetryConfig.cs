@@ -1,0 +1,41 @@
+// Analytics + crash reporting settings in one place (Firebase Analytics + Crashlytics). Everything is DEBUG for now:
+// events go to the Unity console (dev builds / editor) and a local file, nothing leaves the phone.
+// Event list, dashboards and the go-live checklist: Assets/Analytics/README.md.
+//
+// To go live (when the user hands over the Firebase project):
+//   1. Firebase project bloop-ca080: config files in Assets/ServiceKeys/Firebase/iOS/GoogleService-Info.plist (in) and
+//      Assets/ServiceKeys/Firebase/Android/google-services.json (still to come). Map of every key: Assets/ServiceKeys/README.md.
+//   2. Import the Firebase Unity SDK packages FirebaseAnalytics.unitypackage + FirebaseCrashlytics.unitypackage (same version;
+//      External Dependency Manager comes with them - the Google Mobile Ads plugin uses it too). Android: Assets > External
+//      Dependency Manager > Android Resolver > Force Resolve.
+//   3. Player Settings > Scripting Define Symbols: add FIREBASE_SDK for iOS and Android, then set UseDebugAnalytics = false.
+//   4. Firebase console > Crashlytics: enable; first crash shows up after the app is restarted once.
+//   5. GA4 (Firebase > Analytics > Custom definitions): register the custom parameters listed in README.md.
+public static class TelemetryConfig
+{
+    // ---- switches ----
+    public static readonly bool UseDebugAnalytics = true;   // true: console + local file only (no Firebase calls even if the SDK is in)
+    public static readonly bool LogToConsole = true;        // [Telemetry] lines in the console - editor / Development builds only
+    public static readonly bool WriteLocalFile = true;      // persistentDataPath/telemetry_log.jsonl - editor / Development builds only
+
+    // ---- sessions ----
+    // A new session starts when the app comes back after being away this long (also given to Firebase, so its session
+    // counts match ours). 5 min is the usual mobile-game value (Firebase's own default is 30 min).
+    public const int SessionTimeoutSeconds = 300;
+
+    // ---- one-shot milestones (each logged once per install) ----
+    public static readonly int[] RetentionDays = { 1, 2, 3, 7, 14, 30, 60, 90 };   // retention_d1 ... : came back on exactly that calendar day
+    public static readonly int[] PlaytimeMinutes = { 5, 15, 30, 60, 120, 300, 600, 1200, 3000, 6000 };   // playtime_milestone
+    public static readonly int[] SessionCounts = { 2, 3, 5, 10, 20, 50, 100, 250, 500 };                    // session_milestone
+    public static readonly int[] StreakDays = { 2, 3, 5, 7, 14, 30 };                                       // streak_reached
+    public static readonly int[] RunCounts = { 1, 5, 10, 25, 50, 100, 250, 500, 1000 };                     // runs_milestone
+    public static readonly int[] DeathStreaks = { 5, 10, 20, 40 };                                          // death_streak (same level, no clear)
+
+    // ---- signals ----
+    public const float QuitAfterDeathSeconds = 20f;   // app left this soon after a death, with no new run = quit_after_death (rage quit)
+    public const float QuickRestartSeconds = 4f;      // run_start this soon after a death = "one more go" (quick_restart = 1)
+    public const float LowFpsThreshold = 40f;         // a run averaging below this logs perf_low_fps (once per session)
+    public const float HitchSeconds = 0.1f;           // a frame longer than this counts as a hitch in run_end
+    public const int MaxErrorEventsPerSession = 5;    // client_error events (Crashlytics still gets every exception)
+    public const int RecentEventsKept = 60;           // shown in the debug ANALYTICS panel
+}

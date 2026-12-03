@@ -27,6 +27,20 @@ Shader "Boxie/ObstacleTheme312"
             half _ShadeDown;
             half _TopLift;
         CBUFFER_END
+
+        // Wind (uv.y = weight; 0 everywhere but the Ocean Drive palms): a slow sway, gusting, its phase per obstacle.
+        float3 ThemeSway(float3 p, float w)
+        {
+            if (w <= 0.0) return p;
+            float3 o = float3(unity_ObjectToWorld._m03, unity_ObjectToWorld._m13, unity_ObjectToWorld._m23);
+            float ph = dot(o, float3(0.131, 0.071, 0.113));
+            float t = _Time.y;
+            float gust = 0.7 + 0.3 * sin(t * 0.31 + ph);
+            p.x += sin(t * 0.85 + ph) * 0.09 * w * gust;
+            p.z += sin(t * 0.63 + ph * 1.7) * 0.06 * w * gust;
+            p.y += sin(t * 1.7 + ph + p.x * 3.0) * 0.02 * w * w;
+            return p;
+        }
         ENDHLSL
 
         Pass
@@ -44,7 +58,7 @@ Shader "Boxie/ObstacleTheme312"
             V vert(A i)
             {
                 V o;
-                VertexPositionInputs p = GetVertexPositionInputs(i.positionOS.xyz);
+                VertexPositionInputs p = GetVertexPositionInputs(ThemeSway(i.positionOS.xyz, i.uv.y));
                 o.positionCS = p.positionCS;
                 o.color = i.color;
                 o.normalOS = i.normalOS;
@@ -78,9 +92,9 @@ Shader "Boxie/ObstacleTheme312"
             HLSLPROGRAM
             #pragma vertex vertDepth
             #pragma fragment fragDepth
-            struct A { float4 positionOS : POSITION; };
+            struct A { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
             struct V { float4 positionCS : SV_POSITION; };
-            V vertDepth(A v) { V o; o.positionCS = TransformObjectToHClip(v.positionOS.xyz); return o; }
+            V vertDepth(A v) { V o; o.positionCS = TransformObjectToHClip(ThemeSway(v.positionOS.xyz, v.uv.y)); return o; }
             half4 fragDepth(V i) : SV_Target { return 0; }
             ENDHLSL
         }
@@ -93,9 +107,9 @@ Shader "Boxie/ObstacleTheme312"
             HLSLPROGRAM
             #pragma vertex vertDN
             #pragma fragment fragDN
-            struct A { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
+            struct A { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
             struct V { float4 positionCS : SV_POSITION; float3 normalWS : TEXCOORD0; };
-            V vertDN(A v) { V o; o.positionCS = TransformObjectToHClip(v.positionOS.xyz); o.normalWS = TransformObjectToWorldNormal(v.normalOS); return o; }
+            V vertDN(A v) { V o; o.positionCS = TransformObjectToHClip(ThemeSway(v.positionOS.xyz, v.uv.y)); o.normalWS = TransformObjectToWorldNormal(v.normalOS); return o; }
             half4 fragDN(V i) : SV_Target { return half4(normalize(i.normalWS), 0); }
             ENDHLSL
         }

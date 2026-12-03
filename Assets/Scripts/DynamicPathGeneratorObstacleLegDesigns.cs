@@ -384,9 +384,10 @@ public partial class DynamicPathGenerator
                 if (CanSlide(chosenKind)) { slideSigDone = true; slidersPlaced311++; }
             }
             else if (CanSlide(chosenKind)) { BuildSlider(seg, chosen); slideSigDone = true; slidersPlaced311++; }
-            else if (PlaceStanding312(cubes, chosenKind, chosenFaces, chosenFace, chosenMeet, chosenSpan)) { }
+            else if (PlaceStandingPalms312(cubes, chosenKind, chosenFaces, chosenFace, chosenMeet, chosenSpan)) { }
             else
             {
+                palmStanding312 = chosenKind != DesignKind.Corner;   // Ocean Drive: palms, but the L keeps its towers
                 // Standing pillars: the very 3.10 poles (PathObstacleGuard + ObstacleLegPoleGuard; the bot reads them).
                 int count = chosenKind == DesignKind.Fence ? fencePillars : 1;
                 for (int k = 0; k < count; k++)
@@ -396,6 +397,7 @@ public partial class DynamicPathGenerator
                     for (int s = 0; s < 4; s++)
                         if ((chosenFaces & (1 << s)) != 0) PlacePole(cubes[ci].transform, s, false);
                 }
+                palmStanding312 = false;
             }
 
             if (obstacleDesigns312 && !neonRunways)   // 3.12: show which faces are blocked (not on the neon levels 11-15)

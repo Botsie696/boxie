@@ -72,7 +72,13 @@ public class Hud36 : MonoBehaviour
         if (hud != null)
         {
             hud.hideCornerScore = true;
-            hud.PlaceMenuInRow(new Vector2(0f, -400f), new Vector2(300f, 120f));
+            // 3.12: floating TAP TO RESTART in the thumb zone, MENU tucked into the top-left corner (RunnerHUD.UseRetryLayout)
+            // (also the 3.13 tutorial: a new player's first deaths happen there; RunnerHUD applies it after its own Start
+            // if it has not built its panel yet)
+            string sn = gameObject.scene.name;
+            if (GameLaunchRequest.IsGameScene(sn) || sn == "MainScene prop camera 3.12" || sn.StartsWith("MainScene prop camera 3.13"))
+                hud.UseRetryLayout(scoreFont, labelFont);
+            else hud.PlaceMenuInRow(new Vector2(0f, -400f), new Vector2(300f, 120f));
         }
         CoinCounterUI.IconScale = pickupIconScale;
         bestKey = EndlessRun.CurrentBestKey(gameObject.scene.name);

@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_totem_curly
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: totem_curly
+  displayName: Curly Totem
+  tagline: The totem, with Curly's curls.
+  rarity: 2
+  price: 34000
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: cdffde7143addb1459c610bb1739fa2b, type: 2}
+  keepSceneLook: 1
+  uiColor: {r: 1, g: 0.3529412, b: 0.18039216, a: 1}
+  characterPrefab: {fileID: 7357467247943747635, guid: c30cc594ef1d639478cce02911d7144c, type: 3}
+  sceneCharacter: 1
+  overrideTrail: 0
+  trailHead: {r: 0, g: 0, b: 0, a: 0}
+  trailMid: {r: 0, g: 0, b: 0, a: 0}
+  trailTail: {r: 0, g: 0, b: 0, a: 0}
+  attachedParticles: {fileID: 5029907595696104551, guid: 98281e600b7e0c14a8093ec7063dd0d6, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 0}

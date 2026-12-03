@@ -114,6 +114,21 @@ public static class NeonLevelsBuilder
                   chTop = "B4CA88", chBot = "405E38", chGlow = "FCF472", sun = "FFF6D8", sunI = 1.05f, amSky = "D8E0B8", amEq = "C8C890", amGround = "4A5A34", bg = "A8C278", door = "FCE45A", plank = "D6A422",
                   bloomT = 0.92f, bloomI = 0.4f, sat = 4f, contrast = 10f,
                   shot = new MenuCameraPreset { motion = MenuShotMotion.LowSideTrack, positionOffset = new Vector3(0f, 3.5f, -12.5f), angles = new Vector2(12f, 30f), fov = 46f, motionSpeed = 0.03f, motionAmplitude = 5f } },
+        // 15 = "New Friend" (NewFriendCheckpoint: a cosy, relaxing cartoon street at dusk - huge soft blob giants whose eyes
+        // follow the runner, peekers over the roofs, critters, paper lanterns; grassy turf legs - Tools > Neon Levels > Build
+        // New Friend). The legs re-hue checkpoint 2's shading to grass + terracotta (NewFriendBuilder.TurfLegs).
+        new Def { id = "NewFriend", display = "New Friend", top = "7CC456", left = "E0905C", right = "A05C6A", bottom = "3A2A30", skyTop = "1E4A40", skyMid = "3E6E5E", skyBot = "C07A3A",
+                  chTop = "3E6E5E", chBot = "1A2A26", chGlow = "FFB050", sun = "FFE6C0", sunI = 1f, amSky = "9AC0B0", amEq = "E0B080", amGround = "4A3A30", bg = "3E6E5E", door = "FFB050", plank = "E8C890",
+                  bloomT = 0.85f, bloomI = 0.55f, sat = 8f, contrast = 10f,
+                  shot = new MenuCameraPreset { motion = MenuShotMotion.HighOrbit, positionOffset = new Vector3(0f, 13f, -15f), angles = new Vector2(35f, 20f), fov = 42f, motionSpeed = 0.03f, motionAmplitude = 35f } },
+        // 16 = "Ocean Drive" (OceanDriveCheckpoint: a Miami beach-front at sunset - art deco hotels in mint and aqua with pink
+        // neon, red-cement sidewalks, palm islands below the track, the bay, a far skyline, flamingos, a helicopter; golden
+        // hour turns to neon dusk through the level - Tools > Neon Levels > Build Ocean Drive). The legs re-hue checkpoint 2's
+        // shading to a cream promenade + mint / deep teal stucco (OceanDriveBuilder.PromenadeLegs).
+        new Def { id = "OceanDrive", display = "Ocean Drive", top = "F2DFC4", left = "7FD8C4", right = "2A6E86", bottom = "22283C", skyTop = "2C2070", skyMid = "C03C90", skyBot = "FF7A58",
+                  chTop = "4A2A80", chBot = "140C34", chGlow = "FF5AA8", sun = "FFC8A0", sunI = 1.05f, amSky = "8A7AD0", amEq = "FF9AA0", amGround = "2A2050", bg = "2C1A5A", door = "FF3CAC", plank = "F2DFC4",
+                  bloomT = 0.82f, bloomI = 0.75f, sat = 16f, contrast = 14f,
+                  shot = new MenuCameraPreset { motion = MenuShotMotion.HighOrbit, positionOffset = new Vector3(0f, 13f, -15f), angles = new Vector2(35f, -40f), fov = 42f, motionSpeed = 0.03f, motionAmplitude = 35f } },
     };
 
     [MenuItem("Tools/Neon Levels/Build Assets")]
@@ -167,7 +182,7 @@ public static class NeonLevelsBuilder
 
     /// <summary>Which designs keep their assets (look, materials, post, profile). Index = the design (Defs / the shader's level
     /// id - 1). Snow Neon (1) and Arcade 84 (3) were cut and deleted. Which of these are levels, and in what order, is Lineup.</summary>
-    public static readonly int[] Kept = { 0, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 };
+    public static readonly int[] Kept = { 0, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 };
     static readonly int[] Cut = { 1, 3 };
 
     /// <summary>The 3.12 levels after the Spice Route, in order: level 11 = Lineup[0], 12 = Lineup[1], ... The last one is the
@@ -177,11 +192,64 @@ public static class NeonLevelsBuilder
     /// Benched 2026-11-28: Offworld (4); Neon Shore (2) - Tsukiyo took its place; Haunted (0) - cut by the user, 14 levels;
     /// Green Valley (5) - The Mooooo (9) took its place; Grimoire (6) - Apocalypse (10) took its place.
     /// Benched 2026-11-29: Tsukiyo (8) - Lantern Peaks (11) took its place as level 11.</summary>
-    public static readonly int[] Lineup = { 11, 9, 10, 7, 12, 13, 14 };   // Lantern Peaks, The Mooooo, Apocalypse, Neo Edo, Cyber City, Atlantis, Verdant Spires
+    public static readonly int[] Lineup = { 11, 9, 10, 7, 12, 13, 14, 15, 16 };   // Lantern Peaks, The Mooooo, Apocalypse, Neo Edo, Cyber City, Atlantis, Verdant Spires, New Friend, Ocean Drive
 
     /// <summary>The level a design plays as (11+), or -1 when it is benched.</summary>
     public static int LevelOf(int design) { int k = System.Array.IndexOf(Lineup, design); return k < 0 ? -1 : 11 + k; }
     public static int LastLevel => 10 + Lineup.Length;
+
+    /// <summary>The guide line over the runner's leg (DynamicPathGenerator.guideTrailColor) per design: a glowing HDR colour
+    /// picked to CONTRAST with that level's deck, so it is always clear where the runner is and where its leg goes (the
+    /// user: the pale cream lines got lost on light / warm decks). Applied with the line-up, so it wins over each level
+    /// builder's own guide value.</summary>
+    public static Color ClearGuide(int design)
+    {
+        switch (design)
+        {
+            case 7:  return new Color(2.6f, 1.9f, 0.35f, 0.95f);   // Neo Edo: near-black deck -> gold
+            case 8:  return new Color(0.3f, 1.2f, 2.6f, 0.95f);    // Tsukiyo: cream deck -> electric blue
+            case 9:  return new Color(2.4f, 0.35f, 1.5f, 0.95f);   // The Mooooo: cow hide -> hot magenta
+            case 10: return new Color(0.3f, 1.9f, 2.4f, 0.95f);    // Apocalypse: red deck -> bright cyan
+            case 11: return new Color(0.25f, 1.7f, 2.4f, 0.95f);   // Lantern Peaks: honey wood -> electric cyan
+            case 12: return new Color(0.45f, 1f, 0.08f, 1f);       // Cyber City: neon green on the deck's dark runner lane (the
+                                                                   // trail's vertex colour clamps HDR - 2.6 lime showed pale yellow on lilac)
+            case 13: return new Color(0.2f, 1.9f, 2.6f, 0.95f);    // Atlantis: pale sand + coral-pink rims -> electric cyan (pink blended into the coral)
+            case 14: return new Color(0.3f, 1.5f, 2.6f, 0.95f);    // Verdant Spires: gold deck -> electric blue
+            case 15: return new Color(2.4f, 0.35f, 1.6f, 0.95f);   // New Friend: green deck -> hot magenta
+            case 16: return new Color(0.15f, 1.9f, 2.3f, 0.95f);   // Ocean Drive: cream promenade + pink neon rims -> electric cyan
+            default: return new Color(0.3f, 1.8f, 2.4f, 0.95f);    // anything newer: bright cyan until it gets its own
+        }
+    }
+
+    /// <summary>Writes ClearGuide for every kept design into the scene's NeonLevelsController.guideColors.</summary>
+    /// <summary>THE LIT LANE on the face the runner is on (ActiveFaceHighlight: from just behind the runner to the leg's far
+    /// end - "the line the player is on"). It is alpha blended with an LDR vertex colour, so it is ClearGuide's hue at full
+    /// LDR strength, fairly opaque - never the white every level used to get, which washed out on light decks.</summary>
+    public static Color ClearFace(int design)
+    {
+        Color g = ClearGuide(design);
+        float m = Mathf.Max(g.r, Mathf.Max(g.g, g.b));
+        return new Color(g.r / m, g.g / m, g.b / m, 0.85f);
+    }
+
+    /// <summary>The lane's flash on a side switch: the same hue, white-hot.</summary>
+    public static Color ClearFaceSwitch(int design)
+    {
+        Color f = Color.Lerp(ClearFace(design), Color.white, 0.55f);
+        f.a = 0.95f;
+        return f;
+    }
+
+    static void ApplyClearGuides()
+    {
+        var ctl = Object.FindFirstObjectByType<NeonLevelsController>(FindObjectsInactive.Include);
+        if (ctl == null) return;
+        var guides = new List<Color>(ctl.guideColors ?? new Color[0]);
+        while (guides.Count < Defs.Length) guides.Add(Color.white);
+        foreach (int i in Kept) guides[i] = ClearGuide(i);
+        ctl.guideColors = guides.ToArray();
+        EditorUtility.SetDirty(ctl);
+    }
 
     /// <summary>The design's profile asset. Its file name keeps the number it was first built with; the level is profile.index.</summary>
     public static CheckpointProfile ProfileOf(int design)
@@ -322,8 +390,8 @@ public static class NeonLevelsBuilder
         look.wispColorA = H(d.door);
         look.wispColorB = H(d.chGlow);
         look.trailSwitchColor = H(d.door);
-        look.faceColor = Color.white;
-        look.faceSwitchColor = H(d.door);
+        look.faceColor = ClearFace(i);
+        look.faceSwitchColor = ClearFaceSwitch(i);
         look.arrowColor = Color.white;
         look.plankColor = H(d.plank);
         look.obstacleGlowColor = H("FF3040");
@@ -554,6 +622,13 @@ public static class NeonLevelsBuilder
             EditorUtility.SetDirty(p);
             list.Add(p);
             lines.Append(p.index).Append(' ').Append(p.displayName).Append("  ");
+            if (p.look != null)
+            {
+                // the lit lane on the runner's face: the level's contrast colour, never white (see ClearFace)
+                p.look.faceColor = ClearFace(Lineup[k]);
+                p.look.faceSwitchColor = ClearFaceSwitch(Lineup[k]);
+                EditorUtility.SetDirty(p.look);
+            }
         }
         set.checkpoints = list;
         EditorUtility.SetDirty(set);
@@ -603,10 +678,14 @@ public static class NeonLevelsBuilder
             // haunted, shore, offworld: ad pylons instead of trees; the rest: none (calm, nothing in the way)
             // Cyber City (12): its tree of televisions (CyberBuilder)
             var tvTrees = AssetDatabase.LoadAssetAtPath<CornerPropSet>("Assets/CyberCheckpoint/Props/CornerProps_CyTvTrees.asset");
-            for (int k = 0; k < Lineup.Length; k++) sets[10 + k] = Lineup[k] <= 4 ? pylons : Lineup[k] == 12 ? tvTrees : null;
+            // Ocean Drive (16): palm clusters (OceanDriveBuilder.BuildCornerPalms)
+            var palmSets = AssetDatabase.LoadAssetAtPath<CornerPropSet>(OceanDriveBuilder.CornerSetPath);
+            for (int k = 0; k < Lineup.Length; k++) sets[10 + k] = Lineup[k] <= 4 ? pylons : Lineup[k] == 12 ? tvTrees : Lineup[k] == OceanDriveBuilder.Design ? palmSets : null;
             gen.cornerPropSets = sets;
             EditorUtility.SetDirty(gen);
         }
+
+        ApplyClearGuides();
 
         var fin = Object.FindFirstObjectByType<FinaleController>(FindObjectsInactive.Include);
         if (fin != null && LevelOf(7) > 0) { fin.finalePortal = LevelOf(7) - 1; EditorUtility.SetDirty(fin); }

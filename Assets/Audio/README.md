@@ -1,4 +1,4 @@
-# Boxicle audio (menu + 3.12)
+# Bloop.io audio (menu + 3.12)
 
 One player, `GameAudio` (Audio/Scripts), created by itself when **MainUi** or **MainScene prop camera 3.12** loads and kept
 across scene loads, so the music never restarts between the menu and a run. Older scenes stay silent (every call is a
@@ -57,6 +57,21 @@ and tweak in the inspector; that is the place to make anything quieter or louder
 | level unlocked (menu), skin revealed, set of challenges done | lock crack + rising Cmaj9 bloom | |
 | challenge complete (death screen + menu popup) | "ta-daa" bell chord | reward icons tick softly as they land (rate-limited) |
 | shop buy / equip | coin tumble + ka-ching / snap | |
+
+## Special modes (`GameAudio.Modes.cs`, 2026-12-02)
+So the player HEARS that a special stretch began. One mode at a time (fast > slow > boost > side); death / restart /
+menu end it silently. Obstacle legs keep their own sounds.
+
+| mode | when | start | while it lasts | end |
+|---|---|---|---|---|
+| boost | zig-zag boost legs (camera zooms out) | "zoom" (`mode_boost_in`) | wind rush bed, music +1 semitone | falling whoosh (`mode_boost_out`) |
+| fast | autopilot (power diamond / bought boost) | power_up (as before) | engine bed spooling up, music +1 semitone | power_end + the engine winding down |
+| slow | slow-motion legs | tape-stop dive (`mode_slow_in`) | heartbeat + dark drone, music down 2 semitones and muffled, following the real time scale | spin-up (`mode_slow_out`) |
+| side | one-side zone (all taps one side) | sonar ping panned to that side | soft open-fifth shimmer, panned | (fades on the exit leg) |
+
+Tuning: the bank's **Special modes** header (`modeSpeedSemis`, `modeSlowSemis`, `modeSlowCutoffHz`, `modeBedLevel`,
+`modeSidePan`) and the `Mode*` entries. Tonal sounds follow the music shift (`GameAudio.ModePitch`). Sounds:
+`node sfx_synth.mjs ../Sfx mode_` (beds are seamless loops; ADPCM).
 
 ## Settings
 `SaveSettings.musicOff` / `sfxOff` ("off" flags, so old saves default to ON): MUSIC and SOUND rows in the menu's

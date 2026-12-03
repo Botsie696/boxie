@@ -58,6 +58,17 @@ public static class GameAudioBankBuilder
         new Def(Sfx.SwitchHipHop, F("hh_switch_1", "hh_switch_2", "hh_switch_3", "hh_switch_4"), 0.11f, 0.02f, 1.0f, 0.03f, 3),
         new Def(Sfx.FlipHipHop,  F("hh_flip"),       0.19f, 0.02f, 1.0f, 0.05f, 2),
         new Def(Sfx.CoinHipHop,  F("hh_coin_1", "hh_coin_2", "hh_coin_3"), 0.12f, 0.03f, 1.5f, 0.045f, 3),
+        // special modes (GameAudio.Modes.cs): stingers ~-20 (in) / ~-25 (out) like power_up; beds well under the music
+        // (~-31 wind / engine, ~-28 heartbeat peaks, ~-34 shimmer). Beds are played on their own looping sources.
+        new Def(Sfx.ModeBoostIn,   F("mode_boost_in"),   0.42f, 0.02f, 0.5f, 0.5f, 1, duck: 0.15f, duckSec: 0.6f),
+        new Def(Sfx.ModeBoostOut,  F("mode_boost_out"),  0.18f, 0.02f, 0.5f, 0.5f, 1),
+        new Def(Sfx.ModeBoostLoop, F("mode_boost_loop"), 0.12f, 0f,    0f,   0f,   1),
+        new Def(Sfx.ModeFastLoop,  F("mode_fast_loop"),  0.20f, 0f,    0f,   0f,   1),
+        new Def(Sfx.ModeSlowIn,    F("mode_slow_in"),    0.54f, 0f,    0.5f, 0.5f, 1, duck: 0.2f, duckSec: 0.9f),
+        new Def(Sfx.ModeSlowOut,   F("mode_slow_out"),   0.26f, 0f,    0.5f, 0.5f, 1),
+        new Def(Sfx.ModeSlowLoop,  F("mode_slow_loop"),  0.30f, 0f,    0f,   0f,   1),
+        new Def(Sfx.ModeSideIn,    F("mode_side_in"),    0.17f, 0f,    0.5f, 0.5f, 1),
+        new Def(Sfx.ModeSideLoop,  F("mode_side_loop"),  0.056f, 0f,   0f,   0f,   1),
     };
 
     // tonal sounds: shifted with each level's music key (GameAudio.KeyShift) - set on every rebuild, it is not tuning
@@ -66,6 +77,7 @@ public static class GameAudioBankBuilder
         Sfx.Switch, Sfx.Flip, Sfx.SwitchHipHop, Sfx.FlipHipHop, Sfx.CloseCall, Sfx.StreakNote, Sfx.Death, Sfx.Portal, Sfx.PowerUp, Sfx.PowerEnd, Sfx.Shield,
         Sfx.Tick, Sfx.Go, Sfx.ReviveOffer, Sfx.Revive, Sfx.UiTap, Sfx.UiBack, Sfx.UiPlay, Sfx.Unlock, Sfx.Challenge,
         Sfx.Reward, Sfx.Buy, Sfx.Equip,
+        Sfx.ModeBoostIn, Sfx.ModeBoostOut, Sfx.ModeFastLoop, Sfx.ModeSlowIn, Sfx.ModeSlowOut, Sfx.ModeSlowLoop, Sfx.ModeSideIn, Sfx.ModeSideLoop,
     };
 
     [System.Serializable] class ManifestVariant { public string name; public string track; public int semis; public float entrySeconds; }
@@ -171,7 +183,8 @@ public static class GameAudioBankBuilder
         var s = imp.defaultSampleSettings;
         s.loadType = AudioClipLoadType.DecompressOnLoad;
         // the 11 marimba streak notes: ADPCM (~3.5x smaller than PCM, near-free to decode, fine for short mallet hits)
-        s.compressionFormat = path.Contains("/marimba_") ? AudioCompressionFormat.ADPCM : AudioCompressionFormat.PCM;
+        // ... and the special modes' looped beds (noise / drones: ADPCM is inaudible there)
+        s.compressionFormat = path.Contains("/marimba_") || (path.Contains("/mode_") && path.EndsWith("_loop.wav")) ? AudioCompressionFormat.ADPCM : AudioCompressionFormat.PCM;
         s.preloadAudioData = true;
         s.sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate;
         imp.defaultSampleSettings = s;

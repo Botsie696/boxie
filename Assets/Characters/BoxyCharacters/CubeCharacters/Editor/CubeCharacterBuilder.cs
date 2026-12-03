@@ -284,7 +284,10 @@ namespace CubeChars.Build
 
         /// <summary>Edit mode, no scene touched. One row per character: front, 3/4, the game's view, sideways (on its side),
         /// upside down (hair hanging), next to the totem at the same scale.</summary>
-        public static string Sheet(string file, int cell = 280)
+        public static string Sheet(string file, int cell = 280) => Sheet(file, All, cell);
+
+        /// <summary>Same sheet for any list of these characters (ScreenCharacterBuilder uses it too).</summary>
+        public static string Sheet(string file, Def[] defs, int cell = 280)
         {
             Scene scene = EditorSceneManager.NewPreviewScene();
             var camGo = new GameObject("Cam"); SceneManager.MoveGameObjectToScene(camGo, scene);
@@ -297,11 +300,11 @@ namespace CubeChars.Build
             Vector3 front = new Vector3(0f, 0.15f, 1f), three = new Vector3(0.6f, 0.45f, 0.7f), game = new Vector3(-0.58f, 0.57f, -0.58f);
             Quaternion[] poses = { Quaternion.identity, Quaternion.identity, Quaternion.identity, Quaternion.Euler(0f, 0f, 90f), Quaternion.Euler(0f, 0f, 180f), Quaternion.identity };
             Vector3[] views = { front, three, game, front, front, game };
-            var sheet = new Texture2D(cell * views.Length, cell * All.Length, TextureFormat.RGB24, false);
+            var sheet = new Texture2D(cell * views.Length, cell * defs.Length, TextureFormat.RGB24, false);
             var totemPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Characters/Prefabs/TotemCharacter.prefab");
-            for (int row = 0; row < All.Length; row++)
+            for (int row = 0; row < defs.Length; row++)
             {
-                var g = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath(All[row])), scene);
+                var g = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath(defs[row])), scene);
                 var c = g.GetComponent<CubeHero>();
                 GameObject totem = null;
                 for (int v = 0; v < views.Length; v++)
@@ -322,7 +325,7 @@ namespace CubeChars.Build
                     cam.transform.rotation = Quaternion.LookRotation(-dir, Vector3.up);
                     cam.Render();
                     RenderTexture.active = rt;
-                    sheet.ReadPixels(new Rect(0, 0, cell, cell), v * cell, (All.Length - 1 - row) * cell);
+                    sheet.ReadPixels(new Rect(0, 0, cell, cell), v * cell, (defs.Length - 1 - row) * cell);
                     RenderTexture.active = null;
                     foreach (GameObject b in baked) { Object.DestroyImmediate(b.GetComponent<MeshFilter>().sharedMesh); Object.DestroyImmediate(b); }
                 }
@@ -335,7 +338,7 @@ namespace CubeChars.Build
             Directory.CreateDirectory(Path.GetDirectoryName(file));
             File.WriteAllBytes(file, sheet.EncodeToPNG());
             Object.DestroyImmediate(sheet);
-            return "sheet rows: " + string.Join(", ", System.Array.ConvertAll(All, d => d.display)) +
+            return "sheet rows: " + string.Join(", ", System.Array.ConvertAll(defs, d => d.display)) +
                    "; columns: front, 3/4, game view, on its side, upside down (hair hangs), game view next to the totem";
         }
 

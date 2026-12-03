@@ -33,6 +33,8 @@ public class ChallengeTracker : MonoBehaviour
     /// <summary>Close-call diamonds this run has banked (the death screen shows them).</summary>
     public int RunDiamonds => gen != null ? gen.Diamonds : 0;
     public int LevelsClearedThisRun => levelsCleared;
+    /// <summary>This run's close-call diamonds not yet added to the wallet (SaveSystem.Diamonds).</summary>
+    public int UnbankedDiamonds => gen != null ? Mathf.Max(0, gen.Diamonds - bankedDiamonds) : 0;
 
     void Start()
     {

@@ -19,6 +19,8 @@
 #include "Assets/AtlantisCheckpoint/Shaders/UwLeg.hlsl"   // design 14 Atlantis
 #include "Assets/CyberCheckpoint/Shaders/CyLeg.hlsl"         // Cyber City: red neon hazard blocks
 #include "Assets/VerdantSpiresCheckpoint/Shaders/VsLeg.hlsl"  // Verdant Spires: red dome pods
+#include "Assets/NewFriendCheckpoint/Shaders/NfLeg.hlsl"  // New Friend: red jelly blocks
+#include "Assets/OceanDriveCheckpoint/Shaders/OdLeg.hlsl"  // Ocean Drive: red life-ring blocks
 
 half3 NlObstacle(int L, int block, float3 d, float3 n)
 {
@@ -30,6 +32,8 @@ half3 NlObstacle(int L, int block, float3 d, float3 n)
     if (L == 14) return UwObstacle(block, d, n);  // Atlantis
     if (L == 13) return CyObstacle(block, d, n);  // Cyber City
     if (L == 15) return VsObstacle(block, d, n);  // Verdant Spires
+    if (L == 16) return NfObstacle(block, d, n);  // New Friend
+    if (L == 17) return OdObstacle(block, d, n);  // Ocean Drive
     float t = _NlBackdrop.y;
     bool top = n.y > 0.7, bottom = n.y < -0.7;
     float3 right = normalize(cross(abs(n.y) > 0.7 ? float3(0, 0, 1) : n, float3(0, 1, 0)));

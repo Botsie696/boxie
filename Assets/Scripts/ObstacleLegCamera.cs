@@ -76,6 +76,15 @@ public class ObstacleLegCamera : MonoBehaviour
     Vector3 exitWorldShift;                   // applied to the live pose this frame (WritePose adds it to the live focus)
     readonly System.Collections.Generic.List<Vector3> exitPts = new System.Collections.Generic.List<Vector3>(4);
 
+    /// <summary>Diagnostics: the last chase pick (leg, heading, live yaw, chase yaw, the swing between them, size).</summary>
+    public string LastPick { get; private set; } = "";
+    /// <summary>Heading of the obstacle leg the chase shot was last picked for (degrees); the chase sits ChaseOffset either side of it.</summary>
+    public float ChaseHeading => chaseHeading;
+    public float ChaseOffset => chaseYawOffset;
+    /// <summary>Diagnostics: the last glide back (chase yaw, live yaw, the swing between them).</summary>
+    public string LastGlideOut { get; private set; } = "";
+    DynamicPathGenerator.Segment outLoggedSeg;
+
     /// <summary>0 = the live shot, 1 = fully behind the runner.</summary>
     public float Weight { get; private set; }
 
@@ -103,35 +112,110 @@ public class ObstacleLegCamera : MonoBehaviour
 
         DynamicPathGenerator.Segment s = pathGen.PlayerSegment;
         bool onObstacle = pathGen.PlayerOnObstacleLeg;
+        CameraModeMProfile M = r.ModeMActive ? r.ModeMProfile : null;   // mode M (3.14): calmer glides, see below
         float w = 0f;
         if (onObstacle)
         {
             float along = Vector3.Dot(runner.transform.position - s.startPosition, s.direction);
-            if (s != seg) { seg = s; anchorAlong = along; anchorVel = 0f; PickChase(r, s); }
+            float liveYawNow = r.transform.eulerAngles.y;   // the rig's live pose (the chase is written over it below)
+            if (s != seg)
+            {
+                // mode M, a chained obstacle leg straight after one the chase still covered: turn the chase shot over
+                // to the new leg in one move (no glide back out and in again around the turn)
+                bool chain = M != null && M.chainChase && lastObs != null && lastObs != s && lastObsW > 0.9f
+                             && Time.time - lastObsTime < 0.5f && pathGen.SegmentAfter(lastObs) == s;
+                if (chain) { chainFromYaw = chaseYaw; chainFromOrtho = chaseOrtho; chainFromX = runnerX; chainFromY = runnerY; chainFromAnchor = lastObs.startPosition + lastObs.direction * anchorAlong; }
+                seg = s; anchorAlong = along; anchorVel = 0f; PickChase(r, s);
+                chainT = chain ? 0f : -1f; chainLeg = chain;
+                if (chain) chainFromAnchor -= s.startPosition + s.direction * along;   // now: old anchor minus new, eased out
+            }
             anchorAlong = anchorSmooth > 0f ? Mathf.SmoothDamp(anchorAlong, along, ref anchorVel, anchorSmooth) : along;
 
             float d = along / Mathf.Max(0.01f, pathGen.cubeSize);
-            float wIn = EaseOut(d / Mathf.Max(0.5f, s.obstacleGlideInCubes));
-            float wOut = 1f - Smoother((d - s.obstacleGlideOutFrom) / Mathf.Max(0.5f, s.obstacleGlideOutCubes));
+            float glideIn = Mathf.Max(0.5f, s.obstacleGlideInCubes);
+            float outCubes = Mathf.Max(0.5f, s.obstacleGlideOutCubes);
+            if (M != null && M.chaseMaxYawRate > 1f)
+            {
+                // a big swing gets a longer glide in (S-curve peak = 1.875 x the mean rate), at most chaseGlideInMaxScale x the generator's
+                float cpsIn = Mathf.Max(1f, runner.CurrentMoveSpeed) / Mathf.Max(0.01f, pathGen.cubeSize);
+                glideIn = Mathf.Max(glideIn, Mathf.Min(Mathf.Max(1f, M.chaseGlideInMaxScale) * glideIn, Mathf.Abs(pickSwing) * 1.875f / M.chaseMaxYawRate * cpsIn));
+            }
+            float wIn = M != null && M.smoothGlideIn ? Smoother(d / glideIn) : EaseOut(d / glideIn);
+            if (M != null)
+            {
+                // a longer glide back (glideOutSeconds), never into the last reserveBeforeCorner seconds before the exit corner
+                float cps = Mathf.Max(1f, runner.CurrentMoveSpeed) / Mathf.Max(0.01f, pathGen.cubeSize);
+                float room = (s.cubes.Count - 1 - M.reserveBeforeCorner * cps) - s.obstacleGlideOutFrom;
+                outCubes = Mathf.Max(outCubes, Mathf.Min(M.glideOutSeconds * cps, room));
+                if (chainLeg) wIn = 1f;   // chained: already in the chase shot
+                DynamicPathGenerator.Segment after = pathGen.SegmentAfter(s);
+                if (M.chainChase && after != null && after.portalRole == 3 && after.obstacleChain312) outCubes = float.MaxValue;   // no glide back before a chained leg
+            }
+            float wOut = outCubes >= float.MaxValue ? 1f : 1f - Smoother((d - s.obstacleGlideOutFrom) / outCubes);
             w = Mathf.Min(wIn, wOut);
+            if (M != null && chainT < 0f) FollowLive(liveYawNow, M, Time.deltaTime);
             // the glide back has started: arm the exit framing for this leg (it shapes the live shot the chase fades into)
-            if (exitObs != s && exitCornerFraming && pathGen.obstacleDesigns312 && d >= s.obstacleGlideOutFrom - 0.5f)
+            if (exitObs != s && exitCornerFraming && (M == null || M.exitFraming) && pathGen.obstacleDesigns312 && d >= s.obstacleGlideOutFrom - 0.5f && outCubes < float.MaxValue)
             { exitObs = s; exitFade = 1f; exitFresh = true; }
+            if (outLoggedSeg != s && d >= s.obstacleGlideOutFrom) { outLoggedSeg = s; LastGlideOut = $"leg {s.serial} chase {chaseYaw:0} live {r.transform.eulerAngles.y:0} swing {Mathf.DeltaAngle(chaseYaw, r.transform.eulerAngles.y):0} outCubes {(outCubes >= float.MaxValue ? -1f : outCubes):0.0} of {s.cubes.Count}"; }
+            lastObs = s; lastObsW = w; lastObsTime = Time.time;
         }
-        else seg = null;
+        else { seg = null; chainT = -1f; chainLeg = false; }
 
-        if (exitObs != null) ExitFraming(r, s);
+        if (exitObs != null) ExitFraming(r, s, M);
         if (w <= 0.0001f) return;
         Weight = w;
+        if (chainT >= 0f && M != null)
+        {
+            // chained leg (mode M): ease the chase framing from the leg before over to this one
+            chainT += Time.deltaTime;
+            float u = Smoother(chainT / Mathf.Max(0.1f, M.chainTurnSeconds));
+            float yawN = chaseYaw, orthoN = chaseOrtho, xN = runnerX, yN = runnerY;
+            chaseYaw = chainFromYaw + Mathf.DeltaAngle(chainFromYaw, yawN) * u;
+            chaseOrtho = Mathf.Lerp(chainFromOrtho, orthoN, u);
+            runnerX = Mathf.Lerp(chainFromX, xN, u);
+            runnerY = Mathf.Lerp(chainFromY, yN, u);
+            chainAnchorShift = chainFromAnchor * (1f - u);   // the anchor jump at the turn, eased out
+            WritePose(r, s, w);
+            chaseYaw = yawN; chaseOrtho = orthoN; runnerX = xN; runnerY = yN;
+            chainAnchorShift = Vector3.zero;
+            if (u >= 1f) chainT = -1f;
+            return;
+        }
         WritePose(r, s, w);
     }
+
+    // mode M drift: the chase shot sits chaseOff degrees off the leg's heading (picked: chaseOff0, with runnerX0), and
+    // eases to the side of the leg the live shot is on, so the glide back never has to cross over the leg as well
+    float chaseHeading, chaseOff, chaseOff0, chaseOffVel, runnerX0, pickSwing;
+
+    void FollowLive(float liveYaw, CameraModeMProfile M, float dt)
+    {
+        if (!M.chaseFollowLive || Mathf.Abs(chaseOff0) < 1f) return;
+        float o = Mathf.Abs(chaseOff0);
+        float dPlus = Mathf.Abs(Mathf.DeltaAngle(liveYaw, chaseHeading + o)), dMinus = Mathf.Abs(Mathf.DeltaAngle(liveYaw, chaseHeading - o));
+        float target = chaseOff >= 0f ? (dMinus + 10f < dPlus ? -o : o) : (dPlus + 10f < dMinus ? o : -o);   // 10 degree hysteresis
+        chaseOff = Mathf.SmoothDamp(chaseOff, target, ref chaseOffVel, Mathf.Max(0.05f, M.chaseFollowSmooth), Mathf.Max(0.1f, M.chaseFollowMaxDegPerSec), Mathf.Max(1e-4f, dt));
+        chaseYaw = chaseHeading + chaseOff;
+        // the run ahead leans with the offset: the runner's sideways place scales with sin(offset) (same sign as the pick's on its side)
+        runnerX = runnerX0 * Mathf.Sin(chaseOff * Mathf.Deg2Rad) / Mathf.Sin(chaseOff0 * Mathf.Deg2Rad);
+    }
+
+    // mode M chained legs: the chase shot of the leg before, eased over to the new one (chainT < 0 = off)
+    float chainT = -1f, chainFromYaw, chainFromOrtho, chainFromX, chainFromY;
+    bool chainLeg;
+    Vector3 chainFromAnchor, chainAnchorShift;
+    DynamicPathGenerator.Segment lastObs;
+    float lastObsW, lastObsTime = -10f;
 
     // Exit framing (3.12): after an obstacle leg the live shot is still set up for that long straight leg, so the corner
     // after the exit turn starts off screen. From the glide back until the runner is on the second leg after it, this
     // nudges the live pose (and widens it up to exitMaxWiden) so the runner and the next two corners sit inside the
     // frame (sides: exitSideLimit; top: under the HUD; bottom: half the thumb band), then fades out over exitRelease.
-    void ExitFraming(CameraParentRotator r, DynamicPathGenerator.Segment s)
+    void ExitFraming(CameraParentRotator r, DynamicPathGenerator.Segment s, CameraModeMProfile M)
     {
+        float exitSmooth = M != null ? M.exitSmooth : this.exitSmooth;          // mode M: milder (its own preview holds the corners)
+        float exitMaxWiden = M != null ? M.exitMaxWiden : this.exitMaxWiden;
         DynamicPathGenerator.Segment n1 = pathGen.SegmentAfter(exitObs), n2 = n1 != null ? pathGen.SegmentAfter(n1) : null;
         bool releasing = s != exitObs && s != n1;   // on the second leg after (or anything later): fade out
         if (s == null || (releasing && s != n2)) { exitObs = null; return; }
@@ -227,13 +311,19 @@ public class ObstacleLegCamera : MonoBehaviour
         float byHeight = dist * climb / Mathf.Max(0.1f, top - runnerY);
         float bySide = dist * side / Mathf.Max(0.1f, cam.aspect * gaze * 2f);
         float live = cam.orthographicSize;
-        float lo = r.AuthoredOrthoSize * minSizeOfAuthored, hi = Mathf.Max(lo, live * maxSizeOfLive);
+        float lo = r.AuthoredOrthoSize * minSizeOfAuthored;
+        if (r.ModeMActive) lo = Mathf.Max(lo, live * r.ModeMProfile.chaseMinOfLive);   // mode M: no big zoom-in into the chase shot
+        float hi = Mathf.Max(lo, live * maxSizeOfLive);
         chaseOrtho = Mathf.Clamp(Mathf.Max(byHeight, bySide), lo, hi);
 
         // Sideways shift of the run ahead on screen (half-widths), split about the centre, clamped to the gaze zone.
         float spanX = dist * side / Mathf.Max(0.01f, chaseOrtho * cam.aspect);
         float sign = SideSign(r, s, plus);
         runnerX = Mathf.Clamp(-0.5f * spanX * sign, -gaze, gaze);
+        // mode M drift (FollowLive): the pick's side, its framing and its swing
+        chaseHeading = heading; chaseOff = plus ? chaseYawOffset : -chaseYawOffset; chaseOff0 = chaseOff; chaseOffVel = 0f;
+        runnerX0 = runnerX; pickSwing = Mathf.DeltaAngle(liveYaw, chaseYaw);
+        LastPick = $"leg {s.serial} heading {heading:0} live {liveYaw:0} chase {chaseYaw:0} swing {Mathf.DeltaAngle(liveYaw, chaseYaw):0} size {live:0.0}->{chaseOrtho:0.0}";
 
         if (logSize)
             Debug.Log($"[ObstacleLegCamera] {v:0.0} u/s, {dist:0} units ahead -> size {chaseOrtho:0.0} (height {byHeight:0.0}, side {bySide:0.0}, live {live:0.0}, authored {r.AuthoredOrthoSize:0.0}); runner at x {runnerX:0.00} y {runnerY:0.00}");
@@ -267,7 +357,7 @@ public class ObstacleLegCamera : MonoBehaviour
         Vector3 fwd = q * Vector3.forward, right = q * Vector3.right, up = q * Vector3.up;
 
         // The anchor: the runner's place along the leg's centre line - rolling round the beam never moves it.
-        Vector3 anchor = s.startPosition + s.direction * anchorAlong;
+        Vector3 anchor = s.startPosition + s.direction * anchorAlong + chainAnchorShift;
         Quaternion qLive = Quaternion.Euler(liveTilt, liveYaw, 0f);
         Vector3 dl = anchor - liveFocus;
         float liveX = Vector3.Dot(dl, qLive * Vector3.right) / Mathf.Max(0.01f, liveOrtho * cam.aspect);

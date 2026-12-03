@@ -4,11 +4,11 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 3.12 ONLY - REVIVE with the run's close-call diamonds. Added by the generator in MainScene prop camera 3.12
+/// 3.12 ONLY - REVIVE with diamonds (this run's unbanked ones first, then the wallet's). Added by the generator in MainScene prop camera 3.12
 /// (obstacleDesigns312 + a Scene311DifficultyProfile); numbers in the profile's "3.12 revive" block.
 ///
 ///   death      the death plays as usual; the game-over screen is held back (GameOverSequence.HoldOverlay) and, when the
-///              run has enough diamonds, a SECOND CHANCE offer comes up: a ring that drains over reviveOfferSeconds
+///              player has enough diamonds overall (about 1 death in 3, never twice running), a SECOND CHANCE offer comes up: a ring that drains over reviveOfferSeconds
 ///              around the diamond, and the price. Tap it to revive; tap anywhere else (after a short lock-out against
 ///              the frantic taps of the fall) or let the ring run out for the normal game over.
 ///   revive     the diamonds are paid (the counter drops), the death is released, and the runner is set on the FIRST
@@ -28,6 +28,8 @@ public class Revive312 : MonoBehaviour
     const int ReviveCost = 75;
     const int MaxRevivesPerRun = 1;
     const float CamBlendSeconds = 0.5f;   // real seconds
+    const float OfferChance = 1f / 3f;    // an affordable death gets the offer about 1 time in 3
+    static bool offeredLastDeath;         // and never two deaths in a row
 
     // camera blend from the death shot to the live rig
     Camera blendCam;
@@ -42,6 +44,7 @@ public class Revive312 : MonoBehaviour
     PauseController pause;
     CloseCallDiamondUI diamondUI;
     Hud36 hud36;
+    ChallengeTracker tracker;
 
     DynamicPathGenerator.Segment lastSeg;   // the leg the runner is on (last landed)
     bool wasOver, wasRebuilding;
@@ -73,6 +76,7 @@ public class Revive312 : MonoBehaviour
         pause = FindFirstObjectByType<PauseController>();
         diamondUI = FindFirstObjectByType<CloseCallDiamondUI>();
         hud36 = FindFirstObjectByType<Hud36>();
+        tracker = FindFirstObjectByType<ChallengeTracker>();
         Build();
     }
 
@@ -85,6 +89,20 @@ public class Revive312 : MonoBehaviour
     }
 
     int PriceFor(int revive) => ReviveCost;
+
+    // The run's diamonds not yet in the wallet (they are banked when the game-over panel comes up) plus the wallet.
+    int RunUnbanked => tracker != null ? tracker.UnbankedDiamonds : gen.Diamonds;
+    int TotalDiamonds => SaveSystem.Diamonds + RunUnbanked;
+
+    // Pays from this run's unbanked diamonds first, the rest from the wallet. False (nothing paid) when short.
+    bool SpendDiamonds(int n)
+    {
+        if (TotalDiamonds < n) return false;
+        int fromRun = Mathf.Min(n, RunUnbanked);
+        if (n - fromRun > 0 && !SaveSystem.TrySpendDiamonds(n - fromRun)) return false;
+        if (fromRun > 0) gen.SpendDiamonds(fromRun);
+        return true;
+    }
     int MaxRevives => Mathf.Min(MaxRevivesPerRun, Mathf.Max(0, P.reviveMaxPerRun));
 
     void Update()
@@ -128,7 +146,10 @@ public class Revive312 : MonoBehaviour
         if (TutorialManager.Running || revivesThisRun >= MaxRevives) return;
         if (lastSeg == null || lastSeg.cubes.Count == 0 || lastSeg.cubes[0] == null) return;
         price = PriceFor(revivesThisRun);
-        if (gen.Diamonds < price) return;
+        if (TotalDiamonds < price) return;
+        bool roll = !offeredLastDeath && Random.value < OfferChance;
+        offeredLastDeath = roll;
+        if (!roll) return;
         seq.HoldOverlay = true;
         state = State.Waiting;
         showAt = Time.unscaledTime + ShowDelay;
@@ -143,7 +164,7 @@ public class Revive312 : MonoBehaviour
         group.blocksRaycasts = true;
         title.text = "SECOND CHANCE?";
         priceText.text = price.ToString();
-        haveText.text = "you have " + gen.Diamonds;
+        haveText.text = "you have " + TotalDiamonds;
         GameAudio.Play(Sfx.ReviveOffer);
         if (diamondUI != null && diamondUI.GemSprite != null) gemImage.sprite = diamondUI.GemSprite;
         Haptics.LightImpact();
@@ -188,7 +209,7 @@ public class Revive312 : MonoBehaviour
     public bool Accept()
     {
         if (!runner.IsGameOver || lastSeg == null || lastSeg.cubes.Count == 0 || lastSeg.cubes[0] == null) return false;
-        if (!gen.SpendDiamonds(price)) { Decline(); return false; }
+        if (!SpendDiamonds(price)) { Decline(); return false; }
         revivesThisRun++;
         state = State.Leaving;
         stateT = 0f;

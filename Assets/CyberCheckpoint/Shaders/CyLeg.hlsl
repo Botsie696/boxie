@@ -91,6 +91,16 @@ half3 CyLegColor(float3 posOS, float3 nOS, float3 nWS, float3 wp, half3 col, hal
         // the edge where the deck meets a side catches the light: a crisp bright lip, so the deck and its sides part clearly
         c = lerp(c, c * 1.3h + NlHex(60, 50, 90), SrFill(rim - 0.028, aa));
         c = lerp(c, c * 0.86h, SrLine(frac(x / 2.65 + h2) - 0.5, 0.004, aa / 2.65) * (half)step(0.12, rim));   // panel seams
+        // THE RUNNER'S LANE: a dark asphalt strip down the middle of the deck, where the guide line runs and the runner
+        // stands - the bright line (and the runner) read against dark, while the lilac rims still say "this is the top"
+        // (the user: the guide line in front was hard to see on the light deck). Proportional to the shaded deck, so cast
+        // shadows still show on it.
+        if (lvl && !cap)
+        {
+            float laneD = abs(yy - 0.5) - 0.19;
+            c = lerp(c, c * 0.2h + NlHex(10, 8, 24), SrFill(laneD, aa));
+            c = lerp(c, c * 1.25h, SrLine(laneD + 0.012, 0.006, aa) * 0.7h);                // a faint kerb line inside its edge
+        }
         half tl = SrLine(rim - 0.075, 0.012, aa);
         c = lerp(c, tube * 1.5h * glowMul, tl * 0.85h);                                        // the rim tube
         // chase lights on the tube, running toward the leg's end

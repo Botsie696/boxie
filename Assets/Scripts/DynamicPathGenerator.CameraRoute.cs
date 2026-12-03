@@ -141,6 +141,19 @@ public partial class DynamicPathGenerator
     float centreLastS;          // RouteSAt's last answer (monotonic)
     bool centreHaveS;
 
+    /// <summary>
+    /// A regenerated path (soft restart) starts its leg serials over, so its first leg can carry the SAME serial as a leg
+    /// the old line still remembered (a death on the first leg/turn: leg 0 was never culled). BuildCentreLine would then
+    /// take it for the same path: no new epoch, and the camera's held s (and RouteSAt's monotonic last answer) stays
+    /// where the runner died - the restart framed a point far down the new path. Forget the old line outright.
+    /// </summary>
+    void ForgetCentreLine()
+    {
+        centreLegCount = 0;
+        centreHaveS = false;
+        centreBuiltFrame = -1;
+    }
+
     /// <summary>Rebuilds the centre line (cached per frame). Returns the vertex count.</summary>
     public int BuildCentreLine()
     {

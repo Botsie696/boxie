@@ -178,6 +178,7 @@ public partial class DynamicPathGenerator
         int fixedCost = LegCost(s) - Mathf.Max(0, s.taps);       // everything but the taps
         m = Mathf.Min(m, P.LegCostCapForCycle(s.cycle) - fixedCost);
         if (Is311(s) && Plan311(s).exhale) m = Mathf.Min(m, 2 - fixedCost);   // scene 3.11: exhale legs cost <= 2
+        if (Is311(s) && Plan311(s).oneTap) m = Mathf.Min(m, 1);                // 3.12 learner level 1: no random half turns
         Segment prev = SegmentBefore(s);
         int limit = CostLimitAfter(prev, s);
         if (limit != int.MaxValue) m = Mathf.Min(m, limit - fixedCost);

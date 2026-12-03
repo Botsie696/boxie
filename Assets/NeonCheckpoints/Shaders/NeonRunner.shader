@@ -302,6 +302,63 @@ Shader "NeonCheckpoints/Runner"
                             col = lerp(col, half3(1.0h, 0.25h, 0.7h), SrLine(p.y + 0.27, 0.018, aa) * 0.9h);
                         }
                     }
+                    else if (L == 17)
+                    {
+                        // beach cruiser (Ocean Drive): warm gold, a teal Hawaiian shirt with pink hibiscus round its middle,
+                        // aviator shades with the sunset in the lenses; a pink sweatband line on top
+                        col = half3(1.0h, 0.78h, 0.22h);
+                        if (topF)
+                        {
+                            float fr = 0.5 - max(abs(p.x), abs(p.y));
+                            col = lerp(col, half3(1.0h, 0.3h, 0.62h), SrLine(fr - 0.06, 0.03, aa));
+                        }
+                        else
+                        {
+                            // the shirt: lower part of every side
+                            half shirt = SrFill(p.y + 0.06, aa);
+                            half3 sc = half3(0.1h, 0.62h, 0.66h);
+                            float2 hq = frac(p * 4.0 + float2(0.0, 0.5 * floor(p.x * 4.0))) - 0.5;
+                            float hr = length(hq);
+                            float petal = hr - 0.2 * (0.7 + 0.3 * cos(atan2(hq.y, hq.x) * 5.0));
+                            sc = lerp(sc, half3(1.0h, 0.36h, 0.6h), SrFill(petal, aa * 4.0));
+                            sc = lerp(sc, half3(1.0h, 0.9h, 0.4h), SrFill(hr - 0.05, aa * 4.0));
+                            col = lerp(col, sc, shirt);
+                            col = lerp(col, half3(0.06h, 0.36h, 0.4h), SrLine(p.y + 0.06, 0.012, aa));
+                            // the aviators: two teardrop lenses joined by a gold bar
+                            [unroll] for (int k = -1; k <= 1; k += 2)
+                            {
+                                float2 lq = p - float2(0.17 * k, 0.2);
+                                float lens = SrEllipse(lq, float2(0.13, 0.085)) + max(0.0, -lq.y) * 0.25;
+                                half3 sun = lerp(half3(1.0h, 0.55h, 0.25h), half3(0.75h, 0.2h, 0.6h), (half)saturate(0.5 - lq.y * 5.0));
+                                col = lerp(col, half3(0.35h, 0.26h, 0.1h), SrFill(lens - 0.018, aa));
+                                col = lerp(col, lerp(half3(0.08h, 0.05h, 0.12h), sun, 0.55h), SrFill(lens, aa));
+                                e += half3(1.0h, 0.35h, 0.6h) * SrFill(length(lq - float2(-0.05, 0.03)) - 0.018, aa) * 0.8h;
+                            }
+                            col = lerp(col, half3(0.35h, 0.26h, 0.1h), SrLine(SrSeg(p, float2(-0.05, 0.24), float2(0.05, 0.24)), 0.012, aa));
+                        }
+                    }
+                    else if (L == 16)
+                    {
+                        // little explorer (New Friend): warm gold, a red knitted scarf round its middle, a backpack on one side,
+                        // a tuft of hair on top
+                        col = half3(1.0h, 0.76h, 0.2h);
+                        if (topF)
+                        {
+                            float a = atan2(p.y, p.x);
+                            float tuft = length(p) - (0.12 + 0.07 * abs(sin(a * 3.5)));
+                            col = lerp(col, half3(0.08h, 0.06h, 0.1h), SrFill(tuft, aa));
+                        }
+                        else
+                        {
+                            float sc = abs(p.y + 0.08) - 0.1;
+                            half3 scarf = lerp(half3(0.86h, 0.16h, 0.2h), half3(0.62h, 0.08h, 0.14h), (half)step(0.5, frac(p.x * 6.0 + p.y * 3.0)));
+                            col = lerp(col, scarf, SrFill(sc, aa));
+                            half bagSide = (half)step(0.5, no.x + 0.6);
+                            float bag = SrBox(p - float2(0.0, 0.2), float2(0.17, 0.13)) - 0.04;
+                            col = lerp(col, half3(0.25h, 0.4h, 0.6h), SrFill(bag, aa) * bagSide);
+                            col = lerp(col, half3(0.95h, 0.8h, 0.3h), SrFill(length(p - float2(0.0, 0.22)) - 0.025, aa) * bagSide);
+                        }
+                    }
                     else if (L == 15)
                     {
                         // the wanderer (Verdant Spires): an orange cloak in printed halftone with a hatched fold, a yellow hood

@@ -8,7 +8,7 @@ using UnityEngine.UI;
 /// restart button. Added to the runner by CubeRailRunner.Awake; the UI is built in code so the
 /// scene needs no extra objects.
 /// </summary>
-public class RunnerHUD : MonoBehaviour
+public partial class RunnerHUD : MonoBehaviour
 {
     CubeRailRunner runner;
     DynamicPathGenerator generator;
@@ -47,18 +47,118 @@ public class RunnerHUD : MonoBehaviour
         if (label != null) label.rectTransform.sizeDelta = size - new Vector2(10f, 10f);
     }
 
+    // ---- 3.12 retry layout (Hud36 opts in with UseRetryLayout; every other scene keeps the layout above) ----
+    // The restart call to action sits in the thumb zone (lower-middle), shown only once a tap will really restart (after
+    // TapLockout), as plain white text. MENU is a small, clearly visible pill in the top-left corner - the hardest reach
+    // for a thumb, far from where frantic "again!" taps land - so nobody leaves the run by accident.
+    RectTransform retryRoot;
+    TMPro.TextMeshProUGUI retryLabel;
+    float retryShownAt = -1f;
+    const float RetryY = -480f;
+    // asked for before Start built the panel (Hud36's Start can run first): applied right after BuildUI
+    bool retryPending;
+    TMPro.TMP_FontAsset pendingFont, pendingLabelFont;
+
+    public void UseRetryLayout(TMPro.TMP_FontAsset font, TMPro.TMP_FontAsset labelFont)
+    {
+        if (retryRoot != null) return;
+        if (gameOverPanel == null || menuRect == null) { retryPending = true; pendingFont = font; pendingLabelFont = labelFont; return; }
+        retryPending = false;
+        promptText.gameObject.SetActive(false);
+
+        // MENU: top-left, inside the safe area (the pause button sits there in play and is hidden on this screen)
+        var safe = new GameObject("RetrySafe", typeof(RectTransform), typeof(SafeArea));
+        safe.transform.SetParent(gameOverPanel.transform, false);
+        var srt = (RectTransform)safe.transform;
+        srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one; srt.offsetMin = srt.offsetMax = Vector2.zero;
+        menuRect.SetParent(srt, false);
+        menuRect.anchorMin = menuRect.anchorMax = menuRect.pivot = new Vector2(0f, 1f);
+        menuRect.anchoredPosition = new Vector2(40f, -40f);
+        menuRect.sizeDelta = new Vector2(200f, 92f);
+        var img = menuRect.GetComponent<Image>();
+        img.sprite = MenuIcons.Pill;
+        img.type = Image.Type.Sliced;
+        img.pixelsPerUnitMultiplier = 32f / 46f;
+        img.color = new Color(0.04f, 0.05f, 0.09f, 0.62f);
+        var legacy = menuRect.GetComponentInChildren<Text>();
+        if (legacy != null) legacy.gameObject.SetActive(false);
+        var chevron = new GameObject("Icon", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        chevron.transform.SetParent(menuRect, false);
+        chevron.sprite = MenuIcons.Back;
+        chevron.color = new Color(1f, 1f, 1f, 0.9f);
+        chevron.raycastTarget = false;
+        var crt = chevron.rectTransform;
+        crt.anchorMin = crt.anchorMax = crt.pivot = new Vector2(0f, 0.5f);
+        crt.anchoredPosition = new Vector2(18f, 0f);
+        crt.sizeDelta = new Vector2(46f, 46f);
+        var menuLabel = NewTmp(menuRect, "Label", labelFont != null ? labelFont : font, 36f, new Color(1f, 1f, 1f, 0.92f));
+        var lrt = menuLabel.rectTransform;
+        lrt.anchorMin = lrt.anchorMax = lrt.pivot = new Vector2(0f, 0.5f);
+        lrt.anchoredPosition = new Vector2(66f, 1f);
+        lrt.sizeDelta = new Vector2(124f, 60f);
+        menuLabel.alignment = TMPro.TextAlignmentOptions.Left;
+        menuLabel.characterSpacing = 4f;
+        menuLabel.text = "MENU";
+
+        // TAP TO RESTART: plain white words in the thumb zone, in the score font (Sniglet, as the pause screen's TAP TO
+        // CONTINUE) - no pill, no glow, no gold (the user, 2026-12-02: "simple text, good font, white, no yellow
+        // background"). A tap anywhere restarts (except on / right next to MENU, see Update).
+        retryRoot = new GameObject("RetryPrompt", typeof(RectTransform)).GetComponent<RectTransform>();
+        retryRoot.SetParent(gameOverPanel.transform, false);
+        Place(retryRoot, new Vector2(0f, RetryY), new Vector2(900f, 132f));
+        retryLabel = NewTmp(retryRoot, "Label", font != null ? font : labelFont, 66f, Color.white);
+        Place(retryLabel.rectTransform, Vector2.zero, new Vector2(900f, 120f));
+        retryLabel.characterSpacing = 4f;
+        retryLabel.text = "TAP TO RESTART";
+        retryRoot.gameObject.SetActive(false);
+        BuildRetryLook(font, labelFont);   // RunnerHUD.Retry312: the score, best, journey strip
+    }
+
+    static TMPro.TextMeshProUGUI NewTmp(Transform parent, string name, TMPro.TMP_FontAsset font, float size, Color c)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(TMPro.TextMeshProUGUI));
+        go.transform.SetParent(parent, false);
+        var t = go.GetComponent<TMPro.TextMeshProUGUI>();
+        if (font != null) t.font = font;
+        t.fontSize = size;
+        t.color = c;
+        t.alignment = TMPro.TextAlignmentOptions.Center;
+        t.raycastTarget = false;
+        t.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+        t.overflowMode = TMPro.TextOverflowModes.Overflow;
+        return t;
+    }
+
+    // Hidden until a tap will really restart, then fades in and gently pulses its brightness (no movement), unscaled time.
+    void UpdateRetryPrompt()
+    {
+        if (retryRoot == null) return;
+        UpdateRetryLook();
+        bool ready = overlayT >= TapLockout;
+        if (!ready) { if (retryRoot.gameObject.activeSelf) retryRoot.gameObject.SetActive(false); retryShownAt = -1f; return; }
+        if (!retryRoot.gameObject.activeSelf) { retryRoot.gameObject.SetActive(true); retryShownAt = overlayT; }
+        float a = overlayT - retryShownAt;
+        float k = Mathf.Clamp01(a / 0.3f);
+        float breathe = k < 1f ? 1f : 0.5f + 0.5f * Mathf.Cos((a - 0.3f) * Mathf.PI * 2f * 0.6f);   // 1 -> 0.7 -> 1, slow
+        retryRoot.localScale = Vector3.one;
+        retryRoot.anchoredPosition = new Vector2(0f, RetryY);
+        retryLabel.color = new Color(1f, 1f, 1f, k * Mathf.Lerp(0.7f, 1f, breathe));
+    }
+
     void Start()
     {
         runner = GetComponent<CubeRailRunner>();
         generator = FindFirstObjectByType<DynamicPathGenerator>();
         BuildUI();
         SetScore(0);
+        if (retryPending) UseRetryLayout(pendingFont, pendingLabelFont);
     }
 
     void Update()
     {
         if (runner == null) return;
         if (scoreGroup != null) scoreGroup.alpha = TutorialHud.Alpha; // TUTORIAL ADDITION
+        TrackRunStart();   // 3.12 death screen: the record before this run (RunnerHUD.Retry312)
 
         if (playPanel.activeSelf && (hidePlayPanel || !runner.IsWaitingToStart)) playPanel.SetActive(false);
         // The corner score is replaced by the big one on the game-over screen.
@@ -130,6 +230,7 @@ public class RunnerHUD : MonoBehaviour
             if (gemRow != null) gemRow.gameObject.SetActive(haveGems);
             gameOverPanel.SetActive(true);
             overlayT = 0f;
+            RetryPanelShown(best, newBest);   // 3.12 look (no-op elsewhere)
         }
 
         overlayT += Time.unscaledDeltaTime;
@@ -146,26 +247,35 @@ public class RunnerHUD : MonoBehaviour
         {
             float ec = EaseOut((overlayT - 0.15f) / SlideSeconds);
             bool pair = gemRow != null && gemRow.gameObject.activeSelf;
-            coinRow.anchoredPosition = new Vector2(Mathf.Lerp(700f, pair ? -210f : 0f, ec), -240f);
+            coinRow.anchoredPosition = new Vector2(Mathf.Lerp(700f, pair ? -210f : 0f, ec), rowY);
             coinCountText.color = new Color(1f, 0.93f, 0.7f, ec);
             coinIcon.color = new Color(1f, 1f, 1f, ec);
         }
         if (gemRow != null && gemRow.gameObject.activeSelf)
         {
             float eg = EaseOut((overlayT - 0.27f) / SlideSeconds);
-            gemRow.anchoredPosition = new Vector2(Mathf.Lerp(900f, coinRow.gameObject.activeSelf ? 190f : 0f, eg), -240f);
+            gemRow.anchoredPosition = new Vector2(Mathf.Lerp(900f, coinRow.gameObject.activeSelf ? 190f : 0f, eg), rowY);
             gemCountText.color = new Color(0.72f, 0.94f, 1f, eg);
             gemIcon.color = new Color(1f, 1f, 1f, eg);
             if (diamondCount != null) { string g = diamondCount().ToString(); if (gemCountText.text != g) gemCountText.text = g; }
         }
         promptText.color = new Color(0.75f, 0.97f, 1f, Mathf.Lerp(0.55f, 1f, pulse));
+        UpdateRetryPrompt();
 
         if (Input.GetKeyDown(KeyCode.R) || overlayT < TapLockout) return;
         bool tapped = Input.GetKeyDown(KeyCode.Space);
         Vector2 pos = Input.mousePosition;
         if (Input.GetMouseButtonDown(0)) tapped = true;
         if (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began) { tapped = true; pos = Input.GetTouch(0).position; }
-        if (tapped && !RectTransformUtility.RectangleContainsScreenPoint(menuRect, pos, null)
+        // retry layout: a tap that only just misses the corner MENU does nothing either (no surprise restart)
+        bool onMenu = RectTransformUtility.RectangleContainsScreenPoint(menuRect, pos, null);
+        if (!onMenu && retryRoot != null && RectTransformUtility.ScreenPointToLocalPointInRectangle(menuRect, pos, null, out Vector2 lp))
+        {
+            Rect r = menuRect.rect;
+            const float pad = 40f;
+            onMenu = lp.x >= r.xMin - pad && lp.x <= r.xMax + pad && lp.y >= r.yMin - pad && lp.y <= r.yMax + pad;
+        }
+        if (tapped && !onMenu
             && (tapBlocker == null || !tapBlocker(pos))) runner.Restart();
     }
 
@@ -295,7 +405,8 @@ public class RunnerHUD : MonoBehaviour
         menuImg.color = new Color(1f, 1f, 1f, 0.12f);
         var menuBtn = menuGO.GetComponent<Button>();
         menuBtn.targetGraphic = menuImg;
-        menuBtn.onClick.AddListener(() => SceneManager.LoadScene("MainUi"));
+        // TimeScaleMixer is static: a slow-mo / revive ease still held at the death screen would follow into the menu
+        menuBtn.onClick.AddListener(() => { TimeScaleMixer.ResetAll(); SceneManager.LoadScene(GameLaunchRequest.MenuScene); });
         var menuLabel = MakeText(menuGO.transform, "Label", font, 40, TextAnchor.MiddleCenter, pale);
         Place(menuLabel.rectTransform, Vector2.zero, new Vector2(250, 90));
         menuLabel.text = "MENU";

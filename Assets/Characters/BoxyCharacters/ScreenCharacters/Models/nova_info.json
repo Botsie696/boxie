@@ -1,0 +1,63 @@
+{
+  "name": "Nova",
+  "fbx": "nova.fbx",
+  "tris": 27956,
+  "verts": 14417,
+  "bones": 65,
+  "takes": [
+    "Blink",
+    "HairRace",
+    "RaceIdle"
+  ],
+  "fps": 30,
+  "clips": {
+    "Nova|Nova_RaceIdle": "loop 4 s: racing-wind hair + 2 blinks + glances",
+    "Nova|Nova_HairRace": "loop 4 s: hair only",
+    "Nova|Nova_Blink": "one blink (blink bones only)"
+  },
+  "blendshapes": [],
+  "lid_bones": [],
+  "eye_bones": [
+    "Eye"
+  ],
+  "eye_look_max_deg": [
+    [
+      5.0,
+      4.5,
+      4.5
+    ]
+  ],
+  "textures": {
+    "albedo": "Textures/Nova_BaseColor.png",
+    "normal": "Textures/Nova_Normal.png",
+    "metallic_smoothness": "Textures/Nova_MetallicSmoothness.png",
+    "screen": "Textures/Nova_Screen.png"
+  },
+  "notes": "Cube is exactly 1x1x1, centred on the pivot (hair/cables/goggles may extend past it). Faces Unity +Z. Head never moves. Hair = Hair_NN_1..3 bone chains. Look = Eye bone (rotates about the screen/lens curvature centre, so the eye slides over the glass). Blink = Shutter_Upper/Lower scale along up (1 = open -> 33.3 = closed). CubeCharacterControl.cs drives all of it at runtime.",
+  "materials": [
+    "M_Nova (body: albedo + normal embedded, MetallicSmoothness separate)",
+    "M_Nova_Screen (emissive face atlas Nova_Screen.png - CubeCharacterControl turns emission on)"
+  ],
+  "face": {
+    "kind": "lens",
+    "design": "nova",
+    "pivot": [
+      -0.0032925702654029226,
+      0.297574520111084,
+      0.30700414937759435
+    ],
+    "look_R": 1.0,
+    "shutter_closed_scale": 33.3333,
+    "squash_closed_scale": 0.06
+  },
+  "blink_bones": [
+    [
+      "Shutter_Upper",
+      "shutter"
+    ],
+    [
+      "Shutter_Lower",
+      "shutter"
+    ]
+  ]
+}

@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_totem_nova
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: totem_nova
+  displayName: Nova Totem
+  tagline: The totem, with Nova's hair.
+  rarity: 2
+  price: 42000
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: cdffde7143addb1459c610bb1739fa2b, type: 2}
+  keepSceneLook: 1
+  uiColor: {r: 0.43529412, g: 0.7176471, b: 1, a: 1}
+  characterPrefab: {fileID: 5456851738451051773, guid: a09231b6bbf055b4ca72e87145563866, type: 3}
+  sceneCharacter: 1
+  overrideTrail: 0
+  trailHead: {r: 0, g: 0, b: 0, a: 0}
+  trailMid: {r: 0, g: 0, b: 0, a: 0}
+  trailTail: {r: 0, g: 0, b: 0, a: 0}
+  attachedParticles: {fileID: 8594331748968459479, guid: 3b6abc41bfc48714f8d21a87b3449a21, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 0}

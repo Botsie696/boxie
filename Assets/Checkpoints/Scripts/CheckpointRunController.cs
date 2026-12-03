@@ -80,7 +80,7 @@ public class CheckpointRunController : MonoBehaviour
         // Set before the path is built.
         bool endless = fromMenu && GameLaunchRequest.ConsumedEndless;
         if (gen != null) gen.endlessLevel = endless ? cp : 0;
-        if (gen != null) gen.levelScoreFromZero = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.Contains("3.11") || UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.Contains("3.12");
+        if (gen != null) gen.levelScoreFromZero = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.Contains("3.11") || UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.Contains("3.12") || UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == GameLaunchRequest.BranchTestScene;   // 3.15 scores like 3.12 (it shares its saves)
         SetStart(cp);
         EndlessRun.Level = endless ? startCheckpoint : 0;
         if (gen != null) gen.endlessLevel = EndlessRun.Level;

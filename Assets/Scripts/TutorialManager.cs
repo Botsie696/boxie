@@ -59,6 +59,10 @@ public class TutorialManager : MonoBehaviour
     [Tooltip("Seconds for the score / coin counter to fade in after the hand-off.")]
     public float hudFadeSeconds = 1f;
 
+    [Header("Screen halves")]
+    [Tooltip("The centre seam - the line that splits the screen into its two tap halves (one thumb each) - stays on after the grip lesson until the runner has turned this many corners. 0 = it fades with the grip lesson.")]
+    [Range(0, 8)] public int seamCorners = 4;
+
     [Header("Obstacle (L7)")]
     [Tooltip("Index (from the start of the leg) of the cube carrying the obstacle.")]
     public int obstacleCubeIndex = 9;
@@ -115,6 +119,12 @@ public class TutorialManager : MonoBehaviour
     float slowScale = 1f;   // the slow-motion factor while slow (guided: the style's slowMoScale; lighter hints: GentleSlow)
     const float GentleSlow = 0.45f;
     bool wrongWayHelp;      // this corner went the wrong way once: full help (chevrons, lane) until it is behind
+    bool slowWaiting;       // the prompt came up early (promptLeadExtra): its slow motion waits for the lesson's own lead
+    bool onTargetSeen;      // the runner was on the face this corner needs before any prompt (rolling off it = asked again)
+
+    /// <summary>Game seconds the tap prompt (thumb, roll arc) comes up BEFORE the lesson's own lead; the slow motion still
+    /// starts at the lead. Set by Tut313Buddy (players found the prompt came at the last moment).</summary>
+    [System.NonSerialized] public float promptLeadExtra;
     Filter filter = Filter.Open;
     int promptSide, targetFace, tapsWanted, tapsAccepted;
     PromptKind kind;
@@ -191,6 +201,10 @@ public class TutorialManager : MonoBehaviour
         bool byName = System.Array.IndexOf(BootScenes, s.name) >= 0;
         if (!byName && !checkbox) return;
 
+        // 3.14: the 3.13 guide (arrows, pace, coins, practice, "YOU'RE READY!") is added at run time, BEFORE this
+        // manager wakes up (it reads the guide's camera side in its Awake).
+        Tut313Buddy.AutoAdd(s);
+
         var go = new GameObject("TutorialManager");
         // The tutorial scene itself and checkbox scenes also get the first-encounter hints. There is no replay:
         // the tutorial is played once, at the very start of the game.
@@ -234,7 +248,12 @@ public class TutorialManager : MonoBehaviour
         h.y = 0f;
         if (h.sqrMagnitude < 0.01f) h = Vector3.forward;
         float headingYaw = Mathf.Round(Mathf.Atan2(h.x, h.z) * Mathf.Rad2Deg / 90f) * 90f;
-        gen.tutorialViewYaw = Mathf.Repeat(headingYaw + (rig != null ? rig.isoYawOffset : 45f), 360f);
+        // With a Tut313Buddy guide the lessons are watched from the rig's other standard diagonal (heading - offset), so
+        // the first lessons' faces face the camera. (The 3.13 scene's Tut313LessonView does the same; a guide added at
+        // run time - 3.14 - has none, and a component added at run time would start too late.)
+        var guide = FindFirstObjectByType<Tut313Buddy>();
+        float yawSide = guide != null && guide.lessonViewFromRight ? -1f : 1f;
+        gen.tutorialViewYaw = Mathf.Repeat(headingYaw + yawSide * (rig != null ? rig.isoYawOffset : 45f), 360f);
         gen.tutorialViewTilt = rig != null ? rig.isometricTiltX : 35.264f;
     }
 
@@ -316,6 +335,8 @@ public class TutorialManager : MonoBehaviour
     void StartAttempt(bool regenerate)
     {
         slow = false;
+        slowWaiting = false;
+        onTargetSeen = false;
         RestoreTime();
         ui.Hide();
         arc.HideAll();
@@ -342,7 +363,7 @@ public class TutorialManager : MonoBehaviour
         {
             stage = Stage.Lessons;
             runner.forwardSpeed = tutorialSpeed;
-            ui.SetRest(false, false);
+            ui.SetRest(false, seamCorners > 0);   // the lessons start over on leg 0: the seam is back for its corners
         }
         else
         {
@@ -370,6 +391,7 @@ public class TutorialManager : MonoBehaviour
         RestoreTime();
         failing = false;
         prompted = false;
+        slowWaiting = false;
         filter = Filter.Silent;
         ui.Hide();
         ui.HandsOff(false);
@@ -787,7 +809,7 @@ public class TutorialManager : MonoBehaviour
                     {
                         l0Phase = L0Phase.Outro;
                         ui.HandsOff(true);   // thumbs lift
-                        ui.SetRest(false, false);   // the seam fades
+                        ui.SetRest(false, seamCorners > 0);   // the seam stays for the first corners (seamCorners)
                     }
                 }
                 break;
@@ -816,6 +838,9 @@ public class TutorialManager : MonoBehaviour
     void OnLegChanged(int prevLeg, int leg)
     {
         Log("[Tutorial] on leg " + leg + " side=" + runner.currentSideIndex);
+        // The centre seam: on through the first seamCorners corners (leg 0 ends at the first one), then it fades. A
+        // rewind to an earlier leg brings it back.
+        if (leg >= 0) ui.SetRest(false, leg < seamCorners);
         if (prevLeg < 0 || prevLeg >= CornerLessons.Length) return;
 
         Lesson l = CornerLessons[prevLeg];
@@ -840,6 +865,8 @@ public class TutorialManager : MonoBehaviour
         wrongWayHelp = false;
         prompted = succeeded = handsOffShown = false;
         slow = false;
+        slowWaiting = false;
+        onTargetSeen = false;
         filter = Filter.Open;
         tapsAccepted = 0;
         Lesson l = LessonOfLeg(leg);
@@ -869,7 +896,8 @@ public class TutorialManager : MonoBehaviour
             if (!succeeded && cur == target) { Success(); EndPrompt(true); }
             else
             {
-                if (!succeeded) RefreshPrompt(target);
+                if (succeeded && cur != target) ReAsk();   // got there, then rolled off again: asked again
+                if (!succeeded) { RefreshPrompt(target); LateSlow(secs); }
                 UpdateHold(secs, cur == target);
             }
             return;
@@ -879,6 +907,7 @@ public class TutorialManager : MonoBehaviour
         {
             if (taps == 0)
             {
+                if (Settled) onTargetSeen = true;
                 if (!handsOffShown && secs <= st.l5Lead)
                 {
                     handsOffShown = true;
@@ -892,11 +921,38 @@ public class TutorialManager : MonoBehaviour
             hint = Hint.Assist;
         }
 
-        if (taps == 0) return;   // already on the turn face: nothing to say
-        if (secs <= LeadFor(hint)) StartPrompt(target, taps);
+        if (taps == 0) { if (Settled) onTargetSeen = true; return; }   // already on the turn face: nothing to say
+        if (secs <= LeadFor(hint) + promptLeadExtra)
+        {
+            StartPrompt(target, taps, secs);
+            // It was on the right face and has rolled off it: not a lesson step but a slip - asked again with full help
+            // (RefreshPrompt reads any distance from need 0 as the wrong way: thumb, roll arc, gentle slow motion).
+            if (onTargetSeen) promptNeed = 0;
+        }
     }
 
-    void StartPrompt(int target, int taps)
+    // The runner sits still on a face: not rolling, not in the air, nothing queued.
+    bool Settled => !runner.IsRevolving && runner.FlyingSeconds <= 0f && runner.QueuedInputCount == 0;
+
+    // The prompt came up early (promptLeadExtra): its slow motion starts at the lesson's own lead.
+    void LateSlow(float secs)
+    {
+        if (slowWaiting && secs <= LeadFor(hint)) { slowWaiting = false; slow = true; }
+    }
+
+    // The runner made it onto the face the corner needs, then left it (a stray tap, a flip too many). Once its rolls
+    // have played out the corner is asked for again, as after a wrong way: thumb, roll arc, gentle slow motion, and a
+    // guided corner's hold comes back (the world waits until it is on the face again).
+    void ReAsk()
+    {
+        if (runner.QueuedInputCount > 0 || runner.IsRevolving) return;
+        if (Time.unscaledTime - LastTapTime < 0.3f) return;   // a double tap may still be on its way
+        succeeded = false;
+        promptNeed = 0;
+        Log("[Tutorial] rolled off the face it needs: asking again");
+    }
+
+    void StartPrompt(int target, int taps, float secs = 0f)
     {
         prompted = true;
         succeeded = false;
@@ -908,8 +964,10 @@ public class TutorialManager : MonoBehaviour
         tapsWanted = kind == PromptKind.Tap ? 1 : 2;
         promptStart = Time.unscaledTime;
 
-        slow = IsSlow(hint) || hint == Hint.Assist;
+        bool wantSlow = IsSlow(hint) || hint == Hint.Assist;
         slowScale = IsSlow(hint) ? st.slowMoScale : GentleSlow;   // a lighter slow-down where the hints start to fade
+        slowWaiting = wantSlow && secs > LeadFor(hint);            // shown early: the slow motion waits for the lead
+        slow = wantSlow && !slowWaiting;
         filter = IsFiltered(hint) ? Filter.Prompt : Filter.Open;
         // A correct tap a moment BEFORE the prompt appeared still counts.
         if (filter == Filter.Prompt && lastOpenTapDir == promptSide && Time.unscaledTime - lastOpenTapTime <= st.promptGraceSeconds)
@@ -984,6 +1042,7 @@ public class TutorialManager : MonoBehaviour
         if (wrongWay)
         {
             if (!slow) { slow = true; slowScale = GentleSlow; }
+            slowWaiting = false;
             ui.ShowPrompt(promptSide, kind, HasDimmer(hint), true, true);
             ghost.Show(target);
             if (arrows != null) arrows.tutorialBoost = Mathf.Max(arrows.tutorialBoost, st.l3AssistBoost);
@@ -1034,6 +1093,7 @@ public class TutorialManager : MonoBehaviour
     void EndPrompt(bool success)
     {
         slow = false;
+        slowWaiting = false;
         filter = Filter.Open;
         ui.Hide();
         arc.HideAll();   // a sweep in flight still finishes
@@ -1072,15 +1132,15 @@ public class TutorialManager : MonoBehaviour
         if (along > -0.85f) { BeginFail("hit the obstacle"); return; }
 
         float secs = SecondsTo(obstacleCentre, obstacleLegDir);
-        if (prompted || secs > LeadFor(hint))
+        if (prompted || secs > LeadFor(hint) + promptLeadExtra)
         {
-            if (prompted) { RefreshPrompt(safeSide); DrawOpenLane(); UpdateHold(secs, false); }
+            if (prompted) { RefreshPrompt(safeSide); LateSlow(secs); DrawOpenLane(); UpdateHold(secs, false); }
             return;
         }
 
         int cur = runner.currentSideIndex;
         int taps = (cur + 2) % 4 == safeSide ? 2 : 1;
-        StartPrompt(safeSide, taps);
+        StartPrompt(safeSide, taps, secs);
         blockPulseT = 0f;   // the red blocks pulse once
         DrawOpenLane();
     }
@@ -1227,6 +1287,7 @@ public class TutorialManager : MonoBehaviour
         }
 
         failing = true;
+        slowWaiting = false;
         failT = 0f;
         failLeg = leg;
         // When it left the track (game time): the rewind lands rewindToBeforeCorner before that.
@@ -1304,6 +1365,7 @@ public class TutorialManager : MonoBehaviour
         PlayerPrefs.Save();
 
         slow = false;
+        slowWaiting = false;
         RestoreTime();
         ui.Hide();
         ui.SetRest(false, false);
