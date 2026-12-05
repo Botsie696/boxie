@@ -99,6 +99,25 @@ public class Scene310DifficultyProfile : DifficultyProfile
     [Header("Quiet adaptive easing (hidden): after 3 / 5 deaths in a row in one checkpoint")]
     public bool adaptiveEasing = true;
 
+    // ---------------------------------------------------------------------- start-level A/B (run time only, never saved)
+
+    /// <summary>Start-level A/B (StartLevelAB, group B, 3.15): the run-time copy of this profile plays REAL level
+    /// k + levelShift at position k (level 1 skipped: real level 2 is the first level, every later level one earlier).
+    /// Its levels, door schedule, late-level / runway caps and level plans are the real level's; per-player state (the
+    /// difficulty mode's mods, stuck relief) stays with the position. 0 = as authored (every asset).</summary>
+    [NonSerialized] public int levelShift;
+    /// <summary>Group B: while the first-run lessons run (TutorialManager.Running), their legs 0 .. tutorialPaceLegs - 1
+    /// read this profile instead (the asset itself: level 1 as authored), so the lessons keep exactly their pace and
+    /// forgiveness. Null = off.</summary>
+    [NonSerialized] public DifficultyProfile tutorialPace;
+    [NonSerialized] public int tutorialPaceLegs = 10;
+
+    /// <summary>A lesson leg of the first-run tutorial in group B (its numbers come from tutorialPace).</summary>
+    protected bool TutorialPaceLeg(int leg) => tutorialPace != null && leg >= 0 && leg < tutorialPaceLegs && TutorialManager.Running;
+
+    /// <summary>Drops the cached per-level numbers (after levelShift or another field changed at run time).</summary>
+    public void ClearLevelCaches() => OnValidate();
+
     // ---------------------------------------------------------------------- lookup
 
     protected sealed class Cached
@@ -114,6 +133,15 @@ public class Scene310DifficultyProfile : DifficultyProfile
     protected bool HasLevels => levels != null && levels.Count > 0;
 
     public override int PortalLeg(int k, int uniformL)
+    {
+        if (k <= 0) return 0;
+        // start-level A/B group B: the doors of the real levels from level 1 + levelShift on, counted from its start
+        int s = levelShift;
+        return s > 0 ? RealPortalLeg(k + s) - RealPortalLeg(s) : RealPortalLeg(k);
+    }
+
+    /// <summary>The door leg of real level k (0 = level 1) as authored, counted from real level 1's start.</summary>
+    protected virtual int RealPortalLeg(int k)
     {
         if (k <= 0) return 0;
         int n = portalLegs != null ? portalLegs.Length : 0;
@@ -146,7 +174,11 @@ public class Scene310DifficultyProfile : DifficultyProfile
         return k;
     }
 
-    protected LevelTuning310 Identity(int k, out int endlessCycle)
+    /// <summary>Level k (position) plays real level k + levelShift (start-level A/B; 0 = itself).</summary>
+    protected LevelTuning310 Identity(int k, out int endlessCycle) => IdentityReal(k + levelShift, out endlessCycle);
+
+    /// <summary>Identity of REAL level k (0 = level 1 as authored), whatever position it is played at.</summary>
+    protected LevelTuning310 IdentityReal(int k, out int endlessCycle)
     {
         k = DifficultyIndex(k);
         endlessCycle = 0;

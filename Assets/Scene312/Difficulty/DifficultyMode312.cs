@@ -30,22 +30,34 @@ public static class DifficultySettings312
         }
     }
 
+    // The D of each fixed mode; Remote Config (RemoteTuning mode_easyD ... mode_ultraD) can move them, never across a neighbour.
     public static float FixedLevel(DifficultyMode312 m) =>
-        m == DifficultyMode312.Easy ? 2.5f : m == DifficultyMode312.Hard ? 7.5f : m == DifficultyMode312.Ultra ? 10f : 5f;
+        m == DifficultyMode312.Easy ? RemoteTuning.Float("mode_easyD", 2.5f, 0f, 4f)
+        : m == DifficultyMode312.Hard ? RemoteTuning.Float("mode_hardD", 7.5f, 6f, 9f)
+        : m == DifficultyMode312.Ultra ? RemoteTuning.Float("mode_ultraD", 10f, 8.5f, 10f)
+        : RemoteTuning.Float("mode_mediumD", 5f, 3.5f, 6.5f);
 
     public static string Name(DifficultyMode312 m) => m.ToString().ToUpperInvariant();
+
+    /// <summary>The fixed mode an Auto D is closest to (EASY / MEDIUM / HARD / ULTRA): how Auto reads this player.</summary>
+    public static string BandName(float d) =>
+        d < 3.75f ? "EASY" : d < 6.25f ? "MEDIUM" : d < 8.75f ? "HARD" : "ULTRA";
 
     public static string Blurb(DifficultyMode312 m)
     {
         switch (m)
         {
-            case DifficultyMode312.Auto: return "Learns how you play and adjusts";
+            case DifficultyMode312.Auto: return "Learns how you play, adjusts every level";
             case DifficultyMode312.Easy: return "Slower, longer legs, calm obstacles";
             case DifficultyMode312.Medium: return "The game as designed";
-            case DifficultyMode312.Hard: return "Faster, shorter legs, quicker obstacles";
-            default: return "Fastest, tightest - still fair";
+            case DifficultyMode312.Hard: return "Faster, quicker obstacles - x1.2 coins & diamonds";
+            default: return "Fastest, tightest - x1.5 coins & diamonds";
         }
     }
+
+    /// <summary>Coin and diamond multiplier for legs laid in this mode (DifficultyBonus312). Auto / Easy / Medium: none.</summary>
+    public static float RewardMultiplier(DifficultyMode312 m) =>
+        m == DifficultyMode312.Ultra ? 1.5f : m == DifficultyMode312.Hard ? 1.2f : 1f;
 }
 
 /// <summary>

@@ -264,7 +264,7 @@ namespace Curly.Build
             skin.trailHead = Hex("FFF1D6");
             skin.trailMid = Hex("FF5A2E");
             skin.trailTail = new Color(0.72f, 0.78f, 0.58f, 0f);   // the locs' sage, fading out
-            skin.attachedParticles = null;
+            skin.attachedParticles = CharacterAuras.Build.CharacterAuraBuilder.Find(skin.id);   // its aura (Tools > Characters > Auras), if built
             skin.deathBurstPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Checkpoints/Shop/Particles/Burst_lava.prefab");
             skin.landingSquash = 0f;   // HeroCharacter squashes Curly itself
             EditorUtility.SetDirty(skin);

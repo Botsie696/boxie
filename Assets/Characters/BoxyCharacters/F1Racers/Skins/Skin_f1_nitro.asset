@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_f1_nitro
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: f1_nitro
+  displayName: Nitro
+  tagline: Push to pass. Then keep pushing.
+  rarity: 3
+  price: 85000
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 580bbb11cbf1c0f4a9a26700b2b16bd7, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.078431375, g: 0.34509805, b: 1, a: 1}
+  characterPrefab: {fileID: 7690647351055457967, guid: 6ee5a2a0c71cd2048aa487d3fd4e1744, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 0.9019608, g: 0.9882353, b: 1, a: 1}
+  trailMid: {r: 0.17254902, g: 0.9019608, b: 1, a: 1}
+  trailTail: {r: 0.08, g: 0.35, b: 1, a: 0}
+  attachedParticles: {fileID: 2685769677299797306, guid: 1727dc7651b71874992c4552b27febab, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3616476338471712835, guid: 4f71f387436ff8546b5895e26eef9fe9, type: 3}

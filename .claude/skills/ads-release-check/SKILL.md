@@ -14,21 +14,28 @@ stays because the player chooses it). Everything is **DEBUG** until the user say
 `Assets/Monetization/Scripts/`
 | File | What |
 |---|---|
-| `AdsConfig.cs` | THE switches: `UseDebugAds`, `UseDebugStore` (static readonly bool), AdMob app ids (reference only - real ones live in Google Mobile Ads Settings) + ad unit ids (iOS/Android), `UseGoogleTestUnits` (Google public test units; `GetUnitIds`), `RemoveAdsProductId` (`com.botsie.boxicle.removeads`), fallback price, interstitial pacing (first after 3 runs, every 2 runs, >=75 s apart, >=45 s after a rewarded) |
+| `AdsConfig.cs` | THE switches: `UseDebugAds`, `UseDebugStore` (static readonly bool), AdMob app ids (reference only - real ones live in Google Mobile Ads Settings) + ad unit ids (iOS/Android), `UseGoogleTestUnits` (Google public test units; `GetUnitIds`), `RemoveAdsProductId` (`com.botsie.boxicle.removeads`), fallback price, interstitial pacing (12-05: tutorial done + 5 runs + 5 min, every 3 runs / day 0 every 4, >=120 s apart / day 0 180 s, >=120 s after a rewarded, 6/hour, 20/day), the 3.15 rewarded switches (revive / x2 / shop coins / video characters `AdUnlockSkins` / daily x2) and `AdMobInEditor` (EditorPrefs). Since 2026-12-05 the pacing numbers + app-open switch are properties read through Remote Config (`ads_*` keys, `AppOpenOn` = remote `ads_appOpenEnabled` or the built-in `AppOpenEnabled`); the values in the file are the built-in ones - check `node RemoteConfig/rc.mjs status` for live overrides (skill remote-config) |
 | `Ads.cs` | static front door: `ShowRewarded(placement, earned=>)`, `RunFinished()`, `TryInterstitial(placement, closed)`, `ForceInterstitial`, `Removed`/`SetRemoved`, `RemovedChanged`, `DebugNoFill`, `DebugResetPacing`. Boots itself (RuntimeInitializeOnLoadMethod). Also `DebugAdsBackend`. Mutes AudioListener while an ad shows |
 | `AdMobAdsBackend.cs` | real AdMob code, `#if GOOGLE_MOBILE_ADS`, used only when `UseDebugAds = false`. UMP consent first (GDPR + ATT explainer), then `MobileAds.Initialize`, InterstitialAd/RewardedAd load + show, exponential retry |
 | `Store.cs` | `Store.BuyRemoveAds`, `Store.Restore`, `Store.Grant`, `DebugStoreBackend` (receipt in PlayerPrefs), `AdsRunner` (DontDestroyOnLoad delays). `Store.Init` picks `UnityIapBackend` under `#if UNITY_IAP` when `UseDebugStore = false` (logs an error if the define is missing) |
 | `UnityIapBackend.cs` | written 2026-12-02, `#if UNITY_IAP`, Unity IAP **5.4+ StoreController API** (not compiled yet - package not installed): Connect -> FetchProducts -> FetchPurchases grants owned Remove Ads at launch; Buy -> OnPurchasePending grant then ConfirmPurchase; RESTORE = iOS `RestoreTransactions` then FetchPurchases (Android: FetchPurchases), 15 s timeout; never revokes. Uncertain API bits written with inferred types / ToString (FailureReason, Details, deferred). First compile after installing IAP may need small fixes |
 | `AdsDebugOverlay.cs` | `MonoUI` helpers (own overlay canvas, sortingOrder 30000), fake full-screen TEST AD, fake App Store sheet |
+| `AdsRun315.cs` | 3.15 game scene (adds itself): death-screen **x2 COINS** video button, the **restart interstitial** (RunnerHUD.tapBlocker, re-entrancy guarded), `Ads.RunFinished(seconds)`, the **Remove Ads soft prompt** after an interstitial |
+| `AdRewards.cs` | book-keeping for shop free coins (per day + cooldown), video characters (`Bloop.Ads.Videos.<id>`), daily x2 |
+| `AdUI.cs` | the shared look: `AdButton` (green video pill, white play badge, shine, grey + "VIDEO LOADING..." while no video), `AdIcons` (Video / PlayDisc / CoinStack, drawn in code), `AdStyle` |
+| `AppOpenAds.cs` | app-open ad (12-04; **ON since 12-05**, `AdsConfig.AppOpenEnabled = true`): one ad on a cold start between the BOSS GAMES splash and the menu (BossSplash calls `SplashStarted` + holds its reveal on `HoldsSplash`). Never the first launch or the first-run tutorial; earned by `AppOpenAfterDeaths` (3) deaths OR a relaunch after the tutorial; >= `AppOpenMinMinutesBetween` (30) apart; waits <= `AppOpenMaxWaitSeconds` (1.5) for a late load. Off still logs "would show / would skip: why". Tools > Ads > App-Open: Would This Player See It / Preview Test Ad / Forget Last Shown. Needs an **Android app-open unit** (`AndroidAppOpenId` empty) |
 | `RemoveAdsUI.cs` | `RemoveAdsMenuButton` (added at runtime to the JourneyMenu `BottomBar`: pill bottom-left at y 218 beside the centred difficulty pill; "NO ADS" -> "AD-FREE") and `RemoveAdsSheet` (offer, Restore, Not now; debug builds add TEST REWARDED / TEST INTERSTITIAL / NO FILL / UN-BUY / SIM RUN END / RESET ALL) |
 
 `JourneyMenuController.cs` was NOT edited for this. Entitlement = PlayerPrefs `Bloop.Ads.Removed`; Settings RESET GAME
 (PlayerPrefs.DeleteAll) clears it - production gets it back through Restore / the IAP receipt.
 
-**Not wired into gameplay** (user: "don't apply the ads yet"). FULL PLAN: `ad-placement-research.md` (this folder) - honeymoon, pacing, placement map R1-R7/I1-I2, no banners, rollout phases. Read it before wiring anything. Short version, ask the user before adding:
-rewarded "continue" and "double coins" on the 3.12 death screen (RunnerHUD.Retry312.cs - another agent edits RunnerHUD,
-keep edits small), `Ads.RunFinished()` at game over + `Ads.TryInterstitial("restart")` on restart, never during a run or
-the tutorial. Optional: rewarded free coins in the shop, rewarded early unlock on the death unlock card.
+**Wired in 3.15 only (2026-12-05, Google TEST units, plugin v11.7.0 + `GOOGLE_MOBILE_ADS`)** - the full table is
+`ad-placement-research.md` §9: revive by video (Revive312), x2 coins + restart interstitial + Remove Ads prompt
+(AdsRun315), shop free coins + 4 video
+characters (ShopController.Ads315.cs), daily x2 (DailyHub315), app-open. No banners. 3.12-3.14 have none. The run-start BOOST / 2x COINS cards are
+coins / diamonds only - user 12-05: no ads there.
+Tests: Tools > Ads menu (AdsTestMenu.cs). Xcode: the plugin's iOS SDK comes through CocoaPods (`pod install`, open the
+.xcworkspace) or SPM if EDM is set to it - check the export's Podfile.
 
 ## "What do you need from me?" - the list to give the user
 
@@ -39,10 +46,16 @@ the tutorial. Optional: rewarded free coins in the shop, rewarded early unlock o
 4. **A website** for `app-ads.txt` (developer URL in the store listings) - the AdMob line goes there.
 5. **Privacy policy URL** (required for ads + ATT), and the ATT prompt sentence (or accept the default).
 6. **Which placements** to turn on (list above).
-7. **Firebase** (analytics + Crashlytics, `Assets/Analytics/README.md`; all keys mapped in `Assets/ServiceKeys/README.md`; project `bloop-ca080`, iOS plist IN since 2026-12-02, Android json still needed): the Firebase project with an iOS app
+7. **Firebase** (analytics + Crashlytics, `Assets/Analytics/README.md`; all keys mapped in `Assets/ServiceKeys/README.md`; project `bloop-ca080`, iOS plist IN since 2026-12-02, Android json IN since 2026-12-04): the Firebase project with an iOS app
    (`com.botsie.boxicle`) and Android app (`com.Botsie.Boxicle`), their GoogleService-Info.plist + google-services.json,
    Crashlytics enabled; later AdMob linked to Firebase for ad revenue.
 Check AdsConfig / TelemetryConfig first and only ask for what is still empty.
+
+## Go-live checklist
+
+`GO_LIVE_CHECKLIST.txt` (project root, 2026-12-04) is THE list for "let's make the game live": debug-only features to hide
+(UNLOCK ALL on the difficulty panel + RESET GAME in both menus are NOT gated yet - gate behind Debug.isDebugBuild, never
+delete), ads, Remove Ads, analytics (Crashlytics skipped), privacy, store build. Tick it off and keep it current.
 
 ## Productionize (only when the user says so)
 

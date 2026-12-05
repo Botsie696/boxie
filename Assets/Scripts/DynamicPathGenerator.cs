@@ -493,6 +493,8 @@ public partial class DynamicPathGenerator : MonoBehaviour
     // from) and the runner. Done in Awake so it lands before Start builds the path.
     void Awake()
     {
+        // Start-level A/B group B (3.15 only): the run-time copy that skips level 1 (StartLevelAB). Same asset otherwise.
+        difficultyProfile = StartLevelAB.MapProfile(difficultyProfile, gameObject.scene);
         DifficultyProfile.Active = difficultyProfile;
         if (Mathf.Approximately(sizeMultiplier, 1f)) return;
 
@@ -624,6 +626,7 @@ public partial class DynamicPathGenerator : MonoBehaviour
         Reset311();            // scene 3.11 level-plan state (fields only; inert elsewhere)
         ResetFork315();        // 3.15 branches: the waiting fork and the fading branches go too (inert elsewhere)
         ResetTutorialLayout(); // TUTORIAL ADDITION
+        MarkNewPathAB();       // start-level A/B: does this path begin with the lessons (StartLevelAB)
 
         lastPosition = firstCube.position;
         lastDirection = firstCube.forward;
@@ -859,11 +862,12 @@ public partial class DynamicPathGenerator : MonoBehaviour
     {
         // A zone door ends the track: nothing is laid past it until the runner has gone through.
         // 3.15: so does a fork, until the runner has chosen a branch (DynamicPathGenerator.Fork315.cs).
-        if (portalHold || ForkHolding) return;
+        // TUTORIAL ADDITION: so does the 3.15 starter bridge while it grows (DynamicPathGeneratorTutorial.cs; false elsewhere).
+        if (portalHold || ForkHolding || TutorialBridgeHolding) return;
 
         int guard = 0, laid = 0;
         while ((SealedZonesAhead() < Mathf.Max(2, minZonesAhead) || SegmentsAhead() < minSegmentsAhead) &&
-               !portalHold && !ForkHolding && guard++ < 256)
+               !portalHold && !ForkHolding && !TutorialBridgeHolding && guard++ < 256)
         {
             if (laid >= maxThisFrame && SegmentsAhead() >= 2) return;   // the rest on the next frames
             AppendSegment();
@@ -1083,9 +1087,12 @@ public partial class DynamicPathGenerator : MonoBehaviour
             Segment behind = allSegments[allSegments.Count - 2];
             PreFinalizeLeg(behind, currentDir);
             bool faces = !NoFaceItems312(behind);   // 3.12: a twist leg's visuals turn - nothing may sit on its faces
+            // Slow-motion section (every scene): its corners - in, between the tiny legs, and out of its exit leg - stay
+            // bare, just the two legs meeting like a normal turn: no corner prop, tile, 3.15 corner obstacle or gem.
+            bool slowMoCorner = behind.slowMo || seg.slowMo;
             if (faces) SpawnCoinsBehindTurn(behind, currentDir);
-            if (faces) PlaceCornerGem(behind, currentDir);
-            if (!forkCorner) PlaceCornerProp(behind, currentDir);   // no-op unless spawnCornerProps (MainScene prop camera 3.7); a fork's corner stays open for both ways
+            if (faces && !slowMoCorner) PlaceCornerGem(behind, currentDir);
+            if (!forkCorner && !slowMoCorner) PlaceCornerProp(behind, currentDir);   // no-op unless spawnCornerProps (MainScene prop camera 3.7); a fork's corner stays open for both ways
             if (faces && !NoFaceItems312(seg)) PlacePowerUps(behind, seg);
             if (faces) TryPlaceGateBehindTurn(behind, seg, currentDir);   // no-op unless gateSections (MainScene prop camera 3.6)
             if (faces && !forkCorner && !ForkKeepsPlain(behind)) TryPlaceObstacleBehindTurn(behind, currentDir);   // 3.15: nothing blocks a branch or its calm legs
@@ -1138,6 +1145,7 @@ public partial class DynamicPathGenerator : MonoBehaviour
             capacity = Mathf.Clamp(Mathf.Max(baseCapacity, timedCapacity), Mathf.Max(1, minSegmentsPerZone),
                                    Mathf.Max(maxSegmentsPerZone, maxSegmentsPerZoneCap))
         };
+        if (TutorialOneLegZones) zone.capacity = 1;   // TUTORIAL ADDITION: a per-leg camera plan (inert elsewhere)
 
         // Overlap the hand-off by one segment.
         //
@@ -1155,6 +1163,7 @@ public partial class DynamicPathGenerator : MonoBehaviour
             {
                 // After an obstacle leg only its last stretch: the chase camera covers the rest (DynamicPathGeneratorObstacleLeg.cs).
                 int from = handover.portalRole == 3 ? handover.cubes.Count - ObstacleLegHandoverCubes(handover) : 0;
+                from = Mathf.Max(from, TutorialBridgeSeedFrom(handover));   // TUTORIAL ADDITION: after the 3.15 starter bridge, its end only (0 elsewhere)
                 for (int i = Mathf.Max(0, from); i < handover.cubes.Count; i++)
                     if (handover.cubes[i] != null) zone.Encapsulate(handover.cubes[i].transform.position);
             }

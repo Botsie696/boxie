@@ -10,8 +10,8 @@ public class CubeRailRunner : MonoBehaviour
     // 11-13 = the premium levels after the Spice Route: Lantern Peaks (the dusk cliff village, LanternPeaksCheckpoint), The Mooooo (the
     // cartoon cow world, MooCheckpoint), Apocalypse (ApocalypseCheckpoint); 14 = the grand finale Neo Edo (FinaleCheckpoint).
     // Haunted, Neon Shore, Offworld, Green Valley and Tsukiyo are benched (assets kept, NeonLevelsBuilder.Lineup).
-    public enum DebugLevel { Off = 0, Level1 = 1, Level2, Level3, Level4, Level5, Level6, Level7, Level8, Level9, Level10,
-        Level11_LanternPeaks, Level12_TheMooooo, Level13_Apocalypse, Level14_NeoEdoFinale, Level15_CyberCity, Level16_Atlantis = 16, Level17_VerdantSpires = 17, Level18_NewFriend = 18, Level19_OceanDrive = 19 }
+    public enum DebugLevel { Off = 0, Level1 = 1, Level2, Level3, Level4_VerdantSpires = 4, Level5 = 5, Level6, Level7, Level8, Level9, Level10,
+        Level11_LanternPeaks, Level12_TheMooooo, Level13_Apocalypse, Level14_NeoEdoFinale, Level15_CyberCity, Level16_Atlantis = 16, Level17_JellyfishGrotto = 17, Level18_NewFriend = 18, Level19_OceanDrive = 19 }
     const string DebugScene = "MainScene prop camera 3.12";
 
     [Header("DEBUG - Scene 3.12 only (Editor only)")]
@@ -847,11 +847,13 @@ public class CubeRailRunner : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.R) && isLost)
             Restart();
 
+        if (pauseInput) ResetFlickFingers();   // flick mode: fingers down when the pause came up are forgotten
         if (pauseInput) { touchActive = false; for (int i = 0; i < fingers.Length; i++) fingers[i].active = false; return; }   // Pause hook (3.6)
 
         // Touch input (swipe). DifficultyProfile: fire on touch-down, every finger (tap mode only).
         if (tutorialOwnsTouch) { } // TUTORIAL ADDITION: TutorialManager reads every finger and calls SimulateTap
-        else if (FairInput && !FlickMode) HandleTouchInputFair();
+        else if (FlickMode) HandleFlickInput();   // flick mode has its own reader (below); tap mode is untouched
+        else if (FairInput) HandleTouchInputFair();
         else HandleTouchInput();
 
         UpdateLegView();
@@ -865,7 +867,7 @@ public class CubeRailRunner : MonoBehaviour
             EnqueueTap(1);
         else if (FlickMode && (Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.S) ||
                                Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow)))
-            Enqueue(FlipCode);
+            EnqueueFlick(FlipCode, Time.time);
     }
 
     // Runs in FixedUpdate, in step with the movement it drives. Done once per rendered frame
@@ -999,6 +1001,161 @@ public class CubeRailRunner : MonoBehaviour
     }
 
     private Transform lastTapCube;
+
+    // ------------------------------------------------------------------ flick mode
+    // A flick (code -1 / 1 = screen left / right, FlipCode = up or down) gets the same treatment as a tap: the
+    // "it was for the next leg" buffer before a corner, the tap events (skill model, Auto difficulty, telemetry, FX) and
+    // the rescue timing. `at` = when the gesture counts as given (see HandleFlickInput). Tap mode never comes here.
+    void EnqueueFlick(int code, float at)
+    {
+        if (PowerAuto) { AutoInputIgnored?.Invoke(code); return; }
+        int dir = code == 1 || code == -1 ? code : 0;
+        TapsThisLeg++;
+        if (FirstTapAfterLanding < 0f) FirstTapAfterLanding = Time.time - LastLandingTime;
+        TapTaken?.Invoke(dir);
+
+        // DifficultyProfile: already on the corner's face with the corner a moment away = the flick is FOR the next leg
+        // (kept and played on landing), never rolling the runner off the face this corner needs.
+        if (FairCorners && TapIsForNextLeg())
+        {
+            nextLegBuffer.Add(new Vector2(code, at));
+            nextLegViews.Add(ProjectedOn ? CaptureView(dir) : default);
+            return;
+        }
+        Enqueue(code, at);
+    }
+
+    // Per-finger flick reader: every finger is its own gesture (two thumbs work, a finger lifting never leaves a stale
+    // start point for another). Thresholds are in dp (1/160 inch), so a flick is the same length on every screen.
+    //   fire      as soon as the finger has travelled FlickFullDp, or FlickQuickDp at FlickQuickSpeedDp (a fast flick fires a
+    //             frame or two sooner); a short fast flick lifted before either still counts on release.
+    //   direction the travel at the moment it fires; up / down (= flip) needs to be clearly vertical (FlickVerticalBias), so
+    //             a sideways thumb arc is never read as a flip.
+    //   chain     without lifting, a turn into a NEW direction (left then right, side then up) fires again after another
+    //             FlickFullDp; carrying on the same way never does (lift for the same direction twice).
+    //   timing    the flick counts from when the finger touched down, at most FlickCreditSeconds before it fired - the same
+    //             credit a tap gets by firing on touch-down - so the close-call rescue window is as fair as tap's.
+    /// <summary>Swipe (flick) controls are in use for this run (the setting, unless the tutorial forces taps).</summary>
+    public bool SwipeControls => FlickMode;
+    /// <summary>A swipe was recognised: (code -1 left / 1 right / 2 flip up / -2 flip down, screen position). For the swipe UI.</summary>
+    public event System.Action<int, Vector2> SwipeFired;
+    // Swipe-only slack for the gesture's travel time (research: a swipe is known ~30-80 ms after the finger lands, a tap at once).
+    // Tap mode never reads these.
+    private const float SwipeRescueExtra = 0.06f, SwipePreCornerExtra = 0.04f;
+
+    struct FlickFinger { public bool active, fired; public Vector2 origin, last; public float began, beganReal; public int kind; }
+    private readonly FlickFinger[] flickFingers = new FlickFinger[10];
+    private const float FlickFullDp = 26f, FlickQuickDp = 12f, FlickQuickSpeedDp = 450f;
+    private const float FlickReleaseSeconds = 0.3f, FlickCreditSeconds = 0.06f, FlickVerticalBias = 1.15f;
+
+    static float FlickDp
+    {
+        get
+        {
+            float dp = Screen.dpi > 1f ? Screen.dpi / 160f : Mathf.Min(Screen.width, Screen.height) / 360f;
+            return Mathf.Clamp(dp, 0.5f, 6f);
+        }
+    }
+
+    // A threshold in screen pixels, kept within sane bounds on screens that report an odd dpi.
+    static float FlickPx(float dp)
+    {
+        float minDim = Mathf.Max(1f, Mathf.Min(Screen.width, Screen.height));
+        return Mathf.Clamp(dp * FlickDp, minDim * 0.012f, minDim * 0.09f);
+    }
+
+    // 1 right, 2 left, 3 up, 4 down
+    static int FlickKind(Vector2 d)
+    {
+        if (Mathf.Abs(d.y) > Mathf.Abs(d.x) * FlickVerticalBias) return d.y > 0f ? 3 : 4;
+        return d.x > 0f ? 1 : 2;
+    }
+
+    static int FlickCode(int kind) => kind == 1 ? 1 : kind == 2 ? -1 : FlipCode;
+
+    void ResetFlickFingers() { for (int i = 0; i < flickFingers.Length; i++) flickFingers[i].active = false; }
+
+    void FireFlick(ref FlickFinger f, Vector2 d, Vector2 screenPos)
+    {
+        f.kind = FlickKind(d);
+        f.fired = true;
+        float at = Mathf.Max(f.began, Time.time - FlickCreditSeconds * Mathf.Max(0.05f, Time.timeScale));
+        int code = FlickCode(f.kind);
+        int before = inputQueue.Count + nextLegBuffer.Count;
+        EnqueueFlick(code, Mathf.Min(at, Time.time));
+        // the UI arrow only for a swipe that was taken (not one ignored by autopilot or a cinematic)
+        if (inputQueue.Count + nextLegBuffer.Count > before)
+            SwipeFired?.Invoke(f.kind == 3 ? 2 : f.kind == 4 ? -2 : code, screenPos);
+    }
+
+    void HandleFlickInput()
+    {
+        int count = Input.touchCount;
+        float full = FlickPx(FlickFullDp), quick = FlickPx(FlickQuickDp);
+        for (int i = 0; i < count; i++)
+        {
+            Touch t = Input.GetTouch(i);
+            int id = Mathf.Clamp(t.fingerId, 0, flickFingers.Length - 1);
+            switch (t.phase)
+            {
+                case TouchPhase.Began:
+                    // a finger that lands on the pause button, or before the run is live, is never a flick
+                    bool live = runState == RunState.Playing && (touchBlocker == null || !touchBlocker(t.position));
+                    flickFingers[id] = new FlickFinger { active = live, origin = t.position, last = t.position, began = Time.time, beganReal = Time.unscaledTime };
+                    break;
+
+                case TouchPhase.Moved:
+                case TouchPhase.Stationary:
+                {
+                    ref FlickFinger f = ref flickFingers[id];
+                    if (!f.active) break;
+                    if (runState != RunState.Playing) { f.active = false; break; }
+                    Vector2 pos = t.position;
+                    Vector2 d = pos - f.origin;
+                    if (!f.fired)
+                    {
+                        float dt = t.deltaTime > 0.0001f ? t.deltaTime : Mathf.Max(0.0001f, Time.unscaledDeltaTime);
+                        float speedDp = (pos - f.last).magnitude / dt / FlickDp;
+                        if (d.magnitude >= full || (d.magnitude >= quick && speedDp >= FlickQuickSpeedDp))
+                        {
+                            FireFlick(ref f, d, pos);
+                            f.origin = pos;
+                        }
+                    }
+                    else if (d.magnitude > 0.5f)
+                    {
+                        // after a flick: carrying on the same way slides the origin along (never fires again); a turn into
+                        // a new direction fires once it has travelled a full flick from the turn
+                        int k = FlickKind(d);
+                        if (k == f.kind) f.origin = pos;
+                        else if (d.magnitude >= full)
+                        {
+                            f.began = Time.time;   // the new flick is credited from the turn, not the first touch
+                            FireFlick(ref f, d, pos);
+                            f.origin = pos;
+                        }
+                    }
+                    f.last = pos;
+                    break;
+                }
+
+                case TouchPhase.Ended:
+                case TouchPhase.Canceled:
+                {
+                    ref FlickFinger f = ref flickFingers[id];
+                    // a short, fast flick lifted before it reached the moving threshold still counts
+                    if (f.active && !f.fired && t.phase == TouchPhase.Ended && runState == RunState.Playing
+                        && Time.unscaledTime - f.beganReal <= FlickReleaseSeconds)
+                    {
+                        Vector2 d = t.position - f.origin;
+                        if (d.magnitude >= quick) FireFlick(ref f, d, t.position);
+                    }
+                    f.active = false;
+                    break;
+                }
+            }
+        }
+    }
 
     // The first tap of a double tap, if it has not been played yet, makes way for the flip.
     void RemoveLastQueued()
@@ -1294,10 +1451,29 @@ public class CubeRailRunner : MonoBehaviour
 
     float CommitA => profile.cornerCommitOffset * (cornerNext != null ? cornerNext.lossyScale.x : WorldScale);
 
+    /// <summary>TUTORIAL ADDITION (3.15, set by Tut313Buddy on the tutorial's legs): the close-call rescue window, its reach and
+    /// the early-tap buffer before a corner are this many times wider. 1 = exactly as the profile says (every other scene/leg).</summary>
+    [System.NonSerialized] public float tutorialForgiveness = 1f;
+
     // The close-call rescue for the leg the runner is on (scene 3.11 sets it per level; everywhere else the profile's fields).
     int RescueLeg => pathGen != null && pathGen.PlayerSegment != null ? pathGen.PlayerSegment.serial : -1;
-    float RescueWindowNow => profile.RescueWindowAt(RescueLeg);
-    float RescueReachNow => profile.RescueReachAt(RescueLeg);
+    float RescueWindowNow
+    {
+        get
+        {
+            float w = profile.RescueWindowAt(RescueLeg) * tutorialForgiveness;
+            return FlickMode && w > 0f ? w + SwipeRescueExtra : w;   // swipe: + the gesture's travel time (tap: as authored)
+        }
+    }
+    float RescueReachNow
+    {
+        get
+        {
+            float r = profile.RescueReachAt(RescueLeg) * tutorialForgiveness;
+            // swipe: the glide past the corner reaches as far as the longer window takes the runner
+            return FlickMode && r > 0f ? r + SwipeRescueExtra * MoveSpeed / Mathf.Max(0.01f, WorldScale) : r;
+        }
+    }
     float AlongCorner => Vector3.Dot(rb.position - cornerLast, cornerIn);
 
     /// <summary>Seconds until the corner is decided (big if there is no corner on this leg).</summary>
@@ -1319,7 +1495,7 @@ public class CubeRailRunner : MonoBehaviour
         if (!cornerOk) return false;
         int predicted = PredictSide(out _);
         if (predicted != cornerInner && !(forkOk && predicted == forkInner)) return false;     // not on the face yet: the tap is for this corner
-        return SecondsToCorner < profile.preCornerBuffer;
+        return SecondsToCorner < profile.preCornerBuffer * tutorialForgiveness + (FlickMode ? SwipePreCornerExtra : 0f);   // swipe: recognised a little later
     }
 
     // The face the runner ends on once everything queued has played, and how many face-steps that takes.

@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_lv_mopsy
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: lv_mopsy
+  displayName: Mopsy
+  tagline: 'Fringe benefits: none. Cuteness: max.'
+  rarity: 3
+  price: 120000
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: d50b146bf2888cc46875daff0d72d66a, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.37254903, g: 0.9490196, b: 0.8235294, a: 1}
+  characterPrefab: {fileID: 1748079220245696431, guid: 3592288122477d84f804a49cbdf0c870, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 1, b: 1, a: 1}
+  trailMid: {r: 0.37254903, g: 0.9490196, b: 0.8235294, a: 1}
+  trailTail: {r: 1, g: 0.25, b: 0.64, a: 0}
+  attachedParticles: {fileID: 6340705652790054627, guid: 1433916c9a129ee4693b4dc41e8bfbc8, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3616476338471712835, guid: 4f71f387436ff8546b5895e26eef9fe9, type: 3}

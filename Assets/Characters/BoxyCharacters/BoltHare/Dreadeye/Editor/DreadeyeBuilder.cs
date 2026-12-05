@@ -306,7 +306,7 @@ namespace Dreadeye.Build
             skin.trailHead = Hex("E8FFFF");
             skin.trailMid = Hex("2EE6FF");
             skin.trailTail = new Color(0.55f, 0.3f, 1f, 0f);   // cyber violet, fading out
-            skin.attachedParticles = null;
+            skin.attachedParticles = CharacterAuras.Build.CharacterAuraBuilder.Find(skin.id);   // its aura (Tools > Characters > Auras), if built
             skin.deathBurstPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Checkpoints/Shop/Particles/Burst_neon.prefab");
             skin.landingSquash = 0f;   // HeroCharacter squashes Dreadeye itself
             EditorUtility.SetDirty(skin);

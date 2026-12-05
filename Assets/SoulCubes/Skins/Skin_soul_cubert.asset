@@ -22,11 +22,12 @@ MonoBehaviour:
   keepSceneLook: 0
   uiColor: {r: 1, g: 0.82, b: 0.36, a: 1}
   characterPrefab: {fileID: 2853322216266136526, guid: 1d174644a9499974b93dced487e2ebf9, type: 3}
+  sceneCharacter: 0
   overrideTrail: 1
   trailHead: {r: 1, g: 0.9, b: 0.5, a: 1}
   trailMid: {r: 0.95, g: 0.4, b: 0.3, a: 1}
   trailTail: {r: 0.95, g: 0.4, b: 0.3, a: 0}
-  attachedParticles: {fileID: 0}
+  attachedParticles: {fileID: 7492755151818756707, guid: a29e7718ab7b5c946b848174d22438a0, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0
   deathBurstPrefab: {fileID: 0}

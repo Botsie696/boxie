@@ -36,6 +36,8 @@ public class RunnerBoostFX : MonoBehaviour
     [Header("Look")]
     [Tooltip("On: no glow and no speed lines round the runner (they hid where it was); the boost shows on the screen edges instead (BoostScreenFX), the rings stay faint.")]
     public bool screenEdgeLook = true;
+    [Tooltip("On: the speed lines stream past the runner in fast mode / boosts even with screenEdgeLook on (no glow, the runner itself is never lit).")]
+    public bool speedLines = true;
 
     [Header("Glow")]
     [Tooltip("Size of the glow round the runner, in runner sizes.")]
@@ -144,7 +146,10 @@ public class RunnerBoostFX : MonoBehaviour
 
         // Speed lines: the emission rate follows the fade, so the lines thin out rather than blink.
         var emission = streaks.emission;
-        emission.rateOverTime = screenEdgeLook ? 0f : streakRate * amount;
+        emission.rateOverTime = (speedLines || !screenEdgeLook) ? streakRate * amount : 0f;
+        // Follow the level's accent (LookTransitionDirector sets streakColor at each door).
+        var smain = streaks.main;
+        smain.startColor = new ParticleSystem.MinMaxGradient(Linear(streakColor), Linear(Color.Lerp(streakColor, Color.white, 0.6f)));
 
         // Glow: faces the camera, grows in with the boost and swells a little at each turn.
         Camera cam = Camera.main;

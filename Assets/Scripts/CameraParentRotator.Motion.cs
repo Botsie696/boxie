@@ -267,6 +267,13 @@ public partial class CameraParentRotator
         return YawChangeBlocked(zone, P);
     }
 
+    /// <summary>Tutorial lessons only (set by Tut313Buddy): a planned turn takes at most this long, seconds, so a leg's
+    /// tap prompt can come up early with the leg's own camera angle already on screen. 0 = the normal turn.</summary>
+    [System.NonSerialized] public float tutorialTurnSeconds;
+    bool TutorialFastTurn => tutorialTurnSeconds > 0f && pathGen != null && pathGen.tutorialActive;
+    float TurnSeconds(float normal) => TutorialFastTurn ? Mathf.Min(normal, tutorialTurnSeconds) : normal;
+    float TurnShare => TutorialFastTurn ? 1f : rBudgetShare;
+
     void RailRotationTick(float dt, CameraFeelProfile P, float desiredYaw, bool allowStart)
     {
         if (!rRotating && allowStart && Mathf.Abs(Mathf.DeltaAngle(mYaw, desiredYaw)) > 1f)
@@ -274,11 +281,11 @@ public partial class CameraParentRotator
             rRotating = true;
             rYawFrom = mYaw + mLean; mLean = 0f; mLeanVel = 0f;     // the lean is folded into the move: no pop
             rYawTo = desiredYaw; rRotU = 0f;
-            rRotDur = RotationSeconds(Mathf.Abs(Mathf.DeltaAngle(rYawFrom, rYawTo)), P);
+            rRotDur = TurnSeconds(RotationSeconds(Mathf.Abs(Mathf.DeltaAngle(rYawFrom, rYawTo)), P));
             if (P.logDecisions) Debug.Log("[CAM " + ModeSub() + "] rotate " + rYawFrom.ToString("F0") + " -> " + rYawTo.ToString("F0") + " over " + rRotDur.ToString("F2") + " s");
         }
         if (!rRotating) return;
-        rRotU = Mathf.Clamp01(rRotU + dt / rRotDur * rBudgetShare);
+        rRotU = Mathf.Clamp01(rRotU + dt / rRotDur * TurnShare);
         mYaw = Mathf.LerpAngle(rYawFrom, rYawTo, Mathf.SmoothStep(0f, 1f, rRotU));
         if (rRotU >= 1f) { mYaw = rYawTo; rRotating = false; }
     }
@@ -443,7 +450,7 @@ public partial class CameraParentRotator
     void RailMeasureFlow(float dt, CameraFeelProfile P)
     {
         Vector3 focus = mFocus + emOff;
-        float yaw = mYaw + mLean, ortho = Mathf.Max(1f, mOrtho * mBoostMul);
+        float yaw = mYaw + mLean + ForkLeanNow, ortho = Mathf.Max(1f, mOrtho * mBoostMul);
         rRadius = Mathf.Max(4f, Vector3.ProjectOnPlane(modeRunner - focus, mFwd).magnitude);
         if (rHavePrev && dt > 0f && (focus - rPrevFocus).sqrMagnitude < P.railTeleportDistance * P.railTeleportDistance * 4f)
         {

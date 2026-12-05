@@ -237,7 +237,7 @@ namespace CubeChars.Build
             skin.trailHead = Hex(d.trailHead);
             skin.trailMid = Hex(d.trailMid);
             skin.trailTail = d.trailTail;
-            skin.attachedParticles = null;
+            skin.attachedParticles = CharacterAuras.Build.CharacterAuraBuilder.Find(skin.id);   // its aura (Tools > Characters > Auras), if built
             skin.deathBurstPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Checkpoints/Shop/Particles/" + d.burst + ".prefab");
             skin.landingSquash = 0f;   // HeroCharacter squashes it itself
             EditorUtility.SetDirty(skin);

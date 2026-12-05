@@ -3,14 +3,20 @@ using UnityEngine;
 /// <summary>
 /// Procedural sprites for the journey map (made once, cached, white so the Image colour tints them): an isometric cube
 /// (three shaded faces: the game's own block, for the floating map decor), a dashed portal ring, a rounded diamond (the
-/// path's "cube dots"), the map pin's pointer, a soft vertical fade and a crown.
+/// path's "cube dots"), the map pin's pointer, a soft vertical fade and a crown; for the next level (the goal) a sunburst,
+/// a glass glint and the cracks that spread over its padlock as you get closer.
 /// </summary>
 public static class JourneyIcons
 {
-    static Sprite isoCube, dashedRing, diamond, pinTail, crown, thickRing, thinRing, star, sideFade;
+    static Sprite isoCube, dashedRing, diamond, pinTail, crown, thickRing, thinRing, star, sideFade, rays, shine, playArrow, close;
+    static readonly Sprite[] lockCracks = new Sprite[3];
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() { isoCube = dashedRing = diamond = pinTail = crown = thickRing = thinRing = star = sideFade = null; }
+    static void ResetStatics()
+    {
+        isoCube = dashedRing = diamond = pinTail = crown = thickRing = thinRing = star = sideFade = rays = shine = playArrow = close = null;
+        for (int i = 0; i < lockCracks.Length; i++) lockCracks[i] = null;
+    }
 
     delegate float Sdf(float x, float y);   // signed distance in 128-space pixels (negative inside)
 
@@ -131,4 +137,71 @@ public static class JourneyIcons
             d = Mathf.Min(d, Poly(x, y, new[] { p[(i + 9) % 10], p[i], p[(i + 1) % 10] }));
         return d - 1.5f;
     });
+
+    /// <summary>A soft sunburst: 12 rays fading out from the middle (the prize ahead: spin it slowly behind a goal).</summary>
+    public static Sprite Rays => rays != null ? rays : rays = Draw(256, (x, y) => -1f, (u, v) =>
+    {
+        float dx = u - 0.5f, dy = v - 0.5f;
+        float r = Mathf.Sqrt(dx * dx + dy * dy) * 2f;                         // 0 middle .. 1 edge
+        float ray = Mathf.Pow(Mathf.Abs(Mathf.Cos(Mathf.Atan2(dy, dx) * 6f)), 8f);
+        float fall = Mathf.Clamp01(1f - r);
+        float inner = Mathf.SmoothStep(0f, 1f, r / 0.3f);                     // the middle sits behind the node anyway
+        return new Color(1f, 1f, 1f, Mathf.Clamp01(ray * fall * fall * inner + 0.22f * fall * fall * fall));
+    });
+
+    /// <summary>The PLAY arrow: a soft-cornered triangle pointing right, its centroid on the sprite's centre, so it sits
+    /// optically centred in a round button (MenuIcons.Play runs into the texture's edges and has sharp corners).</summary>
+    public static Sprite PlayArrow => playArrow != null ? playArrow : playArrow = Draw(128, (x, y) =>
+        Poly(x, y, new[] { new Vector2(40, 22), new Vector2(110, 64), new Vector2(40, 106) }) - 9f);
+
+    /// <summary>A glint for glass: a soft vertical band with a thin bright line beside it (rotate it, sweep it across).</summary>
+    public static Sprite Shine => shine != null ? shine : shine = Draw(64, (x, y) => -1f, (u, v) =>
+    {
+        float a = (u - 0.42f) / 0.2f, b = (u - 0.8f) / 0.05f;
+        float along = Mathf.SmoothStep(0f, 1f, Mathf.Min(v, 1f - v) / 0.2f);   // soft ends
+        return new Color(1f, 1f, 1f, Mathf.Clamp01((Mathf.Exp(-a * a * 2f) * 0.75f + Mathf.Exp(-b * b) * 0.55f) * along));
+    });
+
+    /// <summary>Cracks in the menu padlock (MenuIcons.Lock, same 128 space: body x 24..104, y 14..78), one stage per sprite
+    /// (0, 1, 2): lay them over the lock, all three = about to break. White: tint them dark.</summary>
+    public static Sprite LockCrack(int stage)
+    {
+        stage = Mathf.Clamp(stage, 0, lockCracks.Length - 1);
+        if (lockCracks[stage] != null) return lockCracks[stage];
+        Vector2[][] lines;
+        switch (stage)
+        {
+            case 0:   // from the top left corner down toward the middle, with a branch
+                lines = new[] { new[] { new Vector2(22, 72), new Vector2(36, 62), new Vector2(32, 52), new Vector2(44, 43), new Vector2(40, 32) },
+                                new[] { new Vector2(36, 62), new Vector2(47, 67) } };
+                break;
+            case 1:   // in from the right edge
+                lines = new[] { new[] { new Vector2(106, 58), new Vector2(92, 52), new Vector2(97, 41), new Vector2(84, 33), new Vector2(89, 22) },
+                                new[] { new Vector2(92, 52), new Vector2(80, 60) } };
+                break;
+            default:  // up from the bottom on both sides of the keyhole
+                lines = new[] { new[] { new Vector2(50, 12), new Vector2(55, 22), new Vector2(49, 29), new Vector2(56, 37) },
+                                new[] { new Vector2(78, 12), new Vector2(73, 21), new Vector2(81, 28) },
+                                new[] { new Vector2(55, 22), new Vector2(62, 25) } };
+                break;
+        }
+        return lockCracks[stage] = Draw(128, (x, y) =>
+        {
+            float d = float.MaxValue;
+            foreach (Vector2[] line in lines)
+                for (int i = 1; i < line.Length; i++) d = Mathf.Min(d, Seg(x, y, line[i - 1], line[i]));
+            return Mathf.Max(d - 2.1f, Box(x, y, 64, 46, 37, 29, 7));   // only on the lock's body
+        });
+    }
+
+    /// <summary>A close cross: two round-capped strokes, centred (for a round close button).</summary>
+    public static Sprite Close => close != null ? close : close = Draw(128, (x, y) =>
+        Mathf.Min(Seg(x, y, new Vector2(34, 34), new Vector2(94, 94)), Seg(x, y, new Vector2(34, 94), new Vector2(94, 34))) - 9f);
+
+    static float Seg(float x, float y, Vector2 a, Vector2 b)
+    {
+        Vector2 p = new Vector2(x - a.x, y - a.y), e = b - a;
+        float h = Mathf.Clamp01(Vector2.Dot(p, e) / Vector2.Dot(e, e));
+        return (p - e * h).magnitude;
+    }
 }

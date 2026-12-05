@@ -16,11 +16,17 @@ public enum ChallengeKind
     CoinsTotal = 9,         // `target` coins over any runs
     LevelsTotal = 10,       // clear `target` levels over any runs
     RunsTotal = 11,         // play `target` runs
+    LevelPercent = 12,      // reach `target` % of the way through a level (any level, normal run)
+    EquipSkin = 13,         // wear a character from the shop (not the starting cube)
+    NewRecord = 14,         // beat your journey record (`target` times)
+    CloseCallsTotal = 15,   // `target` close calls over any runs
+    DailySetsDone = 16,     // finish all three daily challenges `target` times
     EndlessScoreLevels = 20,// score `param` in Endless on `target` different levels
     EndlessScore = 21,      // score `target` in one Endless run
     EndlessCoins = 22,      // `target` coins in one Endless run
     EndlessScoreOnLevel = 23,// score `target` in Endless on level `param`
     EndlessRuns = 24,       // play `target` Endless runs
+    StarsTotal = 25,        // own `target` stars on the journey map (stars come from Endless)
 }
 
 [Serializable]
@@ -45,6 +51,8 @@ public class ChallengeSave
     public bool bonusPendingPopup, bonusPendingDeath;
     public int finishedSetNumber;
     public int doneCounter;
+    [Tooltip("2 = the 12-04 order (starter set first). A save still on its untouched first set of the old order gets the starter set.")]
+    public int version;
 }
 
 /// <summary>
@@ -56,6 +64,7 @@ public class ChallengeSave
 public static class ChallengeSystem
 {
     public const int SetSize = 5;
+    const int SetsVersion = 2;
     public const int BonusDiamonds = 200, BonusCoins = 10000;
     static readonly int[] TierDiamonds = { 50, 75, 100 };
     static readonly int[] TierCoins = { 2000, 3500, 5000 };
@@ -81,7 +90,16 @@ public static class ChallengeSystem
             ChallengeSave s = d.challenges;
             if (s.active == null) s.active = new List<ChallengeState>();
             if (s.finished == null) s.finished = new List<ChallengeState>();
-            if (s.active.Count == 0) { s.active = Generate(s.setIndex); SaveSystem.MarkDirty(); }
+            if (s.active.Count == 0) { s.active = Generate(s.setIndex); s.version = SetsVersion; SaveSystem.MarkDirty(); }
+            if (s.version < SetsVersion)
+            {
+                // the old first set (two HARD tasks + Endless) never touched: swap in the starter set
+                bool fresh = s.setIndex == 0 && s.finished.Count == 0;
+                foreach (var c in s.active) if (c.done || c.progress > 0) fresh = false;
+                if (fresh) s.active = Generate(0);
+                s.version = SetsVersion;
+                SaveSystem.MarkDirty();
+            }
             if (!hooked && Application.isPlaying) { hooked = true; SaveSystem.BeforeAppSuspend += Commit; }
             return s;
         }
@@ -106,6 +124,7 @@ public static class ChallengeSystem
     /// <summary>Writes progress that changed since the last write.</summary>
     public static void Commit()
     {
+        Daily315.Commit();
         if (!soft) return;
         soft = false;
         SaveSystem.MarkDirty();
@@ -116,6 +135,7 @@ public static class ChallengeSystem
     /// <summary>A run-scoped value reached `value` (progress keeps the best). param &lt; 0 = any param.</summary>
     public static void ReportBest(ChallengeKind kind, int value, int param = -1)
     {
+        Daily315.Report(kind, value, param, false);   // today's daily three (3.15, after the tutorial)
         var list = Active;
         for (int i = 0; i < list.Count; i++)
         {
@@ -133,6 +153,7 @@ public static class ChallengeSystem
     public static void ReportAdd(ChallengeKind kind, int delta)
     {
         if (delta <= 0) return;
+        Daily315.Report(kind, delta, -1, true);
         var list = Active;
         for (int i = 0; i < list.Count; i++)
         {
@@ -245,7 +266,9 @@ public static class ChallengeSystem
         switch (c.Kind)
         {
             case ChallengeKind.CoinsInRun: case ChallengeKind.DiamondsInRun: case ChallengeKind.StreakInRun:
-            case ChallengeKind.CoinsTotal: case ChallengeKind.RunsTotal: return "ANY MODE";
+            case ChallengeKind.CoinsTotal: case ChallengeKind.RunsTotal: case ChallengeKind.CloseCallsTotal: return "ANY MODE";
+            case ChallengeKind.EquipSkin: return "SHOP";
+            case ChallengeKind.DailySetsDone: return "DAILY";
             default: return IsEndless(c) ? "ENDLESS" : "LEVELS";
         }
     }
@@ -263,8 +286,14 @@ public static class ChallengeSystem
             case ChallengeKind.StreakInRun: return $"Hit a {c.target}x close-call streak";
             case ChallengeKind.ClearLevel: return $"Clear level {c.param}";
             case ChallengeKind.CoinsTotal: return $"Collect {c.target:N0} coins in total";
-            case ChallengeKind.LevelsTotal: return $"Clear {c.target} levels in total";
+            case ChallengeKind.LevelsTotal: return c.target == 1 ? "Clear a level" : $"Clear {c.target} levels in total";
             case ChallengeKind.RunsTotal: return $"Play {c.target} runs";
+            case ChallengeKind.LevelPercent: return $"Get {c.target}% through a level";
+            case ChallengeKind.EquipSkin: return "Wear a character from the Shop";
+            case ChallengeKind.NewRecord: return c.target == 1 ? "Beat your record" : $"Beat your record {c.target} times";
+            case ChallengeKind.CloseCallsTotal: return $"Make {c.target} close calls";
+            case ChallengeKind.DailySetsDone: return c.target == 1 ? "Finish the daily challenges" : $"Finish the daily challenges {c.target} times";
+            case ChallengeKind.StarsTotal: return $"Own {c.target} stars";
             case ChallengeKind.EndlessScoreLevels: return c.target == 1 ? $"Score {c.param} in Endless" : $"Score {c.param} in Endless on {c.target} levels";
             case ChallengeKind.EndlessScore: return $"Score {c.target} in one Endless run";
             case ChallengeKind.EndlessCoins: return $"Collect {c.target} coins in one Endless run";
@@ -285,19 +314,23 @@ public static class ChallengeSystem
             case ChallengeKind.ScoreInRun: return "A revive keeps the run going";
             case ChallengeKind.DiamondsInRun: case ChallengeKind.StreakInRun: return "Pass obstacles as late as you dare";
             case ChallengeKind.ClearLevel: return $"Start at level {c.param} and reach its portal";
-            case ChallengeKind.EndlessScoreLevels: return "Different levels each time - tap the infinity button";
-            case ChallengeKind.EndlessScoreOnLevel: return "Tap the infinity button on that level";
-            case ChallengeKind.EndlessScore: case ChallengeKind.EndlessCoins: case ChallengeKind.EndlessRuns: return "Any level - tap the infinity button";
+            case ChallengeKind.EndlessScoreLevels: return "Different levels each time - tap ENDLESS (the infinity sign)";
+            case ChallengeKind.EndlessScoreOnLevel: return "Tap ENDLESS (the infinity sign) on that level";
+            case ChallengeKind.EndlessScore: case ChallengeKind.EndlessCoins: case ChallengeKind.EndlessRuns: return "Any level - tap ENDLESS (the infinity sign)";
+            case ChallengeKind.StarsTotal: return "Endless runs win stars - tap ENDLESS on a level";
+            case ChallengeKind.LevelPercent: return "The % shows when a run ends";
+            case ChallengeKind.NewRecord: return "Get further than ever on your journey";
+            case ChallengeKind.CloseCallsTotal: return "Pass obstacles as late as you dare";
             default: return "";
         }
     }
 
-    /// <summary>"2 / 3", "74% / 90%" ...</summary>
+    /// <summary>"2/3", "74%/90%" ... (short: it sits beside the bar)</summary>
     public static string ProgressText(ChallengeState c)
     {
-        if (c.Kind == ChallengeKind.CoinShareLevel || c.Kind == ChallengeKind.CoinShareLevels) return $"best {c.progress}%  /  {c.target}%";
-        if (c.Kind == ChallengeKind.ClearLevel) return c.done ? "1 / 1" : "0 / 1";
-        return $"{c.progress:N0}  /  {c.target:N0}";
+        if (c.Kind == ChallengeKind.CoinShareLevel || c.Kind == ChallengeKind.CoinShareLevels || c.Kind == ChallengeKind.LevelPercent) return $"{c.progress}%/{c.target}%";
+        if (c.Kind == ChallengeKind.ClearLevel || c.Kind == ChallengeKind.EquipSkin) return c.done ? "1/1" : "0/1";
+        return $"{c.progress:N0}/{c.target:N0}";
     }
 
     public static float Progress01(ChallengeState c) => c.done ? 1f : Mathf.Clamp01(c.target > 0 ? (float)c.progress / c.target : 0f);
@@ -313,7 +346,7 @@ public static class ChallengeSystem
         return new ChallengeState { kind = (int)k, tier = tier, target = Mathf.Max(1, target), param = param, rewardDiamonds = TierDiamonds[tier], rewardCoins = TierCoins[tier] };
     }
 
-    /// <summary>The five challenges of set `index` (0-based). The first four are authored, then they keep stepping up.</summary>
+    /// <summary>The five challenges of set `index` (0-based). The first six are authored (a starter set first), then they keep stepping up.</summary>
     public static List<ChallengeState> Generate(int index)
     {
         int hi = Mathf.Max(1, SaveSystem.RealHighestCheckpoint);   // unlocked levels: Endless and "clear level N" stay achievable
@@ -321,28 +354,42 @@ public static class ChallengeSystem
         var l = new List<ChallengeState>();
         switch (index)
         {
-            case 0:
+            case 0:   // starter: five quick wins for the first session or two
+                l.Add(Make(ChallengeKind.RunsTotal, 0, 3));
+                l.Add(Make(ChallengeKind.LevelPercent, 0, 50));
+                l.Add(Make(ChallengeKind.LevelsTotal, 0, 1));
+                l.Add(Make(ChallengeKind.CoinsTotal, 0, 150));
+                l.Add(Make(ChallengeKind.EquipSkin, 1, 1));
+                break;
+            case 1:   // getting going: the next level, a first streak, a first Endless run
+                l.Add(Make(ChallengeKind.ClearLevel, 1, 1, Mathf.Clamp(hi, 1, 14)));
+                l.Add(Make(ChallengeKind.CoinsInRun, 0, 100));
+                l.Add(Make(ChallengeKind.StreakInRun, 0, 3));
+                l.Add(Make(ChallengeKind.EndlessScore, 0, 50));
+                l.Add(Make(ChallengeKind.CloseCallsTotal, 1, 15));
+                break;
+            case 2:
+                l.Add(Make(ChallengeKind.CoinShareLevel, 1, 80));
+                l.Add(Make(ChallengeKind.ScoreInRun, 1, 120));
+                l.Add(Make(ChallengeKind.NewRecord, 0, 2));
+                l.Add(Make(ChallengeKind.DiamondsInRun, 1, 15));
+                l.Add(Make(ChallengeKind.StarsTotal, 1, 3));
+                break;
+            case 3:   // the old first set, now that the player knows the game
                 l.Add(Make(ChallengeKind.LevelsInRun, 2, 3));
                 l.Add(Make(ChallengeKind.CoinShareLevels, 2, 90, 2));
                 l.Add(Make(ChallengeKind.EndlessScoreLevels, 1, Mathf.Min(3, hi), 100));
-                l.Add(Make(ChallengeKind.CoinsInRun, 0, 120));
-                l.Add(Make(ChallengeKind.StreakInRun, 0, 3));
-                break;
-            case 1:
-                l.Add(Make(ChallengeKind.CoinShareLevel, 1, 80));
-                l.Add(Make(ChallengeKind.ScoreInRun, 1, 120));
-                l.Add(Make(ChallengeKind.EndlessScore, 0, 75));
-                l.Add(Make(ChallengeKind.DiamondsInRun, 1, 15));
                 l.Add(Make(ChallengeKind.CoinsTotal, 0, 600));
+                l.Add(Make(ChallengeKind.DailySetsDone, 0, 1));
                 break;
-            case 2:
+            case 4:
                 l.Add(Make(ChallengeKind.LevelsInRun, 2, 4));
                 l.Add(Make(ChallengeKind.EndlessCoins, 1, 80));
                 l.Add(Make(ChallengeKind.StreakInRun, 1, 5));
                 l.Add(Make(ChallengeKind.RunsTotal, 0, 5));
                 l.Add(Make(ChallengeKind.ClearLevel, 1, 1, lvl));
                 break;
-            case 3:
+            case 5:
                 l.Add(Make(ChallengeKind.CoinShareLevels, 2, 90, 3));
                 l.Add(Make(ChallengeKind.EndlessScoreOnLevel, 1, 150, Mathf.Min(hi, 3)));
                 l.Add(Make(ChallengeKind.ScoreInRun, 2, 200));
@@ -350,7 +397,7 @@ public static class ChallengeSystem
                 l.Add(Make(ChallengeKind.EndlessRuns, 0, 3));
                 break;
             default:
-                Procedural(index - 4, hi, lvl, l);
+                Procedural(index - 6, hi, lvl, l);
                 break;
         }
         return l;
@@ -378,11 +425,14 @@ public static class ChallengeSystem
             default: l.Add(Make(ChallengeKind.EndlessScoreOnLevel, 1, 120 + 20 * (step % 4), 1 + rng.Next(0, hi))); break;
         }
         // 3. an easy total
-        switch (rng.Next(0, 4))
+        switch (rng.Next(0, 7))
         {
             case 0: l.Add(Make(ChallengeKind.CoinsTotal, 0, 800 + 200 * (step % 4))); break;
             case 1: l.Add(Make(ChallengeKind.LevelsTotal, 0, 5 + step % 4)); break;
             case 2: l.Add(Make(ChallengeKind.RunsTotal, 0, 5 + step % 3)); break;
+            case 3: l.Add(Make(ChallengeKind.CloseCallsTotal, 0, 25 + 5 * (step % 4))); break;
+            case 4: l.Add(Make(ChallengeKind.DailySetsDone, 0, 1 + step % 2)); break;
+            case 5: l.Add(Make(ChallengeKind.NewRecord, 0, 1 + step % 2)); break;
             default: l.Add(Make(ChallengeKind.EndlessRuns, 0, 3 + step % 2)); break;
         }
         // 4 + 5. two of the run skills

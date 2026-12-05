@@ -167,7 +167,9 @@ public class NeonLevelsController : MonoBehaviour
         if (onScreen) PushRunner();
         UpdateBackdrop(onScreen);
         UpdateRocks(ZoneLevel > 0 && !(ZoneLevel == TsukiyoController.Design && TsukiyoController.VillageOn)
-                    && !(ZoneLevel == OceanDriveController.Design && OceanDriveController.IslandsOn));   // Tsukiyo (village) and Ocean Drive (palm islands) keep their rocks
+                    && !(ZoneLevel == OceanDriveController.Design && OceanDriveController.IslandsOn)    // Tsukiyo (village) and Ocean Drive (palm islands) keep their rocks
+                    && !(ZoneLevel == ChicagoController.Design && ChicagoController.BlocksOn)        // ... and Chicago (city blocks below the track)
+                    && !(ZoneLevel == VegasController.Design && VegasController.BlocksOn));          // ... and Las Vegas (casino blocks)
         UpdateFog(onScreen);
         UpdateGuide(onScreen ? (runnerLevel > 0 ? runnerLevel : Mathf.Max(a, b)) : 0);
         SwapRunner(runnerLevel > 0);
@@ -253,11 +255,32 @@ public class NeonLevelsController : MonoBehaviour
         {
             emptyRocks.ApplyTo(background);
         }
-        else if (spice == null || !spice.SpiceRockLayout)
+        else if ((spice == null || !spice.SpiceRockLayout) && !NeighbourRocks())
         {
             originalRocks.ApplyTo(background);
         }
         background.RebuildOutOfSight();
+    }
+
+    // A level 1-10 right after one of ours (3.12+ swap: Jellyfish Grotto plays between Atlantis and New Friend, Verdant
+    // Spires before the Storybook Keep): its controller runs earlier in the frame and has already laid its own rocks -
+    // leave them (as Storybook / Flower do for each other).
+    PixelCheckpointController pixelCp;
+    StorybookCheckpointController storyCp;
+    ToonCheckpointController toonCp;
+    bool neighboursFound;
+
+    bool NeighbourRocks()
+    {
+        if (!neighboursFound)
+        {
+            pixelCp = FindFirstObjectByType<PixelCheckpointController>();
+            storyCp = FindFirstObjectByType<StorybookCheckpointController>();
+            toonCp = FindFirstObjectByType<ToonCheckpointController>();
+            neighboursFound = true;
+        }
+        return (pixelCp != null && pixelCp.PixelRockLayout) || (storyCp != null && storyCp.StoryRockLayout)
+            || (toonCp != null && toonCp.ToonRockLayout);
     }
 
     void UpdateFog(bool on)

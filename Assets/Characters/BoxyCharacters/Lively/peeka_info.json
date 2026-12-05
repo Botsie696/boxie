@@ -1,0 +1,27 @@
+{
+  "name": "Peeka",
+  "fbx": "peeka.fbx",
+  "tris": 7900,
+  "verts": 4012,
+  "bones": 12,
+  "hair_chains": 1,
+  "eye_bones": [
+    "Eye"
+  ],
+  "swivel": "EyeSwivel",
+  "lid_bones": [
+    "Lid_Lower",
+    "Lid_Upper"
+  ],
+  "eye_look_max_deg": {
+    "side": 12,
+    "up": 8,
+    "down": 10
+  },
+  "textures": {
+    "albedo": "Textures/Peeka_BaseColor.png",
+    "mask": "Textures/Peeka_Mask.png"
+  },
+  "design": "a yellow mini-submarine; its one eye rides the periscope and spins round to keep you in sight. Propeller, flag.",
+  "notes": "Body around the 1x1x1 runner cube, centred, faces Unity +Z. EyeSwivel carries eyeball + lids and is turned toward the camera by LivelyEye; Hair_NN_1..3 = wind (CubeCharacterControl) + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend, .claude/skills/blender-character-tuner/scripts/lively_*.py"
+}

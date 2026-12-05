@@ -12,9 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e58f2fde22739d64396e78b0d00fc505, type: 3}
   m_Name: CP21_VerdantSpires
   m_EditorClassIdentifier: Assembly-CSharp::CheckpointProfile
-  index: 17
+  index: 4
   displayName: Verdant Spires
-  legIndex: 800
+  legIndex: 150
+  designSlot: 17
   look: {fileID: 11400000, guid: ed773b30cb4d5d94593fa8b72b588eae, type: 2}
   applySunRotation: 0
   skyboxMaterial: {fileID: 0}

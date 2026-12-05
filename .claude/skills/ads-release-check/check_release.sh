@@ -28,6 +28,8 @@ if [ ! -f "$CFG" ]; then wrn "AdsConfig.cs missing - monetization scaffold gone?
   [ "$ds" = "true" ] && dbg "UseDebugStore = true (fake store sheet, no money)" || ok "UseDebugStore = false (real store)"
   tu=$(val 'bool UseGoogleTestUnits *=')
   [ "$tu" = "true" ] && dbg "UseGoogleTestUnits = true (Google test ad units, no revenue - right for testing builds)" || ok "UseGoogleTestUnits = false (real ad units)"
+  ao=$(val 'bool AppOpenEnabled *=')
+  [ "$ao" = "true" ] && info "AppOpenEnabled = true (app-open ad after the splash on cold starts)" || info "AppOpenEnabled = false (app-open ad code only, never shown)"
   for k in IosAdMobAppId AndroidAdMobAppId IosInterstitialId IosRewardedId AndroidInterstitialId AndroidRewardedId; do
     v=$(val "const string $k *=")
     if [ -z "$v" ]; then [ "$da" = "true" ] && todo "$k empty" || wrn "$k empty while real ads are on"; else ok "$k set"; fi
@@ -54,6 +56,8 @@ done
 n=$(grep -rlE "Ads\.(ShowRewarded|TryInterstitial|RunFinished)" "$A" --include=*.cs | grep -v "/Monetization/" | wc -l)
 [ "$n" -gt 0 ] && info "ad placements wired in $n gameplay file(s): $(grep -rlE 'Ads\.(ShowRewarded|TryInterstitial|RunFinished)' "$A" --include=*.cs | grep -v /Monetization/ | sed "s|$A/||" | tr '\n' ' ')" \
                || todo "no ad placements in gameplay yet (death screen continue / double coins / restart interstitial)"
+[ -f "$A/Monetization/Scripts/AdsRun315.cs" ] && info "3.15 death screen: x2 COINS video + restart interstitial + Remove Ads prompt (AdsRun315)"
+grep -q "UseGoogleTestUnits *= *true" "$A/Monetization/Scripts/AdsConfig.cs" 2>/dev/null && info "AdMob runs Google TEST ad units (UseGoogleTestUnits = true) - expected for test builds, flip only for the store build"
 echo; echo "== Analytics / crashes (Assets/Analytics, Firebase) =="
 TCFG="$A/Analytics/Scripts/TelemetryConfig.cs"
 if [ ! -f "$TCFG" ]; then wrn "TelemetryConfig.cs missing - analytics scaffold gone?"; else
@@ -82,6 +86,12 @@ for f in "$A/JourneyMenu/Scripts/JourneyMenuController.cs" "$A/Checkpoints/Menu/
 done
 # anything forced on in code
 if grep -nE "UnlockAllDebug *=> *true|AllSkinsOpenDebug *=> *true|HighestCheckpoint *=> *AllLevels" "$A/Checkpoints/Scripts/SaveSystem.cs" >/dev/null; then wrn "SaveSystem has a debug unlock hard-coded ON"; else ok "no debug unlock hard-coded in SaveSystem"; fi
+# player-facing buttons that must be debug-only in a live build (user 2026-12-04: gate them, never delete them)
+gated_near() { # file, text, lines to look back: "yes" if isDebugBuild / if (dbg) appears just above the text
+  awk -v pat="$2" -v back="$3" '{l[NR]=$0} index($0,pat){r="no"; for(i=NR-back;i<NR;i++) if(i>0 && (l[i] ~ /isDebugBuild|if \(dbg\)/)) r="yes"; print r; exit}' "$1"; }
+[ "$(gated_near "$A/Scene312/Difficulty/DifficultyUI312.cs" 'NewImage(c, "UnlockAll"' 25)" = yes ] && ok "difficulty panel UNLOCK ALL gated" || wrn "difficulty panel UNLOCK ALL button shows in release builds (Scene312/Difficulty/DifficultyUI312.cs) - gate behind Debug.isDebugBuild before going live"
+[ "$(gated_near "$A/JourneyMenu/Scripts/JourneyMenuController.cs" 'WideButton(sheetRt, "RESET GAME"' 4)" = yes ] && ok "Journey Settings RESET GAME gated" || wrn "Journey Settings RESET GAME shows in release builds (JourneyMenuController.cs) - gate behind Debug.isDebugBuild before going live"
+[ "$(gated_near "$A/Checkpoints/Menu/MainMenuController.cs" 'rgl.text = "RESET GAME"' 12)" = yes ] && ok "old menu RESET GAME gated" || wrn "old menu Settings RESET GAME shows in release builds (MainMenuController.cs) - gate behind Debug.isDebugBuild before going live"
 bo=$(grep -m1 -oE "options = BuildOptions\.[A-Za-z| .]*" "$A/NeonCheckpoints/Editor/NeonIosBuild.cs")
 echo "$bo" | grep -q Development && dbg "NeonIosBuild: $bo (Development -> debug panels visible)" || ok "NeonIosBuild: $bo (release -> debug panels hidden)"
 

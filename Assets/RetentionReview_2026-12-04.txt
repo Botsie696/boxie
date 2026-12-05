@@ -1,0 +1,105 @@
+RETENTION / DIFFICULTY / UI REVIEW - BLOOP (live build: JourneyMenu + MainScene prop camera 3.15)
+Date: 2026-12-04. Research only - nothing in the game was changed.
+
+SHORT ANSWER
+A single play session already holds up very well. What's missing is a reason to come back tomorrow, and
+something to chase once all 19 levels are done. Day 1 looks good; day 2, day 7 and day 30 are the weak spots.
+
+HOW THIS WAS CHECKED
+- Read the systems' code and their numbers (challenges, revive, economy, difficulty, journey menu, death screen).
+- Read the local telemetry (LocalLow/Botsie/Bloop_io) and today's screenshots of the menu, challenges, settings,
+  death screen and tutorial.
+- No play test: another agent was editing JourneyMenuController, SaveSystem, MainMenuController and
+  LevelUnlockedUI at the time, so the editor was left alone.
+- The telemetry on this PC comes from the developer, other agents and the bot, mostly on Hard with debug starts.
+  It can't tell us how real players do.
+
+==========================================================================================
+ALREADY STRONG (DON'T CHANGE)
+==========================================================================================
+- First session: the splash takes 1.7 s and can be skipped, then the player is on the starter bridge playing
+  within seconds. No menu comes first.
+- Session size: levels take about 1-2.5 minutes. Death to restart takes about 1.6 s, and the restart puts you
+  back on the level you died on.
+- Goals everywhere: the next level on the map looks like a prize, plus the halfway gate, the "TODAY!" gate where
+  you last died, the progress strip on the death screen and +10,000 coins per unlock.
+- Auto difficulty: more advanced than most casual games - grades each level, gives breather levels, eases the
+  first run after 8 hours away. Don't change its logic until real players have played it.
+- Variety: 19 worlds with their own looks, door transitions, forks, special legs and music that gets faster.
+
+==========================================================================================
+IMPORTANT GAPS, MOST IMPORTANT FIRST
+==========================================================================================
+1. NO REASON TO COME BACK TOMORROW
+   There is no daily reward, no daily missions and no notifications.
+   - 3.11 had all of this: a 7-day reward calendar with a grace day, 3 daily and 3 weekly missions, and
+     notifications that asked for permission politely and sent reminders on day 1, 3 and 7.
+   - It was deleted in commit 45715caf, but the code is still in git at 15d04ae3
+     (Assets/Scene311/Scripts/Meta/: MetaSystems311, MetaSave311, MetaTuning311, MetaUI311, Notifications311).
+     The notifications package (com.unity.mobile.notifications) is still installed.
+   - Bringing it back on the journey map is the biggest win for day-1 and day-7 retention.
+
+2. THE FIRST CHALLENGE SET IS TOO HARD FOR A NEW PLAYER
+   It has two HARD tasks (clear 3 levels in one run, grab 90% of coins in 2 levels in a row) and one task that
+   needs Endless. The set bonus is days away.
+   - Make set 1 five quick wins for the first session or two: play 3 runs, clear level 1, reach the 50% gate,
+     equip a character, and so on. The current set moves to set 2.
+   - It's one switch case in Assets/Challenges/Challenges.cs (Generate, case 0) and only affects new saves.
+
+3. THE DEATH SCREEN COMPARES YOU AGAINST THE WRONG RECORD
+   In level runs, BEST is one number for the whole game (RunnerHUD.cs, BestKey, ~line 201), so a death on
+   level 5 shows "1 / BEST 714".
+   - That means "Only N points to a new Best...", the best one-more-try line, almost never shows on the level
+     a player is stuck on.
+   - In level runs, make the big line about this level's record ("62% - record 71%", "3 legs short!").
+     The journey strip already has that data.
+
+4. ENDLESS AND STARS ARE HIDDEN
+   Tapping a level plays it. Endless is only on the card you get by HOLDING a level, and most players will
+   never try that.
+   - Yet the top bar shows "0/57" stars (stars only come from Endless), and 6 of the 16 challenge types are
+     Endless ones.
+   - Fix: a small infinity chip on cleared levels, or make the stars open the card.
+
+5. THE REVIVE OFFER IS RANDOM
+   Revive312 offers it on a random third of deaths (OfferChance), wherever you died. Dying 5 s into a level
+   can get the offer while dying at 95% may not.
+   - Offer it when the death hurts: past roughly 40% of the level, past your record, or in a multi-level run.
+   - This also gives diamonds a purpose (right now revive and 2x coins are their only uses) and sets up the
+     planned rewarded-ad continue.
+
+6. NOTHING NEW AFTER THE 19 LEVELS
+   A good player finishes the campaign in a few days. A DAILY RUN would be cheap: the path generator already
+   supports a fixed seed (DynamicPathGenerator.SeedRuns in DynamicPathGenerator.Analysis.cs).
+   - Everyone gets the same track today: one world plus a twist (fast mode, one-side, forks). Add a streak and
+     a reward, and a Game Center leaderboard later.
+   - This covers "changes pretty often" for the long term.
+
+==========================================================================================
+ON DIFFICULTY
+==========================================================================================
+The logic is there, but only real players can tell you if it's right. The telemetry events already logged
+(level_end, quit_after_death, death_streak) are enough. Rough targets for soft launch:
+- Levels 1-3 cleared in 3 tries or fewer by most players.
+- Middle levels take about 2-4 attempts.
+- Watch any level where quitting after a death jumps compared to its neighbours.
+
+==========================================================================================
+SMALL IMPROVEMENTS
+==========================================================================================
+- Add a GO button on each challenge row that launches the right level or mode.
+- Put a dot on SHOP when a new character becomes affordable. Add a "2,300 more coins for Nyx" bar on the death
+  screen. Coins from runs (about 175 per level) feel tiny next to 10,000-coin unlocks.
+- Fixed modes have no help when you're stuck. After about 5 deaths in a row on one level, show a one-time
+  "Try Auto for this level?" card.
+- Store review prompt: there isn't one. Ask after a happy moment, like the 3rd level unlock.
+- Unfair legs at top speed: the logs show 10 legs laid faster than a human can react, at about 30 u/s in very
+  long runs. ValidateLeg (DynamicPathGenerator.TimeBudget.cs) only logs them. It could lengthen the leg instead.
+- Debug label on Development builds: "CAMERA M - PREVIEW (active)" shows at the top of the tutorial
+  (CameraParentRotator.Modes.cs). If testers get those builds, they'll see it.
+
+==========================================================================================
+EFFORT
+==========================================================================================
+Items 2, 3, 4 and 5 are each a few hours of work. Item 1 is the biggest but mostly a port of code that already
+exists in git.

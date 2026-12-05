@@ -5,7 +5,8 @@ using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Tools > Journey Menu > Bake Level Postcards (in Play mode): each level's own look for the journey map. For every level of
-/// CheckpointSet_3_12 it starts 3.12 at that level exactly as the menu does (GameLaunchRequest), lets the start settle, hides
+/// the menu's set (CheckpointSet_3_15 since 2026-12-04) it starts the game scene the menu launches (GameLaunchRequest.PlayScene,
+/// 3.15 when it is in the build) at that level exactly as the menu does, lets the start settle, hides
 /// every canvas, renders the real cameras at 1080 x 1920 (UICapture) into Temp/JourneyShots/postcards_raw, then cuts the
 /// band around the run's start and softens it into Resources/JourneyPostcards/Level_NN.png (blurred a little, slightly
 /// desaturated, feathered at top and bottom so neighbouring bands cross-fade on the map).
@@ -15,7 +16,7 @@ using UnityEngine.SceneManagement;
 public static class JourneyPostcardBaker
 {
     public const string OutDir = "Assets/JourneyMenu/Resources/JourneyPostcards";
-    const string SetPath = "Assets/NeonCheckpoints/CheckpointSet_3_12.asset";
+    const string SetPath = "Assets/ChicagoCheckpoint/CheckpointSet_3_15.asset";   // = the journey menu's set
     public static string RawDir => Path.GetFullPath(Path.Combine(Application.dataPath, "../Temp/JourneyShots/postcards_raw"));
     static string RawPath(int level) => Path.Combine(RawDir, "Level_" + level.ToString("00") + ".png");
 
@@ -76,7 +77,7 @@ public static class JourneyPostcardBaker
                 case 0:   // start the level as a menu launch would
                     if (File.Exists(RawPath(level))) File.Delete(RawPath(level));
                     GameLaunchRequest.Set(level);
-                    SceneManager.LoadScene(GameLaunchRequest.GameScene);
+                    SceneManager.LoadScene(GameLaunchRequest.PlayScene);
                     t0 = now;
                     phase = 1;
                     break;

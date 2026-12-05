@@ -21,6 +21,17 @@
 // The words a leg's sign may repeat: NEON, CLUB, RAMEN, HOTEL, SUSHI, DISCO, CINEMA, RADIO.
 static const int kCyLegWords[8] = { 5, 4, 16, 15, 20, 9, 3, 8 };
 
+// CORNER DEPTH (2026-12-04, the user: depth on the corners of the legs, not distracting, keep the bright legs). Stylised
+// depth without real geometry: a fake bevel (the face eases off over the last few % toward each edge, like a rounded
+// block), occlusion where one leg meets the next at a turn, and the neon tubes set IN from the edges so their bloom does
+// not sit on the silhouette (glow on an edge flattens it). Tune here (fractions of one cube):
+static const float kCyBevel     = 0.07;    // bevel width
+static const half  kCyBevelDark = 0.3h;    // how much the deck / end face darkens at the very edge
+static const half  kCyShoulder  = 0.3h;    // the faint highlight where the deck's bevel starts
+static const float kCyTubeInset = 0.1;     // the edge tubes' distance in from the edge (was 0.075 deck / 0.085 side)
+static const half  kCyChase     = 0.6h;    // chase lights on the deck tubes (was 0.9)
+static const half  kCyEndShade  = 0.72h;   // the sides at a leg's ends (1 = off)
+
 // One glyph of the leg's writing at (x along the run, y 0..1 up the band). kind 0 = kana run, else a word (pixel font).
 half CyLegWriting(float x, float y, float serial, int word, bool kana, float aa)
 {
@@ -88,8 +99,13 @@ half3 CyLegColor(float3 posOS, float3 nOS, float3 nWS, float3 wp, half3 col, hal
         float x = lvl && !cap ? u : posOS.x + 0.5;
         float yy = lvl && !cap ? lat : posOS.y + 0.5;
         float rim = min(yy, 1.0 - yy);
-        // the edge where the deck meets a side catches the light: a crisp bright lip, so the deck and its sides part clearly
-        c = lerp(c, c * 1.3h + NlHex(60, 50, 90), SrFill(rim - 0.028, aa));
+        // DEPTH AT THE CORNERS (the user, 12-04: "add depth to the corner of the legs, so it's not very distracting, I like
+        // the bright legs"). The hard bright lip is gone: the deck now ROUNDS over its long edges like a bevelled block -
+        // it eases darker toward the edge (the curve turning away from the light) with one soft shoulder highlight where
+        // the curve starts. The face stays as bright as before; only the last few % toward the edge change.
+        half bev = (half)(1.0 - smoothstep(0.0, kCyBevel, rim));
+        c *= 1.0h - kCyBevelDark * bev * bev;
+        c += NlHex(40, 34, 64) * (half)(kCyShoulder * SrLine(rim - kCyBevel, 0.012, aa));
         c = lerp(c, c * 0.86h, SrLine(frac(x / 2.65 + h2) - 0.5, 0.004, aa / 2.65) * (half)step(0.12, rim));   // panel seams
         // THE RUNNER'S LANE: a dark asphalt strip down the middle of the deck, where the guide line runs and the runner
         // stands - the bright line (and the runner) read against dark, while the lilac rims still say "this is the top"
@@ -101,12 +117,13 @@ half3 CyLegColor(float3 posOS, float3 nOS, float3 nWS, float3 wp, half3 col, hal
             c = lerp(c, c * 0.2h + NlHex(10, 8, 24), SrFill(laneD, aa));
             c = lerp(c, c * 1.25h, SrLine(laneD + 0.012, 0.006, aa) * 0.7h);                // a faint kerb line inside its edge
         }
-        half tl = SrLine(rim - 0.075, 0.012, aa);
-        c = lerp(c, tube * 1.5h * glowMul, tl * 0.85h);                                        // the rim tube
-        // chase lights on the tube, running toward the leg's end
+        // the rim tube, set in from the edge (kCyTubeInset) so its bloom no longer sits ON the corner and flattens it
+        half tl = SrLine(rim - kCyTubeInset, 0.012, aa);
+        c = lerp(c, tube * 1.5h * glowMul, tl * 0.85h);
+        // chase lights on the tube, running toward the leg's end (softer: moving lights on the corners caught the eye)
         float cl = frac(x / 0.9 - t * 0.9);
-        half chase = SrFill(length(float2((cl - 0.5) * 0.9, rim - 0.075)) - 0.028, aa) * (half)step(cl, 0.98);
-        c = lerp(c, NlHex(255, 255, 255) * 1.8h * glowMul, chase * (half)smoothstep(0.0, 0.6, x) * 0.9h);
+        half chase = SrFill(length(float2((cl - 0.5) * 0.9, rim - kCyTubeInset)) - 0.026, aa) * (half)step(cl, 0.98);
+        c = lerp(c, NlHex(255, 255, 255) * 1.5h * glowMul, chase * (half)smoothstep(0.0, 0.6, x) * kCyChase);
         return c;
     }
     if (nWS.y < -0.6) return c * 0.8h;
@@ -145,7 +162,10 @@ half3 CyLegColor(float3 posOS, float3 nOS, float3 nWS, float3 wp, half3 col, hal
     {
         float2 q = float2(lat, v) - 0.5;
         float fr = 0.5 - max(abs(q.x), abs(q.y));
-        c = lerp(c, tube * 1.5h * glowMul, SrLine(fr - 0.08, 0.014, aa));
+        // the end face rounds into the deck and sides like the long edges do; its frame tube sits inside the bevel
+        half bev = (half)(1.0 - smoothstep(0.0, kCyBevel * 1.2, fr));
+        c *= 1.0h - kCyBevelDark * 1.1h * bev * bev;
+        c = lerp(c, tube * 1.3h * glowMul, SrLine(fr - kCyTubeInset - 0.02, 0.013, aa));
         return c;
     }
 
@@ -155,8 +175,11 @@ half3 CyLegColor(float3 posOS, float3 nOS, float3 nWS, float3 wp, half3 col, hal
     c = lerp(c, c * 0.84h, SrLine(frac(u / 1.9 + h3) - 0.5, 0.003, aa / 1.9));           // panel seams
     // DEPTH: the side darkens toward its foot, its top edge catches the light, a neon tube just under it outlines the leg
     c *= (half)lerp(0.62, 1.0, smoothstep(0.0, 0.45, v));
-    c = lerp(c, c * 1.45h + NlHex(40, 30, 60), SrFill(0.972 - v, aa));
-    c = lerp(c, tube * 1.6h * glowMul, SrLine(v - 0.915, 0.012, aa));
+    // the top edge rounds UP into the deck (12-04, replaces the crisp bright lip): over the last few % the side ramps toward
+    // the deck's light - strongly on the lit side, a soft rim on the shade side - so the corner reads as a curve, not a line
+    half topB = (half)smoothstep(1.0 - kCyBevel, 1.0, v);
+    c = lerp(c, c * lerp(1.12h, 1.35h, sideLit) + NlHex(30, 24, 50), topB * topB);
+    c = lerp(c, tube * 1.6h * glowMul, SrLine(v - (1.0 - kCyTubeInset), 0.012, aa));
 
     // the long sign: from 0.55 in from each end of the leg (short legs: the whole length)
     float m0 = L > 2.5 ? 0.55 : 0.2;
@@ -192,6 +215,11 @@ half3 CyLegColor(float3 posOS, float3 nOS, float3 nWS, float3 wp, half3 col, hal
         half on = (half)(wh < 0.62 ? 1.0 : 0.0) * (half)(0.85 + 0.15 * sin(t * 0.5 + wi));
         c = lerp(c, lerp(c * 0.55h, wc * 1.3h * glowMul, on), win);
     }
+    // the leg's ends (12-04): the side eases darker over its last ~third of a cube at both ends - where it meets the next
+    // leg at a turn (an inside corner: ambient occlusion) or rounds off into its end face (an outside corner) - so every
+    // turn's corner reads as a solid block, and the top tube fades into the corner instead of glaring there
+    float endD = min(u, L - u);
+    c *= (half)lerp(kCyEndShade, 1.0h, (half)smoothstep(0.0, 0.32, endD));
     return c;
 }
 

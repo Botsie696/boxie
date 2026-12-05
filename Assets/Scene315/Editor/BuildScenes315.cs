@@ -5,7 +5,8 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// The build's scene list for a 3.15 build: only the scenes the game opens - JourneyMenu (menu, scene 0), 3.15 (the game:
+/// The build's scene list for a 3.15 build: only the scenes the game opens - the BOSS GAMES splash (scene 0, a cold start
+/// only: BossSplash), JourneyMenu (the menu it opens onto), 3.15 (the game:
 /// GameLaunchRequest.PlayScene picks it whenever it is in the list) and the 3.13 tutorial (HOW TO PLAY replay). The other
 /// scenes in the normal list (old prop camera looks, MainUi, 3.12) are never opened by the game but shipped everything they
 /// reference - about 540 MB (Optimization_Notes_3.12.txt, S1). Nothing is deleted or changed in any scene or asset.
@@ -19,12 +20,13 @@ public static class BuildScenes315
     public const string SavedFile = "BuildScenes_saved_before_3_15.txt";
     public static readonly string[] Set315 =
     {
+        "Assets/BossSplash/BossSplash.unity",
         "Assets/JourneyMenu/JourneyMenu.unity",
         "Assets/MainScene prop camera 3.15.unity",
         "Assets/MainScene prop camera 3.13 tutorial.unity",
     };
 
-    [MenuItem("Tools/Build Scenes/Use 3.15 Set (Journey Menu + 3.15 + Tutorial)")]
+    [MenuItem("Tools/Build Scenes/Use 3.15 Set (Splash + Journey Menu + 3.15 + Tutorial)")]
     static void Use315Menu() => Debug.Log("[BuildScenes315] " + Use315());
 
     [MenuItem("Tools/Build Scenes/Restore Saved List")]

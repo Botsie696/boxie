@@ -84,7 +84,7 @@ public class CloseCallFX : MonoBehaviour
         scoreT = 0f;
         if (showPopup && popup != null)
         {
-            if (plusText != null) plusText.text = "+" + Mathf.Max(1, gen != null ? gen.CloseCallStreak : 1);   // the streak: +1, +2, +3 ...
+            if (plusText != null) plusText.text = "+" + Mathf.Max(1, gen != null ? gen.LastCloseCallDiamonds : 1);   // the diamonds paid (other scenes: the streak +1, +2, +3 ...; 3.15: +1, +1, +2 ...)
             popupT = 0f;
             popup.gameObject.SetActive(true);
         }

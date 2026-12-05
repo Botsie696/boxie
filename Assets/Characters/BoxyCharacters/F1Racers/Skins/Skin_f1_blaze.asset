@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_f1_blaze
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: f1_blaze
+  displayName: Blaze
+  tagline: Red mist. Green light. Gone.
+  rarity: 3
+  price: 85000
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 98ae8a2ea579a24458a32c1f701f4630, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.8901961, g: 0.07058824, b: 0.17254902, a: 1}
+  characterPrefab: {fileID: 7269405524845798071, guid: 2955b2e6d80dd2349adf05cceedbd3ae, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 0.9529412, b: 0.76862746, a: 1}
+  trailMid: {r: 1, g: 0.2901961, b: 0.101960786, a: 1}
+  trailTail: {r: 0.9, g: 0.1, b: 0.05, a: 0}
+  attachedParticles: {fileID: 2769519415389263906, guid: 3a7ad9dd621e3f6489d350a235a49053, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 705251440335051181, guid: 2854113eda0db5d42bc2bd777f96e7db, type: 3}

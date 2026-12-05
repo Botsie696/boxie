@@ -243,7 +243,7 @@ public static class SaveSystem
     // ------------------------------------------------------------------ checkpoints
 
     /// <summary>Coins paid for each newly unlocked level (RecordCheckpoint).</summary>
-    public const int LevelUnlockReward = 10000;
+    public const int LevelUnlockReward = 5000;
 
     /// <summary>DEBUG "UNLOCK ALL" (difficulty pop-up, journey menu's ALL LEVELS): every level reads unlocked while on, and
     /// every character reads owned (AllSkinsOpenDebug). The real progress and purchases are never touched
@@ -387,6 +387,7 @@ public static class SaveSystem
         SaveSettings keepSettings = Data.settings;
         ControlMode keepControls = ControlSettings.Mode;
         DifficultyMode312 keepDifficulty = DifficultySettings312.Mode;
+        string keepAbForce = StartLevelAB.DebugForce;   // a forced start-level A/B group (debug) stays forced
 
         // PlayerPrefs hold the tutorial / hint flags, every best score (keys built from scene + level), death counts
         // and the debug unlock switches: all progress, so all of it goes; the two preferences are put back below.
@@ -394,6 +395,7 @@ public static class SaveSystem
         ControlSettings.Mode = keepControls;
         DifficultySettings312.Mode = keepDifficulty;
         PlayerPrefs.Save();
+        StartLevelAB.AfterReset(keepAbForce);   // a new player again: the start-level group is rolled again
         AdaptiveEasing.Forget();
 
         // what the auto difficulty / skill profile learned about this player

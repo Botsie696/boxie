@@ -98,16 +98,17 @@ public partial class DynamicPathGenerator
     [Tooltip("3.12: tight runway tails (stations right to the end, one gap of clear run) also on the normal levels from this level index on (2 = level 3). The old fixed tail left a long empty stretch after the last obstacle on levels 3-8.")]
     public int tightRunway312FromLevel = 2;
     bool TightRunways312At(int serial) => obstacleDesigns312 && tightRunwayTail312 && !obstacleTestMode
-        && (neonRunways || RealLevelOf312(serial) >= tightRunway312FromLevel);
+        && (neonRunways || RealLevelOf312(serial) + RealLevelShift >= tightRunway312FromLevel);   // real level (start-level A/B)
     [Tooltip("(unused: the levels come from NeonLevelsController.neonRunways)")]
     public int tightRunwayTailFromLevel = 10;
 
     /// <summary>Tail seconds of a runway at this serial: one station gap on the neon levels, else the given default.</summary>
     float RunwayTail312(int serial, float fallback)
     {
-        if (!TightRunways312At(serial)) return fallback;
+        if (!TightRunways312At(serial)) return ChainTail315(serial, fallback);
         float half = TB ? difficultyProfile.MinLegSeconds(2, serial, false) : 0.5f;
-        return Mathf.Max(obstacleLegGlideOutSeconds, half * 0.55f);   // about one station gap of clear run after the last station
+        // about one station gap of clear run after the last station (3.15: longer before a chained leg, for the camera's turn)
+        return ChainTail315(serial, Mathf.Max(obstacleLegGlideOutSeconds, half * 0.55f));
     }
     [Tooltip("3.12 fast slider: its speed as a share of the runner's (closing speed = 1 + this).")]
     public float dartApproach312 = 1f;
@@ -280,7 +281,7 @@ public partial class DynamicPathGenerator
         if (themeSet312 == null)
         {
             var rc = FindAnyObjectByType<CheckpointRunController>();
-            if (rc != null) themeSet312 = rc.checkpoints;
+            if (rc != null) themeSet312 = StartLevelAB.Map(rc.checkpoints);   // start-level A/B group B: the shifted copy
             if (themeSet312 == null) return ObstacleTheme312.Totem;
         }
         CheckpointProfile p = endlessLevel > 0 ? themeSet312.Get(endlessLevel) : themeSet312.ForPortal(level);
@@ -310,6 +311,8 @@ public partial class DynamicPathGenerator
         else if (sliderBody312 && theme312 == ObstacleTheme312.NeonBollard) bodyTheme = ObstacleTheme312.HoverTruck;
         else if (sliderBody312 && theme312 == ObstacleTheme312.SeaMines) bodyTheme = ObstacleTheme312.Submarine;   // Atlantis
         else if (sliderBody312 && theme312 == ObstacleTheme312.LifeguardTower) bodyTheme = ObstacleTheme312.CruiserCar;   // Ocean Drive
+        else if (sliderBody312 && theme312 == ObstacleTheme312.WaterTank) bodyTheme = ObstacleTheme312.LTrainCar;   // Chicago (3.15)
+        else if (sliderBody312 && theme312 == ObstacleTheme312.TyreStack) bodyTheme = ObstacleTheme312.F1Car;      // Las Vegas (3.15)
         // Ocean Drive: the standing obstacles (not the L, not the moving / spinning ones) are palms - a design and an
         // angle of their own each, swaying in the wind.
         bool palm = !sliderBody312 && palmStanding312 && bodyTheme == ObstacleTheme312.LifeguardTower;

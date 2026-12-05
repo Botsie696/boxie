@@ -32,6 +32,12 @@ using Segment = DynamicPathGenerator.Segment;
 ///   The end      3.13 first run: after the practice corners "YOU'RE READY!", fade to black, the game scene loads.
 ///                3.14 (added at run time, AutoAdd; seamlessFinish): the same words pop over the running game and level 1
 ///                simply carries on - no freeze, no load, nothing to tap.
+///   3.15         (2026-12-04, the game scene; added at run time) the side rolls are taught rolling along a starter bridge
+///                that keeps growing until they are done, then the first corner comes (starterBridge). First run (a cold
+///                start or RESET goes splash -> here, BossSplash): "YOU'RE READY!" over the running game and level 1 carries
+///                on, no freeze (firstRunToMenu = true: black, then the journey menu instead). The
+///                menu's "?" (Tut313Replay) plays level 1 here with the lessons, leaves the saved flag alone, and after
+///                "YOU'RE READY!" level 1 carries on. The tutorial's legs get a wider close-call window (forgiveness).
 ///
 /// The tutorial's see-through ghost runner is hidden (the buddy does that job). Paused: frozen. Restart / track relaid:
 /// everything starts over. The only input change is the "either way" rule; time is only touched by the end card.
@@ -62,6 +68,36 @@ public class Tut313Buddy : MonoBehaviour
     public float hopCubes = 0.85f;
     public bool hideGhostRunner = true;
     public bool sounds = true;
+
+    [Header("Lesson track (2026-12-04)")]
+    [Tooltip("A fixed 10-leg lesson track worked out so that at every taught corner the arrows sit on a side the camera can see and the half of the screen to tap is the side the arrows are on (the camera turns between legs to keep it so). Off = the classic 9-leg track with its obstacle.")]
+    public bool cornerPlan = true;
+    [Tooltip("Headings of legs 1..9 in the first leg's frame (F forward, B back, R right, L left, U up, D down). Corner taps: L R L R R, stay, flip, L, R.")]
+    public string planHeadings = "LUBRULUBR";
+    [Tooltip("Taps each corner needs (must match the headings; checked at start).")]
+    public int[] planTaps = { 1, 1, 1, 1, 1, 0, 2, 1, 1 };
+    [Tooltip("Camera yaw of each leg, degrees from the first leg's heading (one camera zone per lesson leg).")]
+    public float[] planYaws = { 45f, -45f, -45f, -45f, 45f, 45f, -45f, -45f, -45f, -45f };
+    [Tooltip("Cubes in each of the 10 legs (checked clear of each other). Legs 1, 4 and 6 start with a camera turn, so they are longer: the turn settles before the corner. The last one is the long \"YOU'RE READY!\" leg, where the speed comes up to the game's.")]
+    public int[] planLegCubes = { 24, 28, 20, 20, 28, 20, 28, 20, 20, 32 };
+    [Tooltip("Corners whose arrows get a thin guide line along the face; after these the line is gone.")]
+    [Range(0, 8)] public int guideLineCorners = 2;
+    [Tooltip("Legs that keep the white centre line (the screen halves); from the next leg on it is gone.")]
+    [Range(0, 8)] public int centreLineLegs = 2;
+    [Tooltip("The tap prompt comes up this far along each lesson leg (0.5 = halfway). 0 = only by time, as before.")]
+    [Range(0f, 0.9f)] public float promptAtLegFraction = 0.5f;
+    [Tooltip("The tap prompt comes up as soon as the runner is this many cubes into a lesson leg (0 = off: the halfway rule above).")]
+    [Range(0f, 10f)] public float promptAfterCubes = 2.5f;
+    [Tooltip("Lesson speed on the first leg, as a share of the game's starting speed (replaces lessonSpeedFactor with the lesson track).")]
+    [Range(0.3f, 1f)] public float planStartSpeed = 0.62f;
+    [Tooltip("Each lesson leg is this much faster than the one before (0.04 = +4 % of the first leg's speed per leg).")]
+    [Range(0f, 0.15f)] public float planSpeedStepPerLeg = 0.04f;
+    [Tooltip("During the lessons a camera turn takes at most this long (seconds; the game's own is ~2.4). The early prompt waits for the turn, so this sets how soon it can come on a turning leg.")]
+    [Range(0f, 3f)] public float planCameraTurnSeconds = 0.7f;
+    [Tooltip("Legs whose coins sit only just before the corner; later legs carry a run in the middle - always on the side the corner needs.")]
+    [Range(0, 9)] public int cornerCoinLegs = 3;
+    [Tooltip("\"YOU'RE READY!\" the moment the runner comes round onto the last (long) leg - no practice corners after the lessons.")]
+    public bool readyAtHandover = true;
 
     [Header("Pace (this scene only)")]
     [Tooltip("Runner speed during the lessons, as a share of the normal starting speed (TutorialManager's own default is 0.7).")]
@@ -128,11 +164,52 @@ public class Tut313Buddy : MonoBehaviour
     public int replayCorners = 0;
     [Tooltip("One short line at the top saying where to be (only in the replay).")]
     public bool replayCaption = true;
+    [Tooltip("After a miss in the lessons, a line of text says why (\"TAP BEFORE THE CORNER\", \"WRONG SIDE...\") from the fall until the replayed corner is made - first run and menu replay.")]
+    public bool missText = true;
+    [Tooltip("A missed lesson corner rewinds to the START of that leg (not just before the corner), so the leg and its prompt are played again.")]
+    public bool missReplaysWholeLeg = true;
+
+    [Header("3.15: starter bridge, first run, How to play (2026-12-04)")]
+    [Tooltip("3.15: the side-roll lesson (tap left / right) is played ROLLING along a straight starter bridge that keeps growing until it is done; only then does the bridge end and the first corner - the first side to pick - come.")]
+    public bool starterBridge = true;
+    [Tooltip("The bridge's pace, as a share of the first lesson leg's speed.")]
+    [Range(0.4f, 1f)] public float bridgeSpeedShare = 0.75f;
+    [Tooltip("Seconds of plain rolling before the first side prompt (counted from the UI being in after the quiet opening; without one, from the splash opening).")]
+    [Range(0f, 4f)] public float bridgeFirstPromptSeconds = 0.4f;
+    [Tooltip("3.15 quiet opening: for this long (once the splash opens) only the world is on screen - no HUD, no hints - and no tap is taken, while the runner already rolls. 0 = off.")]
+    [Range(0f, 3f)] public float quietStartSeconds = 1.2f;
+    [Tooltip("Then the UI slowly rises into place, fading up, over this long (taps are taken once it is in).")]
+    [Range(0.2f, 2f)] public float uiRiseSeconds = 0.8f;
+    [Tooltip("How far below its place the UI starts its rise (canvas units).")]
+    [Range(0f, 120f)] public float uiRiseUnits = 40f;
+    [Tooltip("The tutorial's hints (thumbs, seam, captions) rise this much after the rest of the UI.")]
+    [Range(0f, 1f)] public float uiHintsAfterSeconds = 0.25f;
+    [Tooltip("The halves asked for on the bridge, in order (-1 left, 1 right): left side, back on top, right side, back on top - round both sides of the beam.")]
+    public int[] bridgeSides = { -1, 1, 1, -1 };
+    [Tooltip("While it grows, the bridge reaches this many cubes past the runner (beyond the full-size track, so new cubes grow in).")]
+    [Range(16, 60)] public int bridgeAheadCubes = 32;
+    [Tooltip("The longest the bridge gets: a player who does nothing for that long rolls to a stop before its end and it waits for the tap.")]
+    [Range(60, 400)] public int bridgeMaxCubes = 200;
+    [Tooltip("When the side rolls are done the bridge still runs at least this many cubes before its corner.")]
+    [Range(10, 40)] public int bridgeTailCubes = 22;
+    [Tooltip("The first corner (at the bridge's end) is prompted once it is this many cubes away.")]
+    [Range(6f, 30f)] public float bridgeCornerPromptCubes = 14f;
+    [Tooltip("3.15 first run: after \"YOU'RE READY!\" the screen goes black and the journey menu opens. Off (user 2026-12-04): the card pops over the running game and level 1 carries on - no freeze, no menu.")]
+    public bool firstRunToMenu = false;
+    [Tooltip("3.15: the close-call rescue window, its reach and the early-tap buffer are this many times wider on the tutorial's legs (first run and How to play).")]
+    [Range(1f, 2.5f)] public float forgiveness = 1.5f;
+    [Tooltip("Legs (from the bridge, leg 0) that get the wider window; from this leg on it is the game's own.")]
+    [Range(0, 30)] public int forgivingLegs = 10;
 
     /// <summary>Game scenes that get this guide at run time, when a player still has the tutorial to do (AutoAdd).</summary>
     public static readonly string[] AutoScenes = { GameLaunchRequest.CameraTestScene, GameLaunchRequest.BranchTestScene };
     /// <summary>Added by AutoAdd (not a scene object): no 3.12 parity switches, no menu replay.</summary>
     [System.NonSerialized] public bool autoAdded;
+    /// <summary>Added at run time to 3.15 (the game scene): the starter bridge, the first run's end in the menu, How to play
+    /// and the wider window are only ever on here.</summary>
+    [System.NonSerialized] public bool in315;
+    /// <summary>3.15: this load is the menu's "How to play" (set by AutoAdd).</summary>
+    [System.NonSerialized] public bool autoReplay;
 
     [Header("Input")]
     [Tooltip("In the lessons, a corner that needs the opposite face takes taps on either half.")]
@@ -179,6 +256,7 @@ public class Tut313Buddy : MonoBehaviour
     Tut313Prints marks;
     Tut313FaceGlow glow;
     Tut313Emphasis emphasis;
+    TurnFaceArrows arrowsRef;
     Tut313RunnerXray xray;
     float xrayA;
     float glowFlash, emphasisLevel;
@@ -224,16 +302,22 @@ public class Tut313Buddy : MonoBehaviour
     /// </summary>
     public static void AutoAdd(Scene s)
     {
-        if (System.Array.IndexOf(AutoScenes, s.name) < 0 || TutorialManager.Completed) return;
+        if (System.Array.IndexOf(AutoScenes, s.name) < 0) return;
+        bool in315 = s.name == GameLaunchRequest.BranchTestScene;
+        // 3.15: the menu's "?" (How to play) loads level 1 here and asks for the lessons whatever the saved flag says.
+        bool howToPlay = in315 && Tut313Replay.Consume();
+        if (TutorialManager.Completed && !howToPlay) return;
         if (FindFirstObjectByType<Tut313Buddy>(FindObjectsInactive.Include) != null) return;
         var go = new GameObject("Tut313Buddy (auto)");
         go.SetActive(false);   // its fields are set before it wakes
         var b = go.AddComponent<Tut313Buddy>();
         b.autoAdded = true;
+        b.in315 = in315;
+        b.autoReplay = howToPlay;
         b.replayTutorialInEditor = false;   // runs for a player who has not done it, never on every Play
         b.seamlessFinish = true;
         go.SetActive(true);    // Awake now, before TutorialManager's (it reads lessonViewFromRight)
-        Debug.Log("[Tut313] guide added to " + s.name + " (tutorial not done yet)");
+        Debug.Log("[Tut313] guide added to " + s.name + (howToPlay ? " (How to play)" : " (tutorial not done yet)"));
     }
 
     void Awake()
@@ -245,7 +329,8 @@ public class Tut313Buddy : MonoBehaviour
 
         // Scene objects wake before TutorialManager is spawned (AfterSceneLoad): clearing the flag here makes this very
         // load run the lessons. Start puts it back (TutorialManager only reads it in its Awake).
-        replay = !autoAdded && Tut313Replay.Consume();
+        // (3.15's How to play was taken by AutoAdd; 3.14 has none.)
+        replay = autoAdded ? autoReplay : Tut313Replay.Consume();
         bool force = replay;
 #if UNITY_EDITOR
         force |= replayTutorialInEditor;
@@ -270,10 +355,90 @@ public class Tut313Buddy : MonoBehaviour
 
         // Longer lesson legs (the generator lays the scripted track in its Start, after this). Same count as the
         // lesson plan or it is left alone.
-        if (lessonLegs != null && gen.lessonLegCubes != null && lessonLegs.Length == gen.lessonLegCubes.Length)
+        if (PlanOk)
+        {
+            gen.lessonLegCubes = (int[])planLegCubes.Clone();
+            gen.tutorialPlanHeadings = planHeadings;
+            gen.tutorialPlanTaps = (int[])planTaps.Clone();
+            gen.tutorialPlanYaws = (float[])planYaws.Clone();
+            gen.tutorialCornerCoinLegs = cornerCoinLegs;
+        }
+        else if (lessonLegs != null && gen.lessonLegCubes != null && lessonLegs.Length == gen.lessonLegCubes.Length)
             gen.lessonLegCubes = (int[])lessonLegs.Clone();
-        // Brighter cues: TutorialManager (spawned after scene load, after this Awake) reads the style it is given.
-        if (brighterArrows) emphasis = new Tut313Emphasis(gen, faceGlow || !arrowLane);
+        // 3.15: the opening leg is the starter bridge (it only grows while the tutorial runs and L0 is not done).
+        if (Bridge)
+        {
+            gen.tutorialBridge = true;
+            gen.tutorialBridgeLearned = false;
+            // laid at its growing length from the start, so nothing pops in at the far end on the first frames
+            gen.lessonLegCubes[0] = Mathf.Max(gen.lessonLegCubes[0], bridgeAheadCubes);
+            gen.tutorialBridgeAheadCubes = bridgeAheadCubes;
+            gen.tutorialBridgeMaxCubes = Mathf.Max(bridgeMaxCubes, planLegCubes[0] + 8);
+            gen.tutorialBridgeTailCubes = bridgeTailCubes;
+            // The quiet opening: the world first, then the UI rises in (from the first frame: nothing shows before it).
+            if (quietStartSeconds > 0f)
+                TutorialQuietCurtain.Begin(gameObject.scene, quietStartSeconds, uiRiseSeconds, uiRiseUnits, uiHintsAfterSeconds);
+        }
+        // The cues: TutorialManager (spawned after scene load, after this Awake) reads the style it is given. The guide
+        // line under the arrows stays possible with the plan (it shows on its first corners only).
+        if (brighterArrows) emphasis = new Tut313Emphasis(gen, faceGlow || (!arrowLane && !PlanOk));
+    }
+
+    // The plan is self-consistent: 9 headings, 9 corner tap counts, 10 leg yaws and lengths.
+    bool PlanOk => cornerPlan && planHeadings != null && planTaps != null && planYaws != null && planLegCubes != null
+                   && planLegCubes.Length == planHeadings.Length + 1 && planTaps.Length == planHeadings.Length
+                   && planYaws.Length == planLegCubes.Length;
+
+    // 3.15 with the lesson track: L0 on the starter bridge.
+    bool Bridge => in315 && starterBridge && PlanOk;
+
+    // 3.15 only: the bridge, How to play's own flag rule (first run as before: the hand-over saves it).
+    void ApplyStarterTo(TutorialManager m)
+    {
+        if (m == null || !in315) return;
+        m.saveCompletion = !replay;
+        if (!Bridge) return;
+        m.bridgeL0 = true;
+        m.bridgeSpeedShare = bridgeSpeedShare;
+        m.bridgeFirstPromptSeconds = bridgeFirstPromptSeconds;
+        m.bridgeSides = bridgeSides != null && bridgeSides.Length > 0 ? (int[])bridgeSides.Clone() : null;
+        m.bridgeCornerPromptCubes = bridgeCornerPromptCubes;
+    }
+
+    /// <summary>The lessons along the plan's corners: two held corners (the world waits for the right tap), one with
+    /// everything shown but every tap taken, hints fading over two, a corner that needs no tap, the flip (held), then
+    /// the arrows alone. Corner 9 runs onto the "YOU'RE READY!" leg.</summary>
+    static readonly TutorialManager.Lesson[] PlanLessons =
+    {
+        TutorialManager.Lesson.L1_Guided, TutorialManager.Lesson.L1_Guided, TutorialManager.Lesson.L2_SeeWhatHappens,
+        TutorialManager.Lesson.L3_HintsFade1, TutorialManager.Lesson.L3_HintsFade2, TutorialManager.Lesson.L5_NoTap,
+        TutorialManager.Lesson.L6_FlipGuided, TutorialManager.Lesson.L4_NormalCue, TutorialManager.Lesson.L4_NormalCue
+    };
+
+    void ApplyPlanTo(TutorialManager m)
+    {
+        if (m == null || !PlanOk) return;
+        var lessons = new TutorialManager.Lesson[planTaps.Length];
+        for (int i = 0; i < lessons.Length; i++)
+        {
+            TutorialManager.Lesson l = PlanLessons[Mathf.Min(i, PlanLessons.Length - 1)];
+            // the lesson must suit the corner: a no-tap corner gets the hands-off lesson, a flip the flip lesson
+            if (planTaps[i] == 0) l = TutorialManager.Lesson.L5_NoTap;
+            else if (planTaps[i] == 2) l = TutorialManager.Lesson.L6_FlipGuided;
+            else if (l == TutorialManager.Lesson.L5_NoTap || l == TutorialManager.Lesson.L6_FlipGuided) l = TutorialManager.Lesson.L4_NormalCue;
+            lessons[i] = l;
+        }
+        m.lessonPlan = lessons;
+        m.obstacleLesson = false;
+        m.guideLineCorners = guideLineCorners;
+        m.seamCorners = centreLineLegs;
+        m.promptAtLegFraction = promptAtLegFraction;
+        m.promptAfterCubes = promptAfterCubes;
+        m.tutorialSpeedFactor = planStartSpeed;
+        m.legSpeedStep = planSpeedStepPerLeg;
+        m.rewindWholeLeg = missReplaysWholeLeg;
+        var rig = FindFirstObjectByType<CameraParentRotator>();
+        if (rig != null) rig.tutorialTurnSeconds = planCameraTurnSeconds;
     }
 
     void Start()
@@ -290,6 +455,8 @@ public class Tut313Buddy : MonoBehaviour
             {
                 tm.tutorialSpeedFactor = lessonSpeedFactor;
                 tm.promptLeadExtra = promptEarlierSeconds;   // the tap prompt a little before the last moment
+                ApplyPlanTo(tm);
+                ApplyStarterTo(tm);
             }
         }
         lastCorners = runner.CornersMadeThisRun;
@@ -317,6 +484,7 @@ public class Tut313Buddy : MonoBehaviour
         {
             runner.TapTaken -= OnTap;
             if (myFilter != null && runner.tutorialInputFilter == myFilter) runner.tutorialInputFilter = origFilter;
+            if (in315) runner.tutorialForgiveness = 1f;
         }
         if (readyCard != null && readyCard.EndsInBlack)
         {
@@ -408,6 +576,13 @@ public class Tut313Buddy : MonoBehaviour
         if (runner == null || gen == null) return;
         float dtU = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
         if (cam == null || !cam.isActiveAndEnabled) cam = Camera.main;
+        // 3.15: a wider close-call window on the tutorial's legs (the bridge = leg 0 .. forgivingLegs - 1); the game's own
+        // from then on (a track laid again after the tutorial has no tutorial legs: normal at once).
+        if (in315)
+        {
+            int fl = gen.TutorialLegOf(gen.PlayerSegment);
+            runner.tutorialForgiveness = fl >= 0 && fl < forgivingLegs ? Mathf.Max(1f, forgiveness) : 1f;
+        }
 
         if (readyCard != null)
         {
@@ -420,7 +595,12 @@ public class Tut313Buddy : MonoBehaviour
         {
             tmSearchT = Time.unscaledTime + 0.25f;
             tm = FindFirstObjectByType<TutorialManager>();
+            ApplyPlanTo(tm);
+            ApplyStarterTo(tm);
         }
+        // Lessons: only the corner in hand is marked (no arrows further on to follow by mistake).
+        if (arrowsRef == null) arrowsRef = gen.GetComponent<TurnFaceArrows>();
+        if (arrowsRef != null) arrowsRef.tutorialCurrentOnly = tutorial && PlanOk;
         if (tm != null && tutorial)
         {
             if (rewind == null) rewind = tm.GetComponent<TutorialRewind>();
@@ -454,7 +634,23 @@ public class Tut313Buddy : MonoBehaviour
             phase = PracticeOrDone();
             if (rig != null && shown) { rig.Spin(); Note(5, 0.5f); }
             lastCorners = runner.CornersMadeThisRun;
-            if (replay && replayEndDelay < 0f) replayEndDelay = 0.6f;
+            // 3.15 How to play is level 1 of the game with the lessons at its start: it ends like a first run, then plays on.
+            bool howToPlay315 = replay && in315;
+            if (replay && !in315 && replayEndDelay < 0f) replayEndDelay = 0.6f;   // 3.13 How to play: the card, then the menu
+            // The plan ends on its long last leg: "YOU'RE READY!" right there (first run: over the game as it speeds up).
+            else if ((!replay || howToPlay315) && readyAtHandover && PlanOk && readyToGame && readyDelay < 0f && readyCard == null)
+            {
+                phase = Phase.Done;
+                if (!replay)
+                {
+                    practiceDone = Mathf.Max(practiceDone, practiceCorners);
+                    PlayerPrefs.SetInt(PracticeKey, practiceDone);
+                }
+                readyDelay = 0.5f;
+                // The card over the running game, which carries on (3.15 first run / RESET, How to play, 3.14). Only with
+                // firstRunToMenu on does a 3.15 first run go card, black, journey menu instead.
+                readyGoesToMenu = in315 && !replay && firstRunToMenu;
+            }
             Debug.Log("[Tut313] hand-over -> " + phase);
         }
         wasTutorial = tutorial;
@@ -475,7 +671,9 @@ public class Tut313Buddy : MonoBehaviour
         bool paused = TimeScaleMixer.Get(TimeScaleMixer.Source.Pause) <= 0.0001f || runner.pauseInput;
         if (paused) return;   // frozen under the pause screen
 
-        if (phase == Phase.Lessons && lessonCoins) PlaceLessonCoins();
+        // The plan's coins are laid by the generator, on the side each corner needs. The old one-coin-per-leg sat on the
+        // face the runner LANDS on - for a one-tap corner the wrong one - so it is not used with the plan.
+        if (phase == Phase.Lessons && lessonCoins && !PlanOk) PlaceLessonCoins();
         SetBaitCoins(!(noBaitCoinsInPractice && phase == Phase.Practice));
 
         // Menu replay capped at replayCorners: ends after that many corners (after a beat, so the corner is seen).
@@ -483,7 +681,7 @@ public class Tut313Buddy : MonoBehaviour
         if (readyDelay >= 0f && !runner.IsGameOver)
         {
             readyDelay -= dtU;
-            if (readyDelay <= 0f) { ShowReady(); return; }
+            if (readyDelay <= 0f) { ShowReady(readyGoesToMenu); return; }
         }
         if (replayEndDelay >= 0f)
         {
@@ -569,8 +767,25 @@ public class Tut313Buddy : MonoBehaviour
     // rewind, under the pause screen and once the lessons are over.
     void TickCaption(float dtU)
     {
-        if (!replay || !replayCaption || readyCard != null) return;
+        if (readyCard != null) return;
         bool paused = TimeScaleMixer.Get(TimeScaleMixer.Source.Pause) <= 0.0001f || runner.pauseInput;
+        // A missed lesson corner (first run and replay): why, from the fall until the replayed corner is made.
+        TutorialManager.MissReason miss = missText && tm != null && TutorialManager.Running ? tm.LastMiss : TutorialManager.MissReason.None;
+        if (miss != TutorialManager.MissReason.None)
+        {
+            if (caption == null) caption = new Tut313Caption(transform, PickFont());
+            int line = miss == TutorialManager.MissReason.NoTapInTime ? Tut313Caption.MissNoTap
+                     : miss == TutorialManager.MissReason.WrongSide ? Tut313Caption.MissWrongSide
+                     : miss == TutorialManager.MissReason.TappedOnNoTap ? Tut313Caption.MissTappedNoTap
+                     : Tut313Caption.MissFlip;
+            caption.Tick(dtU, !paused, line);
+            return;
+        }
+        if (!replay || !replayCaption)
+        {
+            caption?.Tick(dtU, false, 0);   // a miss line fades out once the corner is made
+            return;
+        }
         bool show = phase == Phase.Lessons && tm != null && TutorialManager.Running && !paused && !runner.IsRebuilding
                     && ReadEnum(FStage, tm, 0) == 1 && !ReadBool(FFailing, tm, false) && !(rewind != null && rewind.Playing);
         int which = Tut313Caption.RollOnto;
@@ -597,8 +812,9 @@ public class Tut313Buddy : MonoBehaviour
 
     // ------------------------------------------------------------------ the end: "you're ready"
 
-    // toMenu: the menu replay is over - a still moment, black, back to the menu. Otherwise the first run's practice is
-    // over: 3.13 - still, black, the real game scene; 3.14 (seamlessFinish) - over the running game, which goes on.
+    // toMenu: the menu replay (3.13) or the 3.15 first run is over - a still moment, black, the menu. Otherwise the first
+    // run's practice is over: 3.13 - still, black, the real game scene; 3.14 / 3.15 How to play (seamlessFinish) - over the
+    // running game, which goes on.
     void ShowReady(bool toMenu = false)
     {
         if (readyCard != null) return;
@@ -617,10 +833,12 @@ public class Tut313Buddy : MonoBehaviour
         if (rig != null && shown && rig.Root.gameObject.activeSelf) { rig.Wave(); rig.Hop(0.6f); }
         if (sounds && GameAudio.I != null) GameAudio.Play(Sfx.Unlock, 0.6f);
         Haptics.MediumImpact();
-        Debug.Log("[Tut313] " + (toMenu ? "how to play done: ready card, then the menu"
+        Debug.Log("[Tut313] " + (toMenu ? (replay ? "how to play done: ready card, then the menu" : "first run done: ready card, then the menu")
                                          : toBlack ? "practice done: ready card, then the real game"
                                                    : "practice done: ready card over the game, which carries on"));
     }
+
+    bool readyGoesToMenu;   // 3.15 first run: the ready card ends in the journey menu (set at the hand-over)
 
     void TickReady(float dtU)
     {

@@ -1,0 +1,46 @@
+{
+  "name": "F1Racer",
+  "fbx": "f1racer.fbx",
+  "tris": 12784,
+  "verts": 6220,
+  "bones": 7,
+  "fps": 30,
+  "clips": [
+    "F1Racer_Blink",
+    "F1Racer_LookAround",
+    "F1Racer_RaceIdle"
+  ],
+  "blendshapes": [],
+  "lid_bones": [
+    "Lid_Lower",
+    "Lid_Upper"
+  ],
+  "eye_bones": [
+    "Eye"
+  ],
+  "eye_look_max_deg": [
+    {
+      "left": 15.0,
+      "right": 15.0,
+      "up": 12.0,
+      "down": 14.0
+    }
+  ],
+  "liveries": [
+    "Blaze",
+    "Nitro",
+    "Viper",
+    "Sunset"
+  ],
+  "textures": {
+    "albedo": [
+      "Textures/F1Blaze_BaseColor.png",
+      "Textures/F1Nitro_BaseColor.png",
+      "Textures/F1Viper_BaseColor.png",
+      "Textures/F1Sunset_BaseColor.png"
+    ],
+    "normal": "Textures/F1Racer_Normal.png",
+    "metallic_smoothness": "Textures/F1Racer_MetallicSmoothness.png"
+  },
+  "notes": "Box body is 1 unit wide, centred in x/y, floor at -0.5 (wings and halo stick out of the 1x1x1 cube). Faces Unity +Z. One mesh for every livery: only the BaseColor changes. Eye bone = look, Lid_Upper / Lid_Lower slerp rest (open) -> *_Closed. Source: BlenderFileCharacterTuner.blend (project root, never in Assets), script .claude/skills/blender-character-tuner/scripts/f1_racers.py."
+}

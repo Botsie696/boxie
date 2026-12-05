@@ -794,9 +794,11 @@ MonoBehaviour:
   blinkEvery: {x: 2.5, y: 6}
   blinkSeconds: 0.14
   browDip: 0.03
-  turretCamShare: 0.7
-  turretMaxYaw: 120
-  turretSmooth: 0.14
+  turretCamShare: 0.6
+  turretMaxYaw: 55
+  turretSmooth: 0.16
+  turretLockedInRun: 0
+  turnWholeBody: 1
   landingSquash: 0.1
   mirrorCubeVisibility: 1
   viewCamera: {fileID: 0}

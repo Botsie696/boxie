@@ -1,0 +1,27 @@
+{
+  "name": "Glim",
+  "fbx": "glim.fbx",
+  "tris": 6314,
+  "verts": 3227,
+  "bones": 20,
+  "hair_chains": 4,
+  "eye_bones": [
+    "Eye"
+  ],
+  "swivel": "EyeSwivel",
+  "lid_bones": [
+    "Lid_Lower",
+    "Lid_Upper"
+  ],
+  "eye_look_max_deg": {
+    "side": 14,
+    "up": 12,
+    "down": 12
+  },
+  "textures": {
+    "albedo": "Textures/Glim_BaseColor.png",
+    "mask": "Textures/Glim_Mask.png"
+  },
+  "design": "a grinning deep-sea anglerfish in electric purple; a glowing lure bobs on its stalk, fins flap in the wind.",
+  "notes": "Body around the 1x1x1 runner cube, centred, faces Unity +Z. EyeSwivel carries eyeball + lids and is turned toward the camera by LivelyEye; Hair_NN_1..3 = wind (CubeCharacterControl) + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend, .claude/skills/blender-character-tuner/scripts/lively_*.py"
+}

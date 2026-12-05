@@ -120,7 +120,7 @@ public partial class DynamicPathGenerator
         cycleIndex = k - 1;
         cycleStartSerial = PortalLegOf(k - 1);
         taughtDecoy = taughtBridge = true;
-        taughtMulti = k >= 2;
+        taughtMulti = k + RealLevelShift >= 2;   // the real level (start-level A/B group B: one more than the position)
         lastHeavyEndSerial = -100;
         breatherFrom = breatherUntil = -1;
         lastDecoySerial = -100;

@@ -121,7 +121,7 @@ public class HudThemer311 : MonoBehaviour
 
     int CurrentCheckpoint() => pathGen != null ? pathGen.PortalsTaken + 1 : 1;
 
-    HudLook LookFor(int cp) => looks[Mathf.Clamp(cp - 1, 0, looks.Length - 1)];
+    HudLook LookFor(int cp) => looks[Mathf.Clamp(CheckpointSet.DesignSlot(cp) - 1, 0, looks.Length - 1)];   // moved levels keep their theme
 
     void Snap(int cp)
     {

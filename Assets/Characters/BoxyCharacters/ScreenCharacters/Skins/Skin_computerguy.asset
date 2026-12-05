@@ -27,7 +27,7 @@ MonoBehaviour:
   trailHead: {r: 0.9019608, g: 0.972549, b: 1, a: 1}
   trailMid: {r: 0.30980393, g: 0.7647059, b: 1, a: 1}
   trailTail: {r: 0.1, g: 0.3, b: 0.6, a: 0}
-  attachedParticles: {fileID: 0}
+  attachedParticles: {fileID: 2542646864871959678, guid: dbc6365c1cb104e48b37485c68ae0a88, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0
   deathBurstPrefab: {fileID: 3661600417227964206, guid: 118afd41ef7176d458d2b4adb8474945, type: 3}

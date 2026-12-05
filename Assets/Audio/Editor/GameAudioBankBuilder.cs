@@ -69,6 +69,9 @@ public static class GameAudioBankBuilder
         new Def(Sfx.ModeSlowLoop,  F("mode_slow_loop"),  0.30f, 0f,    0f,   0f,   1),
         new Def(Sfx.ModeSideIn,    F("mode_side_in"),    0.17f, 0f,    0.5f, 0.5f, 1),
         new Def(Sfx.ModeSideLoop,  F("mode_side_loop"),  0.056f, 0f,   0f,   0f,   1),
+        // last-death marker (LastDeathMarker): stinger ~-17 like a portal; the voice (very dense, ~-8 raw) a little over the music
+        new Def(Sfx.LastDeath,      F("last_death"),       0.42f, 0f,    0f,   1f,   1, duck: 0.35f, duckSec: 1.2f),
+        new Def(Sfx.LastDeathVoice, F("last_death_voice"), 0.30f, 0f,    0f,   1f,   1, duck: 0.5f, duckSec: 1.8f),
     };
 
     // tonal sounds: shifted with each level's music key (GameAudio.KeyShift) - set on every rebuild, it is not tuning
@@ -77,7 +80,7 @@ public static class GameAudioBankBuilder
         Sfx.Switch, Sfx.Flip, Sfx.SwitchHipHop, Sfx.FlipHipHop, Sfx.CloseCall, Sfx.StreakNote, Sfx.Death, Sfx.Portal, Sfx.PowerUp, Sfx.PowerEnd, Sfx.Shield,
         Sfx.Tick, Sfx.Go, Sfx.ReviveOffer, Sfx.Revive, Sfx.UiTap, Sfx.UiBack, Sfx.UiPlay, Sfx.Unlock, Sfx.Challenge,
         Sfx.Reward, Sfx.Buy, Sfx.Equip,
-        Sfx.ModeBoostIn, Sfx.ModeBoostOut, Sfx.ModeFastLoop, Sfx.ModeSlowIn, Sfx.ModeSlowOut, Sfx.ModeSlowLoop, Sfx.ModeSideIn, Sfx.ModeSideLoop,
+        Sfx.ModeBoostIn, Sfx.ModeBoostOut, Sfx.ModeFastLoop, Sfx.ModeSlowIn, Sfx.ModeSlowOut, Sfx.ModeSlowLoop, Sfx.ModeSideIn, Sfx.ModeSideLoop, Sfx.LastDeath,
     };
 
     [System.Serializable] class ManifestVariant { public string name; public string track; public int semis; public float entrySeconds; }

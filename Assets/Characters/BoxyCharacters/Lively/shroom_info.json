@@ -1,0 +1,27 @@
+{
+  "name": "Shroom",
+  "fbx": "shroom.fbx",
+  "tris": 6976,
+  "verts": 3550,
+  "bones": 29,
+  "hair_chains": 7,
+  "eye_bones": [
+    "Eye"
+  ],
+  "swivel": "EyeSwivel",
+  "lid_bones": [
+    "Lid_Lower",
+    "Lid_Upper"
+  ],
+  "eye_look_max_deg": {
+    "side": 14,
+    "up": 10,
+    "down": 12
+  },
+  "textures": {
+    "albedo": "Textures/Shroom_BaseColor.png",
+    "mask": "Textures/Shroom_Mask.png"
+  },
+  "design": "a cheeky toadstool: spotted red cap with glowing spore tassels; the eye wanders round its stem.",
+  "notes": "Body around the 1x1x1 runner cube, centred, faces Unity +Z. EyeSwivel carries eyeball + lids and is turned toward the camera by LivelyEye; Hair_NN_1..3 = wind (CubeCharacterControl) + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend, .claude/skills/blender-character-tuner/scripts/lively_*.py"
+}

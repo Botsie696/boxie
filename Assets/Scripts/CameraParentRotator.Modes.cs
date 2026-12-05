@@ -203,7 +203,8 @@ public partial class CameraParentRotator
         Vector3 runner = player.transform.position;
         Vector3 bf = (pose - runner * f) / (1f - f);          // pose = bf + f * (runner - bf)
         baseFocus = bf;
-        baseYaw = mYaw + mLean;     // mLean is 0 outside D / E
+        baseYaw = mYaw + mLean + ForkLeanNow;     // mLean is 0 outside D / E (ForkLeanNow: 3.15 fork shot, M only)
+        mForkLean = 0f; mForkLeanVel = 0f;
         baseBoom = mBoom;
         Basis(baseYaw, out Vector3 r, out Vector3 u, out Vector3 fw);
         mLean = 0f;
@@ -397,7 +398,7 @@ public partial class CameraParentRotator
     // ------------------------------------------------------------------
     void WriteModePose(float dt, CameraFeelProfile P)
     {
-        float yaw = mYaw + mLean;   // mLean: D / E ambient lean, 0 in A / B
+        float yaw = mYaw + mLean + ForkLeanNow;   // mLean: D / E ambient lean, 0 in A / B; ForkLeanNow: 3.15 fork shot (mode M)
         Basis(yaw, out Vector3 r, out Vector3 u, out Vector3 f);
         float boomTarget = Mathf.Max(boomDistance, pathGen.PlayerZone != null && pathGen.PlayerZone.framingSolved ? pathGen.PlayerZone.optimalBoom : boomDistance);
         mBoom = dt > 0f ? Mathf.SmoothDamp(mBoom, boomTarget, ref mBoomVel, Mathf.Max(0.05f, P.boomSmoothTime)) : boomTarget;

@@ -1,0 +1,27 @@
+{
+  "name": "Knut",
+  "fbx": "knut.fbx",
+  "tris": 11068,
+  "verts": 5628,
+  "bones": 17,
+  "hair_chains": 3,
+  "eye_bones": [
+    "Eye"
+  ],
+  "swivel": "EyeSwivel",
+  "lid_bones": [
+    "Lid_Lower",
+    "Lid_Upper"
+  ],
+  "eye_look_max_deg": {
+    "side": 14,
+    "up": 10,
+    "down": 12
+  },
+  "textures": {
+    "albedo": "Textures/Knut_BaseColor.png",
+    "mask": "Textures/Knut_Mask.png"
+  },
+  "design": "a one-eyed viking: his whole head (horned helmet, bushy brow, big nose, three braided plaits) turns on his red tunic\nto look at you, like an owl; the plaits swing in the wind.",
+  "notes": "Body around the 1x1x1 runner cube, centred, faces Unity +Z. EyeSwivel carries eyeball + lids and is turned toward the camera by LivelyEye; Hair_NN_1..3 = wind (CubeCharacterControl) + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend, .claude/skills/blender-character-tuner/scripts/lively_*.py"
+}

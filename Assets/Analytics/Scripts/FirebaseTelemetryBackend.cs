@@ -3,15 +3,18 @@ using System;
 using System.Collections.Generic;
 using Firebase;
 using Firebase.Analytics;
+#if FIREBASE_CRASHLYTICS
 using Firebase.Crashlytics;
-using Firebase.Extensions;
+#endif
 using UnityEngine;
 
-// Firebase Analytics + Crashlytics. Compiled only with the FIREBASE_SDK define and used only when
-// TelemetryConfig.UseDebugAnalytics = false (see TelemetryConfig for the go-live steps).
-// Everything said before Firebase is ready (the dependency check is async) is queued and replayed in order.
+// Firebase Analytics (+ Crashlytics only with the FIREBASE_CRASHLYTICS define: SKIPPED by the user 2026-12-04, so go-live
+// imports FirebaseAnalytics (+ FirebaseRemoteConfig) and leaves that define off). Compiled only with the FIREBASE_SDK define
+// and used only when TelemetryConfig.UseDebugAnalytics = false (see TelemetryConfig for the go-live steps).
+// Everything said before Firebase is ready (the dependency check is async, shared with Remote Config in FirebaseBoot) is
+// queued and replayed in order.
 //
-// Crashlytics gets: native crashes and uncaught C# exceptions on its own (reported as fatal), every Telemetry event as a
+// Crashlytics (when on) gets: native crashes and uncaught C# exceptions on its own (reported as fatal), every Telemetry event as a
 // breadcrumb line (the last steps before a crash), custom keys (scene, level, skin, session, playtime) and the
 // Debug.LogError lines TelemetrySession forwards as non-fatals.
 public class FirebaseTelemetryBackend : ITelemetryBackend
@@ -21,17 +24,19 @@ public class FirebaseTelemetryBackend : ITelemetryBackend
 
     public void Init()
     {
-        FirebaseApp.CheckAndFixDependenciesAsync().ContinueWithOnMainThread(task =>
+        FirebaseBoot.WhenReady(ok =>
         {
-            if (task.IsFaulted || task.Result != DependencyStatus.Available)
+            if (!ok)
             {
                 failed = true;
                 queue.Clear();
-                Debug.LogError("[Telemetry] Firebase not available: " + (task.IsFaulted ? task.Exception?.Message : task.Result.ToString()));
+                Debug.LogError("[Telemetry] Firebase not available - nothing is sent this launch");
                 return;
             }
-            FirebaseApp app = FirebaseApp.DefaultInstance;   // creates the default app (reads GoogleService-Info / google-services)
+            FirebaseApp app = FirebaseApp.DefaultInstance;   // the default app (reads GoogleService-Info / google-services)
+#if FIREBASE_CRASHLYTICS
             Crashlytics.ReportUncaughtExceptionsAsFatal = true;
+#endif
             FirebaseAnalytics.SetAnalyticsCollectionEnabled(true);
             FirebaseAnalytics.SetSessionTimeoutDuration(TimeSpan.FromSeconds(TelemetryConfig.SessionTimeoutSeconds));
             ready = true;
@@ -64,7 +69,9 @@ public class FirebaseTelemetryBackend : ITelemetryBackend
         Do(() =>
         {
             FirebaseAnalytics.LogEvent(name, arr);
+#if FIREBASE_CRASHLYTICS
             Crashlytics.Log(name + (ps.Count > 0 ? " " + Short(ps) : ""));
+#endif
         });
     }
 
@@ -73,14 +80,22 @@ public class FirebaseTelemetryBackend : ITelemetryBackend
     public void UserId(string id) => Do(() =>
     {
         FirebaseAnalytics.SetUserId(id);
+#if FIREBASE_CRASHLYTICS
         Crashlytics.SetUserId(id);
+#endif
     });
 
+#if FIREBASE_CRASHLYTICS
     public void CrashKey(string key, string value) => Do(() => Crashlytics.SetCustomKey(key, value));
     public void Breadcrumb(string line) => Do(() => Crashlytics.Log(line));
 
     public void NonFatal(string type, string message, string stack) => Do(() =>
         Crashlytics.LogException(new LoggedError(type + ": " + message, stack)));
+#else
+    public void CrashKey(string key, string value) { }
+    public void Breadcrumb(string line) { }
+    public void NonFatal(string type, string message, string stack) { }
+#endif
 
     public void Consent(bool analytics, bool ads) => Do(() =>
         FirebaseAnalytics.SetConsent(new Dictionary<ConsentType, ConsentStatus>

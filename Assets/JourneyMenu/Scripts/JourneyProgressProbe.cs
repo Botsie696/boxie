@@ -24,7 +24,7 @@ public class JourneyProgressProbe : MonoBehaviour
     {
         gen = FindFirstObjectByType<DynamicPathGenerator>();
         var dir = FindFirstObjectByType<LookTransitionDirector>();
-        set = dir != null ? dir.checkpoints : null;
+        set = dir != null ? StartLevelAB.Map(dir.checkpoints) : null;
     }
 
     void Update()

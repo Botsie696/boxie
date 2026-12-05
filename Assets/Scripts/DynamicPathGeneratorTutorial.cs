@@ -38,6 +38,42 @@ public partial class DynamicPathGenerator
     /// <summary>Taps each lesson corner needs: L1, L2, L3, L3, L4 one roll; L5 none; L6 twice the opposite face.</summary>
     public static readonly int[] LessonCornerTaps = { 1, 1, 1, 1, 1, 0, 2, 2 };
 
+    // ---- 2026-12-04 tutorial plan (set by Tut313Buddy before the generator's Start; null = the classic plan above) ----
+    /// <summary>Headings of scripted legs 1.. in the opening leg's frame: F R L B U D (one letter per leg).</summary>
+    [System.NonSerialized] public string tutorialPlanHeadings;
+    /// <summary>Taps each scripted corner needs (corner c ends leg c).</summary>
+    [System.NonSerialized] public int[] tutorialPlanTaps;
+    /// <summary>Camera yaw of each scripted leg's zone, degrees from the opening heading's yaw (one zone per leg). Null = one
+    /// yaw for the whole tutorial (tutorialViewYaw).</summary>
+    [System.NonSerialized] public float[] tutorialPlanYaws;
+    /// <summary>Scripted legs 0..n-1 that get coins only just before their corner; later legs carry a run in the middle.</summary>
+    [System.NonSerialized] public int tutorialCornerCoinLegs = -1;
+
+    // ---- 2026-12-04 starter bridge (3.15; set by Tut313Buddy before the generator's Start; off = inert) ----
+    /// <summary>The opening leg is a starter bridge: once it is laid nothing more is laid, and it keeps growing ahead of the
+    /// runner (TutorialBridgeTick) until TutorialBridgeRelease - the side-roll lesson is played rolling along it, and the
+    /// first corner is only laid once that is learned.</summary>
+    [System.NonSerialized] public bool tutorialBridge;
+    /// <summary>While it grows, the bridge reaches this many cubes ahead of the runner (new cubes grow in at the far end).</summary>
+    [System.NonSerialized] public int tutorialBridgeAheadCubes = 32;
+    /// <summary>The longest the bridge gets (a player who does nothing): the runner then stops before its end and waits.</summary>
+    [System.NonSerialized] public int tutorialBridgeMaxCubes = 200;
+    /// <summary>At the release the bridge reaches at least this many cubes past the runner before its corner.</summary>
+    [System.NonSerialized] public int tutorialBridgeTailCubes = 22;
+    /// <summary>Set at the release: a track laid again later (a rebuild, a restart) opens with the ordinary first leg.</summary>
+    [System.NonSerialized] public bool tutorialBridgeLearned;
+    bool tutorialBridgeOpen;
+    int tutorialBridgeAdded;
+
+    /// <summary>The bridge is down and still growing: nothing is laid after it (EnsureZonesAhead holds).</summary>
+    public bool TutorialBridgeHolding => tutorialBridgeOpen && tutorialActive && tutorialLegsLaid >= 1;
+    /// <summary>The opening leg was played as a bridge (it grew past its planned length).</summary>
+    public bool TutorialBridgeGrown => tutorialBridgeAdded > 0 && tutorialSegments.Count > 0;
+
+    /// <summary>The corner tap plan in use.</summary>
+    public int[] CornerTaps => tutorialPlanTaps ?? LessonCornerTaps;
+    bool TutorialPlanActive => tutorialPlanHeadings != null;
+
     /// <summary>True while the scripted opening is in charge (set by BeginTutorialPath, cleared by EndTutorial).</summary>
     public bool tutorialActive;
 
@@ -72,8 +108,25 @@ public partial class DynamicPathGenerator
             if (z != null && !z.framingLocked && Mathf.Abs(Mathf.DeltaAngle(z.forcedYaw, tutorialViewYaw)) < 0.5f)
                 z.forcedYaw = -1f;
         tutorialForcedZones.Clear();
+        LayCoinsAheadAfterTutorial();
         Score = 0;
         if (player != null) player.SetLegSpeed(0);
+    }
+
+    // The track is laid a few legs ahead of the runner, and every leg laid while the lessons ran got no coins
+    // (PlaceSingleCoin lays none during the tutorial). At the hand-over those legs get the game's regular coins now,
+    // so the first legs of the real game are not bare. The lessons' own legs keep their plan coins.
+    void LayCoinsAheadAfterTutorial()
+    {
+        if (!CoinSystemReady()) return;
+        for (int s = Mathf.Max(0, currentPlayerSegmentIdx + 1); s + 1 < allSegments.Count; s++)
+        {
+            Segment seg = allSegments[s];
+            if (seg == null || TutorialLegOf(seg) >= 0) continue;
+            ReleaseCoinsOn(seg);
+            SpawnCoinsBehindTurn(seg, allSegments[s + 1].direction);
+            ClearCoinsNearObstacles(seg);
+        }
     }
 
     /// <summary>The n-th scripted leg (null if it has not been laid).</summary>
@@ -102,16 +155,35 @@ public partial class DynamicPathGenerator
         foreach (PathZone z in zones)
         {
             if (z.forcedYaw >= 0f) continue;
-            z.forcedYaw = tutorialViewYaw;
+            float yaw = TutorialZoneYaw(z);
+            z.forcedYaw = yaw;
             tutorialForcedZones.Add(z);
-            if (!z.framingLocked && (!z.yawPlanned || Mathf.Abs(Mathf.DeltaAngle(z.plannedYaw, tutorialViewYaw)) > 0.5f))
+            if (!z.framingLocked && (!z.yawPlanned || Mathf.Abs(Mathf.DeltaAngle(z.plannedYaw, yaw)) > 0.5f))
             {
-                z.plannedYaw = tutorialViewYaw;
+                z.plannedYaw = yaw;
                 z.yawPlanned = true;
                 z.framingSolved = false;
             }
         }
     }
+
+    // The yaw a zone is pinned to: the plan's yaw for its (one) scripted leg, the last leg's for anything after the
+    // script, else the one tutorial yaw.
+    float TutorialZoneYaw(PathZone z)
+    {
+        if (tutorialPlanYaws == null || tutorialPlanYaws.Length == 0 || tutorialSegments.Count == 0) return tutorialViewYaw;
+        int leg = z.segments.Count > 0 ? TutorialLegOf(z.segments[0]) : -1;
+        if (leg < 0) leg = tutorialPlanYaws.Length;
+        // The camera aims at the NEXT zone's yaw once the runner is on the last leg of its own - with one-leg zones, as
+        // soon as it lands. So zone k carries leg k-1's yaw: while on leg k the camera turns to (and holds) leg k's.
+        leg = Mathf.Clamp(leg - 1, 0, tutorialPlanYaws.Length - 1);
+        Vector3 f = SnapAxis(tutorialSegments[0].direction);
+        float headingYaw = Mathf.Round(Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg / 90f) * 90f;
+        return Mathf.Repeat(headingYaw + tutorialPlanYaws[leg], 360f);
+    }
+
+    /// <summary>While a per-leg yaw plan lays its legs, every zone holds one leg (so each leg gets its own camera angle).</summary>
+    bool TutorialOneLegZones => tutorialActive && tutorialPlanYaws != null && tutorialLegsLaid <= TutorialLegCount;
 
     // ------------------------------------------------------------------ hooks (see AppendSegment)
 
@@ -121,7 +193,71 @@ public partial class DynamicPathGenerator
         tutorialForcedZones.Clear();
         tutorialLegsLaid = 0;
         tutorialLastOneTapSide = 0;
+        tutorialBridgeOpen = tutorialBridge && !tutorialBridgeLearned;   // a new track: the bridge again, unless it was learned
+        tutorialBridgeAdded = 0;
     }
+
+    // ------------------------------------------------------------------ the starter bridge (3.15)
+
+    /// <summary>
+    /// While the bridge holds: keeps it reaching tutorialBridgeAheadCubes past the runner (a few cubes a frame; they come in
+    /// at the far end, where the track is drawn small and grows, like any new track), never past tutorialBridgeMaxCubes.
+    /// Returns the cubes of bridge left ahead of the runner (1000 when there is no bridge holding).
+    /// </summary>
+    public float TutorialBridgeTick(Vector3 runnerPos)
+    {
+        Segment seg = TutorialSegment(0);
+        if (!TutorialBridgeHolding || seg == null || seg.cubes.Count == 0) return 1000f;
+        float ahead = BridgeCubesAhead(seg, runnerPos);
+        for (int k = 0; k < 3 && ahead < tutorialBridgeAheadCubes && seg.cubes.Count < tutorialBridgeMaxCubes; k++, ahead += 1f)
+            AddBridgeCube(seg);
+        return ahead;
+    }
+
+    /// <summary>
+    /// The side rolls are learned: the bridge is made to reach at least tutorialBridgeTailCubes past the runner, then it
+    /// stops growing and the first corner and the lesson legs after it are laid (the generator's next Update). Later track
+    /// rebuilds open with the ordinary first leg.
+    /// </summary>
+    public void TutorialBridgeRelease(Vector3 runnerPos)
+    {
+        Segment seg = TutorialSegment(0);
+        if (TutorialBridgeHolding && seg != null && seg.cubes.Count > 0)
+        {
+            float ahead = BridgeCubesAhead(seg, runnerPos);
+            for (int guard = 0; ahead < tutorialBridgeTailCubes && guard < 64; guard++, ahead += 1f) AddBridgeCube(seg);
+            if (seg.seconds > 0f) seg.seconds = SecondsForCubes(seg.cubes.Count + 1, seg.speed);   // as laid (the start cube counts)
+            Debug.Log("[Tutorial] starter bridge released: " + seg.cubes.Count + " cubes, " + ahead.ToString("0") + " to its corner");
+        }
+        tutorialBridgeOpen = false;
+        tutorialBridgeLearned = true;
+    }
+
+    float BridgeCubesAhead(Segment seg, Vector3 runnerPos) =>
+        Vector3.Dot(seg.endPosition - runnerPos, seg.direction.normalized) / Mathf.Max(0.01f, cubeSize);
+
+    // One more cube on the end of the bridge, exactly as AppendSegment lays a leg's cubes.
+    void AddBridgeCube(Segment seg)
+    {
+        Vector3 pos = seg.endPosition + seg.direction * cubeSize;
+        GameObject cube = Instantiate(cubePrefab, pos, GetRotationForDir(seg.direction));
+        cube.name = $"PathCube_S{Mathf.Max(0, allSegments.IndexOf(seg))}_C{seg.cubes.Count}";
+        cube.transform.SetParent(transform);
+        cube.SetActive(true);
+        seg.cubes.Add(cube);
+        occupiedCells[CellOf(pos)] = seg.serial;
+        seg.endPosition = pos;
+        lastPosition = pos;   // the first corner is laid from the bridge's end
+        if (seg.zone != null) seg.zone.Encapsulate(pos);
+        tutorialBridgeAdded++;
+    }
+
+    /// <summary>A shot opening after the bridge is seeded with only its last stretch (not the whole long bridge), as after an
+    /// obstacle leg. 0 for any other leg.</summary>
+    int TutorialBridgeSeedFrom(Segment handover) =>
+        tutorialBridgeAdded > 0 && handover != null && tutorialSegments.Count > 0 && handover == tutorialSegments[0]
+            ? Mathf.Max(0, handover.cubes.Count - Mathf.Max(8, tutorialBridgeTailCubes))
+            : 0;
 
     bool TutorialBeginLeg(ref int segLen)
     {
@@ -177,11 +313,23 @@ public partial class DynamicPathGenerator
 
     Vector3 TutorialPresetDirection(int leg)
     {
-        if (leg < 1 || leg > TutorialPreset.Length || tutorialSegments.Count == 0) return Vector3.zero;
+        int count = TutorialPlanActive ? tutorialPlanHeadings.Length : TutorialPreset.Length;
+        if (leg < 1 || leg > count || tutorialSegments.Count == 0) return Vector3.zero;
         Vector3 f = SnapAxis(tutorialSegments[0].direction);
         if (Mathf.Abs(f.y) > 0.5f) return Vector3.zero;   // a vertical opening leg: no frame for the preset
         Vector3 r = Vector3.Cross(Vector3.up, f);
-        switch (TutorialPreset[leg - 1])
+        TutorialHeading h = TutorialPreset[Mathf.Min(leg, TutorialPreset.Length) - 1];
+        if (TutorialPlanActive)
+            switch (char.ToUpperInvariant(tutorialPlanHeadings[leg - 1]))
+            {
+                case 'F': h = TutorialHeading.F; break;
+                case 'B': h = TutorialHeading.B; break;
+                case 'R': h = TutorialHeading.R; break;
+                case 'L': h = TutorialHeading.L; break;
+                case 'U': h = TutorialHeading.U; break;
+                default: h = TutorialHeading.D; break;
+            }
+        switch (h)
         {
             case TutorialHeading.F: return f;
             case TutorialHeading.B: return -f;
@@ -198,7 +346,8 @@ public partial class DynamicPathGenerator
         int corner = leg - 1;
         prevDir = SnapAxis(prevDir);
         Vector3 face = corner == 0 ? TutorialStartFace() : -SnapAxis(tutorialSegments[corner - 1].direction);
-        int wantTaps = corner < LessonCornerTaps.Length ? LessonCornerTaps[corner] : 1;
+        int[] plan = CornerTaps;
+        int wantTaps = corner < plan.Length ? plan[corner] : TapsBetween(face, TutorialPresetDirection(leg) == Vector3.zero ? Vector3.up : TutorialPresetDirection(leg));
         Vector3 origin = lastPosition + prevDir * cubeSize;
         int len = Mathf.Max(4, tutorialPendingLen);
 
@@ -276,6 +425,7 @@ public partial class DynamicPathGenerator
         TutorialForceZoneYaws();
         int leg = TutorialLegOf(incoming);
         if (leg < 0) return false;
+        if (tutorialCornerCoinLegs >= 0) { TutorialPlanCoins(incoming, leg, nextDir); return true; }
         if (leg >= TutorialLegCount - 1) return true;
 
         int n = incoming.cubes.Count;
@@ -284,6 +434,39 @@ public partial class DynamicPathGenerator
         for (int i = tutorialCoinMargin; i <= n - 2 - tutorialCoinMargin; i += spacing)
             if (incoming.cubes[i] != null) PlaceSingleCoin(incoming, incoming.cubes[i].transform, nextDir, run++);
         return true;
+    }
+
+    /// <summary>
+    /// The plan's coins (2026-12-04): every coin on the face the runner needs for the corner at the END of this leg, so
+    /// the coins only ever point the right way. The first tutorialCornerCoinLegs legs: a short run just before the corner
+    /// (the coin is the reward for being on the arrows). Later legs: a run in the middle of the leg (after a start margin
+    /// to make the roll), ending well before the corner. Laid as the next leg is laid, so the lesson's rewind snapshot
+    /// (taken when its corner begins) holds them.
+    /// </summary>
+    void TutorialPlanCoins(Segment incoming, int leg, Vector3 nextDir)
+    {
+        int n = incoming.cubes.Count;
+        if (n < 6) return;
+        int from, to;
+        if (leg < tutorialCornerCoinLegs)
+        {
+            to = n - 2;                  // the cube before the corner cube
+            from = Mathf.Max(0, to - 3); // four coins leading into the corner
+        }
+        else
+        {
+            from = Mathf.Max(5, n / 2 + 2);          // just past halfway: the prompt comes at halfway, the roll comes first
+            to = Mathf.Min(n - 3, from + 6);         // and clear of the corner
+        }
+        bool was = tutorialActive;
+        tutorialActive = false;   // PlaceSingleCoin lays nothing while the tutorial runs: lifted for these
+        try
+        {
+            int run = 0;
+            for (int i = from; i <= to; i++)
+                if (incoming.cubes[i] != null) PlaceSingleCoin(incoming, incoming.cubes[i].transform, nextDir, run++);
+        }
+        finally { tutorialActive = was; }
     }
 
     // ------------------------------------------------------------------ rewind: coins

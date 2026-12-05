@@ -45,7 +45,7 @@ public static class VerdantSpiresBuilder
         AssetDatabase.SaveAssets();
         Wire(look);
         NeonLevelsBuilder.ApplyLineup();
-        Debug.Log("[VerdantSpires] built and wired into 3.12 as level " + Level + " (profile " + profile.name + ").");
+        Debug.Log("[VerdantSpires] built and wired into 3.12 as level " + NeonLevelsBuilder.PositionOf(Design) + " (profile " + profile.name + ").");
     }
 
     [MenuItem("Tools/Neon Levels/Verdant Spires - materials only")]
@@ -163,7 +163,7 @@ public static class VerdantSpiresBuilder
         vs.ApplyDefaults();
         EditorUtility.SetDirty(vs);
 
-        // the debug start level: PlayerController.DebugLevel.Level17_VerdantSpires
+        // the debug start level: PlayerController.DebugLevel.Level4_VerdantSpires (swapped with Jellyfish Grotto, NeonLevelsBuilder.Swapped312)
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
     }

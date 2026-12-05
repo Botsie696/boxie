@@ -197,8 +197,9 @@ Shader "CyberCheckpoint/Backdrop"
                     float2 ri = floor(rc);
                     float rh = PixHash2(ri);
                     float rf = frac(rc.y + rh * 7.0);
-                    half streak = (half)(step(abs(frac(rc.x) - 0.5), 0.07) * step(rf, 0.22) * step(0.6, rh));
-                    c += NlHex(180, 190, 255) * streak * 0.12h;
+                    // 12-04: sparser and fainter (the user found the rain distracting) - a hint of weather far behind, no more
+                    half streak = (half)(step(abs(frac(rc.x) - 0.5), 0.07) * step(rf, 0.18) * step(0.8, rh));
+                    c += NlHex(180, 190, 255) * streak * 0.05h;
                 }
 
                 c = CyCalm(c, i.uv, (half)_Calm.x);

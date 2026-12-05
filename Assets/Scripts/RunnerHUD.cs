@@ -54,7 +54,7 @@ public partial class RunnerHUD : MonoBehaviour
     RectTransform retryRoot;
     TMPro.TextMeshProUGUI retryLabel;
     float retryShownAt = -1f;
-    const float RetryY = -480f;
+    float RetryY => -480f - retryDrop;   // ads (AdsRun315): lower while the x2 COINS button is up
     // asked for before Start built the panel (Hud36's Start can run first): applied right after BuildUI
     bool retryPending;
     TMPro.TMP_FontAsset pendingFont, pendingLabelFont;
@@ -262,7 +262,7 @@ public partial class RunnerHUD : MonoBehaviour
         promptText.color = new Color(0.75f, 0.97f, 1f, Mathf.Lerp(0.55f, 1f, pulse));
         UpdateRetryPrompt();
 
-        if (Input.GetKeyDown(KeyCode.R) || overlayT < TapLockout) return;
+        if (Input.GetKeyDown(KeyCode.R) || overlayT < TapLockout || MenuLoader.Busy) return;   // MENU pressed: no restart under the fade
         bool tapped = Input.GetKeyDown(KeyCode.Space);
         Vector2 pos = Input.mousePosition;
         if (Input.GetMouseButtonDown(0)) tapped = true;
@@ -406,7 +406,8 @@ public partial class RunnerHUD : MonoBehaviour
         var menuBtn = menuGO.GetComponent<Button>();
         menuBtn.targetGraphic = menuImg;
         // TimeScaleMixer is static: a slow-mo / revive ease still held at the death screen would follow into the menu
-        menuBtn.onClick.AddListener(() => { TimeScaleMixer.ResetAll(); SceneManager.LoadScene(GameLaunchRequest.MenuScene); });
+        // Mobile perf (MenuLoader): fade to black + background load instead of a frozen last frame
+        menuBtn.onClick.AddListener(() => { if (MenuLoader.Busy) return; TimeScaleMixer.ResetAll(); MenuLoader.Go(); });
         var menuLabel = MakeText(menuGO.transform, "Label", font, 40, TextAnchor.MiddleCenter, pale);
         Place(menuLabel.rectTransform, Vector2.zero, new Vector2(250, 90));
         menuLabel.text = "MENU";

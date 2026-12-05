@@ -19,7 +19,9 @@ using UnityEngine;
 ///
 /// Never at a level's start (forkAfterLeg legs after the path start or a door's exit), never next to a boost (fast),
 /// slow-motion, one-side, twist, obstacle, door or bridge leg: forkCalmLegs plain legs before the fork corner, and the
-/// branches plus forkCalmLegs legs after them are laid plain (ForkQuiet, through PowerQuiet).
+/// branches plus forkCalmLegs legs after them are laid plain (ForkQuiet, through PowerQuiet). Slow motion keeps a wider
+/// berth (forkSlowMoClearLegs, 12-05): no fork right after a section or over the level's planned section slot, and no
+/// section starting right after a fork (ForkHoldsSlowMo315 in TakeSlowMoLeg).
 ///
 /// Other-branch legs are not in allSegments / zones while the fork waits: PathDepthShading draws them as extras beside
 /// their twin (same reveal / fade), PathForkMirror315 copies the twin's paint (leg designs, stage colours), TurnFaceArrows
@@ -38,6 +40,8 @@ public partial class DynamicPathGenerator
     [Header("3.15 Branches (scene 3.15 only)")]
     [Tooltip("Forks with two real routes. Only acts in scene \"MainScene prop camera 3.15\".")]
     public bool forkBranches = true;
+    [Tooltip("No forks anywhere in level 1 (before the first door; an endless run of level 1 too).")]
+    public bool forkSkipLevelOne = true;
     [Tooltip("Chance (0-1) that a corner which qualifies becomes a fork.")]
     [Range(0f, 1f)] public float forkChance = 0.35f;
     [Tooltip("At most this many forks per level (0 = no cap). Counted from each door's exit, and every forkLevelLegs legs in an endless run (no doors).")]
@@ -50,6 +54,10 @@ public partial class DynamicPathGenerator
     [Range(1, 40)] public int forkAfterLeg = 4;
     [Tooltip("Plain legs required before the fork corner, and forced after the branches (no boost / slow-mo / one-side / twist / obstacle / door / bridge).")]
     [Range(0, 6)] public int forkCalmLegs = 2;
+    [Tooltip("Slow motion keeps this far from a fork: no fork corner within this many legs after a slow-motion section (its exit leg included), and no slow-motion section within this many legs after a fork's last branch leg. Wider than the ~3 legs on screen, so a fork never shows up while time is slowed.")]
+    [Range(0, 15)] public int forkSlowMoClearLegs = 6;
+    [Tooltip("Plain legs between the end of a fork (its branches + calm legs) and the next door's runway: the last legs of a level never fork, so the door is only ever on one way.")]
+    [Range(0, 15)] public int forkEndClearLegs = 3;
     [Tooltip("Plain legs after one fork's branches before the next fork may start.")]
     [Range(0, 40)] public int forkGapLegs = 12;
     [Tooltip("How fast the unchosen branch fades away, cubes per second, from the fork corner outward.")]
@@ -73,6 +81,11 @@ public partial class DynamicPathGenerator
     int forkSceneState = -1;                                // -1 unknown, 0 no, 1 the 3.15 scene
     int forkCount, forkOtherTaken, forkAborts;
     int forksThisLevel, forkLevelFrom;                      // forks laid in the current level, and the serial it began at
+    bool forkPastLevelOne;                                  // a door's exit runway has been laid on this path (level 2+)
+
+    /// <summary>The leg being laid is in level 1: no door exit laid on this path yet and not a later-level start, or an
+    /// endless run of level 1.</summary>
+    bool ForkInLevelOne => RealLevelShift <= 0 && (endlessLevel > 0 ? endlessLevel <= 1 : (!forkPastLevelOne && checkpointStartPortal <= 0));   // start-level A/B group B: no real level 1
     System.Random forkRng;
 
     const int ForkOwnerBase = -1000000;                     // occupiedCells owner of other-branch cells (never exempt)
@@ -122,6 +135,7 @@ public partial class DynamicPathGenerator
         forkNextAllowed = forkAfterLeg;
         forksThisLevel = 0;
         forkLevelFrom = 0;
+        forkPastLevelOne = false;
         foreach (ForkDeadLeg d in forkDead) DestroyForkLeg(d.seg);
         forkDead.Clear();
         forkRemap.Clear();
@@ -154,6 +168,7 @@ public partial class DynamicPathGenerator
         if (!ForksOn) return false;
 
         // A new level: a door's exit runway, or (endless, no doors) forkLevelLegs legs since the last one.
+        if (seg.portalRole == 2) forkPastLevelOne = true;
         if (seg.portalRole == 2 || seg.serial - forkLevelFrom >= Mathf.Max(10, forkLevelLegs)) { forksThisLevel = 0; forkLevelFrom = seg.serial; }
 
         if (forkStage == ForkStage.Laying)
@@ -199,6 +214,11 @@ public partial class DynamicPathGenerator
     bool CanForkAt(Segment seg, Segment approach)
     {
         if (tutorialActive || portalHold || portalExitPending || OneSideActive || RotateActive312) return false;
+        if (forkSkipLevelOne && ForkInLevelOne) return false;   // level 1 stays a plain single path
+        if (ForkTooSoonAB(seg)) return false;                    // start-level A/B group B: not in or right after the lessons
+        // The end of a level: the whole fork (branches + calm legs) and forkEndClearLegs more are laid before the door's
+        // runway (taken once segmentSerial + 1 reaches nextPortalSerial), so a door never shows beside a waiting branch.
+        if (portalZones && seg.serial + forkDepth - 1 + forkCalmLegs + forkEndClearLegs >= nextPortalSerial - 1) return false;
         if (boostPlanIndex < boostPlanDirs.Count || slowMoPlanIndex < slowMoPlanDirs.Count) return false;
         if (seg.serial < forkNextAllowed || seg.serial < forkAfterLeg) return false;
         if (forkMaxPerLevel > 0 && forksThisLevel >= forkMaxPerLevel) return false;   // rare: a couple per level
@@ -218,8 +238,40 @@ public partial class DynamicPathGenerator
             if (s.portalRole == 2) return false;                                   // a level's start runway
             if (seen <= forkCalmLegs && !PlainForFork(s)) return false;
         }
-        return seen >= need;
+        if (seen < need) return false;
+
+        // Never in or just after slow motion: the forkSlowMoClearLegs legs up to the corner hold no slow-motion leg
+        // (12-05, user: no branches during slow motion or right after it).
+        for (int i = idx, n = 0; i >= 0 && n < forkSlowMoClearLegs; i--, n++)
+            if (allSegments[i].slowMo) return false;
+        // ... and the level's planned slow-motion section keeps its slot: the fork gives way rather than push it out
+        // (a slot that slips more than a few legs is dropped for the level).
+        if (SlowMoSlotNear315(seg.serial)) return false;
+        return true;
     }
+
+    // A slow-motion section this level still has to lay overlaps the fork (its branches) widened by forkSlowMoClearLegs.
+    bool SlowMoSlotNear315(int m1Serial)
+    {
+        if (!slowMoSections || !SpecialsOn) return false;
+        EnsureSpecialsPlan();
+        int from = m1Serial - forkSlowMoClearLegs, to = m1Serial + forkDepth - 1 + forkSlowMoClearLegs;
+        foreach (SpecialSlot s in specialSlots)
+        {
+            if (s.kind != SpecialSlowMo || s.done) continue;
+            int start = cycleStartSerial + s.at;
+            int legs = s.legs > 0 ? s.legs : Mathf.Max(2, difficultyProfile.slowMoLegCap);
+            int end = start + 4 + legs + 1;   // it may slip 4 legs; its tiny legs + the exit leg
+            if (start <= to && end >= from) return true;
+        }
+        return false;
+    }
+
+    /// <summary>TakeSlowMoLeg: no slow-motion section starts while a fork is laid / waits, nor within forkSlowMoClearLegs
+    /// legs after its last branch leg (false in every other scene).</summary>
+    bool ForkHoldsSlowMo315 =>
+        ForksOn && (forkStage != ForkStage.None ||
+                    (forkQuietUntil >= 0 && segmentSerial <= forkQuietUntil - forkCalmLegs + forkSlowMoClearLegs));
 
     /// <summary>AppendSegment: no obstacle is hung on a branch leg or on the calm legs after a fork (false elsewhere).</summary>
     bool ForkKeepsPlain(Segment s) => ForksOn && s != null && (s.forkLeg || (forkQuietUntil >= 0 && s.serial <= forkQuietUntil));
@@ -605,6 +657,21 @@ public partial class DynamicPathGenerator
             return 2;
         }
         return 0;
+    }
+
+    /// <summary>
+    /// Mode M fork shot (CameraParentRotator.Fork315.cs): the waiting fork's corner (the cube the runner turns on), the
+    /// first leg of each branch, and the first cube of the main branch (it marks the fork's corner on the route).
+    /// False when no fork waits (and in every other scene).
+    /// </summary>
+    public bool ForkShotInfo(out Vector3 corner, out Segment main1, out Segment other1)
+    {
+        corner = Vector3.zero; main1 = other1 = null;
+        if (forkStage == ForkStage.None || forkMain.Count == 0 || forkOther.Count == 0) return false;
+        main1 = forkMain[0]; other1 = forkOther[0];
+        if (main1.cubes.Count == 0 || other1.cubes.Count == 0 || main1.cubes[0] == null || other1.cubes[0] == null) return false;
+        corner = main1.startPosition - main1.direction * cubeSize;
+        return true;
     }
 
     static string DirName(Vector3 d) =>

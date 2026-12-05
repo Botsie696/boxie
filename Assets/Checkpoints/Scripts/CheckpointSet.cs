@@ -26,6 +26,33 @@ public class CheckpointSet : ScriptableObject
 
     public int Count => checkpoints.Count;
 
+    /// <summary>The set of the running game scene (LookTransitionDirector registers it at Awake), or null.</summary>
+    public static CheckpointSet Active { get; set; }
+
+    /// <summary>
+    /// The slot the per-position look tables should read for checkpoint `cp`: the profile's designSlot when the level was
+    /// moved in the order (see CheckpointProfile.designSlot), else cp itself. Scenes without a set, and sets whose
+    /// profiles never moved (3.10 / 3.11), get cp back unchanged.
+    /// </summary>
+    public static int DesignSlot(int cp)
+    {
+        CheckpointSet s = Active;
+        if (s == null) return cp;
+        CheckpointProfile p = s.Get(cp);
+        return p != null && p.designSlot > 0 ? p.designSlot : cp;
+    }
+
+    /// <summary>The reverse of DesignSlot: where the level made for `slot` sits in the running order (slot itself when
+    /// nothing moved). For controllers that know their level's original position (PencilCheckpointController.pencilPortal).</summary>
+    public static int PositionOfSlot(int slot)
+    {
+        CheckpointSet s = Active;
+        if (s == null) return slot;
+        foreach (CheckpointProfile p in s.checkpoints)
+            if (p != null && p.designSlot == slot) return p.index;
+        return slot;
+    }
+
     /// <summary>Checkpoint by its 1-based index, or null.</summary>
     public CheckpointProfile Get(int index)
     {

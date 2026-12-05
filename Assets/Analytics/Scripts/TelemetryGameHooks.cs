@@ -184,6 +184,16 @@ public class TelemetryGameHooks : MonoBehaviour
 
     string Skin => SaveSystem.Data.equippedSkin;
 
+    /// <summary>The world (level look) played at level position `lv`: its name in the running checkpoint set ("Crimson").
+    /// The level NUMBER counts positions, the world tells which content it was - in the start-level A/B (StartLevelAB)
+    /// group B's level 1 is Crimson. "endless" past the set / without one.</summary>
+    static string World(int lv)
+    {
+        CheckpointSet s = CheckpointSet.Active;
+        CheckpointProfile p = s != null && lv >= 1 ? s.Get(lv) : null;
+        return p != null && !string.IsNullOrEmpty(p.displayName) ? p.displayName : "endless";
+    }
+
     void StartRun()
     {
         runActive = true;
@@ -199,6 +209,7 @@ public class TelemetryGameHooks : MonoBehaviour
 
         Telemetry.Event("run_start",
             ("level", level),
+            ("world", World(level)),
             ("from_checkpoint", startLevel > 1),
             ("run_number", runNumber),
             ("run_in_session", Session != null ? Session.RunsThisSession : 0),
@@ -221,7 +232,7 @@ public class TelemetryGameHooks : MonoBehaviour
 
     void LevelStart()
     {
-        Telemetry.Event("level_start", ("level_name", "level_" + level), ("level", level),
+        Telemetry.Event("level_start", ("level_name", "level_" + level), ("level", level), ("world", World(level)),
             ("attempt", TelemetryStats.Get(Stats.attemptsPerLevel, level)), ("skin", Skin));
     }
 
@@ -229,7 +240,7 @@ public class TelemetryGameHooks : MonoBehaviour
     {
         int cleared = level;
         int score = gen != null ? gen.DisplayScore : 0;
-        Telemetry.Event("level_end", ("level_name", "level_" + cleared), ("level", cleared), ("success", true),
+        Telemetry.Event("level_end", ("level_name", "level_" + cleared), ("level", cleared), ("world", World(cleared)), ("success", true),
             ("seconds", Math.Round(levelSeconds, 1)), ("score", score), ("run_seconds", Math.Round(runSeconds, 1)));
         Stats.levelsCleared++;
         Stats.deathsInARow = 0;
@@ -239,6 +250,7 @@ public class TelemetryGameHooks : MonoBehaviour
             Stats.highestLevelCleared = cleared;
             Telemetry.Event("level_first_clear",
                 ("level", cleared),
+                ("world", World(cleared)),
                 ("attempts", TelemetryStats.Get(Stats.attemptsPerLevel, cleared)),
                 ("deaths_on_level", TelemetryStats.Get(Stats.deathsPerLevel, cleared)),
                 ("seconds", Math.Round(levelSeconds, 1)),
@@ -278,7 +290,7 @@ public class TelemetryGameHooks : MonoBehaviour
             lastDeathAt = Time.unscaledTime;
             lastDeathLevel = level;
             lastDeathScore = score;
-            Telemetry.Event("level_end", ("level_name", "level_" + level), ("level", level), ("success", false),
+            Telemetry.Event("level_end", ("level_name", "level_" + level), ("level", level), ("world", World(level)), ("success", false),
                 ("seconds", Math.Round(levelSeconds, 1)), ("score", score), ("run_seconds", Math.Round(runSeconds, 1)));
         }
         if (Session != null)
@@ -290,6 +302,7 @@ public class TelemetryGameHooks : MonoBehaviour
         Telemetry.Event("run_end",
             ("reason", reason),
             ("level", level),
+            ("world", World(level)),
             ("start_level", startLevel),
             ("levels_cleared", level - startLevel),
             ("score", score),
@@ -338,11 +351,12 @@ public class TelemetryGameHooks : MonoBehaviour
     {
         FlushEarn();
         if (runActive)
-            Telemetry.Event("quit_mid_run", ("level", level), ("run_seconds", Math.Round(runSeconds, 1)),
+            Telemetry.Event("quit_mid_run", ("level", level), ("world", World(level)), ("run_seconds", Math.Round(runSeconds, 1)),
                 ("score", gen != null ? gen.DisplayScore : lastScore));
         else if (lastDeathAt > 0f && lastDeathAt >= lastRunEndAt - 0.01f && Time.unscaledTime - lastDeathAt <= TelemetryConfig.QuitAfterDeathSeconds)
             Telemetry.Event("quit_after_death",
                 ("level", lastDeathLevel),
+                ("world", World(lastDeathLevel)),
                 ("score", lastDeathScore),
                 ("seconds_after_death", Math.Round(Time.unscaledTime - lastDeathAt, 1)),
                 ("deaths_in_row", Stats.deathsInARow),

@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Parcel
   tagline: Special delivery. Handle with a grin.
   rarity: 0
-  price: 500
+  price: 800
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: f69721ba45398884c8e83b56d562f24f, type: 2}
   keepSceneLook: 0
@@ -27,7 +27,7 @@ MonoBehaviour:
   trailHead: {r: 0.95, g: 0.78, b: 0.5, a: 1}
   trailMid: {r: 0.8, g: 0.58, b: 0.34, a: 1}
   trailTail: {r: 0.8, g: 0.58, b: 0.34, a: 0}
-  attachedParticles: {fileID: 0}
+  attachedParticles: {fileID: 8897328595112303670, guid: 77d408c7ccc3fcc4ca92e04e119936cb, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0
   deathBurstPrefab: {fileID: 0}

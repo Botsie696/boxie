@@ -15,17 +15,19 @@ MonoBehaviour:
   id: pixel
   displayName: Pixel
   tagline: 8 bits of attitude.
-  rarity: 3
-  price: 3500
+  rarity: 1
+  price: 2800
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: f8693db1c85ef364c902944e1413278f, type: 2}
   keepSceneLook: 0
   uiColor: {r: 1, g: 0.34, b: 0.56, a: 1}
+  characterPrefab: {fileID: 0}
+  sceneCharacter: 0
   overrideTrail: 1
   trailHead: {r: 1, g: 0.85, b: 0.24, a: 1}
   trailMid: {r: 1, g: 0.34, b: 0.56, a: 1}
   trailTail: {r: 0.28, g: 0.84, b: 1, a: 0}
-  attachedParticles: {fileID: 0}
+  attachedParticles: {fileID: 6490666640955306945, guid: c7677c5d2bbd7f34fade755c2a053a03, type: 3}
   rollSfx: {fileID: 8300000, guid: 3ddcf3a9468671540a1e6e29baaf1ca4, type: 3}
   landingSquash: 0.12
   deathBurstPrefab: {fileID: 2322717027776200910, guid: 638e2ef0ac5f1d34885c1e0284985ab9, type: 3}

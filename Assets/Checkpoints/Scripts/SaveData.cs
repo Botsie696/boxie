@@ -19,6 +19,7 @@ public class SaveData
     public int diamonds;
     public long lifetimeDiamonds;
     public ChallengeSave challenges = new ChallengeSave();
+    public DailySave315 daily = new DailySave315();   // 3.15 daily rewards + daily challenges + reminders (Daily315)
 }
 
 [System.Serializable]

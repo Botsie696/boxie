@@ -146,6 +146,46 @@ public static class AdsDebugOverlay
         closed?.Invoke(earned);
     }
 
+    // fake app-open ad: like AdMob's, an ad with a "Continue to app" bar at the bottom. Shown over the BOSS GAMES splash
+    // (sorting 32000), so it gets its own canvas above it.
+    public static void ShowAppOpen(string placement, float seconds, Action closed) =>
+        AdsRunner.Run(AppOpenRoutine(placement, seconds, closed));
+
+    static IEnumerator AppOpenRoutine(string placement, float seconds, Action closed)
+    {
+        RectTransform layer = MonoUI.Layer("DebugAppOpenAd", new Color(0.03f, 0.03f, 0.06f, 1f));
+        var over = layer.gameObject.AddComponent<Canvas>();
+        over.overrideSorting = true;
+        over.sortingOrder = 32500;
+        layer.gameObject.AddComponent<GraphicRaycaster>();
+
+        Image band = MainMenuController.NewImage(layer, "Band", null, new Color(0.55f, 0.3f, 0.75f));
+        MonoUI.At(band.rectTransform, new Vector2(0f, 160f), new Vector2(1080f, 520f));
+        band.raycastTarget = false;
+        var big = MonoUI.Text(layer, "Title", true, 110f, Color.white, "TEST AD");
+        MonoUI.At(big.rectTransform, new Vector2(0f, 230f), new Vector2(1000f, 160f));
+        var kind = MonoUI.Text(layer, "Kind", true, 44f, new Color(1f, 1f, 1f, 0.85f), "APP OPEN");
+        MonoUI.At(kind.rectTransform, new Vector2(0f, 110f), new Vector2(1000f, 70f));
+        var where = MonoUI.Text(layer, "Placement", false, 30f, new Color(1f, 1f, 1f, 0.6f), "placement: " + placement + "\n(debug - no real ad, no money)");
+        MonoUI.At(where.rectTransform, new Vector2(0f, 0f), new Vector2(1000f, 100f));
+
+        Image bar = MainMenuController.NewImage(layer, "ContinueBar", null, new Color(1f, 1f, 1f, 0.08f));
+        MainMenuController.Place(bar.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 0f), new Vector2(1080f, 230f), new Vector2(0.5f, 0f));
+        bar.raycastTarget = false;
+        bool done = false;
+        Button go = MonoUI.Pill(bar.rectTransform, "CONTINUE TO BLOOP  >", new Color(1f, 1f, 1f, 0.16f), Color.white, 34f, Vector2.zero,
+                                new Vector2(700f, 110f), () => done = true, out _);
+        go.gameObject.SetActive(false);
+
+        for (float t = 0f; !done; t += Time.unscaledDeltaTime)
+        {
+            if (t >= seconds && !go.gameObject.activeSelf) go.gameObject.SetActive(true);
+            yield return null;
+        }
+        UnityEngine.Object.Destroy(layer.gameObject);
+        closed?.Invoke();
+    }
+
     // looks roughly like Apple's sheet so the flow feels real while testing
     public static void ShowStoreSheet(string product, string price, Action<bool> answered)
     {

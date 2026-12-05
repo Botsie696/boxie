@@ -59,7 +59,10 @@ public class CyberController : MonoBehaviour
     public Vector2 laneHigh = new Vector2(6f, 16f);
 
     [Header("Rain")]
-    public float rainRate = 220f;
+    [Tooltip("Off since 2026-12-04: the user found the falling streaks distracting (they read as snow in front of the legs). "
+           + "The backdrop keeps a very faint far rain of its own.")]
+    public bool rainEnabled = false;
+    public float rainRate = 60f;
 
     [Header("Fog")]
     [Range(0f, 0.9f)] public float fogVeil = 0f;
@@ -121,7 +124,7 @@ public class CyberController : MonoBehaviour
         pathKeepOut = 3f; pathDrop = 7f; spawnsPerFrame = 1; slabSpan = 6f;
         deckDepth = new Vector2(16f, 36f); deckThreshold = new Vector2(0.6f, 0.5f); mist = new Color(0.2f, 0.1f, 0.32f, 1f);
         cars = 8; carSpeed = new Vector2(6f, 12f); laneLow = new Vector2(-16f, -5f); laneHigh = new Vector2(6f, 16f);
-        rainRate = 220f; fogVeil = 0f; fogHaze = 0.15f; fogEaseSeconds = 1.5f;
+        rainEnabled = false; rainRate = 60f; fogVeil = 0f; fogHaze = 0.15f; fogEaseSeconds = 1.5f;
     }
 
     void Awake()
@@ -502,7 +505,7 @@ public class CyberController : MonoBehaviour
 
     void BuildRain()
     {
-        if (rainMaterial == null || cam == null) return;
+        if (!rainEnabled || rainMaterial == null || cam == null) return;
         var go = new GameObject("CyberRain");
         go.transform.SetParent(cam.transform, false);
         go.transform.localPosition = new Vector3(0f, 0f, 30f);
@@ -517,7 +520,7 @@ public class CyberController : MonoBehaviour
         main.startSpeed = 0f;
         main.startLifetime = new ParticleSystem.MinMaxCurve(1.2f, 1.8f);
         main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.09f);
-        main.startColor = new Color(0.72f, 0.78f, 1f, 0.32f);
+        main.startColor = new Color(0.72f, 0.78f, 1f, 0.18f);
         var em = rain.emission;
         em.rateOverTime = rainRate;
         var shape = rain.shape;

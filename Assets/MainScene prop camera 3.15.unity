@@ -455,6 +455,134 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 173687478}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &175475629
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 175475631}
+  - component: {fileID: 175475630}
+  m_Layer: 0
+  m_Name: VegasLevel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &175475630
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 175475629}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7888563b1c062845be5bc3db0528445, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VegasController
+  backdropMaterial: {fileID: 2100000, guid: 1d4152a4124375346a78742f8e48cdf8, type: 2}
+  propMaterial: {fileID: 2100000, guid: a614a01257547a14d97fa2b0e4db35f5, type: 2}
+  city: {fileID: 2800000, guid: a7e07af7277394e499447e4a2d21731c, type: 3}
+  lights: {fileID: 2800000, guid: ff90b02cd008b584dbe94bd04f5ba54a, type: 3}
+  look: {fileID: 11400000, guid: 77a86a4f5a50c8d4c934cbf7d7c8c45c, type: 2}
+  headingOffset: 205
+  orbitDegrees: 140
+  lift: 0
+  calm: 0.42
+  parallax: 0.18
+  parallaxMax: 0.26
+  parallaxReturn: 20
+  parallaxVertical: 0.1
+  parallaxVerticalMax: 0.07
+  race: 1
+  cars: 20
+  raceSpeed: 1
+  gridWait: 2
+  fireworks: 8
+  fireworkGapDay: {x: 5, y: 11}
+  fireworkGapNight: {x: 1.2, y: 3.6}
+  fountains: 1
+  searchlights: 1
+  planes: 3
+  helicopter: 1
+  blimp: 1
+  dayCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.82
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.6
+      value: 0.9
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  daySeconds: 160
+  dayEase: 0.04
+  blocks: 1
+  vgRocks:
+    wallChance: 0.4
+    wallsPerCell: 1
+    wallWidth: {x: 8, y: 13}
+    wallTopRange: {x: -52, y: -32}
+    wallClearance: 36
+    floatingChance: 0
+    floatingPerCell: 0
+    floatingWidth: {x: 4, y: 8}
+    floatingHeightRange: {x: -20, y: -9}
+    floatingClearance: 12
+    debrisPerCell: 0
+    futureReach: 80
+    futureDrop: 24
+  veil: 0
+  hazeMax: 0.05
+  fogEaseSeconds: 1.5
+  pathGen: {fileID: 0}
+  rig: {fileID: 0}
+  neon: {fileID: 0}
+  background: {fileID: 0}
+  director: {fileID: 0}
+--- !u!4 &175475631
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 175475629}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &188015197
 GameObject:
   m_ObjectHideFlags: 0
@@ -1229,7 +1357,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LookTransitionDirector
   sequence: {fileID: 0}
-  checkpoints: {fileID: 11400000, guid: 225b1b200bc6e0246a8565af1196cd88, type: 2}
+  checkpoints: {fileID: 11400000, guid: 7984ae67819d49c41822f75bc6823db3, type: 2}
   baseLookOverride: {fileID: 0}
   blockWipeShader: {fileID: 4800000, guid: f54a64c16a80f124683ecf165ba967c4, type: 3}
   skyWipeShader: {fileID: 4800000, guid: b548caa048c5d234b987a0d47bd67894, type: 3}
@@ -1477,6 +1605,100 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 348678622}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &366121197
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 366121199}
+  - component: {fileID: 366121198}
+  m_Layer: 0
+  m_Name: ChicagoLevel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &366121198
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 366121197}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 357b7dce46088f04aa5f427dd369ace5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ChicagoController
+  backdropMaterial: {fileID: 2100000, guid: ac9d8fb63dc31ba4ba3c32f562e2cc35, type: 2}
+  propMaterial: {fileID: 2100000, guid: e006f02ac6e32884e8df1982015470f3, type: 2}
+  city: {fileID: 2800000, guid: 53a12e60f01fceb458465736fd735d51, type: 3}
+  look: {fileID: 11400000, guid: 2e0adc0d6f67fc445959769111259d28, type: 2}
+  headingOffset: -63
+  lift: 0
+  calm: 0.45
+  parallax: 0.15
+  parallaxMax: 0.24
+  parallaxReturn: 22
+  parallaxVertical: 0.1
+  parallaxVerticalMax: 0.07
+  skyLife: 1
+  jets: 3
+  jetGap: {x: 3, y: 14}
+  geese: 2
+  geeseGap: {x: 12, y: 40}
+  gulls: 2
+  gullGap: {x: 6, y: 22}
+  cloudShadows: 0.5
+  beacons: 1
+  skylineLights: 0.6
+  boats: 1
+  boatSpeed: 1
+  blocks: 1
+  chRocks:
+    wallChance: 0.4
+    wallsPerCell: 1
+    wallWidth: {x: 8, y: 13}
+    wallTopRange: {x: -52, y: -32}
+    wallClearance: 36
+    floatingChance: 0
+    floatingPerCell: 0
+    floatingWidth: {x: 4, y: 8}
+    floatingHeightRange: {x: -20, y: -9}
+    floatingClearance: 12
+    debrisPerCell: 0
+    futureReach: 80
+    futureDrop: 24
+  duskRange: {x: 0, y: 1}
+  duskSeconds: 150
+  duskEase: 0.05
+  veil: 0
+  hazeMax: 0.05
+  fogEaseSeconds: 1.5
+  pathGen: {fileID: 0}
+  rig: {fileID: 0}
+  neon: {fileID: 0}
+  background: {fileID: 0}
+  director: {fileID: 0}
+--- !u!4 &366121199
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 366121197}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &376199376
 GameObject:
   m_ObjectHideFlags: 0
@@ -2496,6 +2718,7 @@ MonoBehaviour:
   carSpeed: {x: 6, y: 12}
   laneLow: {x: -16, y: -5}
   laneHigh: {x: 6, y: 16}
+  rainEnabled: 0
   rainRate: 220
   fogVeil: 0
   fogHaze: 0.15
@@ -5841,7 +6064,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e6a064a13a2ff264f88b22cb3dfd1f7e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CheckpointRunController
-  checkpoints: {fileID: 11400000, guid: 225b1b200bc6e0246a8565af1196cd88, type: 2}
+  checkpoints: {fileID: 11400000, guid: 7984ae67819d49c41822f75bc6823db3, type: 2}
   editorStartCheckpoint: 0
   menuStartDelay: 0.35
   devCompareSnapshots: 1
@@ -5873,78 +6096,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SkinApplier
   catalog: {fileID: 11400000, guid: a1b267e6bdc721948b2be9f996b98301, type: 2}
---- !u!1 &1849392911
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1849392913}
-  - component: {fileID: 1849392912}
-  m_Layer: 0
-  m_Name: FinaleLevel
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1849392912
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1849392911}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f05405937b95de64198c85b0f0db562c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FinaleController
-  finalePortal: 13
-  backdropMaterial: {fileID: 2100000, guid: eb4a5f02b601ca748ab5c03e16270f6f, type: 2}
-  kanji: {fileID: 2800000, guid: 01f53b3d1a4a9c84e9fe4ac2476a8463, type: 3}
-  wipeSeconds: 1.8
-  verticalLead: 4
-  turnLead: 0.012
-  gazeEase: 3
-  idleGlanceEvery: {x: 1.8, y: 3.6}
-  idleGlanceSize: 0.18
-  panEase: 0.6
-  turnDegrees: 90
-  recenter: 7
-  chasmTop:
-  - {r: 0.9490196, g: 0.6901961, b: 0.21960784, a: 1}
-  - {r: 0.972549, g: 0.5411765, b: 0.10980392, a: 1}
-  - {r: 0.9411765, g: 0.8862745, b: 0.7607843, a: 1}
-  chasmBottom:
-  - {r: 0.41568628, g: 0.14117648, b: 0.1254902, a: 1}
-  - {r: 0.3529412, g: 0.11764706, b: 0.0627451, a: 1}
-  - {r: 0.3529412, g: 0.22745098, b: 0.1882353, a: 1}
-  chasmGlow:
-  - {r: 1, g: 0.3529412, b: 0.41568628, a: 1}
-  - {r: 1, g: 0.7529412, b: 0.2509804, a: 1}
-  - {r: 1, g: 0.3137255, b: 0.2509804, a: 1}
-  pathGen: {fileID: 0}
-  runner: {fileID: 0}
-  rig: {fileID: 0}
-  neon: {fileID: 0}
---- !u!4 &1849392913
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1849392911}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1856578766
 GameObject:
   m_ObjectHideFlags: 0
@@ -6249,7 +6400,7 @@ MonoBehaviour:
     trailIntensity: 1
     decor: 0.4
     bloomCut: 0.6
-  - name: Neon 14 Neo Edo
+  - name: Neon 14 Chicago
     ladder: 0
     litShare: 0.6
     shadeShare: 0.35
@@ -6258,11 +6409,11 @@ MonoBehaviour:
     litRight: 0
     lip: 0
     lipWidth: 0.045
-    contactColor: {r: 0.078431375, g: 0.047058824, b: 0.0627451, a: 1}
+    contactColor: {r: 0.11764706, g: 0.14901961, b: 0.20392157, a: 1}
     contact: 0.35
     contactSize: 0.9
     runnerRim: 0
-    railColor: {r: 0.078431375, g: 0.047058824, b: 0.0627451, a: 1}
+    railColor: {r: 0.11764706, g: 0.14901961, b: 0.20392157, a: 1}
     rail: 0.25
     railWidth: 0.04
     trailTint: {r: 1, g: 1, b: 1, a: 1}
@@ -6333,7 +6484,7 @@ MonoBehaviour:
     trailIntensity: 1
     decor: 0.4
     bloomCut: 0.6
-  - name: Neon 18 New Friend
+  - name: Neon 18 Las Vegas
     ladder: 0
     litShare: 0.6
     shadeShare: 0.35
@@ -6342,11 +6493,11 @@ MonoBehaviour:
     litRight: 0
     lip: 0
     lipWidth: 0.045
-    contactColor: {r: 0.22745098, g: 0.16470589, b: 0.1882353, a: 1}
+    contactColor: {r: 0.08627451, g: 0.101960786, b: 0.16470589, a: 1}
     contact: 0.35
     contactSize: 0.9
     runnerRim: 0
-    railColor: {r: 0.22745098, g: 0.16470589, b: 0.1882353, a: 1}
+    railColor: {r: 0.08627451, g: 0.101960786, b: 0.16470589, a: 1}
     rail: 0.25
     railWidth: 0.04
     trailTint: {r: 1, g: 1, b: 1, a: 1}
@@ -6642,7 +6793,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 08f29f1f2cf02bb4fb46391a293de2e9, type: 2}
   - {fileID: 11400000, guid: 8e3d1df60ec0f604c96af33e301d6f62, type: 2}
   - {fileID: 11400000, guid: ada65412bc70d7c47b91f3ac11106aec, type: 2}
-  - {fileID: 11400000, guid: 416c689eae92b1c44b9875e9c4205836, type: 2}
+  - {fileID: 0}
   - {fileID: 11400000, guid: 9b6f8e24b1ed2064fbf55e1e5af57636, type: 2}
   - {fileID: 11400000, guid: f967c26357adf8c40a244ed46dec8e30, type: 2}
   - {fileID: 11400000, guid: 0dcc6ff1d0102434da3dbe2a6f49a0a8, type: 2}
@@ -6650,8 +6801,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 00a3ff16fbb16ea47a524a328e087441, type: 2}
   - {fileID: 11400000, guid: 87db628e0f7fac14db028e3d008b5dd9, type: 2}
   - {fileID: 11400000, guid: ed773b30cb4d5d94593fa8b72b588eae, type: 2}
-  - {fileID: 11400000, guid: d9679578bb464624ba5085cff5a3c6a5, type: 2}
+  - {fileID: 0}
   - {fileID: 11400000, guid: 94391bf02bd50464d8971a0e6678d9dd, type: 2}
+  - {fileID: 11400000, guid: 2e0adc0d6f67fc445959769111259d28, type: 2}
+  - {fileID: 11400000, guid: 77a86a4f5a50c8d4c934cbf7d7c8c45c, type: 2}
   director: {fileID: 0}
   background: {fileID: 0}
   pathGen: {fileID: 0}
@@ -6684,6 +6837,8 @@ MonoBehaviour:
   - {r: 0.3, g: 1.5, b: 2.6, a: 0.95}
   - {r: 2.4, g: 0.35, b: 1.6, a: 0.95}
   - {r: 0.15, g: 1.9, b: 2.3, a: 0.95}
+  - {r: 0.3, g: 1.35, b: 2.7, a: 0.95}
+  - {r: 2.6, g: 1.9, b: 0.3, a: 0.95}
 --- !u!1 &1915455556
 GameObject:
   m_ObjectHideFlags: 0
@@ -7031,9 +7186,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aced3f23d7bd04e43a2af423d537c9ad, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CubeRailRunner
-  debugOverrideCharacter: 1
-  debugCharacter: {fileID: 8362488191218795, guid: b4065f803a2771544b53569d5c0c4072, type: 3}
-  debugStartLevel: 12
+  debugOverrideCharacter: 0
+  debugCharacter: {fileID: 7269405524845798071, guid: 2955b2e6d80dd2349adf05cceedbd3ae, type: 3}
+  debugStartLevel: 18
   forwardSpeed: 11.2
   maxSpeed: 47.6
   sideSwitchSpeed: 30
@@ -7922,6 +8077,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d26819bc6bd1eb84d9ed40d79ad4fb5a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DynamicPathGenerator
+  cornerObstacles315: 1
+  cornerObstacleMixLegs315: 2
+  forkBranches: 1
+  forkSkipLevelOne: 1
+  forkChance: 0.35
+  forkMaxPerLevel: 2
+  forkLevelLegs: 50
+  forkDepth: 3
+  forkAfterLeg: 4
+  forkCalmLegs: 2
+  forkEndClearLegs: 3
+  forkGapLegs: 12
+  forkFadeCubesPerSecond: 16
+  forkFadeEdgeCubes: 6
+  forkBotOtherChance: 0.5
+  logForks: 1
+  verticalObstacleLegs315: 1
+  verticalObstacleFromLevel315: 4
+  verticalObstacleStations315: 0.6
+  verticalObstacleEndlessEvery315: 2
+  chainPreTurnTail315: 1.6
   sizeMultiplier: 1
   firstCube: {fileID: 5621712}
   cubePrefab: {fileID: 5621711}
@@ -8625,56 +8801,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &2092805853
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2092805855}
-  - component: {fileID: 2092805854}
-  m_Layer: 0
-  m_Name: NewFriendLevel
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &2092805854
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2092805853}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1f90b27625080604c9175c09901e744e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NewFriendController
-  backdropMaterial: {fileID: 2100000, guid: d9825e4bf444f304699750e44a1d021a, type: 2}
-  moteMaterial: {fileID: 2100000, guid: ed6258302cb41e44889ccdb2b1a187b8, type: 2}
-  fogVeil: 0.03
-  fogHaze: 0.12
-  fogEaseSeconds: 1.5
-  rig: {fileID: 0}
---- !u!4 &2092805855
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2092805853}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2101348950
 GameObject:
   m_ObjectHideFlags: 0
@@ -9262,7 +9388,6 @@ SceneRoots:
   - {fileID: 1531929242}
   - {fileID: 1513795581}
   - {fileID: 1915414350}
-  - {fileID: 1849392913}
   - {fileID: 1633259187}
   - {fileID: 1206234992}
   - {fileID: 1895096996}
@@ -9270,5 +9395,6 @@ SceneRoots:
   - {fileID: 626993720}
   - {fileID: 224100904}
   - {fileID: 1786031525}
-  - {fileID: 2092805855}
   - {fileID: 566009809}
+  - {fileID: 366121199}
+  - {fileID: 175475631}

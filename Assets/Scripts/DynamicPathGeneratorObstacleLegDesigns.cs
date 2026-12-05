@@ -161,7 +161,7 @@ public partial class DynamicPathGenerator
         if (EndlessDesigns) return endlessDesignCount < DesignTable.Length - 1 ? endlessDesignCount + 1 : DesignTable.Length;
         int level = 0, end = CheckpointLeg(1);
         for (int k = 1; k < 64 && serial >= end; k++) { level = k; end = CheckpointLeg(k + 1); }
-        return level;
+        return level + RealLevelShift;   // the designs of the REAL level (start-level A/B group B: one more than the position)
     }
 
     static bool CanSlide(DesignKind k) => k == DesignKind.Drifter || k == DesignKind.Twin || k == DesignKind.CornerSlider || k == DesignKind.Dart || k == DesignKind.SpinSlider;
@@ -247,7 +247,9 @@ public partial class DynamicPathGenerator
         else level = DesignLevelOf(seg.serial);
         // 3.12: the level's own obstacle (levels 3+), Totem otherwise - always the level the runner is really in (the look),
         // even when obstacleDesignLevelOverride tests another level's designs.
-        theme312 = ThemeAt312(obstacleTestMode || obstacleDesignLevelOverride < 0 ? level : RealLevelOf312(seg.serial));
+        // (the theme is looked up by position in the run's checkpoint set - start-level A/B group B: its shifted copy -,
+        // so it takes the position, not the design level, which counts the real level)
+        theme312 = ThemeAt312(obstacleTestMode ? level : RealLevelOf312(seg.serial));
 
         DesignEntry[] row = level <= 0 ? DesignTable[1] : level >= DesignTable.Length ? DesignTable[DesignTable.Length - 1] : DesignTable[level];
         DesignEntry[] row311 = obstacleTestMode ? null : DesignRow311(seg);   // 3.11: the level's (or the finale's) designs

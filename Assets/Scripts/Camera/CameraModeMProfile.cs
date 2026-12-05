@@ -102,6 +102,46 @@ public class CameraModeMProfile : ScriptableObject
     public bool chainChase = true;
     [Tooltip("Seconds the chase shot takes to turn over to a chained leg.")]
     public float chainTurnSeconds = 1.0f;
+    [Tooltip("3.15 only: start the turn over to a chained leg BEFORE the corner, finishing at it, so the next leg is lined up before the player turns (else it starts once the runner is on the next leg).")]
+    public bool chainPreTurn = true;
+    [Tooltip("3.15: seconds before the corner the pre-turn starts (never before the last station is passed; the generator's chainPreTurnTail315 leaves that much clear run). Peak turn rate ~ 1.9 x 76 deg / this.")]
+    public float chainPreTurnSeconds = 1.5f;
+    [Tooltip("3.15: no pre-turn when less than this many seconds are left to the corner once the last station is passed (it would have to snap round): the turn then runs on the chained leg as before.")]
+    public float chainPreTurnMinSeconds = 0.8f;
+    [Tooltip("3.15: least time the rest of a pre-turn (and the anchor's step at the corner) takes once the runner is on the chained leg.")]
+    public float chainPreTurnArriveSeconds = 0.3f;
+
+    [Header("Fork shot (3.15 branches: both ways read before the choice, then back onto the one taken)")]
+    [Tooltip("3.15: frame a waiting fork as a shot of its own (cue focus): the fork corner and a stretch of BOTH branches slide into the frame, the zoom may widen a little more, and the view leans a few degrees so the two branches open into a V instead of lying along one line.")]
+    public bool forkShot = true;
+    [Tooltip("The fork shot starts easing in this many seconds of travel before the fork corner ...")]
+    public float forkShowSeconds = 3.2f;
+    [Tooltip("... and is full from this many seconds before it until the runner has chosen.")]
+    public float forkFullSeconds = 2.0f;
+    [Tooltip("Seconds of each branch framed with the corner (its direction AND that it is a real leg), at the runner's speed ...")]
+    public float forkPeekSeconds = 0.9f;
+    [Tooltip("... but at least / at most this many cubes (and never past the branch's first leg).")]
+    public Vector2 forkPeekCubes = new Vector2(5f, 13f);
+    [Tooltip("Ortho units the zoom cap may rise by during the fork shot (never past the feel profile's absoluteZoomCap): an establishing pull-back.")]
+    public float forkExtraZoom = 3f;
+    [Tooltip("Most degrees the view leans so the two branches separate on screen (0 = no lean). Picked once per frame among small leans: the branches' screen directions as far apart as possible, neither heading down toward the runner and the thumbs, the least lean that does it.")]
+    [Range(0f, 20f)] public float forkLeanMax = 10f;
+    [Tooltip("Fastest that lean turns, degrees per second (slow: no shake).")]
+    public float forkLeanRate = 7f;
+    [Tooltip("Smooth time of the fork slide and lean, seconds.")]
+    public float forkSmooth = 0.8f;
+    [Tooltip("Seconds the fork shot takes to ease in once due.")]
+    public float forkInSeconds = 0.7f;
+    [Tooltip("Once the runner has chosen, seconds the fork shot takes to hand back to the normal shot (the merge onto the branch taken; the unchosen branch fades meanwhile).")]
+    public float forkMergeSeconds = 1.4f;
+
+    [Header("Vertical obstacle legs (3.15: no chase shot, the normal M shot looks further ahead)")]
+    [Tooltip("On a climbing / diving obstacle leg the route this many seconds ahead is framed (instead of lookAheadSeconds), so the obstacles coming are in view.")]
+    public float verticalObstacleLookAheadSeconds = 2.4f;
+    [Tooltip("On a vertical obstacle leg the frame slides toward what is coming (the route ahead + corners) instead of D's slide: on a straight climb / dive it holds still, and the runner sits on the trailing side.")]
+    public bool verticalObstaclePreviewSlide = true;
+    [Tooltip("Seconds the vertical-leg framing takes to ease in and out.")]
+    public float verticalObstacleEase = 0.6f;
     [Tooltip("Use the 3.12 exit framing after obstacle legs (a nudge + widen of the live shot toward the next corners). Off: M's own preview already frames those corners, and the two together kept the runner at the screen edge for most of the exit (60-89%) with the fastest pan shake of the run.")]
     public bool exitFraming = false;
     [Tooltip("Exit framing smooth time, seconds (D: 0.28).")]

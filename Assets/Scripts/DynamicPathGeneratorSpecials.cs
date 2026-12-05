@@ -43,7 +43,7 @@ public partial class DynamicPathGenerator
         pendingSpecial = null;
         specialsRng ??= new System.Random();
         DifficultyProfile P = difficultyProfile;
-        int level = cycleIndex + 1;
+        int level = RealCycle + 1;   // the real level (start-level A/B)
         LevelSpec311 spec = L311;
         if (spec != null) { EnsureSpecialsPlan311(spec); return; }   // scene 3.11 production plan (DynamicPathGenerator.Level311.cs)
         if (P == null || level < 2) return;

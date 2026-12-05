@@ -64,6 +64,9 @@ public class HeroCharacter : MonoBehaviour
     [Tooltip("On: in a run the head stays square on the body like the totem (turns only when the runner turns). Off (default): " +
              "the head turns toward the player and round to the next leg. The shop always turns it.")]
     public bool turretLockedInRun = false;
+    [Tooltip("Block heroes with no separate head: the whole block (Rig) is the turret - it turns toward the player and round to " +
+             "the next leg like Curly; the eye stays on the front face. Keep turretMaxYaw small so it reads as a look, not a spin.")]
+    public bool turnWholeBody = false;
 
     [Header("Feel")]
     [Range(0f, 0.3f)] public float landingSquash = 0.1f;
@@ -114,6 +117,7 @@ public class HeroCharacter : MonoBehaviour
         if (eyeOpen != null) eyeScale = eyeOpen.localScale;
         if (pupil != null) pupilBase = pupil.localPosition;
         if (brow != null) browBase = brow.localPosition;
+        if (turnWholeBody && turret == null && rig != transform) turret = rig;
         if (turret != null) turretBase = turret.localRotation;
         block = new MaterialPropertyBlock();
         nextBlink = Random.Range(blinkEvery.x, blinkEvery.y);
@@ -205,6 +209,7 @@ public class HeroCharacter : MonoBehaviour
 
     void ApplyFace(int i)
     {
+        if (turnWholeBody) i = 0;   // the body turns instead: the eye never leaves the front face
         bool moved = face != i;
         face = i;
         if (turret == null && faceRig != null)

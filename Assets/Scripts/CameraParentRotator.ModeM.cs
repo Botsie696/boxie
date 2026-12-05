@@ -48,6 +48,7 @@ public partial class CameraParentRotator
         public float yaw, lean, ortho, zoomTarget;
         public bool rotating;
         public string turns;             // upcoming corners: R / L (flat turns), V (up / down)
+        public float forkW;              // 3.15 fork shot weight (lean includes its lean)
     }
     public MDebug ModeMDebug;
 
@@ -76,6 +77,9 @@ public partial class CameraParentRotator
     float mTurnScale = 1f;                         // planned-turn speed share: eases to 0 while the chase glides
     ObstacleLegCamera mObsCam;
     float mObsLookTime = -10f;
+    float mVertW;                                  // 3.15: 1 while on a vertical obstacle leg (eased)
+
+    static bool VerticalObstacle(DynamicPathGenerator.Segment s) => s != null && s.portalRole == 3 && Mathf.Abs(s.direction.y) > 0.9f;
 
     /// <summary>Switches between mode M and the mode the rig was in before (the M key). No-op without a profile.</summary>
     public void ToggleModeM() => SetModeM(cameraMode != CameraMode.M_Preview);
@@ -108,6 +112,8 @@ public partial class CameraParentRotator
     void ResetModeM()
     {
         mTurnScale = 1f;
+        mVertW = 0f;
+        ResetForkShot315();
         ModeMCornersFramed = 0;
     }
 
@@ -122,7 +128,7 @@ public partial class CameraParentRotator
         float w = mObsCam.Weight;                       // last frame's (the chase writes after this tick)
         chaseCovers = w > 0.985f;
         if (w > 0.002f && w < 0.985f) return 1f;
-        if (pathGen.PlayerOnObstacleLeg && w <= 0.985f) return 1f;   // on the leg, glide not started / not done
+        if (pathGen.PlayerOnChaseObstacleLeg && w <= 0.985f) return 1f;   // on the leg, glide not started / not done (a vertical one has no chase)
         return 0f;
     }
 
@@ -132,7 +138,7 @@ public partial class CameraParentRotator
         var g = pathGen;
         if (g.RouteCornerCount == 0) return false;
         DynamicPathGenerator.Segment next = g.SegmentAfter(g.PlayerSegment);
-        if (next == null || next.portalRole != 3) return false;
+        if (!DynamicPathGenerator.IsChaseObstacleLeg(next)) return false;   // (a vertical obstacle leg has no chase glide)
         return g.RouteArcs[g.RouteCornerIdx[0]] < Mathf.Max(4f, rlSpeed) * seconds;
     }
 
@@ -150,7 +156,7 @@ public partial class CameraParentRotator
     {
         var g = pathGen;
         DynamicPathGenerator.Segment next = g.SegmentAfter(g.PlayerSegment);
-        if (next == null || next.portalRole != 3) return false;
+        if (!DynamicPathGenerator.IsChaseObstacleLeg(next)) return false;
         Vector3 d = next.direction; d.y = 0f;
         if (d.sqrMagnitude < 1e-4f) return false;
         float h = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, off = mObsCam != null ? mObsCam.chaseYawOffset : 14f;
@@ -179,7 +185,7 @@ public partial class CameraParentRotator
         // under the chase shot a turn starts only if the glide back will still be short: one that ends far from the chase
         // (measured: live turned 135 -> 225 under a chase at 104, glide back 121 deg at 210 deg/s) waits for the glide back
         // and runs afterwards at the normal rate
-        if (allow && !rRotating && covers && mObsCam != null && pathGen.PlayerOnObstacleLeg
+        if (allow && !rRotating && covers && mObsCam != null && pathGen.PlayerOnChaseObstacleLeg
             && GlideBackSwing(desired) > M.maxGlideBackSwing && GlideBackSwing(desired) > GlideBackSwing(mYaw + mLean) + 1f)
             allow = false;
                              // (unless it turns the live shot toward the chase shot: then it starts, pauses for the glide,
@@ -200,7 +206,8 @@ public partial class CameraParentRotator
             if (next != null && next.framingSolved) { leanYaw = next.optimalCameraYaw; progress = pathGen.PlayerProgressThrough(pz); }
         }
         RailLean(dt, P, leanYaw, progress, !rRotating && !hold && !RailRotationBlocked(pz, P));
-        Basis(mYaw + mLean, out mRight, out mUp, out mFwd);
+        ForkShotTick315(dt, P, M);   // 3.15 branches: the fork shot's weight and lean (0 elsewhere)
+        Basis(mYaw + mLean + mForkLean, out mRight, out mUp, out mFwd);
 
         // ---- focus: D's rail lead (a little more room), then the preview slide ----
         float ortho = mOrtho * mBoostMul, hw = ortho * ModeAspect();
@@ -214,14 +221,20 @@ public partial class CameraParentRotator
         // flipped sides every leg and the camera's sideways speed pulsed with it (measured on Moo: the "shake" in fast
         // mode). There D's slide - the runner and the imminent corner only - holds a straight line (measured calm).
         bool fast = M.fastUsesDSlide && (pathGen.PlayerOnZigZagBoost || player.PowerAuto || pathGen.PowerZoom > 1.001f);
-        Vector3 target = fast || !M.previewSlide ? SoftSlide(railPt, dt, P, 0.7f) : PreviewSlide(railPt, dt, P, M);
+        // 3.15 vertical obstacle leg (a climb / dive with obstacles, no chase shot): look further ahead, and slide toward
+        // what is coming - on a straight climb that holds still and leaves the runner on the trailing side
+        mVertW = Mathf.MoveTowards(mVertW, pathGen.PlayerOnVerticalObstacleLeg ? 1f : 0f, dt / Mathf.Max(0.05f, M.verticalObstacleEase));
+        float lookAhead = Mathf.Lerp(M.lookAheadSeconds, Mathf.Max(M.lookAheadSeconds, M.verticalObstacleLookAheadSeconds), Mathf.SmoothStep(0f, 1f, mVertW));
+        bool preview = M.previewSlide || (M.verticalObstaclePreviewSlide && mVertW > 0.5f);
+        Vector3 target = fast || !preview ? SoftSlide(railPt, dt, P, 0.7f) : PreviewSlide(railPt, dt, P, M, lookAhead);
+        target += ForkShotShift315(target, dt, P, M);   // 3.15 branches: the fork corner and both ways into the frame (0 elsewhere)
         RailFocusFollow(target, dt, P);
         Vector3 unclamped = mFocus;
         mFocus = RunnerSafetyClamp(mFocus, P);
         if (smoothTeleportGlide) mFocus = TeleportGlideApply(mFocus, dt);
 
         // ---- zoom ----
-        PreviewZoom(dt, P, M, mFocus + emOff);
+        PreviewZoom(dt, P, M, mFocus + emOff, lookAhead);
 
         // ---- diagnostics ----
         {
@@ -231,7 +244,7 @@ public partial class CameraParentRotator
             ModeMDebug.clampX = Vector3.Dot(c, mRight) / hw2; ModeMDebug.clampY = Vector3.Dot(c, mUp) / hh;
             ModeMDebug.netX = Vector3.Dot(emOff, mRight) / hw2; ModeMDebug.netY = Vector3.Dot(emOff, mUp) / hh;
             ModeMDebug.leadX = Vector3.Dot(lead, mRight) / hw2; ModeMDebug.leadY = Vector3.Dot(lead, mUp) / hh;
-            ModeMDebug.yaw = mYaw; ModeMDebug.lean = mLean; ModeMDebug.ortho = mOrtho; ModeMDebug.zoomTarget = rzTarget;
+            ModeMDebug.yaw = mYaw; ModeMDebug.lean = mLean + mForkLean; ModeMDebug.forkW = forkW; ModeMDebug.ortho = mOrtho; ModeMDebug.zoomTarget = rzTarget;
             ModeMDebug.rotating = rRotating;
             ModeMDebug.turns = TurnString(3);
         }
@@ -251,11 +264,11 @@ public partial class CameraParentRotator
             rRotating = true;
             rYawFrom = mYaw + mLean; mLean = 0f; mLeanVel = 0f;     // the lean is folded into the move: no pop
             rYawTo = desiredYaw; rRotU = 0f;
-            rRotDur = MRotationSeconds(Mathf.Abs(Mathf.DeltaAngle(rYawFrom, rYawTo)), M);
+            rRotDur = TurnSeconds(MRotationSeconds(Mathf.Abs(Mathf.DeltaAngle(rYawFrom, rYawTo)), M));
             if (P.logDecisions) Debug.Log("[CAM M] rotate " + rYawFrom.ToString("F0") + " -> " + rYawTo.ToString("F0") + " over " + rRotDur.ToString("F2") + " s");
         }
         if (!rRotating) return;
-        rRotU = Mathf.Clamp01(rRotU + dt / rRotDur * rBudgetShare * mTurnScale);
+        rRotU = Mathf.Clamp01(rRotU + dt / rRotDur * TurnShare * mTurnScale);
         mYaw = Mathf.LerpAngle(rYawFrom, rYawTo, Mathf.SmoothStep(0f, 1f, rRotU));
         if (rRotU >= 1f) { mYaw = rYawTo; rRotating = false; }
     }
@@ -291,7 +304,7 @@ public partial class CameraParentRotator
     // softFrameLimit (under the HUD). What cannot fit is cut at the FAR end: the runner keeps its safe box, so it ends up
     // on the trailing side and the frame shows as much of what is coming as it can.
     // ------------------------------------------------------------------
-    Vector3 PreviewSlide(Vector3 focus, float dt, CameraFeelProfile P, CameraModeMProfile M)
+    Vector3 PreviewSlide(Vector3 focus, float dt, CameraFeelProfile P, CameraModeMProfile M, float lookAhead)
     {
         // The window is the shot the zoom is heading to: a widening already under way makes room, so the slide does not
         // first do that work and then hand it back (a slide out and back while the zoom catches up).
@@ -322,7 +335,7 @@ public partial class CameraParentRotator
             if (k == 0) ModeMDebug.w0 = wt; else if (k == 1) ModeMDebug.w1 = wt; else if (k == 2) ModeMDebug.w2 = wt;
             if (wt <= 0f) break;          // in order: the ones after are farther
             float nMinX = minX, nMaxX = maxX, nMinY = minY, nMaxY = maxY;
-            if (k < 0) Accum(RoutePointAt(v * M.lookAheadSeconds) - focus, pad, ref nMinX, ref nMaxX, ref nMinY, ref nMaxY);
+            if (k < 0) Accum(RoutePointAt(v * lookAhead) - focus, pad, ref nMinX, ref nMaxX, ref nMinY, ref nMaxY);
             else
             {
                 int ci = g.RouteCornerIdx[k];
@@ -362,7 +375,7 @@ public partial class CameraParentRotator
     // [zoomFloor, zoomCap(s)]. Widens when the fit needs it; tightens only after zoomTightenDelay, past the hysteresis,
     // slowly.
     // ------------------------------------------------------------------
-    void PreviewZoom(float dt, CameraFeelProfile P, CameraModeMProfile M, Vector3 focus)
+    void PreviewZoom(float dt, CameraFeelProfile P, CameraModeMProfile M, Vector3 focus, float lookAhead)
     {
         float aspect = ModeAspect();
         float floor = M.zoomFloor;
@@ -371,16 +384,16 @@ public partial class CameraParentRotator
         // long legs (the runner's own or the next one) raise the cap a little: a leg that cannot fit at the level-2 zoom
         // (door runways and obstacle legs are not counted: they have their own shots)
         DynamicPathGenerator.Segment ps = g.PlayerSegment, nx = ps != null ? g.SegmentAfter(ps) : null;
-        float legCubes = ps != null && ps.portalRole == 0 ? ps.cubes.Count : 0f;
+        float legCubes = ps != null && (ps.portalRole == 0 || VerticalObstacle(ps)) ? ps.cubes.Count : 0f;   // (3.15 vertical obstacle leg: no shot of its own)
         if (nx != null && nx.portalRole == 0) legCubes = Mathf.Max(legCubes, nx.cubes.Count);
         float extra = M.longLegExtraZoom * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(M.shortLegCubes, M.longLegCubes, legCubes * pathGen.cubeSize));
-        float cap = Mathf.Max(floor, Mathf.Min(M.zoomCap.Evaluate(rlS01) + extra, P.absoluteZoomCap));
+        float cap = Mathf.Max(floor, Mathf.Min(M.zoomCap.Evaluate(rlS01) + extra + ForkExtraCap315(M), P.absoluteZoomCap));   // (3.15 fork shot: a little wider)
         float req = floor;
         if (n > 1)
         {
             float v = Mathf.Max(4f, rlSpeed), soft = P.softFrameLimit;
             int thumbLast = g.RouteCornerCount > 0 ? g.RouteCornerIdx[0] : n - 1;
-            req = FitHalfHeight(focus, RouteIndexAtArc(v * M.lookAheadSeconds), thumbLast, soft, aspect, P);
+            req = FitHalfHeight(focus, RouteIndexAtArc(v * lookAhead), thumbLast, soft, aspect, P);
             int nc = Mathf.Min(M.previewCorners, g.RouteCornerCount);
             for (int k = 0; k < nc; k++)
             {
@@ -390,6 +403,9 @@ public partial class CameraParentRotator
                 rk = Mathf.Max(rk, Mathf.Min(cap, ForkFitHalfHeight315(g.RouteCornerIdx[k], focus, soft, aspect, P, M)));   // 3.15 branches (0 elsewhere)
                 req = Mathf.Lerp(req, Mathf.Max(req, rk), w);
             }
+            // 3.15 fork shot: the runner, the fork corner and both branches (0 elsewhere)
+            float fk = ForkShotFit315(focus, soft, aspect, P);
+            if (fk > 0f) req = Mathf.Lerp(req, Mathf.Max(req, Mathf.Min(cap, fk)), Mathf.SmoothStep(0f, 1f, forkW));
         }
         req = Mathf.Clamp(req, floor, cap);
         ModeMZoomNeed = req;

@@ -221,14 +221,8 @@ Shader "PixelCheckpoint/Backdrop"
                     half roofOn = step(roof - dripLen, p.y);
                     half deep = step(roof + 0.05, p.y);
                     Over(c, a, lerp(_PillarEdge.rgb, _CeilingColor.rgb, saturate(deep + 0.5h)), roofOn);
-                    // Glowing drops falling from the long drips.
-                    if (drip < 0.25)
-                    {
-                        float fall = frac(t * lerp(0.25, 0.5, PixHash2(float2(cx, 7.7))) + PixHash2(float2(cx, 2.9)));
-                        float dropY = roof - dripLen - fall * 0.55;
-                        half drop = step(abs(p.y - dropY), 0.006) * (1.0h - fall);
-                        Over(c, a, _SpeckColor2.rgb, drop);
-                    }
+                    // (2026-12-04: the glowing drops that fell from the long drips are gone - about 27 columns of them read as
+                    // rain across the whole screen and the user asked for the rain to be removed. The drips themselves stay.)
                 }
 
                 // ---- plankton specks drifting up ----

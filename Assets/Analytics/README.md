@@ -24,17 +24,20 @@ Monetization events come from `Assets/Monetization` (Ads, Remove Ads sheet, AdMo
 1. A Firebase project (console.firebase.google.com), Analytics on (link a Google Analytics account).
 2. In it: an **iOS app** with bundle id `com.botsie.boxicle` and an **Android app** with package `com.Botsie.Boxicle`
    (as in Player Settings now; change them first if the store ids will differ).
-3. The two config files: **GoogleService-Info.plist** (iOS) - received 2026-12-02 - and **google-services.json** (Android).
+3. The two config files: **GoogleService-Info.plist** (iOS) - received 2026-12-02 - and **google-services.json** (Android) - received 2026-12-04.
+Analytics linked 2026-12-04: GA4 property 567046339 (2 app streams).
 4. Crashlytics enabled in the console (Release & Monitor > Crashlytics > Enable).
 5. Later, for ad revenue in the same dashboards: link AdMob to the Firebase project (AdMob > Settings > Linked services).
 
 ## Go live (only when you say so)
 
 1. Config files live in `Assets/ServiceKeys/Firebase/iOS/GoogleService-Info.plist` (in, project `bloop-ca080`) and
-   `Assets/ServiceKeys/Firebase/Android/google-services.json` (still to come). `Assets/ServiceKeys/README.md` maps every key.
-2. Import the Firebase Unity SDK: `FirebaseAnalytics.unitypackage` + `FirebaseCrashlytics.unitypackage` (same version,
-   from firebase.google.com/download/unity). Android: Assets > External Dependency Manager > Android Resolver > Force Resolve.
-3. Player Settings > Scripting Define Symbols, **iOS and Android**: add `FIREBASE_SDK`.
+   `Assets/ServiceKeys/Firebase/Android/google-services.json` (in since 2026-12-04). `Assets/ServiceKeys/README.md` maps every key.
+2. Import the Firebase Unity SDK: `FirebaseAnalytics.unitypackage` + `FirebaseRemoteConfig.unitypackage` (same version,
+   from firebase.google.com/download/unity; Crashlytics SKIPPED by the user 2026-12-04 - its calls only compile with the
+   `FIREBASE_CRASHLYTICS` define). Android: Assets > External Dependency Manager > Android Resolver > Force Resolve.
+3. Player Settings > Scripting Define Symbols, **iOS and Android**: add `FIREBASE_SDK;FIREBASE_REMOTE_CONFIG`
+   (Remote Config: RemoteConfig/README.md at the project root).
 4. `TelemetryConfig.UseDebugAnalytics = false`.
 5. Build to a phone, open it, then check **Firebase > DebugView**:
    - iOS: Xcode > Product > Scheme > Edit Scheme > Run > Arguments: add `-FIRDebugEnabled`
@@ -125,13 +128,16 @@ Booleans are sent as numbers 1 / 0 so they can be summed. Firebase adds its own 
 |---|---|---|
 | `ad_rewarded` | rewarded ad asked for | placement, result (not_ready / earned / skipped), seconds, backend, watched_total |
 | `ad_interstitial` | interstitial shown | placement, runs_finished, backend, shown_total |
+| `ad_app_open` | app-open ad shown (cold start, after the splash; `AppOpenAds`) | placement (launch / debug), backend, launches, deaths |
+| `ad_app_open_skipped` | this launch earned an app-open ad but it had not loaded in time | reason (not_loaded), backend |
 | `remove_ads_view` / `remove_ads_tap` / `remove_ads_result` | the Remove Ads sheet | already_removed, price, runs_finished, screen / ok, result, minutes_played |
 | `restore_purchases_tap` / `restore_purchases_result` | RESTORE PURCHASES | already_removed / ok, result |
 | `consent_result` | UMP consent answered (real ads only) | can_request_ads, status, form_error |
+| `remote_config` | Remote Config values locked for this session (game scene load; `RemoteTuning`) | source (built-in / cache / firebase [+ local]), values, ab, rev, fetch |
 
 **User properties** (max 25 in Firebase): build, tester, install_date, install_week, first_version, days_played, streak,
 playtime_bucket, sessions_bucket, runs_bucket, highest_level, payer, difficulty, tutorial_done, equipped_skin,
-skins_owned, ads_removed.
+skins_owned, ads_removed, ab (Remote Config A/B group, e.g. `lvl1=B`, `none`; RemoteConfig/README.md).
 
 **Crashlytics** custom keys on every crash: build, launches, session, scene, level, run_number, skin, playtime_min; every
 event above is also a breadcrumb line (the last steps before the crash).

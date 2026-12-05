@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_lv_glim
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: lv_glim
+  displayName: Glim
+  tagline: Follow the light. Mind the teeth.
+  rarity: 2
+  price: 64000
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 55124d421dd5ec6489cc6aba51a8b290, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.48235294, g: 0.3019608, b: 1, a: 1}
+  characterPrefab: {fileID: 7846921413492393966, guid: 405d40bfefc63ae4ab0e5e9048fc70c5, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 0.9411765, b: 0.41568628, a: 1}
+  trailMid: {r: 0.7254902, g: 0.63529414, b: 1, a: 1}
+  trailTail: {r: 0.48, g: 0.3, b: 1, a: 0}
+  attachedParticles: {fileID: 3574382612951988891, guid: 8626efa2f52baf14f8ef27a003eb1b0f, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3700590478552783114, guid: 63d8a78c49282924499570e09059a8c1, type: 3}

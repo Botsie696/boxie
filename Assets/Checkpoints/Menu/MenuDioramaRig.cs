@@ -162,6 +162,7 @@ public class MenuDioramaRig : MonoBehaviour
 
     public void Build()
     {
+        checkpoints = StartLevelAB.Map(checkpoints);   // start-level A/B group B: the levels without level 1
         if (built || checkpoints == null) return;
         built = true;
         mpb = new MaterialPropertyBlock();
@@ -194,7 +195,7 @@ public class MenuDioramaRig : MonoBehaviour
             if (p == null) continue;
             if (p.look != null) lastLook = p.look;
             AtmosphereLook look = p.look != null ? p.look : lastLook;
-            MenuSliceData.Slice slice = slices != null ? slices.Get(p.index) : null;
+            MenuSliceData.Slice slice = slices != null ? slices.Get(StartLevelAB.ArtLevel(p.index)) : null;   // B: the level's own baked legs
             if (look == null || slice == null) continue;
             byCheckpoint[p.index] = Make(p, look, slice, slot++);
         }
@@ -256,7 +257,7 @@ public class MenuDioramaRig : MonoBehaviour
         }
 
         // ---- the exit tower (checkpoints 2+): the real PortalDoor, in the look's stone and glow ----
-        if (slice.exitTower && firstCube != null)
+        if (slice.exitTower && firstCube != null && p.index > 1)   // the first level starts at the path's start, never a door (start-level A/B group B)
         {
             Vector3 fwd = slice.towerForward.sqrMagnitude > 0.01f ? slice.towerForward.normalized : Vector3.forward;
             d.tower = PortalDoor.Create(firstCube, firstCube.position, fwd, Vector3.up, 0, slice.cubeScale.x, true, true, voidMaterial);

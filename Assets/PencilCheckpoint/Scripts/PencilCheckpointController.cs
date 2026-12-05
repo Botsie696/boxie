@@ -268,8 +268,11 @@ public class PencilCheckpointController : MonoBehaviour
             Shader.SetGlobalVector(StageId, new Vector4(0f, 0f, Mathf.Max(1, cycleLegs), stages));
             return;
         }
-        float first = pathGen.CheckpointLeg(pencilPortal);
-        float end = pathGen.CheckpointLeg(pencilPortal + 1);
+        // pencilPortal is where the level was made (3.10: portal 7 = checkpoint 8); follow wherever the running set placed
+        // it (the same slot unless its profile was moved - CheckpointProfile.designSlot)
+        int portal = CheckpointSet.PositionOfSlot(pencilPortal + 1) - 1;
+        float first = pathGen.CheckpointLeg(portal);
+        float end = pathGen.CheckpointLeg(portal + 1);
         Shader.SetGlobalVector(StageId, new Vector4(first, Mathf.Max(end, first + 4f), 0f, stages));
     }
 

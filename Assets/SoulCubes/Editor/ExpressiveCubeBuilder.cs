@@ -61,7 +61,7 @@ public static class ExpressiveCubeBuilder
         if (catalog != null)
         {
             foreach (CubeSkin s in made)
-                if (s != null && !catalog.skins.Exists(x => x != null && x.id == s.id)) catalog.skins.Add(s);
+                if (s != null && !ShopLineup.IsBenched(s.id) && !catalog.skins.Exists(x => x != null && x.id == s.id)) catalog.skins.Add(s);
             EditorUtility.SetDirty(catalog);
         }
         else Debug.LogWarning("Expressive Cubes: no SkinCatalog at " + CatalogPath);
@@ -177,7 +177,7 @@ public static class ExpressiveCubeBuilder
         c.wobblers = new[] { afro };
         Personality(c, eyeOpen: 0.92f, browTilt: -4f, smile: 0.55f, mouthWidth: 0.16f, blink: new Vector2(2.4f, 5.5f), blinkSec: 0.15f,
                     slowBlink: 0.3f, yawn: 0f, breathe: 0.016f, squash: 0.11f, cheek: 0.6f, pupilOffset: 0.06f);
-        return Save(c, n, "soul_zuri", "Zuri", "Knows exactly how good she looks.", SkinRarity.Epic, 2000,
+        return Save(c, n, "soul_zuri", "Zuri", "Knows exactly how good she looks.", SkinRarity.Rare, 4500,
                     new Color(0.96f, 0.45f, 0.78f), new Color(0.98f, 0.55f, 0.82f), new Color(0.3f, 0.8f, 0.76f), body);
     }
 
@@ -228,7 +228,7 @@ public static class ExpressiveCubeBuilder
         c.twitchers = twitch.ToArray();
         Personality(c, eyeOpen: 1.1f, browTilt: -3f, smile: 0.95f, mouthWidth: 0.36f, blink: new Vector2(2.2f, 5f), blinkSec: 0.12f,
                     slowBlink: 0.05f, yawn: 0f, breathe: 0.024f, squash: 0.16f, cheek: 0.85f, pupilOffset: 0.065f);
-        return Save(c, n, "soul_fuzzo", "Fuzzo", "Bites nothing. Hugs everything.", SkinRarity.Rare, 1100,
+        return Save(c, n, "soul_fuzzo", "Fuzzo", "Bites nothing. Hugs everything.", SkinRarity.Common, 1400,
                     new Color(1f, 0.55f, 0.3f), new Color(1f, 0.7f, 0.4f), new Color(0.95f, 0.45f, 0.25f), body);
     }
 
@@ -306,7 +306,7 @@ public static class ExpressiveCubeBuilder
         c.wobblers = drops.ToArray();
         Personality(c, eyeOpen: 1.1f, browTilt: -16f, smile: -0.5f, mouthWidth: 0.2f, blink: new Vector2(1.6f, 3.6f), blinkSec: 0.1f,
                     slowBlink: 0f, yawn: 0f, breathe: 0.03f, squash: 0.2f, cheek: 0.2f, pupilOffset: 0.075f);
-        return Save(c, n, "soul_gloop", "Gloop", "Nervous. Runs anyway.", SkinRarity.Common, 600,
+        return Save(c, n, "soul_gloop", "Gloop", "Nervous. Runs anyway.", SkinRarity.Common, 1000,
                     new Color(0.62f, 0.85f, 0.32f), new Color(0.7f, 0.9f, 0.4f), new Color(0.5f, 0.32f, 0.72f), body);
     }
 
@@ -341,7 +341,7 @@ public static class ExpressiveCubeBuilder
         c.wobblers = pivots.ToArray();
         Personality(c, eyeOpen: 1.05f, browTilt: -2f, smile: 0.7f, mouthWidth: 0.22f, blink: new Vector2(2.2f, 5f), blinkSec: 0.12f,
                     slowBlink: 0.1f, yawn: 0f, breathe: 0.02f, squash: 0.18f, cheek: 0.7f, pupilOffset: 0.065f);
-        return Save(c, n, "soul_parcel", "Parcel", "Special delivery. Handle with a grin.", SkinRarity.Common, 500,
+        return Save(c, n, "soul_parcel", "Parcel", "Special delivery. Handle with a grin.", SkinRarity.Common, 800,
                     new Color(0.85f, 0.65f, 0.4f), new Color(0.95f, 0.78f, 0.5f), new Color(0.8f, 0.58f, 0.34f), body);
     }
 
@@ -451,7 +451,7 @@ public static class ExpressiveCubeBuilder
         skin.trailHead = trailHead;
         skin.trailMid = trailMid;
         skin.trailTail = new Color(trailMid.r, trailMid.g, trailMid.b, 0f);
-        skin.attachedParticles = null;
+        skin.attachedParticles = CharacterAuras.Build.CharacterAuraBuilder.Find(skin.id);   // its aura (Tools > Characters > Auras), if built
         skin.rollSfx = null;
         skin.landingSquash = 0f;   // the character squashes itself
         skin.deathBurstPrefab = null;

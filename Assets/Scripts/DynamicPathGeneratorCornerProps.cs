@@ -249,8 +249,13 @@ public partial class DynamicPathGenerator
 
     CornerPropSet CornerPropSetFor(int zone)
     {
-        if (cornerPropSets == null || cornerPropSets.Length == 0) return null;
-        return cornerPropSets[Mathf.Clamp(zone - 1, 0, cornerPropSets.Length - 1)];
+        CornerPropSet set = null;
+        if (cornerPropSets != null && cornerPropSets.Length > 0)
+        {
+            int slot = CheckpointSet.DesignSlot(zone);   // a level moved in the order keeps its own corner props
+            set = cornerPropSets[Mathf.Clamp(slot - 1, 0, cornerPropSets.Length - 1)];
+        }
+        return CornerObstacleSet315(zone, set);   // 3.15: the level's own obstacle mixed in (no-op elsewhere)
     }
 
     Bounds CornerPropBoundsOf(GameObject prefab)
@@ -328,6 +333,7 @@ public partial class DynamicPathGenerator
 
     void DestroyCornerPropRuntime()
     {
+        OnDestroyCornerObstacles315();
         if (cornerTileMesh != null) Destroy(cornerTileMesh);
         if (cornerFillMesh != null) Destroy(cornerFillMesh);
         cornerTileMesh = null;

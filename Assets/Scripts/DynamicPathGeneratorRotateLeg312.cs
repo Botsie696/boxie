@@ -139,7 +139,7 @@ public partial class DynamicPathGenerator
             if (logTwist312) Debug.Log($"[Twist312] level {cycleIndex + 1}: {legs} twist leg(s) from leg {segmentSerial}");
         }
 
-        int level = endlessLevel > 0 ? Mathf.Min(10, P312.rotateFromLevel + rotateEndlessCount) : cycleIndex + 1;
+        int level = endlessLevel > 0 ? Mathf.Min(10, P312.rotateFromLevel + rotateEndlessCount) : RealCycle + 1;   // real level (start-level A/B)
         var P = P312;
         at = Mathf.Lerp(Mathf.Min(P.rotateTriggerWindow.x, P.rotateTriggerWindow.y), Mathf.Max(P.rotateTriggerWindow.x, P.rotateTriggerWindow.y),
                         (float)rotateRng.NextDouble());
@@ -174,17 +174,23 @@ public partial class DynamicPathGenerator
     /// <summary>After an obstacle leg is laid: does the next leg continue it (level >= the profile's, rolled)?</summary>
     void RollObstacleChain312(Segment seg)
     {
-        obstacleChainNext = false;
-        if (!ChainOn || seg.obstacleChain312) return;
+        if (ChainPreRolled315(seg)) return;   // 3.15: rolled before the leg was laid (its tail made room for the camera)
+        obstacleChainNext = ChainRoll312(seg.obstacleChain312);
+        if (obstacleChainNext && logObstacleLegs) Debug.Log($"[ObstacleLeg312] leg {seg.serial} continues into a second obstacle leg");
+    }
+
+    /// <summary>The chain roll itself: true = the next leg continues this obstacle leg (never after a chain's second leg).</summary>
+    bool ChainRoll312(bool isChainLeg)
+    {
+        if (!ChainOn || isChainLeg) return false;
         var P = P312;
-        int level = endlessLevel > 0 ? 10 : cycleIndex + 1;
-        if (level < P.obstacleChainFromLevel) return;
-        if (portalZones && segmentSerial + 6 >= nextPortalSerial) return;   // the pair must end well before a door
+        int level = endlessLevel > 0 ? 10 : RealCycle + 1;   // real level (start-level A/B)
+        if (level < P.obstacleChainFromLevel) return false;
+        if (portalZones && segmentSerial + 6 >= nextPortalSerial) return false;   // the pair must end well before a door
         float d = Mathf.Clamp01((level - P.obstacleChainFromLevel) / Mathf.Max(1f, 10f - P.obstacleChainFromLevel));
         float chance = Mathf.Lerp(P.obstacleChainChance.x, P.obstacleChainChance.y, d);
         obstacleLegRng ??= new System.Random();
-        obstacleChainNext = obstacleLegRng.NextDouble() < chance;
-        if (obstacleChainNext && logObstacleLegs) Debug.Log($"[ObstacleLeg312] leg {seg.serial} continues into a second obstacle leg");
+        return obstacleLegRng.NextDouble() < chance;
     }
 
     /// <summary>True when the leg about to be laid is the second leg of an obstacle chain (TakeObstacleLeg skips its plan checks).</summary>

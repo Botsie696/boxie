@@ -4,11 +4,13 @@ using UnityEngine;
 // One front door for ads. Game code only ever calls Ads.* - never the SDK - so swapping debug ads for Google AdMob is
 // a config change (AdsConfig), not a code hunt.
 //
-//   Ads.ShowRewarded("continue", earned => { if (earned) Revive(); });   // player chose to watch: always allowed, even with Remove Ads
-//   Ads.RunFinished();                                                   // at game over: counts runs for interstitial pacing
-//   Ads.TryInterstitial("restart");                                      // on restart: shows one only if pacing allows and ads not removed
+//   Ads.ShowRewarded("revive", earned => { if (earned) Revive(); });     // player chose to watch: always allowed, even with Remove Ads
+//   Ads.RunFinished(seconds);                                            // at game over: counts runs for interstitial pacing
+//   Ads.TryInterstitial("restart", next);                                // on restart: shows one only if pacing allows and ads not removed
 //
-// NOT wired into gameplay yet (user: "don't apply the ads yet") - only the journey menu's debug test buttons call it.
+// Wired in 3.15 (2026-12-05): AdsRun315 (death screen x2 coins, interstitial on TAP TO RESTART, run counting, Remove Ads
+// prompt), Revive312 (free revive), ShopController (free coins, video characters),
+// DailyHub315 (x2 daily reward), AppOpenAds (cold start). Pacing rules: AdsConfig.
 public interface IAdsBackend
 {
     void Init();
@@ -16,6 +18,10 @@ public interface IAdsBackend
     bool RewardedReady { get; }
     void ShowInterstitial(string placement, Action closed);
     void ShowRewarded(string placement, Action<bool> closed);   // true = reward earned
+    // app-open: loaded only on request (AppOpenAds asks on a launch that may show one), never retried
+    bool AppOpenReady { get; }
+    void LoadAppOpen();
+    void ShowAppOpen(string placement, Action closed);
 }
 
 public static class Ads
@@ -23,10 +29,34 @@ public static class Ads
     const string RemovedKey = "Bloop.Ads.Removed";
     const string RunsKey = "Bloop.Ads.RunsFinished";
     const string DebugNoFillKey = "Bloop.Ads.DebugNoFill";
+    const string RunsAtLastKey = "Bloop.Ads.RunsAtLastInterstitial";
+    const string InterLogKey = "Bloop.Ads.InterstitialLog";     // unix seconds of the interstitials of the last 24 h
+    const string InterTotalKey = "Bloop.Ads.InterstitialsTotal";
+    const string LastRewardedKey = "Bloop.Ads.LastRewardedUnix";
+    const string DebugPacingOffKey = "Bloop.Ads.DebugPacingOff";
+    const string LastAppOpenKey = "Bloop.Ads.LastAppOpenUnix";
 
     static IAdsBackend backend;
     static float lastInterstitialAt = -9999f, lastRewardedAt = -9999f;
-    static int runsAtLastInterstitial;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics() { backend = null; IsShowing = false; lastInterstitialAt = lastRewardedAt = -9999f; }
+
+    static long Now => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
+    /// <summary>Interstitials ever shown on this install (the Remove Ads prompt waits for a few).</summary>
+    public static int InterstitialsTotal => PlayerPrefs.GetInt(InterTotalKey, 0);
+
+    /// <summary>Debug: interstitials skip the honeymoon and spacing (still never with Remove Ads). Tools > Ads.</summary>
+    public static bool DebugPacingOff
+    {
+        get => PlayerPrefs.GetInt(DebugPacingOffKey, 0) == 1;
+        set { PlayerPrefs.SetInt(DebugPacingOffKey, value ? 1 : 0); PlayerPrefs.Save(); }
+    }
+
+    /// <summary>One analytics line per offer moment: shown / accepted / declined / earned (placement = revive, double_coins ...).</summary>
+    public static void Offer(string placement, string action) =>
+        Telemetry.Event("ad_offer", ("placement", placement), ("action", action), ("backend", BackendName));
 
     public static event Action RemovedChanged;
     public static bool IsShowing { get; private set; }
@@ -60,7 +90,9 @@ public static class Ads
     {
         if (backend != null) return;
 #if GOOGLE_MOBILE_ADS
-        if (!AdsConfig.UseDebugAds) backend = new AdMobAdsBackend();
+        // phones: Google AdMob (test units while AdsConfig.UseGoogleTestUnits). The editor keeps the fake cards unless
+        // Tools > Ads > Use AdMob Placeholders In Editor is on.
+        if (!AdsConfig.UseDebugAds && (!Application.isEditor || AdsConfig.AdMobInEditor)) backend = new AdMobAdsBackend();
 #endif
         if (backend == null) backend = new DebugAdsBackend();
         backend.Init();
@@ -90,6 +122,7 @@ public static class Ads
             IsShowing = false;
             Mute(false);
             lastRewardedAt = Time.realtimeSinceStartup;
+            PlayerPrefs.SetString(LastRewardedKey, Now.ToString());
             Debug.Log("[Ads] rewarded '" + placement + "' " + (earned ? "EARNED" : "closed early"));
             if (earned && TelemetrySession.Stats != null) TelemetrySession.Stats.adsRewardedWatched++;
             Telemetry.Event("ad_rewarded", ("placement", placement), ("result", earned ? "earned" : "skipped"),
@@ -100,22 +133,56 @@ public static class Ads
     }
 
     // ---- interstitial: forced on the player, so it is paced and Remove Ads turns it off ----
-    public static void RunFinished()
+    /// <summary>A run ended (the final game over, after any revive). Runs shorter than AdsConfig.RunCountsAfterSeconds
+    /// (instant falls) do not count, so quick restarts never make interstitials come faster.</summary>
+    public static void RunFinished(float runSeconds = 999f)
     {
+        if (runSeconds < AdsConfig.RunCountsAfterSeconds) return;
         PlayerPrefs.SetInt(RunsKey, RunsFinished + 1);
     }
+
+    // the interstitials of the last 24 h (unix seconds), oldest first
+    static readonly System.Collections.Generic.List<long> log = new System.Collections.Generic.List<long>();
+    static void ReadLog()
+    {
+        log.Clear();
+        string s = PlayerPrefs.GetString(InterLogKey, "");
+        long cut = Now - 86400;
+        foreach (string p in s.Split(',')) if (long.TryParse(p, out long v) && v > cut) log.Add(v);
+    }
+    static void WriteLog() => PlayerPrefs.SetString(InterLogKey, string.Join(",", log));
+
+    static int SinceUnix(long t) => t <= 0 ? int.MaxValue : (int)Math.Min(int.MaxValue, Math.Max(0, Now - t));
 
     public static bool InterstitialAllowed(out string why)
     {
         Init();
-        float now = Time.realtimeSinceStartup;
         int runs = RunsFinished;
+        var stats = TelemetrySession.Stats;
+        bool day0 = stats != null && stats.DaysSinceInstall == 0;
+        double minutes = stats != null ? stats.MinutesPlayed : 999.0;
+        ReadLog();
+        long last = log.Count > 0 ? log[log.Count - 1] : 0;
+        long.TryParse(PlayerPrefs.GetString(LastAppOpenKey, "0"), out long lastOpen);
+        long lastForced = Math.Max(last, lastOpen);   // an app-open ad counts for the spacing too
+        int inLastHour = 0;
+        foreach (long v in log) if (Now - v < 3600) inLastHour++;
+        long.TryParse(PlayerPrefs.GetString(LastRewardedKey, "0"), out long lastRew);
+        int sinceRewarded = Math.Min(SinceUnix(lastRew), (int)Math.Min(int.MaxValue, Time.realtimeSinceStartup - lastRewardedAt));
+        int every = day0 ? AdsConfig.InterstitialDay0EveryRuns : AdsConfig.InterstitialEveryRuns;
+        float gap = day0 ? AdsConfig.InterstitialDay0MinSeconds : AdsConfig.InterstitialMinSeconds;
+        bool paced = !DebugPacingOff;
         if (Removed) why = "ads removed";
         else if (IsShowing) why = "an ad is showing";
-        else if (runs < AdsConfig.InterstitialFirstAfterRuns) why = "only " + runs + " runs so far";
-        else if (runs - runsAtLastInterstitial < AdsConfig.InterstitialEveryRuns && lastInterstitialAt > 0f) why = "too few runs since the last";
-        else if (now - lastInterstitialAt < AdsConfig.InterstitialMinSeconds) why = "too soon after the last";
-        else if (now - lastRewardedAt < AdsConfig.InterstitialAfterRewardedSeconds) why = "just watched a rewarded ad";
+        else if (!AdsConfig.InterstitialOn) why = "interstitials off (remote)";
+        else if (paced && !TutorialManager.Completed) why = "tutorial not done";
+        else if (paced && runs < AdsConfig.InterstitialFirstAfterRuns) why = "honeymoon: only " + runs + " runs so far";
+        else if (paced && minutes < AdsConfig.InterstitialFirstAfterMinutes) why = "honeymoon: only " + minutes.ToString("0.0") + " min played";
+        else if (paced && last > 0 && runs - PlayerPrefs.GetInt(RunsAtLastKey, 0) < every) why = "too few runs since the last (" + every + " needed)";
+        else if (paced && SinceUnix(lastForced) < gap) why = "too soon after the last (" + SinceUnix(lastForced) + " s of " + gap + ")";
+        else if (paced && sinceRewarded < AdsConfig.InterstitialAfterRewardedSeconds) why = "just watched a rewarded video";
+        else if (paced && inLastHour >= AdsConfig.InterstitialMaxPerHour) why = "hourly cap";
+        else if (paced && log.Count >= AdsConfig.InterstitialMaxPerDay) why = "daily cap";
         else if (!backend.InterstitialReady) why = "not loaded";
         else { why = null; return true; }
         return false;
@@ -143,7 +210,10 @@ public static class Ads
         IsShowing = true;
         Mute(true);
         lastInterstitialAt = Time.realtimeSinceStartup;
-        runsAtLastInterstitial = RunsFinished;
+        PlayerPrefs.SetInt(RunsAtLastKey, RunsFinished);
+        PlayerPrefs.SetInt(InterTotalKey, InterstitialsTotal + 1);
+        ReadLog(); log.Add(Now); WriteLog();
+        PlayerPrefs.Save();
         float shownAt = Time.realtimeSinceStartup;
         if (TelemetrySession.Stats != null) TelemetrySession.Stats.adsInterstitialShown++;
         Telemetry.Event("ad_interstitial", ("placement", placement), ("runs_finished", RunsFinished), ("backend", BackendName),
@@ -158,11 +228,40 @@ public static class Ads
         });
     }
 
+    // ---- app-open: forced on the player too, so Remove Ads turns it off. AppOpenAds decides when (cold start only) ----
+    public static bool AppOpenReady { get { Init(); return !IsShowing && backend.AppOpenReady; } }
+
+    public static void LoadAppOpen() { Init(); if (!Removed) backend.LoadAppOpen(); }
+
+    public static void ShowAppOpen(string placement, Action closed)
+    {
+        Init();
+        if (Removed || !AppOpenReady) { closed?.Invoke(); return; }
+        IsShowing = true;
+        Mute(true);
+        float shownAt = Time.realtimeSinceStartup;
+        var stats = TelemetrySession.Stats;
+        Telemetry.Event("ad_app_open", ("placement", placement), ("backend", BackendName),
+            ("launches", stats != null ? stats.launches : 0), ("deaths", stats != null ? stats.deaths : 0));
+        backend.ShowAppOpen(placement, () =>
+        {
+            IsShowing = false;
+            Mute(false);
+            lastInterstitialAt = Time.realtimeSinceStartup;   // counts as the last forced ad: no interstitial straight after it
+            PlayerPrefs.SetString(LastAppOpenKey, Now.ToString());
+            Telemetry.Breadcrumb("app-open " + placement + " closed after " + Math.Round(Time.realtimeSinceStartup - shownAt, 1) + " s");
+            closed?.Invoke();
+        });
+    }
+
     public static void DebugResetPacing()
     {
         PlayerPrefs.DeleteKey(RunsKey);
+        PlayerPrefs.DeleteKey(RunsAtLastKey);
+        PlayerPrefs.DeleteKey(InterLogKey);
+        PlayerPrefs.DeleteKey(LastRewardedKey);
+        PlayerPrefs.DeleteKey(InterTotalKey);
         lastInterstitialAt = lastRewardedAt = -9999f;
-        runsAtLastInterstitial = 0;
     }
 
     static void Mute(bool on) => AudioListener.pause = on;
@@ -171,11 +270,26 @@ public static class Ads
 // Fake ads: a full-screen card with a countdown (AdsDebugOverlay). Loads take DebugLoadSeconds so "not ready" paths get exercised.
 public class DebugAdsBackend : IAdsBackend
 {
-    float interReadyAt, rewReadyAt;
+    float interReadyAt, rewReadyAt, appOpenReadyAt;
+    bool appOpenRequested;
 
     public void Init() { interReadyAt = rewReadyAt = Time.realtimeSinceStartup + AdsConfig.DebugLoadSeconds; }
     public bool InterstitialReady => !Ads.DebugNoFill && Time.realtimeSinceStartup >= interReadyAt;
     public bool RewardedReady => !Ads.DebugNoFill && Time.realtimeSinceStartup >= rewReadyAt;
+    public bool AppOpenReady => appOpenRequested && !Ads.DebugNoFill && Time.realtimeSinceStartup >= appOpenReadyAt;
+
+    public void LoadAppOpen()
+    {
+        if (appOpenRequested) return;
+        appOpenRequested = true;
+        appOpenReadyAt = Time.realtimeSinceStartup + AdsConfig.DebugLoadSeconds;
+    }
+
+    public void ShowAppOpen(string placement, Action closed)
+    {
+        appOpenRequested = false;
+        AdsDebugOverlay.ShowAppOpen(placement, AdsConfig.DebugAppOpenSeconds, closed);
+    }
 
     public void ShowInterstitial(string placement, Action closed)
     {

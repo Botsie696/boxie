@@ -20,6 +20,9 @@ using UnityEngine.UI;
 ///   camera     the rig is re-enabled straight away and carries its own shot (angle, zoom, lead) back with the runner
 ///              (CameraParentRotator.PrepareForRevive); for CamBlendSeconds the frame is eased from the frozen death shot
 ///              onto whatever the rig (and its overrides) draw, then the rig is fully in charge again.
+/// 3.15 - only for a run worth saving: 40% or more through the level (or a level already cleared this run; endless: 40% of
+///   the level's endless best, at least 20). The chance grows with how far it got - 50% at 40%, 85% near the door - and is
+///   still a roll, and still never two deaths in a row. An early slip simply restarts (Chance315).
 /// Never during the one-time tutorial. Nothing allocates per frame while idle.
 /// </summary>
 [DefaultExecutionOrder(10000)]   // LateUpdate after the camera rig and its overrides (the camera blend)
@@ -47,6 +50,8 @@ public class Revive312 : MonoBehaviour
     ChallengeTracker tracker;
 
     DynamicPathGenerator.Segment lastSeg;   // the leg the runner is on (last landed)
+    int runStartScore = -1;                 // 3.15: where this run began (levels cleared in it)
+    CheckpointSet set;
     bool wasOver, wasRebuilding;
     int revivesThisRun;
 
@@ -54,6 +59,21 @@ public class Revive312 : MonoBehaviour
     State state;
     float stateT, showAt;
     int price;
+
+    // 3.15 ads: what this offer takes - diamonds (as before), a free video (short of diamonds), or both side by side
+    // (able to pay + a video loaded = always both choices, side by side in weight: REVIVE FREE  OR  REVIVE (gem) 75)
+    enum Pay { Diamonds, Video, Both }
+    /// <summary>Tests: offer a revive on every death that has a way to pay (even before the 3.15 40% mark) / force how it is paid:
+    /// -1 = the dice, 0 = diamonds, 1 = free video only, 2 = both side by side.</summary>
+    public static bool DebugAlways;
+    public static int DebugPay = -1;
+    public string OfferKind => pay.ToString();
+    Pay pay;
+    AdButton videoBtn;
+    RectTransform orRow;
+    TextMeshProUGUI priceLabel, priceSub;
+    Image priceGem;
+    bool videoPlaying;
 
     Canvas canvas;
     CanvasGroup group;
@@ -107,7 +127,8 @@ public class Revive312 : MonoBehaviour
 
     void Update()
     {
-        if (runner.IsRebuilding && !wasRebuilding) { revivesThisRun = 0; lastSeg = null; blendT = -1f; Hide(true); }
+        if (runner.IsRebuilding && !wasRebuilding) { revivesThisRun = 0; lastSeg = null; blendT = -1f; runStartScore = -1; Hide(true); }
+        if (runStartScore < 0 && runner.IsRunning) runStartScore = gen.Score;
         wasRebuilding = runner.IsRebuilding;
 
         // The leg the runner is on (a revive goes back to its start).
@@ -146,13 +167,56 @@ public class Revive312 : MonoBehaviour
         if (TutorialManager.Running || revivesThisRun >= MaxRevives) return;
         if (lastSeg == null || lastSeg.cubes.Count == 0 || lastSeg.cubes[0] == null) return;
         price = PriceFor(revivesThisRun);
-        if (TotalDiamonds < price) return;
-        bool roll = !offeredLastDeath && Random.value < OfferChance;
+        bool canPay = TotalDiamonds >= price;
+        bool canVideo = Scene315.Active && AdsConfig.ReviveAdOn && Ads.RewardedReady;
+        if (!canPay && !canVideo) return;
+        bool roll;
+        if (Scene315.Active) { float c = Chance315(); roll = c > 0f && !offeredLastDeath && Random.value < c; }
+        else roll = !offeredLastDeath && Random.value < OfferChance;
+        if (DebugAlways) roll = true;
         offeredLastDeath = roll;
         if (!roll) return;
+        pay = !canPay ? Pay.Video : canVideo ? Pay.Both : Pay.Diamonds;   // able to pay: always both choices
+        if (DebugPay == 1 && canVideo) pay = Pay.Video;
+        else if (DebugPay == 2 && canVideo && canPay) pay = Pay.Both;
+        else if (DebugPay == 0 && canPay) pay = Pay.Diamonds;
         seq.HoldOverlay = true;
         state = State.Waiting;
         showAt = Time.unscaledTime + ShowDelay;
+    }
+
+    /// <summary>3.15: the offer's chance for this death, or -1 when the run did not get far enough to be worth saving.</summary>
+    float Chance315()
+    {
+        int sc = gen.Score;
+        if (EndlessRun.Active)
+        {
+            int best = PlayerPrefs.GetInt(EndlessRun.CurrentBestKey(gameObject.scene.name), 0);
+            if (sc < Mathf.Max(20f, 0.4f * best)) return -1f;
+            float pe = best > 0 ? sc / (float)best : 0.6f;
+            return Mathf.Lerp(0.5f, 0.85f, Mathf.InverseLerp(0.4f, 1f, pe));
+        }
+        if (set == null)
+        {
+            var crc = FindFirstObjectByType<CheckpointRunController>();
+            if (crc != null) set = StartLevelAB.Map(crc.checkpoints);
+            if (set == null) { var dir = FindFirstObjectByType<LookTransitionDirector>(); if (dir != null) set = StartLevelAB.Map(dir.checkpoints); }
+        }
+        if (set == null || set.Count == 0) return OfferChance;
+        int level = LevelAt(sc);
+        float p;
+        if (level < set.Count) { int a = set.NominalLeg(level), b = set.NominalLeg(level + 1); p = (sc - a) / (float)Mathf.Max(1, b - a); }
+        else p = (sc - set.NominalLeg(level)) / (float)Mathf.Max(10, JourneyStars.LevelLength(set, level));
+        if (runStartScore >= 0 && LevelAt(runStartScore) < level) p = Mathf.Max(p, 0.6f);   // a door passed this run
+        if (p < 0.4f) return -1f;
+        return Mathf.Lerp(0.5f, 0.85f, Mathf.InverseLerp(0.4f, 0.95f, p));
+    }
+
+    int LevelAt(int sc)
+    {
+        int level = 1;
+        for (int k = 1; k <= set.Count; k++) if (set.NominalLeg(k) <= sc) level = k;
+        return level;
     }
 
     void Show()
@@ -167,11 +231,91 @@ public class Revive312 : MonoBehaviour
         haveText.text = "you have " + TotalDiamonds;
         GameAudio.Play(Sfx.ReviveOffer);
         if (diamondUI != null && diamondUI.GemSprite != null) gemImage.sprite = diamondUI.GemSprite;
+        LayoutFor(pay);
+        Ads.Offer("revive", pay == Pay.Diamonds ? "shown_diamonds" : pay == Pay.Video ? "shown_video" : "shown_both");
         Haptics.LightImpact();
     }
 
+    // Diamonds: the gem in the ring, the gold REVIVE (gem) 75 pill - as before.
+    // Video:    a green play disc in the ring and the green REVIVE FREE video button in the pill's place.
+    // Both:     the gem in the ring, the green video button first (free), the gold diamond pill under it, smaller.
+    // Both (user 12-05): SIDE BY SIDE in one row under the ring - [play FREE / WATCH VIDEO]  (OR)  [gem 75 / USE DIAMONDS] -
+    // equal size and weight, "you have N" under the diamonds; the row sits well clear of the timer ring (ring bottom -100,
+    // row top -153). Each button is its own tap target; the gap between them (with the OR disc) does nothing.
+    const float RowY = -228f, RowHalfW = 200f, RowHalfGap = 24f;
+
+    void LayoutFor(Pay p)
+    {
+        bool both = p == Pay.Both;
+        videoBtn.gameObject.SetActive(p != Pay.Diamonds);
+        videoBtn.Busy = false;
+        pricePill.gameObject.SetActive(p != Pay.Video);
+        haveText.gameObject.SetActive(p != Pay.Video);
+        orRow.gameObject.SetActive(both);
+        card.sizeDelta = both ? new Vector2(900f, 840f) : new Vector2(640f, 820f);   // the invisible tap area: covers the buttons + "you have"
+        if (p == Pay.Video)
+        {
+            gemImage.sprite = AdIcons.PlayDisc;
+            gemImage.color = AdStyle.GreenHi;
+        }
+        else
+        {
+            if (diamondUI != null && diamondUI.GemSprite != null) gemImage.sprite = diamondUI.GemSprite;
+            gemImage.color = Color.white;
+        }
+        pillScale = 1f;
+        if (both)
+        {
+            float cx = RowHalfW + RowHalfGap;
+            SizeVideo(RowHalfW * 2f, "FREE", "WATCH VIDEO");
+            videoBtn.Rect.anchoredPosition = new Vector2(-cx, RowY);
+            orRow.anchoredPosition = new Vector2(0f, RowY);
+            pricePill.rectTransform.sizeDelta = new Vector2(RowHalfW * 2f, 150f);
+            pricePill.rectTransform.anchoredPosition = new Vector2(cx, RowY);
+            // "(gem) 75" centred over "USE DIAMONDS" - the same two-line shape as the video button
+            priceLabel.gameObject.SetActive(false);
+            priceSub.gameObject.SetActive(true);
+            priceGem.rectTransform.sizeDelta = new Vector2(62f, 62f);
+            priceGem.rectTransform.anchoredPosition = new Vector2(-40f, 18f);
+            priceText.rectTransform.anchoredPosition = new Vector2(-2f, 20f);
+            priceText.fontSize = 62f;
+            haveText.rectTransform.anchoredPosition = new Vector2(cx, RowY - 110f);
+            haveText.fontSize = 32f;
+        }
+        else
+        {
+            // one button: the same row height as Both, so the ring keeps its clear gap here too
+            SizeVideo(580f, "REVIVE FREE", "WATCH A SHORT VIDEO");
+            videoBtn.Rect.anchoredPosition = new Vector2(0f, RowY);
+            pricePill.rectTransform.sizeDelta = new Vector2(440f, 140f);
+            pricePill.rectTransform.anchoredPosition = new Vector2(0f, RowY);
+            priceLabel.gameObject.SetActive(true);
+            priceSub.gameObject.SetActive(false);
+            priceGem.rectTransform.sizeDelta = new Vector2(66f, 66f);
+            priceGem.rectTransform.anchoredPosition = new Vector2(72f, 0f);
+            priceText.rectTransform.anchoredPosition = new Vector2(114f, 2f);
+            priceText.fontSize = 64f;
+            haveText.rectTransform.anchoredPosition = new Vector2(0f, RowY - 112f);
+            haveText.fontSize = 40f;
+        }
+    }
+
+    // the video button at a width: its label / sub boxes follow, so short words stay big and long ones shrink inside it
+    void SizeVideo(float w, string label, string sub)
+    {
+        videoBtn.Rect.sizeDelta = new Vector2(w, 150f);
+        videoBtn.SetLabel(label);
+        videoBtn.ReadySub = sub;
+        RectTransform l = videoBtn.Label.rectTransform, s = videoBtn.Sub.rectTransform;
+        l.sizeDelta = new Vector2(w - l.anchoredPosition.x - 24f, l.sizeDelta.y);
+        s.sizeDelta = new Vector2(w - s.anchoredPosition.x - 24f, s.sizeDelta.y);
+    }
+
+    float pillScale = 1f;
+
     void UpdateOffer()
     {
+        if (videoPlaying) return;   // the ring holds while the video plays
         stateT += Time.unscaledDeltaTime;
         float secs = Mathf.Max(1f, P.reviveOfferSeconds);
         float fin = Mathf.Clamp01(stateT / 0.22f);
@@ -184,7 +328,7 @@ public class Revive312 : MonoBehaviour
         ringFill.color = Color.Lerp(new Color(1f, 0.45f, 0.4f), new Color(1f, 0.82f, 0.3f), Mathf.Clamp01(left * 2f));
         float beat = 0.5f + 0.5f * Mathf.Sin(stateT * 6.5f);
         gem.localScale = Vector3.one * (1f + 0.06f * beat);
-        pricePill.rectTransform.localScale = Vector3.one * (1f + 0.025f * beat);
+        pricePill.rectTransform.localScale = Vector3.one * (pillScale * (1f + (pay == Pay.Both ? 0f : 0.025f * beat)));
         skipText.alpha = Mathf.Lerp(0.45f, 0.8f, beat);
 
         if (left <= 0f) { Decline(); return; }
@@ -192,10 +336,55 @@ public class Revive312 : MonoBehaviour
         bool tapped = Input.GetMouseButtonDown(0);
         Vector2 pos = Input.mousePosition;
         if (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began) { tapped = true; pos = Input.GetTouch(0).position; }
-        if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space)) { Accept(); return; }
+        if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space)) { if (pay == Pay.Video) AcceptVideo(); else Accept(); return; }
+        if (Input.GetKeyDown(KeyCode.V) && pay != Pay.Diamonds) { AcceptVideo(); return; }
         if (!tapped) return;
-        if (RectTransformUtility.RectangleContainsScreenPoint(card, pos, null)) Accept();
-        else Decline();
+        bool onCard = RectTransformUtility.RectangleContainsScreenPoint(card, pos, null);
+        float pad = pay == Pay.Both ? 10f : 20f;
+        bool onVideo = pay != Pay.Diamonds && Near(videoBtn.Rect, pos, pad);
+        bool onPrice = pay != Pay.Video && Near(pricePill.rectTransform, pos, pad);
+        switch (pay)
+        {
+            case Pay.Diamonds: if (onCard) Accept(); else Decline(); break;
+            case Pay.Video: if (onVideo || onCard) AcceptVideo(); else Decline(); break;
+            default:   // both: each button takes its own; the rest of the card does nothing (no wrong choice by a near miss)
+                if (onVideo) AcceptVideo();
+                else if (onPrice) Accept();
+                else if (!onCard) Decline();
+                break;
+        }
+    }
+
+    static bool Near(RectTransform r, Vector2 screen, float pad)
+    {
+        if (!r.gameObject.activeInHierarchy || !RectTransformUtility.ScreenPointToLocalPointInRectangle(r, screen, null, out Vector2 lp)) return false;
+        Rect rc = r.rect;
+        return lp.x >= rc.xMin - pad && lp.x <= rc.xMax + pad && lp.y >= rc.yMin - pad && lp.y <= rc.yMax + pad;
+    }
+
+    /// <summary>3.15: plays a rewarded video and revives for free when it is watched to the end (also called by tests).
+    /// Closed early: the normal game over comes up.</summary>
+    public void AcceptVideo()
+    {
+        if (videoPlaying || state != State.Offer || pay == Pay.Diamonds) return;
+        if (!Ads.RewardedReady) { videoBtn.Click(); return; }   // grey: a shake, nothing else
+        videoPlaying = true;
+        videoBtn.Busy = true;
+        MenuFeedback.Selection();
+        GameAudio.Play(Sfx.UiTap);
+        Ads.Offer("revive", "accepted_video");
+        Ads.ShowRewarded("revive", earned =>
+        {
+            videoPlaying = false;
+            if (videoBtn != null) videoBtn.Busy = false;
+            if (state != State.Offer) return;
+            if (earned && Revive(false)) { Ads.Offer("revive", "earned"); return; }
+            Ads.Offer("revive", "closed_early");
+            // closed before the reward: back to the card, the ring carries on from where it paused - the diamonds (or
+            // another try once a new video loads) are still there; the ring running out ends it as usual
+            if (!earned && stateT < Mathf.Max(1f, P.reviveOfferSeconds) - 0.75f) return;
+            Decline();
+        });
     }
 
     void Decline()
@@ -206,10 +395,13 @@ public class Revive312 : MonoBehaviour
     }
 
     /// <summary>Pays and revives now (also called by tests). False when the run cannot be revived.</summary>
-    public bool Accept()
+    public bool Accept() => Revive(true);
+
+    bool Revive(bool withDiamonds)
     {
         if (!runner.IsGameOver || lastSeg == null || lastSeg.cubes.Count == 0 || lastSeg.cubes[0] == null) return false;
-        if (!SpendDiamonds(price)) { Decline(); return false; }
+        if (withDiamonds && !SpendDiamonds(price)) { Decline(); return false; }
+        if (withDiamonds && pay != Pay.Diamonds) Ads.Offer("revive", "paid_diamonds");
         revivesThisRun++;
         state = State.Leaving;
         stateT = 0f;
@@ -239,7 +431,7 @@ public class Revive312 : MonoBehaviour
         if (seq != null) seq.UnfreezeCamera();
         blendCam = cam;
         blendT = cam != null ? 0f : -1f;
-        Debug.Log($"[Revive312] revive {revivesThisRun} for {price} diamonds: leg {lastSeg.serial}, face {side}");
+        Debug.Log($"[Revive312] revive {revivesThisRun} for {(withDiamonds ? price + " diamonds" : "a video")}: leg {lastSeg.serial}, face {side}");
         return true;
     }
 
@@ -332,15 +524,46 @@ public class Revive312 : MonoBehaviour
         pricePill.type = Image.Type.Sliced;
         pricePill.rectTransform.sizeDelta = new Vector2(440f, 140f);
         pricePill.rectTransform.anchoredPosition = new Vector2(0f, -200f);
-        var label = NewText(pricePill.rectTransform, "Label", big, 60f, new Color(0.13f, 0.09f, 0.04f), new Vector2(-62f, 2f), new Vector2(260f, 120f));
+        // "REVIVE  (gem) 75" as one centred group: the word ends 15 px before the gem, the price starts 9 px after it
+        var label = NewText(pricePill.rectTransform, "Label", big, 58f, new Color(0.13f, 0.09f, 0.04f), new Vector2(24f, 2f), new Vector2(260f, 120f));
+        label.rectTransform.pivot = new Vector2(1f, 0.5f);
+        label.alignment = TextAlignmentOptions.Right;
         label.text = "REVIVE";
+        priceLabel = label;
         var pg = NewImage(pricePill.rectTransform, "Gem", null, Color.white);
-        pg.preserveAspect = true; pg.rectTransform.sizeDelta = new Vector2(70f, 70f); pg.rectTransform.anchoredPosition = new Vector2(92f, 0f);
-        priceText = NewText(pricePill.rectTransform, "Cost", big, 64f, new Color(0.13f, 0.09f, 0.04f), new Vector2(150f, 2f), new Vector2(110f, 120f));
+        priceGem = pg;
+        pg.preserveAspect = true; pg.rectTransform.sizeDelta = new Vector2(66f, 66f); pg.rectTransform.anchoredPosition = new Vector2(72f, 0f);
+        priceText = NewText(pricePill.rectTransform, "Cost", big, 64f, new Color(0.13f, 0.09f, 0.04f), new Vector2(114f, 2f), new Vector2(110f, 120f));
         priceText.rectTransform.pivot = new Vector2(0f, 0.5f);
         priceText.alignment = TextAlignmentOptions.Left;
+        priceSub = NewText(pricePill.rectTransform, "Sub", small, 24f, new Color(0.13f, 0.09f, 0.04f, 0.78f), new Vector2(0f, -40f), new Vector2(360f, 36f));
+        priceSub.text = "USE DIAMONDS";
+        priceSub.characterSpacing = 4f;
+        priceSub.fontStyle = FontStyles.Bold;
+        priceSub.gameObject.SetActive(false);
 
         haveText = NewText(card, "Have", small, 40f, pale, new Vector2(0f, -315f), new Vector2(700f, 70f));
+
+        // 3.15 ads: the free revive by video (green, the look every video offer in the game shares)
+        videoBtn = AdButton.Create(card, "ReviveVideo", new Vector2(580f, 150f), big, small, "REVIVE FREE");
+        videoBtn.Rect.anchoredPosition = new Vector2(0f, -200f);
+
+        // the OR disc in the gap between the two buttons (over both edges, drawn last)
+        orRow = new GameObject("Or", typeof(RectTransform)).GetComponent<RectTransform>();
+        orRow.SetParent(card, false);
+        orRow.sizeDelta = new Vector2(76f, 76f);
+        var orRim = NewImage(orRow, "Rim", pillSprite, new Color(1f, 1f, 1f, 0.9f));
+        orRim.type = Image.Type.Sliced;
+        orRim.rectTransform.sizeDelta = new Vector2(76f, 76f);
+        var orDisc = NewImage(orRow, "Disc", pillSprite, new Color(0.09f, 0.1f, 0.2f, 1f));
+        orDisc.type = Image.Type.Sliced;
+        orDisc.rectTransform.sizeDelta = new Vector2(66f, 66f);
+        var or = NewText(orRow, "Label", small, 26f, Color.white, new Vector2(0f, 1f), new Vector2(76f, 40f));
+        or.text = "OR";
+        or.characterSpacing = 2f;
+        or.fontStyle = FontStyles.Bold;
+        orRow.gameObject.SetActive(false);
+        videoBtn.gameObject.SetActive(false);
         skipText = NewText(go.transform, "Skip", small, 44f, pale, new Vector2(0f, -620f), new Vector2(1000f, 80f));
         skipText.text = "tap anywhere else to skip";
 

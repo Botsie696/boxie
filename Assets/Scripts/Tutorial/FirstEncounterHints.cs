@@ -9,7 +9,8 @@ using PromptKind = TutorialUIController.PromptKind;
 /// the right face gets a glowing strip, the roll arc lights and the matching screen half glows. Normal game rules
 /// stay: no dimmer, no input filter, no rewind. Normal time returns on the right move or at the decision point.
 ///
-/// Never two within hintMinGapSeconds; never during autopilot or while the tutorial runs; timeScale and
+/// Level 1 only (OnLevelOne): never in a run started at a later level, after the level 1 door, or in another level's
+/// endless run. Never two within hintMinGapSeconds; never during autopilot or while the tutorial runs; timeScale and
 /// fixedDeltaTime are always restored. Off unless enableFirstEncounterHints is ticked (TutorialManager's boot
 /// ticks it in the tutorial scene and in any scene with "Tutorial In This Scene").
 /// </summary>
@@ -83,10 +84,23 @@ public class FirstEncounterHints : MonoBehaviour
         scaleNow = 1f;
     }
 
+    // Level 1 only: the yellow tutorial prompts (glowing half, roll arc, slow-mo) never come up in any other level -
+    // not a checkpoint start from the menu, not after the level 1 door, not an endless run of another level.
+    CheckpointRunController runCtl;
+    bool runCtlSearched;
+    bool OnLevelOne()
+    {
+        if (EndlessRun.Active && EndlessRun.Level != 1) return false;
+        if (gen.checkpointStartPortal > 0) return false;
+        if (!runCtlSearched) { runCtlSearched = true; runCtl = FindFirstObjectByType<CheckpointRunController>(); }
+        if (runCtl != null && (runCtl.StartCheckpoint > 1 || runCtl.ReachedCheckpoint > 1)) return false;
+        return true;
+    }
+
     void Update()
     {
         if (runner == null || gen == null) return;
-        if (!enableFirstEncounterHints || TutorialManager.Running) { if (active) End(false); TickRestore(); return; }
+        if (!enableFirstEncounterHints || TutorialManager.Running || !OnLevelOne()) { if (active) End(false); TickRestore(); return; }
 
         if (active) { TickActive(); return; }
         TickRestore();
@@ -132,7 +146,8 @@ public class FirstEncounterHints : MonoBehaviour
         }
 
         // Power-up pickups: be on their face.
-        if (gen.HintPowerUpTarget(out Vector3 pPos, out Vector3 pOut, out DynamicPathGenerator.Segment pSeg, out bool shield) && pSeg == seg)
+        if (gen.HintPowerUpTarget(out Vector3 pPos, out Vector3 pOut, out DynamicPathGenerator.Segment pSeg, out bool shield) && pSeg == seg
+            && (next == null || runner.SideFacing(pOut) == runner.SideFacing(next.direction)))   // only when it sits on the side the corner needs: a hint never sends the runner off it
         {
             HintType t = shield ? HintType.Shield : HintType.PowerUp;
             if (!Seen(t) && Vector3.Dot(pPos - runner.transform.position, seg.direction) > 0f)
@@ -177,7 +192,10 @@ public class FirstEncounterHints : MonoBehaviour
             // A pyramid: off the blocked face. On it already -> roll to whichever neighbour is in view.
             int blocked = -1 - face;
             if (cur != blocked) return false;
-            face = VisibleNeighbour(cur);
+            // off it onto the side the coming corner needs when that is free, else the neighbour in view
+            DynamicPathGenerator.Segment after = gen.SegmentAfter(seg);
+            int turnFace = after != null ? runner.SideFacing(after.direction) : -1;
+            face = turnFace >= 0 && turnFace != blocked ? turnFace : VisibleNeighbour(cur);
         }
         if (face < 0 || face == cur) return false;
 

@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_soul_solara
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: soul_solara
+  displayName: Solara
+  tagline: Brings the sunrise to every corner.
+  rarity: 3
+  price: 155000
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 8c316fcb3f9eb1048871b5048d678f00, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 1, g: 0.7607843, b: 0.12156863, a: 1}
+  characterPrefab: {fileID: 7477968457874741334, guid: b0b0883f2289779479cd3487d5fc5bd1, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 0.9529412, b: 0.6901961, a: 1}
+  trailMid: {r: 1, g: 0.5411765, b: 0.12156863, a: 1}
+  trailTail: {r: 1, g: 0.5411765, b: 0.12156863, a: 0}
+  attachedParticles: {fileID: 734710484062669211, guid: 900be233e271722409a89d57b37a9cf8, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 0}

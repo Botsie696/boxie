@@ -45,6 +45,7 @@ public class CharacterBonus : MonoBehaviour
 
     void Start()
     {
+        if (Scene315.Active) cardSpeed = 1.6f;
         var gen = FindFirstObjectByType<DynamicPathGenerator>();
         runner = gen != null && gen.player != null ? gen.player : FindFirstObjectByType<CubeRailRunner>();
         if (runner == null) { enabled = false; return; }
@@ -156,6 +157,10 @@ public class CharacterBonus : MonoBehaviour
     Sprite raysSprite;
     readonly System.Collections.Generic.List<Object> owned = new System.Collections.Generic.List<Object>();
     float payT = -1f, badgeT;
+    /// <summary>The end-of-run bonus card is on screen.</summary>
+    public bool CardShowing => payT >= 0f;
+    // 3.15 (12-04, a calmer death screen): the card plays 1.6x faster (~1.2 s)
+    float cardSpeed = 1f;
     int payFrom, payTo, payGems;
     bool stamped, gemsShown;
     readonly Vector3[] corners = new Vector3[4];
@@ -286,9 +291,26 @@ public class CharacterBonus : MonoBehaviour
         return a && b;
     }
 
+    // the lowest bottom-right corner of the top-right counters (coins, and the diamond pill stacked under it):
+    // the in-run chip hangs under this, never on top of the diamonds
+    CloseCallDiamondUI gemUI;
+    bool StackCorner(out Vector2 bottomRight)
+    {
+        if (!CounterPoint(out _, out bottomRight)) return false;
+        if (gemUI == null) gemUI = runner.GetComponent<CloseCallDiamondUI>();
+        if (gemUI == null || !gemUI.Showing) return true;
+        gemUI.Pill.GetWorldCorners(corners);
+        Canvas c = gemUI.Pill.GetComponentInParent<Canvas>();
+        Camera cam = c != null && c.renderMode != RenderMode.ScreenSpaceOverlay ? c.worldCamera : null;
+        Vector2 s = RectTransformUtility.WorldToScreenPoint(cam, corners[3]);
+        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(root, s, null, out Vector2 g))
+            bottomRight = new Vector2(Mathf.Max(bottomRight.x, g.x), Mathf.Min(bottomRight.y, g.y));
+        return true;
+    }
+
     void TickBadge(float dt)
     {
-        bool hasCounter = CounterPoint(out _, out Vector2 corner);
+        bool hasCounter = StackCorner(out Vector2 corner);
         bool show = runner.IsRunning && payT < 0f && hasCounter;
         if (badge.gameObject.activeSelf != show) { badge.gameObject.SetActive(show); if (show) badgeT = 0f; }
         if (!show) return;
@@ -302,7 +324,7 @@ public class CharacterBonus : MonoBehaviour
 
     void TickCard(float dt)
     {
-        payT += dt;
+        payT += dt * cardSpeed;
         if (!card.gameObject.activeSelf) card.gameObject.SetActive(true);
         // in (0.25) - roll up (0.2..0.75) - stamp (0.75) - gems (0.95) - coins stream to the counter - out (1.6..1.9)
         float inK = BackOut(Mathf.Clamp01(payT / 0.25f));

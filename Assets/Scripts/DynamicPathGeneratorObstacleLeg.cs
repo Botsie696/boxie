@@ -104,6 +104,7 @@ public partial class DynamicPathGenerator
         obstacleLegPlanDone = 0;
         endlessDesignCount = 0;
         nextObstacleLegSerial = segmentSerial + RollObstacleLegGap();
+        ResetObstacle315();   // 3.15: the vertical leg pick and the pre-rolled chain start over (no-op state elsewhere)
         if (obstacleTestMode && slowMoSections) nextObstacleLegSerial = segmentSerial + 2;   // Test Obstacles: the slow-motion section goes first
         if (obstacleLegSections && GetComponent<ObstacleLegCamera>() == null)
             gameObject.AddComponent<ObstacleLegCamera>().pathGen = this;
@@ -175,6 +176,10 @@ public partial class DynamicPathGenerator
             if (RunwayBlocked311()) return false;                                     // 3.11: 4 legs clear of a boost / slow motion
             if (Mathf.Abs(prevDir.y) > 0.9f) return false;                            // off a climb/dive the landing face is awkward: next leg
         }
+        // 3.15 (no-op elsewhere): one obstacle leg per level from level 4 climbs or dives; a flat one that is not the
+        // second of a chain rolls its chain now, so its clear tail can make room for the camera's turn to the next leg
+        bool vertical = VerticalObstacleDue315(chain);
+        if (!chain && !vertical) PreRollObstacleChain315(segmentSerial);
         float scale = Mathf.Lerp(Mathf.Min(obstacleLegLengthScale.x, obstacleLegLengthScale.y),
                                  Mathf.Max(obstacleLegLengthScale.x, obstacleLegLengthScale.y), (float)obstacleLegRng.NextDouble());
         int want = Mathf.RoundToInt(ExitRunwayCubes() * Mathf.Max(1f, scale));
@@ -194,8 +199,9 @@ public partial class DynamicPathGenerator
         {
             // 3.11: exactly the level's stations, so the runway is as long as they need.
             runwayStationsNext = RunwayStations311() + (obstacleDesigns312 ? Mathf.Max(0, extraStations312) : 0);   // 3.12: room for more
+            if (vertical) runwayStationsNext = VerticalStations315(runwayStationsNext);                         // 3.15: a shorter tower
             float lead311 = Mathf.Max(obstacleLegLeadSeconds, half), tail311 = RunwayTail312(segmentSerial, Mathf.Max(obstacleLegTailSeconds, obstacleLegGlideOutSeconds + half));
-            floor = SecondsToCubes(RunwaySeconds311(runwayStationsNext, lead311, tail311), v);
+            floor = SecondsToCubes(RunwaySeconds311(runwayStationsNext, lead311, tail311, vertical), v);
             want = floor;
         }
         if (obstacleTestMode && obstacleLegDesigns) want = floor = SecondsToCubes(obstacleTestLegSeconds, v);   // Test Obstacles: ~10 s each
@@ -213,6 +219,13 @@ public partial class DynamicPathGenerator
             int j = obstacleLegRng.Next(0, i + 1);
             (options[i], options[j]) = (options[j], options[i]);
         }
+        if (vertical)
+        {
+            // 3.15: climb or dive first (random order); the flat ones stay behind them in case neither is clear
+            bool upFirst = obstacleLegRng.NextDouble() < 0.5;
+            options.Insert(0, upFirst ? Vector3.down : Vector3.up);
+            options.Insert(0, upFirst ? Vector3.up : Vector3.down);
+        }
 
         // The full length if it fits, down to 75% of it (never under the floor) before giving up for this leg.
         int shortest = Mathf.Max(floor, Mathf.RoundToInt(want * 0.75f));
@@ -222,7 +235,8 @@ public partial class DynamicPathGenerator
                 if (!LegIsClear(origin, d, len)) continue;
                 dir = d;
                 segLen = len;
-                lastHorizontalDirection = d;
+                if (Mathf.Abs(d.y) < 0.9f) lastHorizontalDirection = d;
+                else OnVerticalObstacleLaid315();
                 nextObstacleLegSerial = segmentSerial + 1 + RollObstacleLegGap();
                 obstacleChainLaying = chain;
                 if (chain) { breatherFrom = segmentSerial + 1; breatherUntil = segmentSerial + 3; }
@@ -236,6 +250,7 @@ public partial class DynamicPathGenerator
                 if (!Waves) nextBoostSerial = Mathf.Max(nextBoostSerial, segmentSerial + 3);   // no boost straight after
                 return true;
             }
+        CancelPreRoll315(segmentSerial);   // 3.15: nothing laid, so no chain after it
         return false;
     }
 

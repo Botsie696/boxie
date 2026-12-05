@@ -25,6 +25,32 @@ namespace Heroes.Build
     /// </summary>
     public static class HeroBuilder
     {
+        /// <summary>Block heroes whose whole body turns toward the player / next leg like Curly (HeroCharacter.turnWholeBody).</summary>
+        public static readonly HashSet<string> BodyTurners = new HashSet<string> { "Kasa", "Nyx", "Sparta", "Raijin", "Baron", "Koi", "Volt", "Crown" };
+
+        public static void ApplyBodyTurn(HeroCharacter h)
+        {
+            h.turnWholeBody = true;
+            h.turretCamShare = 0.6f;
+            h.turretMaxYaw = 55f;
+            h.turretSmooth = 0.16f;
+        }
+
+        /// <summary>Sets the body turn on the existing BodyTurners prefabs without a rebuild.</summary>
+        [MenuItem("Tools/Characters/Heroes/Apply Body Turn (no rebuild)")]
+        public static void ApplyBodyTurnToPrefabs()
+        {
+            foreach (string n in BodyTurners)
+            {
+                string path = "Assets/Characters/Prefabs/Hero_" + n + ".prefab";
+                GameObject root = PrefabUtility.LoadPrefabContents(path);
+                if (root == null) { Debug.LogWarning("[Heroes] missing " + path); continue; }
+                HeroCharacter h = root.GetComponentInChildren<HeroCharacter>(true);
+                if (h != null && h.turret == null) { ApplyBodyTurn(h); PrefabUtility.SaveAsPrefabAsset(root, path); Debug.Log("[Heroes] body turn on " + n); }
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
         const string SkinDir = Kit.Root + "/Skins";
         const string CatalogPath = "Assets/Checkpoints/Resources/SkinCatalog.asset";
         const string ShopParticles = "Assets/Checkpoints/Shop/Particles/";
@@ -46,6 +72,7 @@ namespace Heroes.Build
                 n++;
                 var kit = new Kit(d.name);
                 d.build(kit);
+                if (BodyTurners.Contains(d.name) && kit.hero.turret == null) ApplyBodyTurn(kit.hero);
                 GameObject prefab = kit.Finish();
                 WriteSkin(d, prefab, kit.bodyMat);
             }
@@ -102,7 +129,8 @@ namespace Heroes.Build
             skin.trailHead = s.trailHead;
             skin.trailMid = s.trailMid;
             skin.trailTail = s.trailTail;
-            skin.attachedParticles = FindParticles(s.attach);
+            GameObject attach = FindParticles(s.attach);
+            skin.attachedParticles = attach != null ? attach : CharacterAuras.Build.CharacterAuraBuilder.Find(s.id);   // own particles, else its aura
             skin.deathBurstPrefab = FindParticles(s.burst);
             skin.landingSquash = 0f;   // the hero squashes itself (HeroCharacter)
             EditorUtility.SetDirty(skin);

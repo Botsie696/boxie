@@ -74,6 +74,7 @@ public class LegStageColors : MonoBehaviour
     Look Resolve(DynamicPathGenerator.Segment seg, out bool firstOfStage)
     {
         StageOf(seg.serial, out int level, out int stage, out firstOfStage);
+        level = CheckpointSet.DesignSlot(level + 1) - 1;   // a level moved in the order keeps its own stage colours (the thirds stay positional)
         var look = new Look();
         if (level < 0 || level >= palette.levels.Length || palette.levels[level] == null) return look;
         LegStagePalette.Level L = palette.levels[level];

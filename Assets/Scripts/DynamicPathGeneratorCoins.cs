@@ -59,7 +59,7 @@ public partial class DynamicPathGenerator
     public bool level1CoinsOnTurnFace = true;
 
     // Level 1 of a run: the coins teach the rule, so none of them lure the runner off the safe face.
-    bool Level1Coins(Segment s) => level1CoinsOnTurnFace && endlessLevel <= 0 && RealLevelOf312(s.serial) == 0;
+    bool Level1Coins(Segment s) => level1CoinsOnTurnFace && endlessLevel <= 0 && RealLevelOf312(s.serial) + RealLevelShift == 0;   // real level 1 only (start-level A/B group B has none)
 
     [Header("Coin Look")]
     [Tooltip("Width of a coin in world units (a path cube is 1).")]
@@ -194,12 +194,29 @@ public partial class DynamicPathGenerator
 
         float coinChance = coinSpawnChance;
         if (difficultyProfile != null) coinChance = Mathf.Min(1f, coinChance * difficultyProfile.CoinChanceScale(incoming.cycle));
-        if (backCount <= 0 || usableEnd < usableStart || coinRng.NextDouble() >= coinChance) return;
+        if (backCount <= 0 || usableEnd < usableStart) return;
+        // Level 1 (2026-12-04): EVERY leg carries coins, on the face the coming turn needs, so the coins themselves show
+        // where to be. A leg the chance draw leaves bare gets a plain run that takes no further draws, so the coin stream -
+        // every later level's coins - is exactly as before.
+        bool bareLeg = coinRng.NextDouble() >= coinChance;
+        if (bareLeg && !Level1Coins(incoming)) return;
 
         int maxCoins = (usableEnd - usableStart) / spacing + 1;
         int targetMax = Mathf.Min(Mathf.Max(1, maxCoinsPerRun), maxCoins);
         int targetMin = Mathf.Min(Mathf.Clamp(minCoinsPerRun, 1, Mathf.Max(1, maxCoinsPerRun)), targetMax);
         if (targetMax <= 0) return;
+        if (bareLeg)
+        {
+            for (int c = 0; c < targetMin; c++)
+            {
+                int idx = usableStart + c * spacing;
+                if (idx > usableEnd) break;
+                int ci = backCount - 1 - idx;
+                if (hasBridgeSpan && ci >= bridgeFirst && ci <= bridgeLast) continue;
+                if (cubes[ci] != null) PlaceSingleCoin(incoming, cubes[ci].transform, nextDir, c);
+            }
+            return;
+        }
 
         // Most runs are a temptation: the coins sit on a face the runner does NOT need for the turn,
         // so grabbing them means leaving the safe face and swiping back before the corner.

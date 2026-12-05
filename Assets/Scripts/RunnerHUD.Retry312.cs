@@ -12,6 +12,9 @@ using UnityEngine.UI;
 ///     to tap again. Beating the record lights it up as the bar passes the old mark. An ENDLESS run shows the level's three
 ///     stars (JourneyStars) on the same strip instead, so the map's replay goals follow you into the run;
 ///   * everything enters in a short stagger (under a second) and never blocks the tap.
+/// 3.15, a normal run in any level but the last: the big number is the share of the level done ("64%", counting up) with
+/// "OF THE WAY TO NEON SHORE" under it, the record line ("NEW RECORD!" / "RECORD 71%  ·  ONLY 7% SHORT") and the score
+/// small - progress toward the next world is what brings a player back, a raw score is not. Endless shows five stars.
 /// Coins and diamonds keep their rows (RunnerHUD), drawn here in the game's font.
 /// </summary>
 public partial class RunnerHUD
@@ -20,27 +23,39 @@ public partial class RunnerHUD
     float rowY = -240f;
 
     TMP_FontAsset rFont, rLabelFont;
-    TextMeshProUGUI rLevel, rScore, rBest, rNear, rCoin, rGem;
+    TextMeshProUGUI rLevel, rScore, rBest, rNear, rCoin, rGem, rTo;
+    int retryPct = -1;   // 3.15: the share of the level done, shown as the big number (-1 = the score)
     Image rBestGlow;
     int shownScoreR = -1;
     bool retryNewBest;
 
     // journey strip
     const float JY = -238f, BarX0 = -372f, BarW = 690f, BarH = 26f;
-    RectTransform jRoot, jBar, jFill, jHead, jBestMark;
+    RectTransform jRoot, jBar, jFill, jHead, jBestMark, jBestFill;
+    TextMeshProUGUI jBestTag;
+    static readonly Color JBestGrey = new Color(0.4f, 0.42f, 0.49f, 1f);   // the best run's bar (this run's is gold)
     CanvasGroup jGroup;
     Image jFillImg, jHeadImg, jLock, jCoin, jBg;
     Image[] jStars;
     TextMeshProUGUI jLeft, jRight, jCaption, jReward;
     float jTarget, jBest, jFlash;
     bool jEndless, jNewRecord, jPassed, jFinal;
-    float[] jStarAt = new float[3];
-    bool[] jStarWas = new bool[3];
+    float[] jStarAt = new float[5];
+    bool[] jStarWas = new bool[5];
+    int jStarCount = 3;
     int jStarsBefore;
     CheckpointSet jSet;
     // the furthest leg before this run (JourneyProgressProbe raises JourneyProgress.Furthest as the run goes)
     int furthestBefore = -1;
     bool runLive;
+
+    // ---- ads (AdsRun315, 3.15): the x2 COINS button sits between the journey strip and TAP TO RESTART ----
+    /// <summary>How far TAP TO RESTART moves down (reference pixels) while the x2 COINS button is up.</summary>
+    [System.NonSerialized] public float retryDrop;
+    /// <summary>The death screen's coin row (coins fly into it when they are doubled).</summary>
+    public RectTransform GameOverCoinRow => coinRow;
+    /// <summary>Sets the number on the death screen's coin row (the run's coins, doubled by a video).</summary>
+    public void SetGameOverCoins(int n) { if (coinCountText != null) coinCountText.text = n.ToString(); }
 
     static readonly Color RGold = new Color(1f, 0.79f, 0.27f, 1f);
     static readonly Color RInk = new Color(0.13f, 0.08f, 0.02f, 1f);
@@ -79,6 +94,11 @@ public partial class RunnerHUD
         rNear = NewTmp(p, "NearMiss", rLabelFont, 32f, new Color(1f, 0.9f, 0.6f, 1f));
         Place(rNear.rectTransform, new Vector2(0f, 54f), new Vector2(1000f, 50f));
         rNear.characterSpacing = 2f;
+        rTo = NewTmp(p, "ToNext", rLabelFont, 32f, new Color(1f, 1f, 1f, 0.82f));
+        Place(rTo.rectTransform, new Vector2(0f, 166f), new Vector2(1000f, 50f));
+        rTo.characterSpacing = 6f;
+        rTo.enableAutoSizing = true; rTo.fontSizeMin = 22f; rTo.fontSizeMax = 32f;
+        rTo.gameObject.SetActive(false);
 
         // the coin count in the game's font (the legacy Text keeps its value and fade; this mirrors it)
         coinCountText.enabled = false;
@@ -124,11 +144,11 @@ public partial class RunnerHUD
         Place(jBg.rectTransform, Vector2.zero, new Vector2(900f, 206f));
 
         jLeft = NewTmp(jRoot, "From", rLabelFont, 28f, RGold);
-        Place(jLeft.rectTransform, new Vector2(-170f, 62f), new Vector2(420f, 44f));
+        Place(jLeft.rectTransform, new Vector2(-170f, 72f), new Vector2(420f, 44f));   // up a little: the BEST tag sits over the bar
         jLeft.alignment = TextAlignmentOptions.Left;
         jLeft.characterSpacing = 6f;
         jRight = NewTmp(jRoot, "To", rLabelFont, 28f, new Color(1f, 1f, 1f, 0.85f));
-        Place(jRight.rectTransform, new Vector2(170f, 62f), new Vector2(420f, 44f));
+        Place(jRight.rectTransform, new Vector2(170f, 72f), new Vector2(420f, 44f));
         jRight.alignment = TextAlignmentOptions.Right;
         jRight.characterSpacing = 6f;
         jRight.enableAutoSizing = true;
@@ -138,7 +158,7 @@ public partial class RunnerHUD
         jBar = new GameObject("Bar", typeof(RectTransform)).GetComponent<RectTransform>();
         jBar.SetParent(jRoot, false);
         Place(jBar, new Vector2(0f, 6f), new Vector2(900f, 60f));
-        Image track = Img(jBar, "Track", MenuIcons.Pill, new Color(1f, 1f, 1f, 0.13f));
+        Image track = Img(jBar, "Track", MenuIcons.Pill, new Color(0.01f, 0.015f, 0.05f, 0.85f));   // near black: the grey best reads on it (a white tint looked as grey as the best in linear space)
         track.type = Image.Type.Sliced;
         track.pixelsPerUnitMultiplier = 32f / 13f;
         RectTransform tr = track.rectTransform;
@@ -146,6 +166,16 @@ public partial class RunnerHUD
         tr.pivot = new Vector2(0f, 0.5f);
         tr.anchoredPosition = new Vector2(BarX0, 0f);
         tr.sizeDelta = new Vector2(BarW, BarH);
+        // your best on this stretch: a dark grey bar under this run's gold one (the best run's ghost), so "how far now" and
+        // "how far ever" read at a glance; the white notch + BEST tag mark where it ends
+        Image bestFill = Img(jBar, "BestFill", MenuIcons.Pill, JBestGrey);
+        bestFill.type = Image.Type.Sliced;
+        bestFill.pixelsPerUnitMultiplier = 32f / 13f;
+        jBestFill = bestFill.rectTransform;
+        jBestFill.anchorMin = jBestFill.anchorMax = new Vector2(0.5f, 0.5f);
+        jBestFill.pivot = new Vector2(0f, 0.5f);
+        jBestFill.anchoredPosition = new Vector2(BarX0, 0f);
+        jBestFill.sizeDelta = new Vector2(0f, BarH);
         jFillImg = Img(jBar, "Fill", MenuIcons.Pill, RGold);
         jFillImg.type = Image.Type.Sliced;
         jFillImg.pixelsPerUnitMultiplier = 32f / 13f;
@@ -162,6 +192,14 @@ public partial class RunnerHUD
         jBestMark = mark.rectTransform;
         jBestMark.anchorMin = jBestMark.anchorMax = new Vector2(0.5f, 0.5f);
         jBestMark.sizeDelta = new Vector2(8f, 46f);
+        // its name: the fill is this run, the notch is your best (as on the map's flag and the level card)
+        jBestTag = NewTmp(jBar, "BestTag", rLabelFont, 19f, new Color(1f, 1f, 1f, 0.9f));
+        RectTransform bt = jBestTag.rectTransform;
+        bt.anchorMin = bt.anchorMax = new Vector2(0.5f, 0.5f);
+        bt.sizeDelta = new Vector2(110f, 24f);
+        jBestTag.alignment = TextAlignmentOptions.Center;
+        jBestTag.characterSpacing = 5f;
+        jBestTag.text = "BEST";
 
         jHeadImg = Img(jBar, "Head", MenuIcons.SoftPill, new Color(1f, 0.95f, 0.75f, 0f));
         jHead = jHeadImg.rectTransform;
@@ -171,11 +209,12 @@ public partial class RunnerHUD
         jLock = Img(jBar, "Lock", MenuIcons.Lock, Color.white);
         Place(jLock.rectTransform, new Vector2(BarX0 + BarW + 40f, 2f), new Vector2(44f, 44f));
 
-        jStars = new Image[3];
-        for (int i = 0; i < 3; i++)
+        jStarCount = Mathf.Clamp(JourneyStars.Max, 1, 5);
+        jStars = new Image[jStarCount];
+        for (int i = 0; i < jStarCount; i++)
         {
             jStars[i] = Img(jBar, "Star" + (i + 1), JourneyIcons.Star, new Color(1f, 1f, 1f, 0.25f));
-            jStars[i].rectTransform.sizeDelta = new Vector2(52f, 52f);
+            jStars[i].rectTransform.sizeDelta = jStarCount > 3 ? new Vector2(46f, 46f) : new Vector2(52f, 52f);
         }
 
         jCaption = NewTmp(jRoot, "Caption", rLabelFont, 30f, Color.white);
@@ -183,7 +222,7 @@ public partial class RunnerHUD
         jCaption.alignment = TextAlignmentOptions.Left;
         jCaption.characterSpacing = 3f;
         jReward = NewTmp(jRoot, "Reward", rFont, 32f, RGold);
-        Place(jReward.rectTransform, new Vector2(204f, -56f), new Vector2(300f, 44f));
+        Place(jReward.rectTransform, new Vector2(180f, -56f), new Vector2(300f, 44f));   // its right edge clear of the coin
         jReward.alignment = TextAlignmentOptions.Right;
         jCoin = Img(jRoot, "Coin", MenuIcons.Coin, Color.white);
         Place(jCoin.rectTransform, new Vector2(BarX0 + BarW + 40f, -56f), new Vector2(42f, 42f));
@@ -204,7 +243,38 @@ public partial class RunnerHUD
         rBest.color = newBest ? RGold : Color.white;
         rNear.text = nearMissText.text;
         rBestGlow.color = new Color(RGold.r, RGold.g, RGold.b, 0f);
+        // the score layout (pct mode moves these)
+        retryPct = -1;
+        rTo.gameObject.SetActive(false);
+        rBest.rectTransform.anchoredPosition = new Vector2(0f, 120f);
+        rBestGlow.rectTransform.anchoredPosition = new Vector2(0f, 120f);
+        rNear.rectTransform.anchoredPosition = new Vector2(0f, 54f);
+        rNear.color = new Color(1f, 0.9f, 0.6f, 1f);
         FillJourney(prevBest);
+    }
+
+    // 3.15: "64%  OF THE WAY TO NEON SHORE" (this run, the big number), the best line under it in the map's word ("BEST 71%",
+    // as the record flag says - never "RECORD"), the score small. A best always shows once there is one: on a tie too, and
+    // the first run this far into a level is a NEW BEST.
+    void PctMode(int pct, int recPct, bool cleared, bool newRecord, string next)
+    {
+        retryPct = pct;
+        shownScoreR = -1;
+        rScore.text = "0<size=48%>%</size>";
+        rTo.gameObject.SetActive(true);
+        rTo.text = "OF THE WAY TO " + next;
+        rBest.rectTransform.anchoredPosition = new Vector2(0f, 100f);
+        rBestGlow.rectTransform.anchoredPosition = new Vector2(0f, 100f);
+        rNear.rectTransform.anchoredPosition = new Vector2(0f, 40f);
+        bool firstBest = !cleared && !newRecord && recPct <= 0 && pct > 0;
+        retryNewBest = newRecord || firstBest;
+        if (retryNewBest) { rBest.text = "NEW BEST!"; rBest.color = RGold; }
+        else if (cleared) { rBest.text = "CLEARED  ·  REPLAY"; rBest.color = Color.white; }
+        else if (recPct > pct && recPct - pct <= 12) { rBest.SetText("BEST {0}%  ·  {1}% SHORT", recPct, recPct - pct); rBest.color = new Color(1f, 0.9f, 0.6f, 1f); }
+        else if (recPct > 0) { rBest.SetText("BEST {0}%", Mathf.Max(recPct, pct)); rBest.color = Color.white; }
+        else rBest.text = "";
+        rNear.SetText("SCORE  {0}", score);
+        rNear.color = new Color(1f, 1f, 1f, 0.6f);
     }
 
     static string NameOf(CheckpointSet set, int level)
@@ -216,7 +286,7 @@ public partial class RunnerHUD
 
     void FillJourney(int prevBest)
     {
-        if (jSet == null) { var dir = FindFirstObjectByType<LookTransitionDirector>(); jSet = dir != null ? dir.checkpoints : null; }
+        if (jSet == null) { var dir = FindFirstObjectByType<LookTransitionDirector>(); jSet = dir != null ? StartLevelAB.Map(dir.checkpoints) : null; }
         int count = jSet != null ? jSet.Count : 0;
         jEndless = EndlessRun.Active;
         jNewRecord = jPassed = jFinal = false;
@@ -225,7 +295,7 @@ public partial class RunnerHUD
         jRoot.gameObject.SetActive(show);
         if (!show) { rLevel.text = ""; return; }
 
-        for (int i = 0; i < 3; i++) { jStars[i].gameObject.SetActive(jEndless); jStarWas[i] = false; }
+        for (int i = 0; i < jStarCount; i++) { jStars[i].gameObject.SetActive(jEndless); jStarWas[i] = false; }
         jLock.gameObject.SetActive(!jEndless);
         jBar.gameObject.SetActive(true);
 
@@ -233,11 +303,11 @@ public partial class RunnerHUD
         {
             int lvl = Mathf.Clamp(EndlessRun.Level, 1, count);
             rLevel.text = "ENDLESS  ·  " + NameOf(jSet, lvl);
-            int t3 = JourneyStars.Threshold(jSet, lvl, 3);
+            int t3 = JourneyStars.Threshold(jSet, lvl, jStarCount);
             jTarget = Mathf.Clamp01(score / (float)t3);
             jBest = Mathf.Clamp01(prevBest / (float)t3);
             jStarsBefore = JourneyStars.For(jSet, lvl, prevBest);
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < jStarCount; i++)
             {
                 jStarAt[i] = JourneyStars.Threshold(jSet, lvl, i + 1) / (float)t3;
                 jStars[i].rectTransform.anchorMin = jStars[i].rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
@@ -250,8 +320,9 @@ public partial class RunnerHUD
             int top = Mathf.Max(prevBest, score);
             int next = JourneyStars.NextThreshold(jSet, lvl, top);
             int now = JourneyStars.For(jSet, lvl, top);
-            if (now > jStarsBefore) jCaption.text = now == 3 ? "ALL THREE STARS!" : "NEW STAR!";
-            else if (next == 0) jCaption.text = "ALL THREE STARS";
+            string all = jStarCount == 5 ? "ALL FIVE STARS" : "ALL THREE STARS";
+            if (now > jStarsBefore) jCaption.text = now == jStarCount ? all + "!" : "NEW STAR!";
+            else if (next == 0) jCaption.text = all;
             else jCaption.SetText("{0} MORE FOR THE NEXT STAR", next - score);
             jCaption.color = now > jStarsBefore ? RGold : Color.white;
             jReward.text = "";
@@ -293,7 +364,13 @@ public partial class RunnerHUD
         jNewRecord = !cleared && jTarget > jBest + 0.001f && jBest > 0.001f;
         jRight.text = NameOf(jSet, level + 1);
         int pct = Mathf.FloorToInt(jTarget * 100f), toGo = Mathf.Max(1, b - s);
-        if (cleared) jCaption.SetText("{0}% THROUGH  ·  REPLAY", pct);
+        bool pctMode = Scene315.Active;
+        if (pctMode) PctMode(pct, Mathf.FloorToInt(jBest * 100f), cleared, jNewRecord, NameOf(jSet, level + 1));
+        // 3.15 names no distance left ("12 TO GO" read as kept progress, and its unit was unclear): the goal, or SO CLOSE!
+        if (pctMode && cleared) jCaption.text = "REPLAY  ·  ALREADY OPEN";
+        else if (pctMode && jTarget >= 0.75f) jCaption.text = "SO CLOSE!";
+        else if (pctMode) jCaption.SetText("FINISH LEVEL {0} TO OPEN", level);
+        else if (cleared) jCaption.SetText("{0}% THROUGH  ·  REPLAY", pct);
         else if (jNewRecord) jCaption.SetText("NEW RECORD  ·  {0} TO GO", toGo);
         else if (jTarget >= 0.75f) jCaption.SetText("ALMOST THERE  ·  {0} TO GO", toGo);
         else jCaption.SetText("{0}%  ·  {1} TO GO", pct, toGo);
@@ -312,9 +389,16 @@ public partial class RunnerHUD
         float t = overlayT;
 
         float appear = EaseOut(t / 0.35f);
-        int shown = Mathf.RoundToInt(score * EaseOut(t / 0.55f));
-        if (shown != shownScoreR) { shownScoreR = shown; rScore.SetText("{0}", shown); }
-        float punch = t > 0.55f && t < 0.8f ? 1f + 0.08f * Mathf.Sin((t - 0.55f) / 0.25f * Mathf.PI) : 1f;
+        int big = retryPct >= 0 ? retryPct : score;
+        int shown = Mathf.RoundToInt(big * EaseOut(t / (retryPct >= 0 ? 0.9f : 0.55f)));
+        if (shown != shownScoreR)
+        {
+            shownScoreR = shown;
+            if (retryPct >= 0) rScore.text = shown + "<size=48%>%</size>";
+            else rScore.SetText("{0}", shown);
+        }
+        float p0 = retryPct >= 0 ? 0.9f : 0.55f;
+        float punch = t > p0 && t < p0 + 0.25f ? 1f + 0.08f * Mathf.Sin((t - p0) / 0.25f * Mathf.PI) : 1f;
         float sc = Mathf.Lerp(0.75f, 1f, appear) * punch;
         rScore.rectTransform.localScale = new Vector3(sc, sc, 1f);
         rScore.alpha = appear;
@@ -335,6 +419,7 @@ public partial class RunnerHUD
             rBest.alpha = 0.72f * kb;
         }
         rNear.alpha = EaseOut((t - 0.6f) / 0.35f);
+        if (retryPct >= 0) rTo.alpha = 0.82f * EaseOut((t - 0.25f) / 0.35f);
 
         if (rCoin != null)
         {
@@ -370,9 +455,19 @@ public partial class RunnerHUD
         jHeadImg.color = new Color(1f, 0.95f, 0.75f, f > 0.0005f ? 0.35f + 0.25f * hp + 0.4f * jFlash : 0f);
         jHead.localScale = Vector3.one * (1f + 0.5f * jFlash);
 
+        // the best run's grey bar is there from the start (it is the past); the gold one runs over it
+        jBestFill.sizeDelta = new Vector2(jBest > 0.005f ? Mathf.Max(BarH, BarW * jBest) : 0f, BarH);
         bool showMark = jBest > 0.005f && jBest < 0.995f;
         jBestMark.gameObject.SetActive(showMark);
-        if (showMark) jBestMark.anchoredPosition = new Vector2(BarX0 + BarW * jBest, 0f);
+        jBestTag.gameObject.SetActive(showMark);
+        if (showMark)
+        {
+            float mx = BarX0 + BarW * jBest;
+            jBestMark.anchoredPosition = new Vector2(mx, 0f);
+            jBestTag.rectTransform.anchoredPosition = new Vector2(Mathf.Clamp(mx, BarX0 + 40f, BarX0 + BarW - 40f), 31f);
+            // once this run passes it, it is the old best: the tag steps back
+            jBestTag.alpha = jPassed ? Mathf.MoveTowards(jBestTag.alpha, 0.3f, Time.unscaledDeltaTime * 2f) : 0.9f;   // (the strip's group fades it in)
+        }
         if (jNewRecord && !jPassed && f > jBest)
         {
             jPassed = true;
@@ -385,7 +480,7 @@ public partial class RunnerHUD
 
         if (jEndless)
         {
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < jStarCount; i++)
             {
                 bool on = f + 0.0001f >= jStarAt[i] || i < jStarsBefore;
                 if (on && !jStarWas[i]) { jStarWas[i] = true; MenuFeedback.Light(); GameAudio.Play(Sfx.Tick, 0.5f, 1.1f + 0.15f * i); }

@@ -74,8 +74,9 @@ public static class GameLaunchRequest
         // not get levels added later), so a later level - picked with progress or the ALL LEVELS debug - always loads the
         // game scene itself.
         // 3.15 (PlayScene when it is in the build) runs the first-run lessons INSIDE the game, as 3.14 does (Tut313Buddy
-        // .AutoScenes: the guide is added while TutorialCompleted is unset, "YOU'RE READY!" pops over level 1), so only a
-        // 3.12 launch detours to the tutorial scene. HOW TO PLAY (menu "?") still replays in the 3.13 scene.
+        // .AutoScenes: the guide is added while TutorialCompleted is unset), so only a 3.12 launch detours to the tutorial
+        // scene. With 3.15, a cold start of a new player comes here from the splash (BossSplash) and HOW TO PLAY (menu "?",
+        // Tut313Replay) is level 1 here too; only a 3.12 build still replays in the 3.13 scene.
         string scene = PlayScene;
         if (scene == GameScene && !endless && checkpoint <= 1 && !TutorialManager.Completed && Application.CanStreamedLevelBeLoaded(Tut313Replay.Scene)) scene = Tut313Replay.Scene;
         AsyncOperation op = SceneManager.LoadSceneAsync(scene);

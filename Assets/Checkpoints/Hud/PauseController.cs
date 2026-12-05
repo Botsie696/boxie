@@ -205,6 +205,7 @@ public class PauseController : MonoBehaviour
 
     void OnPauseButton()
     {
+        if (TutorialQuietCurtain.Blocking) return;   // 3.15 tutorial's quiet opening: the button is hidden and takes nothing
         if (state == State.Resuming || CanPause) Pause();
         else if (queueEarlyPressSeconds > 0f && runner != null && !runner.IsGameOver && !runner.IsWaitingToStart)
             pendingUntil = Time.unscaledTime + queueEarlyPressSeconds;
@@ -212,11 +213,13 @@ public class PauseController : MonoBehaviour
 
     void OnApplicationPause(bool paused)
     {
+        if (MenuLoader.Busy) return;
         if (paused && (state == State.Resuming || (state == State.Playing && CanPause))) Pause();
     }
 
     void OnApplicationFocus(bool focus)
     {
+        if (MenuLoader.Busy) return;
         if (!focus && (state == State.Resuming || (state == State.Playing && CanPause))) Pause();
     }
 
@@ -297,13 +300,13 @@ public class PauseController : MonoBehaviour
 
     void ToMenu()
     {
-        if (state != State.Paused) return;
+        if (state != State.Paused || MenuLoader.Busy) return;
         GameAudio.Play(Sfx.UiBack);
         if (ctl != null) ctl.BankCoins();
         SaveSystem.Flush();
-        RestoreTime(false);
-        HideAll();
-        SceneManager.LoadScene(GameLaunchRequest.MenuScene);
+        // Mobile perf (MenuLoader): fade to black while the menu loads in the background, the game still paused under
+        // the black; time comes back and the pause screen goes only when the menu is switched on (no frozen frame).
+        MenuLoader.Go(() => { RestoreTime(false); HideAll(); });
     }
 
     void HideAll()
@@ -334,6 +337,7 @@ public class PauseController : MonoBehaviour
 
     void Update()
     {
+        if (MenuLoader.Busy) return;   // going to the menu: nothing may pause, continue or restart under the fade
         float dt = Time.unscaledDeltaTime;
 
         if (pendingUntil > 0f)

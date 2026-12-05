@@ -17,6 +17,8 @@ public static class TutorialHud
 /// halves, a ghost thumb, a world-space roll arc, a ghost runner and the scene's own chevrons do the teaching.
 ///
 ///   L0  Grip and halves. Standing still: tap left, tap right, then each once more with lighter hints. Then go.
+///       (3.15, bridgeL0: the same taps ROLLING along a straight starter bridge that keeps growing until they are done;
+///       only then does it end and the first corner come.)
 ///   L1  First corner, guided: slow motion, wrong half dimmed, the right half lit, thumb + arc + ghost runner,
 ///       enhanced chevrons. Only the right tap is taken.
 ///   L2  See what happens: the same hints, every tap taken. A miss plays out, then rewinds and retries as L1.
@@ -79,6 +81,38 @@ public class TutorialManager : MonoBehaviour
         Lesson.L1_Guided, Lesson.L2_SeeWhatHappens, Lesson.L3_HintsFade1, Lesson.L3_HintsFade2,
         Lesson.L4_NormalCue, Lesson.L5_NoTap, Lesson.L6_FlipGuided, Lesson.L6_FlipReal
     };
+    // ---- 2026-12-04 plan (set by Tut313Buddy; the defaults leave the classic tutorial exactly as it was) ----
+    /// <summary>The lesson at the end of each scripted leg. Null = CornerLessons.</summary>
+    [System.NonSerialized] public Lesson[] lessonPlan;
+    /// <summary>False: no obstacle lesson - reaching the last scripted leg is the hand-over.</summary>
+    [System.NonSerialized] public bool obstacleLesson = true;
+    /// <summary>The thin guide line under the arrows shows on the first this many corners, then never again. -1 = as the
+    /// lesson's hint level says (classic).</summary>
+    [System.NonSerialized] public int guideLineCorners = -1;
+    Lesson[] LessonPlan => lessonPlan ?? CornerLessons;
+
+    // ---- 2026-12-04 starter bridge (3.15; set by Tut313Buddy - the defaults leave L0 standing still, as it was) ----
+    /// <summary>L0 is played ROLLING along the generator's starter bridge (a straight first leg that keeps growing while it
+    /// is taught, DynamicPathGenerator.tutorialBridge) instead of standing still; once the side rolls are done the bridge
+    /// ends and the first corner is laid.</summary>
+    [System.NonSerialized] public bool bridgeL0;
+    /// <summary>The bridge's pace, as a share of the lesson speed.</summary>
+    [System.NonSerialized] public float bridgeSpeedShare = 0.75f;
+    /// <summary>Seconds of rolling before the first side prompt (counted once the splash, if any, has started to open and
+    /// the quiet opening - TutorialQuietCurtain - has brought the UI in).</summary>
+    [System.NonSerialized] public float bridgeFirstPromptSeconds = 1.2f;
+    /// <summary>The halves L0 asks for on the bridge, in order (-1 left, 1 right). Null = L0Sides.</summary>
+    [System.NonSerialized] public int[] bridgeSides;
+    /// <summary>The first corner, at the bridge's end, is prompted once it is this many cubes away (instead of
+    /// promptAfterCubes / promptAtLegFraction, which a long bridge has long passed).</summary>
+    [System.NonSerialized] public float bridgeCornerPromptCubes = 14f;
+    /// <summary>False ("How to play" from the menu): the hand-over does not save TutorialCompleted - the flag stays as it was.</summary>
+    [System.NonSerialized] public bool saveCompletion = true;
+    float outroFromSpeed;   // the speed L0's outro eases up from (0 standing still; the bridge's pace on the bridge)
+    bool OnBridge => bridgeL0 && gen != null && gen.TutorialBridgeHolding;
+    float BridgeSpeed => tutorialSpeed * Mathf.Clamp(bridgeSpeedShare, 0.2f, 1f);
+    int[] L0Steps => bridgeL0 && bridgeSides != null && bridgeSides.Length > 0 ? bridgeSides : L0Sides;
+
     static readonly int[] L0Sides = { -1, 1, -1, 1 };
     const float SwipePixels = 50f;   // CubeRailRunner.SwipeThreshold
 
@@ -125,6 +159,27 @@ public class TutorialManager : MonoBehaviour
     /// <summary>Game seconds the tap prompt (thumb, roll arc) comes up BEFORE the lesson's own lead; the slow motion still
     /// starts at the lead. Set by Tut313Buddy (players found the prompt came at the last moment).</summary>
     [System.NonSerialized] public float promptLeadExtra;
+    /// <summary>0 = off. Otherwise the tap prompt (and the "no tap" hands-off) comes up once the runner is this far along
+    /// the leg (0.5 = halfway), even if the lesson's lead would wait longer. The slow motion still starts at the lead.
+    /// Set by Tut313Buddy (2026-12-04: the prompt came late).</summary>
+    [System.NonSerialized] public float promptAtLegFraction;
+    /// <summary>0 = off. Otherwise the tap prompt (and the "no tap" hands-off) comes up once the runner has landed and is
+    /// this many cubes into the leg (2026-12-04: as soon as they are on the leg). The slow motion still waits for the lead.</summary>
+    [System.NonSerialized] public float promptAfterCubes;
+    /// <summary>The lesson speed goes up by this share of itself on each leg (0.04 = +4 % a leg), eased in over
+    /// legSpeedEaseSeconds of game time. 0 = one speed for all lessons.</summary>
+    [System.NonSerialized] public float legSpeedStep;
+    [System.NonSerialized] public float legSpeedEaseSeconds = 1.5f;
+
+    /// <summary>Why the last miss happened, shown as a line of text from the miss until the replayed corner is made
+    /// (Tut313Buddy draws it). None while there is nothing to explain.</summary>
+    public enum MissReason { None, NoTapInTime, WrongSide, TappedOnNoTap, NeededFlip }
+    public MissReason LastMiss { get; private set; }
+    int tapsThisCorner, missCornerLeg = -9;
+    /// <summary>A miss rewinds to the start of the leg (its first cube), not just before the corner, so the whole leg
+    /// - its early prompt included - is played again. Set by Tut313Buddy.</summary>
+    [System.NonSerialized] public bool rewindWholeLeg;
+    void CountTap(int dir) { if (!failing) tapsThisCorner++; }
     Filter filter = Filter.Open;
     int promptSide, targetFace, tapsWanted, tapsAccepted;
     PromptKind kind;
@@ -254,6 +309,9 @@ public class TutorialManager : MonoBehaviour
         var guide = FindFirstObjectByType<Tut313Buddy>();
         float yawSide = guide != null && guide.lessonViewFromRight ? -1f : 1f;
         gen.tutorialViewYaw = Mathf.Repeat(headingYaw + yawSide * (rig != null ? rig.isoYawOffset : 45f), 360f);
+        // A per-leg camera plan (Tut313Buddy): the opening shot is already the first leg's planned angle.
+        if (gen.tutorialPlanYaws != null && gen.tutorialPlanYaws.Length > 0)
+            gen.tutorialViewYaw = Mathf.Repeat(headingYaw + gen.tutorialPlanYaws[0], 360f);
         gen.tutorialViewTilt = rig != null ? rig.isometricTiltX : 35.264f;
     }
 
@@ -281,6 +339,7 @@ public class TutorialManager : MonoBehaviour
 
         fullSpeed = runner.forwardSpeed;
         tutorialSpeed = fullSpeed * tutorialSpeedFactor;
+        runner.TapTaken += CountTap;
 
         // Control scheme of the game this hands over to (this scene): the tutorial teaches exactly that.
         DifficultyProfile p = runner.Profile;
@@ -312,6 +371,7 @@ public class TutorialManager : MonoBehaviour
 
     void OnDestroy()
     {
+        if (runner != null) runner.TapTaken -= CountTap;
         RestoreTime();
         // Leaving the scene at any point (MENU on the pause screen, the app being closed, even before Start ran or
         // during the hand-over's fade-in): the next scene gets the HUD fully shown and no tutorial flagged as running.
@@ -461,7 +521,8 @@ public class TutorialManager : MonoBehaviour
         if (leg < 0) return;
 
         if (leg < gen.TutorialLegCount - 1) TickCorner(seg, leg);
-        else TickObstacle(seg, leg);
+        else if (obstacleLesson) TickObstacle(seg, leg);
+        else TickFinalLeg();
     }
 
     void LateUpdate()
@@ -501,6 +562,8 @@ public class TutorialManager : MonoBehaviour
     // it through SimulateTap, so the filter below sees exactly the taps the game would.
     void ReadTouches()
     {
+        // The quiet opening (3.15): no finger counts, not even one that lifts after it (no ripple either).
+        if (TutorialQuietCurtain.Blocking) { ForgetFingers(); return; }
         DifficultyProfile p = runner.Profile;
         bool onDown = p != null && p.fairInput && p.fireOnTouchDown;
         int n = Input.touchCount;
@@ -571,6 +634,7 @@ public class TutorialManager : MonoBehaviour
     bool FilterInput(int dir)
     {
         if (done) return true;
+        if (TutorialQuietCurtain.Blocking) return false;   // the quiet opening: no tap taken (keys included)
         if (failing || rewind.Playing) return false;
         float now = Time.unscaledTime;
         switch (filter)
@@ -687,7 +751,7 @@ public class TutorialManager : MonoBehaviour
 
     float CubeScale => runner.currentCube != null ? runner.currentCube.lossyScale.x : gen.cubeSize;
 
-    static Lesson LessonOfLeg(int leg) => leg >= 0 && leg < CornerLessons.Length ? CornerLessons[leg] : Lesson.L7_Obstacle;
+    Lesson LessonOfLeg(int leg) => leg >= 0 && leg < LessonPlan.Length ? LessonPlan[leg] : (obstacleLesson ? Lesson.L7_Obstacle : Lesson.L4_NormalCue);
 
     string CurrentLessonName() => stage == Stage.L0 ? Lesson.L0_Halves.ToString() : LessonOfLeg(cornerLeg).ToString();
 
@@ -752,6 +816,11 @@ public class TutorialManager : MonoBehaviour
         arrows.tutorialLaneScale = h == Hint.ChevronOnly && !wrongWayHelp
             ? Mathf.Clamp01((secs - 0.15f) / Mathf.Max(0.1f, st.l3ChevronLead))
             : 1f;
+        // The guide line: on for the first corners (the last of them a little fainter), then gone for good.
+        if (guideLineCorners >= 0)
+            arrows.tutorialLaneAlpha = wrongWayHelp ? 1f   // lost on this corner: the line comes back
+                                     : cornerLeg < 0 || cornerLeg >= guideLineCorners ? 0f
+                                     : cornerLeg == guideLineCorners - 1 ? 0.55f : 1f;
     }
 
     // ------------------------------------------------------------------ L0: grip and halves
@@ -761,16 +830,26 @@ public class TutorialManager : MonoBehaviour
         if (runner.currentCube == null) return;
         float dt = Time.unscaledDeltaTime;
         if (arrows != null) arrows.tutorialBoost = 0f;
+        int[] steps = L0Steps;
 
         switch (l0Phase)
         {
             case L0Phase.Prompt:
             {
-                runner.forwardSpeed = 0f;
+                if (OnBridge) BridgeRoll(dt); else runner.forwardSpeed = 0f;
                 if (!l0PromptShown)
                 {
                     if (runner.IsRevolving) return;
-                    int side = L0Sides[l0Step];
+                    // The bridge: a moment of plain rolling first (once the splash has started to open and the quiet
+                    // opening has brought the UI in), so the first thing the player sees is the runner on its way.
+                    if (OnBridge && l0Step == 0)
+                    {
+                        filter = Filter.Silent;   // no stray rolls before the first prompt: L0 ends back on the top face
+                        if (SplashGate.Holding || TutorialQuietCurtain.Blocking) return;
+                        l0T += dt;
+                        if (l0T < bridgeFirstPromptSeconds) return;
+                    }
+                    int side = steps[l0Step];
                     bool full = l0Step < 2;   // then once more each with lighter hints: arc + thumb, no glow
                     promptSide = side;
                     kind = PromptKind.Tap;
@@ -797,19 +876,23 @@ public class TutorialManager : MonoBehaviour
             }
 
             case L0Phase.Pause:
-                runner.forwardSpeed = 0f;
+                if (OnBridge) BridgeRoll(dt); else runner.forwardSpeed = 0f;
                 l0T += dt;
                 if (!runner.IsRevolving && l0T >= st.l0StepPause + 0.15f)
                 {
                     l0Step++;
                     l0PromptShown = false;
                     l0T = 0f;
-                    if (l0Step < L0Sides.Length) l0Phase = L0Phase.Prompt;
+                    if (l0Step < steps.Length) l0Phase = L0Phase.Prompt;
                     else
                     {
                         l0Phase = L0Phase.Outro;
                         ui.HandsOff(true);   // thumbs lift
                         ui.SetRest(false, seamCorners > 0);   // the seam stays for the first corners (seamCorners)
+                        outroFromSpeed = runner.forwardSpeed;
+                        // The side rolls are learned: the bridge ends a little way ahead and the first corner is laid
+                        // after it - the leg with a side to pick comes into view as the runner speeds up.
+                        if (OnBridge) gen.TutorialBridgeRelease(runner.transform.position);
                     }
                 }
                 break;
@@ -817,7 +900,7 @@ public class TutorialManager : MonoBehaviour
             case L0Phase.Outro:
                 l0T += dt;
                 float k = TutorialEase.InOutCubic(l0T / Mathf.Max(0.05f, st.l0SpeedEaseSeconds));
-                runner.forwardSpeed = tutorialSpeed * k;
+                runner.forwardSpeed = Mathf.Lerp(outroFromSpeed, tutorialSpeed, k);
                 if (l0T >= 0.5f) ui.HandsOff(false);
                 if (k >= 1f)
                 {
@@ -833,6 +916,17 @@ public class TutorialManager : MonoBehaviour
         }
     }
 
+    // L0 on the starter bridge: the runner rolls along at the bridge's pace (eased in from the start) while the bridge keeps
+    // growing ahead of it. Only at its longest (a player who does nothing for a long while) does the runner ease to a stop a
+    // few cubes before its end and wait there for the tap, as L0 always did.
+    void BridgeRoll(float dt)
+    {
+        float ahead = gen.TutorialBridgeTick(runner.transform.position);
+        // Under the splash (a new player's first start) it waits: it sets off as the splash opens.
+        float want = SplashGate.Holding ? 0f : BridgeSpeed * Mathf.Clamp01((ahead - 5f) / 8f);
+        runner.forwardSpeed = Mathf.MoveTowards(runner.forwardSpeed, want, BridgeSpeed * dt / 0.6f);
+    }
+
     // ------------------------------------------------------------------ L1-L6: the corners
 
     void OnLegChanged(int prevLeg, int leg)
@@ -841,9 +935,9 @@ public class TutorialManager : MonoBehaviour
         // The centre seam: on through the first seamCorners corners (leg 0 ends at the first one), then it fades. A
         // rewind to an earlier leg brings it back.
         if (leg >= 0) ui.SetRest(false, leg < seamCorners);
-        if (prevLeg < 0 || prevLeg >= CornerLessons.Length) return;
+        if (prevLeg < 0 || prevLeg >= LessonPlan.Length) return;
 
-        Lesson l = CornerLessons[prevLeg];
+        Lesson l = LessonPlan[prevLeg];
         TutorialTelemetry.LessonEnd(l.ToString());
         if (l == Lesson.L2_SeeWhatHappens && !failedOnLeg[prevLeg]) TutorialTelemetry.L2(true);
         if (l == Lesson.L4_NormalCue) TutorialTelemetry.L4(!failedOnLeg[prevLeg]);
@@ -861,7 +955,9 @@ public class TutorialManager : MonoBehaviour
 
     void BeginCorner(Segment seg, int leg)
     {
+        if (leg != missCornerLeg) LastMiss = MissReason.None;   // a new corner: the old explanation goes
         cornerLeg = leg;
+        tapsThisCorner = 0;
         wrongWayHelp = false;
         prompted = succeeded = handsOffShown = false;
         slow = false;
@@ -882,6 +978,7 @@ public class TutorialManager : MonoBehaviour
     void TickCorner(Segment seg, int leg)
     {
         if (leg != cornerLeg) BeginCorner(seg, leg);
+        TickLegSpeed(leg);
 
         Segment next = gen.TutorialSegment(leg + 1) ?? gen.SegmentAfter(seg);
         if (next == null) return;
@@ -908,7 +1005,7 @@ public class TutorialManager : MonoBehaviour
             if (taps == 0)
             {
                 if (Settled) onTargetSeen = true;
-                if (!handsOffShown && secs <= st.l5Lead)
+                if (!handsOffShown && (secs <= st.l5Lead || PromptPointPassed(seg)))
                 {
                     handsOffShown = true;
                     ui.HandsOff(true);          // no tap: both thumbs lift
@@ -922,13 +1019,37 @@ public class TutorialManager : MonoBehaviour
         }
 
         if (taps == 0) { if (Settled) onTargetSeen = true; return; }   // already on the turn face: nothing to say
-        if (secs <= LeadFor(hint) + promptLeadExtra)
+        if (secs <= LeadFor(hint) + promptLeadExtra || PromptPointPassed(seg))
         {
             StartPrompt(target, taps, secs);
             // It was on the right face and has rolled off it: not a lesson step but a slip - asked again with full help
             // (RefreshPrompt reads any distance from need 0 as the wrong way: thumb, roll arc, gentle slow motion).
             if (onTargetSeen) promptNeed = 0;
         }
+    }
+
+    // The runner has landed on this leg and is promptAfterCubes into it, or promptAtLegFraction of the way along.
+    bool PromptPointPassed(Segment seg)
+    {
+        if (seg == null || seg.cubes.Count < 2 || runner.FlyingSeconds > 0f || runner.IsRevolving) return false;
+        // Never while the camera is still turning to this leg's angle: the halves would read the old view.
+        if (rig != null && rig.ModeRotating) return false;
+        float cs = Mathf.Max(0.01f, gen.cubeSize);
+        float left = Vector3.Dot(LastCubePos(seg) - runner.transform.position, seg.direction.normalized) / cs;
+        // The starter bridge (3.15): its corner comes into view at the end of the long straight - prompted once it is near.
+        if (bridgeL0 && gen.TutorialBridgeGrown && seg == gen.TutorialSegment(0)) return left <= bridgeCornerPromptCubes;
+        float done = seg.cubes.Count - 1 - left;
+        if (promptAfterCubes > 0f && done >= promptAfterCubes) return true;
+        return promptAtLegFraction > 0f && left <= seg.cubes.Count * (1f - promptAtLegFraction);
+    }
+
+    // Each lesson leg a little faster than the one before (legSpeedStep), eased in.
+    void TickLegSpeed(int leg)
+    {
+        if (legSpeedStep <= 0f || leg < 0 || runner.forwardSpeed <= 0.01f || tutorialSpeed <= 0f) return;
+        float want = tutorialSpeed * (1f + legSpeedStep * leg);
+        float rate = tutorialSpeed * legSpeedStep / Mathf.Max(0.05f, legSpeedEaseSeconds);
+        runner.forwardSpeed = Mathf.MoveTowards(runner.forwardSpeed, want, rate * Time.deltaTime);
     }
 
     // The runner sits still on a face: not rolling, not in the air, nothing queued.
@@ -986,8 +1107,7 @@ public class TutorialManager : MonoBehaviour
 
     // True once the corner in hand teaches the opposite face (L6 and the obstacle); before that a face two rolls
     // away (after a wrong tap) is asked for one single tap at a time, never as a flip the player has not met yet.
-    bool LessonTeachesFlip => cornerLeg >= 0 && (cornerLeg >= DynamicPathGenerator.LessonCornerTaps.Length
-                                                 || DynamicPathGenerator.LessonCornerTaps[cornerLeg] == 2);
+    bool LessonTeachesFlip => cornerLeg >= 0 && (cornerLeg >= gen.CornerTaps.Length || gen.CornerTaps[cornerLeg] == 2);
 
     // What to ask for, from the runner's face right now: the kind of tap and the half of the screen.
     void PromptFor(int target, int need, out PromptKind k, out int side)
@@ -1104,6 +1224,7 @@ public class TutorialManager : MonoBehaviour
     void Success()
     {
         succeeded = true;
+        LastMiss = MissReason.None;   // made it this time: nothing left to explain
         ui.SuccessPop();
         fx.Sparks(runner.transform.position, CubeScale);
         if (arrows != null) arrows.Burst(1f);
@@ -1143,6 +1264,15 @@ public class TutorialManager : MonoBehaviour
         StartPrompt(safeSide, taps, secs);
         blockPulseT = 0f;   // the red blocks pulse once
         DrawOpenLane();
+    }
+
+    // No obstacle lesson: the runner has come round the last lesson corner onto the long final leg - that is the hand-over
+    // ("YOU'RE READY!", the speed ramps up, the game carries on from here).
+    void TickFinalLeg()
+    {
+        if (runner.FlyingSeconds > 0f || runner.IsRevolving) return;
+        if (prompted && !succeeded) EndPrompt(true);
+        Handoff();
     }
 
     // The open face's lane, from a few cubes before the blocks to just past them.
@@ -1286,6 +1416,16 @@ public class TutorialManager : MonoBehaviour
             retryHint[leg] = h;
         }
 
+        // What to say: the lesson's own tap count says what the corner wanted.
+        int[] plan = gen.CornerTaps;
+        int want = plan != null && leg >= 0 && leg < plan.Length ? plan[leg] : 1;
+        LastMiss = want == 0 ? MissReason.TappedOnNoTap
+                 : want == 2 ? MissReason.NeededFlip
+                 : tapsThisCorner == 0 ? MissReason.NoTapInTime
+                 : MissReason.WrongSide;
+        missCornerLeg = leg;
+        Log("[Tutorial] miss reason " + LastMiss + " (taps this corner " + tapsThisCorner + ")");
+
         failing = true;
         slowWaiting = false;
         failT = 0f;
@@ -1326,8 +1466,13 @@ public class TutorialManager : MonoBehaviour
             return;
         }
         ui.SetRewind(true);
-        float to = failCornerTime - st.rewindToBeforeCorner;
-        if (!rewind.Begin(to, st.rewindSeconds, OnRewound, failCube))
+        // The starter bridge (3.15) is far too long to play again whole: back to a little before its corner's prompt.
+        bool bridgeLeg = bridgeL0 && failLeg == 0 && gen.TutorialBridgeGrown;
+        bool wholeLeg = rewindWholeLeg && !bridgeLeg;
+        float bridgeBack = (bridgeCornerPromptCubes + 3f) * gen.cubeSize / Mathf.Max(0.01f, tutorialSpeed);
+        float to = wholeLeg ? failCornerTime - 60f : failCornerTime - (bridgeLeg ? bridgeBack : st.rewindToBeforeCorner);
+        float secs = wholeLeg || bridgeLeg ? Mathf.Max(st.rewindSeconds, 1f) : st.rewindSeconds;   // a longer way back: a touch longer to play
+        if (!rewind.Begin(to, secs, OnRewound, failCube, wholeLeg ? 60f : bridgeLeg ? bridgeBack + 1f : -1f))
         {
             ui.SetRewind(false);
             failing = false;
@@ -1355,14 +1500,18 @@ public class TutorialManager : MonoBehaviour
     {
         if (done) return;
         done = true;
+        LastMiss = MissReason.None;
         holding = false;
         failing = false;
         if (rewind != null) rewind.Cancel();
         ui.SetRewind(false);
         ui.HandsOff(false);
         Running = false;
-        PlayerPrefs.SetInt(PrefKey, 1);
-        PlayerPrefs.Save();
+        if (saveCompletion)   // "How to play" (menu "?") leaves the saved flag exactly as it was
+        {
+            PlayerPrefs.SetInt(PrefKey, 1);
+            PlayerPrefs.Save();
+        }
 
         slow = false;
         slowWaiting = false;

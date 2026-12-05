@@ -26,66 +26,106 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 37295944699bfe24e8b954cef3ddbd53, type: 3}
     entrySeconds: 28.667
     semis: 0
+    hipHopSfx: 0
   levelMusic:
-  - name: hiphop_v0
-    clip: {fileID: 8300000, guid: a686a8fec10cdf543abf7b2405daf40e, type: 3}
-    entrySeconds: 7.2
-    semis: 0
-  - name: hiphop_v1
-    clip: {fileID: 8300000, guid: 93c3a4fbd0388644192fd5f0f71c8d35, type: 3}
-    entrySeconds: 7.2
-    semis: 0
-  - name: hiphop_v2
-    clip: {fileID: 8300000, guid: 43ded892f83fe854693f2f0c8681f2a0, type: 3}
-    entrySeconds: 6.795897
-    semis: 1
   - name: theme_original
     clip: {fileID: 8300000, guid: 37295944699bfe24e8b954cef3ddbd53, type: 3}
     entrySeconds: 28.667
     semis: 0
+    hipHopSfx: 1
   - name: theme_v1
     clip: {fileID: 8300000, guid: 53d2ee8016286c04494c88af26856bcc, type: 3}
     entrySeconds: 28.666666
     semis: 0
+    hipHopSfx: 1
   - name: theme_v2
     clip: {fileID: 8300000, guid: c3f117ed66f09cd4995e6cbe4957ad08, type: 3}
     entrySeconds: 27.057732
     semis: 1
-  - name: hiphop_v3
-    clip: {fileID: 8300000, guid: 7b7f7a7b313cf524d8d7647b33117971, type: 3}
-    entrySeconds: 7.6281333
-    semis: -1
-  - name: hiphop_v4
-    clip: {fileID: 8300000, guid: 781478a04873b8d4dbc82d25a6b01a27, type: 3}
-    entrySeconds: 6.4144726
-    semis: 2
-  - name: hiphop_v5
-    clip: {fileID: 8300000, guid: aa0626493de4f8644a7d8f7265d64c6c, type: 3}
-    entrySeconds: 7.2
-    semis: 0
+    hipHopSfx: 1
   - name: theme_v3
     clip: {fileID: 8300000, guid: ed1bb9544415823448baf2a186dce0c9, type: 3}
-    entrySeconds: 30.371279
-    semis: -1
+    entrySeconds: 27.057732
+    semis: 1
+    hipHopSfx: 0
   - name: theme_v4
     clip: {fileID: 8300000, guid: 2b1e37e474946484a85fc886562f1803, type: 3}
     entrySeconds: 25.539097
     semis: 2
+    hipHopSfx: 0
   - name: theme_v5
     clip: {fileID: 8300000, guid: 318e8c2a12af00040b4ba45a6da864da, type: 3}
+    entrySeconds: 27.057732
+    semis: 1
+    hipHopSfx: 0
+  - name: theme_v6
+    clip: {fileID: 8300000, guid: a963d41d1c90b6a4ea8b31b9c8da783d, type: 3}
+    entrySeconds: 25.539097
+    semis: 2
+    hipHopSfx: 1
+  - name: theme_v7
+    clip: {fileID: 8300000, guid: 0c93801f9e45dfd4ca070cbca790fbe7, type: 3}
+    entrySeconds: 25.539097
+    semis: 2
+    hipHopSfx: 1
+  - name: theme_v8
+    clip: {fileID: 8300000, guid: 0079a4695d191044c97a7e1030461cf7, type: 3}
+    entrySeconds: 27.057732
+    semis: 1
+    hipHopSfx: 1
+  - name: theme_v9
+    clip: {fileID: 8300000, guid: a24cb8b849cf76f428ad68bfe84a58ca, type: 3}
+    entrySeconds: 25.539097
+    semis: 2
+    hipHopSfx: 0
+  - name: theme_v10
+    clip: {fileID: 8300000, guid: 0a65f83f01d58e84f91a0a73089a250d, type: 3}
+    entrySeconds: 27.057732
+    semis: 1
+    hipHopSfx: 0
+  - name: theme_v11
+    clip: {fileID: 8300000, guid: 2a41d78f4f357764495e9ccadfc5dc5d, type: 3}
+    entrySeconds: 25.539097
+    semis: 2
+    hipHopSfx: 0
+  - name: theme_v12
+    clip: {fileID: 8300000, guid: 65e414c1e145e8b4bb53e8a688f49a5f, type: 3}
+    entrySeconds: 25.539097
+    semis: 2
+    hipHopSfx: 1
+  - name: theme_v13
+    clip: {fileID: 8300000, guid: f8da3fe7d8561384b912c5bd5edd8748, type: 3}
+    entrySeconds: 25.539097
+    semis: 2
+    hipHopSfx: 1
+  - name: theme_v1
+    clip: {fileID: 8300000, guid: 53d2ee8016286c04494c88af26856bcc, type: 3}
     entrySeconds: 28.666666
     semis: 0
-  - name: hiphop_v6
-    clip: {fileID: 8300000, guid: 9e2d2c773bb156c4ba0ce2d6df786dea, type: 3}
-    entrySeconds: 6.795897
+    hipHopSfx: 0
+  - name: theme_v2
+    clip: {fileID: 8300000, guid: c3f117ed66f09cd4995e6cbe4957ad08, type: 3}
+    entrySeconds: 27.057732
     semis: 1
-  - name: hiphop_v7
-    clip: {fileID: 8300000, guid: f02d77d6f5fbfb14b986dd38e795f0e5, type: 3}
-    entrySeconds: 6.4144726
+    hipHopSfx: 0
+  - name: theme_v3
+    clip: {fileID: 8300000, guid: ed1bb9544415823448baf2a186dce0c9, type: 3}
+    entrySeconds: 27.057732
+    semis: 1
+    hipHopSfx: 0
+  - name: theme_v4
+    clip: {fileID: 8300000, guid: 2b1e37e474946484a85fc886562f1803, type: 3}
+    entrySeconds: 25.539097
     semis: 2
+    hipHopSfx: 0
   levelCrossfadeSeconds: 0.9
   switchBurstGap: 0.13
   switchBurstVolume: 0.75
+  modeSpeedSemis: 1
+  modeSlowSemis: -2
+  modeSlowCutoffHz: 1500
+  modeBedLevel: 1
+  modeSidePan: 0.45
   entries:
   - id: 0
     clips:
@@ -588,3 +628,29 @@ MonoBehaviour:
     duckMusic: 0
     duckSeconds: 0.6
     followsKey: 1
+  - id: 37
+    clips:
+    - {fileID: 8300000, guid: 3121414011d8bde419206ff3435981b6, type: 3}
+    volume: 0.42
+    pitch: 1
+    pitchJitter: 0
+    volumeJitterDb: 0
+    minInterval: 1
+    maxVoices: 1
+    ui: 0
+    duckMusic: 0.35
+    duckSeconds: 1.2
+    followsKey: 1
+  - id: 38
+    clips:
+    - {fileID: 8300000, guid: 127b38c6280e5064880cb3bbb46dcbbe, type: 3}
+    volume: 0.3
+    pitch: 1
+    pitchJitter: 0
+    volumeJitterDb: 0
+    minInterval: 1
+    maxVoices: 1
+    ui: 0
+    duckMusic: 0.5
+    duckSeconds: 1.8
+    followsKey: 0

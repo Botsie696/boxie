@@ -158,6 +158,12 @@ public struct TierMods311
     // 3.12 level-1 learner (AutoDifficulty312): 0 = off; >= 0.5 the finale's 2-roll pairs are single half turns;
     // >= 0.75 no random half turns either (only those planned ones). Read by Scene311DifficultyProfile.BuildSpec.
     public float learner;
+    // 3.15 stuck relief (Difficulty312, 3.15 game scene only): the legs where the player keeps dying in level spotLevel (1-based; 0 = off) are
+    // slowed. spotFrom..spotTo = positions in that level (0 = its first leg), eased in over two legs before.
+    // spotSpeed = speed x there (0 reads as 1; the legs last 1/spotSpeed longer, so they keep their length in cubes),
+    // spotTHuman / spotRescue = reaction / rescue window + (s). Read by Scene311DifficultyProfile.
+    public int spotLevel, spotFrom, spotTo;
+    public float spotSpeed, spotTHuman, spotRescue;
 
     public static TierMods311 Average => new TierMods311
     {
@@ -191,12 +197,37 @@ public static class Adaptive311
     public static void Apply(TierMods311 m)
     {
         mods = m;
+        level = prevLevel = 0;
         Version++;
+    }
+
+    // ---- 3.15: each level keeps its own numbers to its door. The next level's go in when the door's runway is laid, a
+    // few legs before the door, and the runner reads a leg's speed / rescue window on reaching it - so the level being
+    // left keeps the numbers it was laid with (prevMods) instead of the next level's.
+    static int level, prevLevel;
+    static TierMods311 prevMods = TierMods311.Average;
+
+    /// <summary>Apply for a checkpoint (1-based). The previous checkpoint's mods stay readable through ModsForLevel.</summary>
+    public static void Apply(TierMods311 m, int checkpoint)
+    {
+        if (checkpoint != level) { prevLevel = level; prevMods = mods; }
+        level = checkpoint;
+        mods = m;
+        Version++;
+    }
+
+    /// <summary>The mods level `checkpoint` (1-based) was laid with: the previous level's while its last legs are run.</summary>
+    public static TierMods311 ModsForLevel(int checkpoint)
+    {
+        if (!Enabled) return TierMods311.Average;
+        return checkpoint > 0 && checkpoint == prevLevel && checkpoint != level ? prevMods : mods;
     }
 
     public static void Reset()
     {
         mods = TierMods311.Average;
+        level = prevLevel = 0;
+        prevMods = TierMods311.Average;
         Version++;
     }
 }

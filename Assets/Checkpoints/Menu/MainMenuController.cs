@@ -570,7 +570,7 @@ public class MainMenuController : MonoBehaviour
         AddChoiceRow(sheet, "SOUND", rowY - 150f, "ON", "OFF", () => GameAudio.SoundOn, v => GameAudio.SoundOn = v);
         rowY -= 300f;
         AddChoiceRow(sheet, "HAPTICS", rowY, "ON", "OFF", () => SaveSystem.Data.settings.haptics, v => { SaveSystem.Data.settings.haptics = v; SaveSystem.MarkDirty(); });
-        AddChoiceRow(sheet, "CONTROLS", rowY - 150f, "TAP", "FLICK", () => ControlSettings.Mode == ControlMode.TapDoubleTap,
+        AddChoiceRow(sheet, "CONTROLS", rowY - 150f, "TAP", "SWIPE", () => ControlSettings.Mode == ControlMode.TapDoubleTap,
                      v => ControlSettings.Mode = v ? ControlMode.TapDoubleTap : ControlMode.Flick);
         // RESET GAME: a quiet red pill under the rows; it asks first (BuildResetConfirm), it never resets on one tap
         Button resetGame = NewButton(sheet, "ResetGame", MenuIcons.Pill, new Color(danger.r, danger.g, danger.b, 0.22f), out RectTransform resetGameRt);
@@ -980,7 +980,7 @@ public class MainMenuController : MonoBehaviour
         content.anchoredPosition = new Vector2(0f, Mathf.Clamp(y, 0f, Mathf.Max(0f, contentHeight - vH)));
     }
 
-    // The level reward (SaveSystem.LevelUnlockReward, already in the wallet): "+10,000 COINS" rises from the broken lock
+    // The level reward (SaveSystem.LevelUnlockReward, already in the wallet): "+5,000 COINS" rises from the broken lock
     // and a stream of coins flies into the coin pill, punching it as they land.
     IEnumerator LevelRewardFly(Vector3 worldFrom)
     {

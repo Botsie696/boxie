@@ -80,11 +80,20 @@ public class TutorialRewind : MonoBehaviour
         if (Recording) Record();
     }
 
+    float lastAppendTime = float.NegativeInfinity;
+
     void Record()
     {
         if (runner.currentCube == null || runner.IsGameOver) return;
-        head = (head + 1) % Capacity;
-        count = Mathf.Min(count + 1, Capacity);
+        // At most ~120 frames a game second: a hold (the world waiting, time near 0) or a fast frame rate would
+        // otherwise fill the buffer with copies and push the start of the leg out of reach. The newest state
+        // replaces the last frame instead.
+        if (count == 0 || Time.time - lastAppendTime >= 1f / 120f)
+        {
+            head = (head + 1) % Capacity;
+            count = Mathf.Min(count + 1, Capacity);
+            lastAppendTime = Time.time;
+        }
         frames[head] = new Frame
         {
             time = Time.time,
@@ -103,10 +112,11 @@ public class TutorialRewind : MonoBehaviour
     /// Plays the history back to the newest frame at or before `gameTime` (or the oldest kept, if the history is
     /// shorter) over `seconds` real seconds, then calls onDone. False if there is no history.
     /// </summary>
-    public bool Begin(float gameTime, float seconds, Action done, Transform stayOn = null)
+    public bool Begin(float gameTime, float seconds, Action done, Transform stayOn = null, float lookback = -1f)
     {
         if (count == 0 || Playing) return false;
-        gameTime = Mathf.Max(gameTime, At(0).time - TutorialStyle.Active.recordSeconds);   // only the last recordSeconds are kept for this
+        // only the last recordSeconds are kept for this (lookback > 0: that many, e.g. back to the start of the leg)
+        gameTime = Mathf.Max(gameTime, At(0).time - (lookback > 0f ? lookback : TutorialStyle.Active.recordSeconds));
         int back = 0;
         while (back < count - 1 && (At(back).time > gameTime || At(back).cube == null))
         {
@@ -134,6 +144,13 @@ public class TutorialRewind : MonoBehaviour
         }
 
         toIndexBack = back;
+        if (TutorialStyle.Active.logRewind)
+        {
+            int onLeg = 0, unsettled = 0;
+            for (int i = 0; i < count && stayOn != null && At(i).cube == stayOn; i++) { onLeg++; if (!At(i).settled) unsettled++; }
+            Debug.Log("[TutorialRewind] frames " + count + ", on the missed leg " + onLeg + " (" + unsettled + " unsettled), back to " + back +
+                      " t " + At(back).time.ToString("F2") + " of now " + At(0).time.ToString("F2") + ", target " + gameTime.ToString("F2"));
+        }
         fromTime = At(0).time;
         toTime = At(back).time;
         playSeconds = Mathf.Max(0.05f, seconds);

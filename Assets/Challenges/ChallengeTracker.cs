@@ -29,6 +29,8 @@ public class ChallengeTracker : MonoBehaviour
     int startLevel, level, endlessLevel;
     int levelsCleared, coinsRun, coinsAtLevel, levelStartSerial, lastCoins, lastScore = -1;
     int diamondsEarned, bestStreak, bankedDiamonds;
+    int furthestBefore, bestLevelPct;
+    CheckpointSet set;
 
     /// <summary>Close-call diamonds this run has banked (the death screen shows them).</summary>
     public int RunDiamonds => gen != null ? gen.Diamonds : 0;
@@ -45,6 +47,8 @@ public class ChallengeTracker : MonoBehaviour
         if (runner != null) { hud = runner.GetComponent<RunnerHUD>(); collector = runner.GetComponent<CoinCollector>(); }
         if (gen != null) { gen.LegFinalized += OnLeg; gen.CloseCallAwarded += OnCloseCall; }
         if (zones != null) zones.DoorCrossed += OnDoor;
+        set = crc != null ? StartLevelAB.Map(crc.checkpoints) : null;
+        if (set == null) { var dir = FindFirstObjectByType<LookTransitionDirector>(); set = dir != null ? StartLevelAB.Map(dir.checkpoints) : null; }
         SaveSystem.BeforeAppSuspend += OnSuspend;
         var _ = ChallengeSystem.Save;   // makes sure a set exists
     }
@@ -108,7 +112,7 @@ public class ChallengeTracker : MonoBehaviour
         {
             lastScore = s;
             if (endless) ChallengeSystem.ReportEndless(endlessLevel, s);
-            else ChallengeSystem.ReportBest(ChallengeKind.ScoreInRun, s);
+            else { ChallengeSystem.ReportBest(ChallengeKind.ScoreInRun, s); ReportLevelPercent(); }
         }
     }
 
@@ -124,6 +128,22 @@ public class ChallengeTracker : MonoBehaviour
         lastScore = -1;
         levelStartSerial = CurrentSerial;
         levelGot.Clear(); levelHad.Clear();
+        furthestBefore = JourneyProgress.Furthest;
+        bestLevelPct = 0;
+    }
+
+    // How far through its level the runner is (normal runs; the last level has no door ahead, so it is not counted).
+    void ReportLevelPercent()
+    {
+        if (set == null || gen == null) return;
+        int s = gen.Score, count = set.Count, lv = 0;
+        for (int k = 1; k <= count; k++) if (set.NominalLeg(k) <= s) lv = k;
+        if (lv < 1 || lv >= count) return;
+        int a = set.NominalLeg(lv), b = set.NominalLeg(lv + 1);
+        int pct = Mathf.Clamp((s - a) * 100 / Mathf.Max(1, b - a), 0, 100);
+        if (pct <= bestLevelPct) return;
+        bestLevelPct = pct;
+        ChallengeSystem.ReportBest(ChallengeKind.LevelPercent, pct);
     }
 
     void EndRun(bool counted)
@@ -135,6 +155,7 @@ public class ChallengeTracker : MonoBehaviour
         {
             ChallengeSystem.ReportAdd(ChallengeKind.RunsTotal, 1);
             if (endless) ChallengeSystem.ReportAdd(ChallengeKind.EndlessRuns, 1);
+            else if (gen != null && gen.Score > furthestBefore) ChallengeSystem.ReportAdd(ChallengeKind.NewRecord, 1);   // further than ever
         }
         ChallengeSystem.Commit();
     }
@@ -149,8 +170,9 @@ public class ChallengeTracker : MonoBehaviour
     void OnCloseCall(int points, int streak, int total)
     {
         if (!inRun) return;
-        diamondsEarned += streak;
+        diamondsEarned += points;   // diamonds this close call paid (equals the streak outside 3.15)
         if (streak > bestStreak) bestStreak = streak;
+        ChallengeSystem.ReportAdd(ChallengeKind.CloseCallsTotal, 1);
         ChallengeSystem.ReportBest(ChallengeKind.DiamondsInRun, diamondsEarned);
         ChallengeSystem.ReportBest(ChallengeKind.StreakInRun, bestStreak);
     }

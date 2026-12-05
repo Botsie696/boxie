@@ -15,7 +15,14 @@ using UnityEngine.UI;
 public class Tut313Caption
 {
     public const int RollOnto = 0, Stay = 1, FreeSide = 2;
-    static readonly string[] Words = { "ROLL ONTO THE ARROWS", "STAY ON THE ARROWS", "FLIP TO THE FREE SIDE" };
+    // Why a lesson corner was missed (TutorialManager.LastMiss): from the fall until the replayed corner is made.
+    public const int MissNoTap = 3, MissWrongSide = 4, MissTappedNoTap = 5, MissFlip = 6;
+    static readonly string[] Words = { "ROLL ONTO THE ARROWS", "STAY ON THE ARROWS", "FLIP TO THE FREE SIDE",
+                                       "TAP BEFORE THE CORNER", "WRONG SIDE - FOLLOW THE ARROWS", "NO TAP NEEDED HERE",
+                                       "DOUBLE TAP TO FLIP OVER" };
+    static bool IsMiss(int w) => w >= MissNoTap;
+    static readonly Color Coral = new Color(1f, 0.52f, 0.42f, 1f);
+    const float MaxTextWidth = 700f, FontSize = 46f;
 
     static readonly Color Gold = new Color(1f, 0.79f, 0.27f, 1f);     // MainMenuController.good
     static readonly Color Mint = new Color(0.45f, 0.95f, 0.64f, 1f);
@@ -90,7 +97,7 @@ public class Tut313Caption
         textRt.anchoredPosition = new Vector2(Pad + BadgeSize + Gap, 3f);
         text = textRt.gameObject.AddComponent<TextMeshProUGUI>();
         if (font != null) text.font = font;
-        text.fontSize = 46f;
+        text.fontSize = FontSize;
         text.characterSpacing = 4f;
         text.color = Color.white;
         text.alignment = TextAlignmentOptions.Left;
@@ -135,7 +142,7 @@ public class Tut313Caption
         textRt.localScale = Vector3.one * (1f + 0.07f * pop);
         text.alpha = Mathf.Lerp(0.25f, 1f, Smooth(popT * 2.2f));
 
-        Color want = line == Stay ? Mint : Gold;
+        Color want = line == Stay ? Mint : IsMiss(line) ? Coral : Gold;
         badgeColor = Color.Lerp(badgeColor, want, 1f - Mathf.Exp(-12f * dt));
         badge.color = badgeColor;
         // the rim breathes while the player still has to move; steady once there
@@ -151,7 +158,9 @@ public class Tut313Caption
         line = which;
         pending = -1;
         text.text = Words[which];
+        text.fontSize = FontSize;
         float tw = text.GetPreferredValues(Words[which]).x;
+        if (tw > MaxTextWidth) { text.fontSize = FontSize * MaxTextWidth / tw; tw = text.GetPreferredValues(Words[which]).x; }   // a long line: smaller, never off the screen
         textRt.sizeDelta = new Vector2(tw + 6f, H);
         targetWidth = Pad + BadgeSize + Gap + tw + RightPad;
         chevrons.gameObject.SetActive(which != Stay);

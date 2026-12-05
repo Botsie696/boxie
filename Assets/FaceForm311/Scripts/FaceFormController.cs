@@ -118,7 +118,11 @@ public class FaceFormController : MonoBehaviour
 
     int CurrentCheckpoint() => pathGen != null ? pathGen.PortalsTaken + 1 : 1;
 
-    FormLook LookFor(int cp) => cp >= 1 && cp <= looks.Length && looks[cp - 1] != null ? looks[cp - 1] : Off;
+    FormLook LookFor(int cp)
+    {
+        cp = CheckpointSet.DesignSlot(cp);   // a level moved in the order keeps its own form
+        return cp >= 1 && cp <= looks.Length && looks[cp - 1] != null ? looks[cp - 1] : Off;
+    }
 
     void Snap(int cp)
     {

@@ -61,6 +61,16 @@ public class TurnFaceArrows : MonoBehaviour
     /// <summary>Extra lane glow (the L2 miss flashes it twice).</summary>
     [System.NonSerialized] public float tutorialLaneFlash;
     [System.NonSerialized] public TutorialChevronBoost tutorialSettings;
+    /// <summary>Fade of the guide line (lane) under the chevrons: the tutorial shows it on its first corners only.</summary>
+    [System.NonSerialized] public float tutorialLaneAlpha = 1f;
+    /// <summary>Only the corner at the end of the runner's own leg is marked (no arrows further ahead to follow by mistake).</summary>
+    [System.NonSerialized] public bool tutorialCurrentOnly;
+    /// <summary>
+    /// "This way, this way": the chevrons march along the face toward the corner (and on round it), each one fading in
+    /// at the back and out at the front, instead of a light chasing through chevrons that stand still. Set by the
+    /// tutorial guide (lessons and level 1); 0 = off, 1 = full.
+    /// </summary>
+    [System.NonSerialized] public float flowAmount;
     /// <summary>How enhanced the next corner is right now (0..1).</summary>
     public float TutorialEnhance { get; private set; }
     static readonly TutorialChevronBoost DefaultBoost = new TutorialChevronBoost();
@@ -137,8 +147,10 @@ public class TurnFaceArrows : MonoBehaviour
             int ci = h.next ? i - cornersAhead : i;
             h.enh = ci == 0 ? enhNext : 0f;   // TUTORIAL ADDITION: only the next corner (0 outside the tutorial)
             h.placed = false;
+            if (tutorialMode && tutorialCurrentOnly && ci > 0) { h.go.SetActive(false); continue; }
             if (corners == null || ci >= corners.Count || !Place(h, corners[ci], cs)) { h.go.SetActive(false); continue; }
             h.placed = true;
+            if (flowAmount > 0.001f) Flow(h, cs);
             h.hold = (holdCue || tutorialMode) && h.onLeg && !h.next && !path.player.IsRevolving &&   // TUTORIAL ADDITION (|| tutorialMode)
                      Vector3.Dot(path.player.SideNormal(path.player.currentSideIndex), corners[ci].outgoingDirection.normalized) > 0.9f;
             h.go.SetActive(true);
@@ -219,7 +231,7 @@ public class TurnFaceArrows : MonoBehaviour
     // round onto the first laneNextCubes of the next leg: it shows that THIS face leads into the next leg.
     void UpdateLanes(float enh, float cs)
     {
-        bool want = tutorialMode && enh > 0.001f && hints.Count > cornersAhead;
+        bool want = tutorialMode && enh > 0.001f && tutorialLaneAlpha > 0.001f && hints.Count > cornersAhead;
         Hint cur = want ? hints[0] : null;
         Hint nxt = want ? hints[cornersAhead] : null;
         bool showCur = want && cur.placed && cur.onLeg;
@@ -233,7 +245,7 @@ public class TurnFaceArrows : MonoBehaviour
 
         TutorialChevronBoost b = Boost;
         float pulse = 0.85f + 0.15f * Mathf.Cos(TutorialClock.Phase * Mathf.PI * 2f);
-        float intensity = glowIntensity * b.laneIntensity * enh * pulse * (1f + Mathf.Max(0f, tutorialLaneFlash));
+        float intensity = glowIntensity * b.laneIntensity * enh * pulse * (1f + Mathf.Max(0f, tutorialLaneFlash)) * Mathf.Clamp01(tutorialLaneAlpha);
 
         float chevronSpan = (chevronCount * chevronSpacing + 0.5f) * cs;
         float back = Mathf.Lerp(chevronSpan, Mathf.Max(chevronSpan, b.laneBackCubes * cs), Mathf.Clamp01(tutorialLaneScale));
@@ -382,8 +394,23 @@ public class TurnFaceArrows : MonoBehaviour
 
     static Vector3 Abs(Vector3 v) => new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z));
 
+    // ---- flow ("this way, this way") ----
+    float FlowPhase => Mathf.Repeat(Time.unscaledTime * chaseSpeed * 0.9f, 1f);
+
+    // The set slides one chevron step toward the corner per cycle, then starts over one step back: with the end chevrons
+    // fading (see Animate) it reads as an endless line of arrows marching round the corner.
+    void Flow(Hint h, float cs)
+    {
+        float step = chevronSpacing * cs * flowAmount;
+        // the first set is stacked back from the corner: it starts one step back and slides up to its place; the next set
+        // (on the leg after the corner) starts at its place and slides on, away from the corner
+        float off = h.next ? FlowPhase * step : (FlowPhase - 1f) * step;
+        h.go.transform.position += h.faceTravel * off;
+    }
+
     void Animate(Hint h)
     {
+        if (flowAmount > 0.001f && !h.hold) { AnimateFlow(h); return; }
         // TUTORIAL ADDITION: the enhanced corner shows up to Boost.chevronCount chevrons and chases on the tutorial's
         // master clock. Outside the tutorial: n == quads == chevronCount and t is the original Time.time * chaseSpeed.
         int quads = QuadCount;
@@ -409,6 +436,34 @@ public class TurnFaceArrows : MonoBehaviour
                 : Mathf.Repeat(t + i / (float)n, 1f);
             float k = Mathf.Pow(1f - phase, 3f);
             var col = new Color(1f, 1f, 1f, Mathf.Lerp(minBrightness, 1f, k) * h.shown);
+            for (int j = 0; j < 4; j++) h.colors[i * 4 + j] = col;
+        }
+        h.mesh.colors = h.colors;
+    }
+
+    // Marching chevrons: steady brightness (no dim gaps to read as "off"), the one entering at the back fades in, the one
+    // reaching the front fades out, and a soft highlight rides along with them toward the corner.
+    void AnimateFlow(Hint h)
+    {
+        int quads = QuadCount;
+        int n = chevronCount;
+        if (h.enh > 0f && !h.next) n = Mathf.Clamp(Mathf.RoundToInt(Mathf.Lerp(chevronCount, Boost.chevronCount, h.enh)), 1, quads);
+        float p = FlowPhase;
+        for (int i = 0; i < quads; i++)
+        {
+            float a = 0f;
+            if (i < n)
+            {
+                // i = 0 nearest the corner on the first set; on the next set i = 0 is nearest the corner too
+                bool front = h.next ? i == n - 1 : i == 0;
+                bool back = h.next ? i == 0 : i == n - 1;
+                a = 0.9f;
+                if (front) a *= 1f - Mathf.SmoothStep(0f, 1f, p);
+                if (back) a *= Mathf.SmoothStep(0f, 1f, p);
+                float wave = 0.5f + 0.5f * Mathf.Cos(((h.next ? i : n - 1 - i) / (float)Mathf.Max(1, n) - p) * Mathf.PI * 2f);
+                a *= Mathf.Lerp(0.75f, 1f, wave);
+            }
+            var col = new Color(1f, 1f, 1f, a * h.shown);
             for (int j = 0; j < 4; j++) h.colors[i * 4 + j] = col;
         }
         h.mesh.colors = h.colors;

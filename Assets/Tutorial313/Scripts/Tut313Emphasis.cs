@@ -2,14 +2,15 @@ using System.Reflection;
 using UnityEngine;
 
 /// <summary>
-/// Scene 3.13 tutorial: makes the tutorial's yellow cues easier to see, without touching the shared tutorial code or
-/// assets (3.12's tutorial stays exactly as it is):
+/// Scene 3.13 tutorial (and the lessons added at run time in 3.14 / 3.15): the tutorial's look, without touching the
+/// shared tutorial code or assets (3.12's tutorial stays exactly as it is):
 ///   Style      a runtime copy of TutorialStyle (Resources/TutorialStyle) is made the active one for this scene: a
-///              brighter, larger roll arc and arrow head round the runner, brighter and larger enhanced chevrons,
-///              shown earlier before the corner, a more solid ghost thumb, and (hideLane) no thin lane strip under the
-///              chevrons: the arrows alone. The original is put back when the scene goes.
-///   Chevrons   the game's own yellow corner chevrons (TurnFaceArrows) breathe (glow) and hover off the face while
-///              the help is on, and never drop as dim between their chase pulses. Base values put back when off.
+///              clearer roll arc round the runner, a more solid ghost thumb, slightly larger corner chevrons shown a little
+///              earlier, and (hideLane) no lane strip under them. The original is put back when the scene goes.
+///   Chevrons   2026-12-04 (user: "the yellow arrows are too bright so you can't understand them - keep them normal,
+///              just more animated, like 'this way, this way'"): the game's own chevrons keep their NORMAL brightness
+///              and instead march toward the corner and on round it (TurnFaceArrows.flowAmount), hovering a hair off
+///              the face. Base values put back when off.
 /// </summary>
 public class Tut313Emphasis
 {
@@ -17,7 +18,7 @@ public class Tut313Emphasis
 
     readonly TutorialStyle original, copy;
     readonly TurnFaceArrows arrows;
-    readonly float baseGlow, baseLift, baseMin;
+    readonly float baseLift;
     bool driven;
 
     public Tut313Emphasis(DynamicPathGenerator gen, bool hideLane)
@@ -29,30 +30,26 @@ public class Tut313Emphasis
             copy = Object.Instantiate(original);
             copy.name = original.name + " (3.13)";
             copy.hideFlags = HideFlags.DontSave;
-            copy.arcIntensity = Mathf.Min(4f, original.arcIntensity * 1.5f);
-            copy.arcWidth = original.arcWidth * 1.35f;
-            copy.arrowWidth = original.arrowWidth * 1.35f;
-            copy.arrowLength = original.arrowLength * 1.35f;
+            copy.arcIntensity = Mathf.Min(3f, original.arcIntensity * 1.2f);
+            copy.arcWidth = original.arcWidth * 1.25f;
+            copy.arrowWidth = original.arrowWidth * 1.25f;
+            copy.arrowLength = original.arrowLength * 1.25f;
             copy.arcBehindAlpha = Mathf.Max(original.arcBehindAlpha, 0.5f);
             copy.thumbAlpha = Mathf.Max(original.thumbAlpha, 0.8f);
             copy.thumbRestAlpha = Mathf.Max(original.thumbRestAlpha, 0.5f);
-            copy.edgeGlowMaxAlpha = Mathf.Max(original.edgeGlowMaxAlpha, 0.5f);
+            copy.edgeGlowMaxAlpha = Mathf.Max(original.edgeGlowMaxAlpha, 0.4f);
             var b = copy.chevrons;   // a [Serializable] class: Instantiate gave the copy its own
-            b.intensityMultiplier = original.chevrons.intensityMultiplier * 2f;
-            b.scaleMultiplier = original.chevrons.scaleMultiplier * 1.3f;
+            b.intensityMultiplier = 1f;   // normal brightness: the motion does the work, not the glow
+            b.scaleMultiplier = Mathf.Max(1f, original.chevrons.scaleMultiplier) * 1.1f;
+            b.chaseMultiplier = 1f;
             b.showSeconds = Mathf.Max(original.chevrons.showSeconds, 4f);
-            if (hideLane) b.laneIntensity = 0f;
+            b.laneIntensity = hideLane ? 0f : Mathf.Min(original.chevrons.laneIntensity, 0.3f);
             FActive.SetValue(null, copy);
         }
 
         // ---- the chevrons
         arrows = gen != null ? gen.GetComponent<TurnFaceArrows>() : null;
-        if (arrows != null)
-        {
-            baseGlow = arrows.glowIntensity;
-            baseLift = arrows.lift;
-            baseMin = arrows.minBrightness;
-        }
+        if (arrows != null) baseLift = arrows.lift;
     }
 
     /// <summary>Per frame, before the chevrons' LateUpdate. strength 0 = the scene's own look.</summary>
@@ -65,20 +62,16 @@ public class Tut313Emphasis
             return;
         }
         driven = true;
-        float t = Time.unscaledTime;
-        float breathe = 0.5f + 0.5f * Mathf.Sin(t * 3.4f);
-        arrows.glowIntensity = baseGlow * Mathf.Lerp(1f, 1.6f + 0.45f * breathe, strength);
-        arrows.minBrightness = Mathf.Lerp(baseMin, Mathf.Max(baseMin, 0.8f), strength);
-        arrows.lift = baseLift + strength * cubeSize * (0.1f + 0.07f * Mathf.Sin(t * 2.2f));
+        arrows.flowAmount = Mathf.Clamp01(strength);
+        arrows.lift = baseLift + strength * cubeSize * 0.04f;
     }
 
     void Restore()
     {
         driven = false;
         if (arrows == null) return;
-        arrows.glowIntensity = baseGlow;
+        arrows.flowAmount = 0f;
         arrows.lift = baseLift;
-        arrows.minBrightness = baseMin;
     }
 
     public void Dispose()

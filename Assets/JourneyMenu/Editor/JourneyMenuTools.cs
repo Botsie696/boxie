@@ -88,7 +88,7 @@ public static class JourneyMenuTools
 public static class JourneyMenuTest
 {
     public const string TestSave = "journey_test.json";
-    const string SetPath = "Assets/NeonCheckpoints/CheckpointSet_3_12.asset";
+    const string SetPath = "Assets/ChicagoCheckpoint/CheckpointSet_3_15.asset";   // = the journey menu's set
 
     public static string ShotDir => Path.GetFullPath(Path.Combine(Application.dataPath, "../Temp/JourneyShots"));
 

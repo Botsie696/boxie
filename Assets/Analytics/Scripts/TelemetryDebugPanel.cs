@@ -89,6 +89,11 @@ public static class TelemetryDebugPanel
               .Append("   <b>purchases</b> ").Append(s.purchases).Append('\n');
             sb.Append("<b>one-shots</b> <size=17>").Append(string.Join(", ", s.once)).Append("</size>\n");
         }
+        sb.Append("<b>remote config</b> ").Append(RemoteTuning.Source).Append(" (").Append(RemoteTuning.BackendName).Append(": ")
+          .Append(RemoteTuning.FetchStatus).Append(")  ").Append(RemoteTuning.Values.Count).Append(" values")
+          .Append(RemoteTuning.AbTag.Length > 0 ? "   <b>ab</b> " + RemoteTuning.AbTag : "")
+          .Append(RemoteTuning.Rev.Length > 0 ? "   <b>rev</b> " + RemoteTuning.Rev : "").Append('\n');
+        sb.Append("<b>").Append(StartLevelAB.Describe()).Append("</b>\n");
         sb.Append("<b>user properties</b> <size=17>");
         foreach (var kv in Telemetry.UserProperties) sb.Append(kv.Key).Append('=').Append(kv.Value).Append("  ");
         sb.Append("</size>\n<size=16><color=#ffffff88>log file: ").Append(Telemetry.LogFilePath).Append("</color></size>");

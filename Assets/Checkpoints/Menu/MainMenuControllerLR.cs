@@ -590,7 +590,7 @@ public class MainMenuControllerLR : MainMenuController
 
         float rowY = -190f;
         AddChoiceRow(sheet, "HAPTICS", rowY, "ON", "OFF", () => SaveSystem.Data.settings.haptics, v => { SaveSystem.Data.settings.haptics = v; SaveSystem.MarkDirty(); });
-        AddChoiceRow(sheet, "CONTROLS", rowY - 150f, "TAP", "FLICK", () => ControlSettings.Mode == ControlMode.TapDoubleTap,
+        AddChoiceRow(sheet, "CONTROLS", rowY - 150f, "TAP", "SWIPE", () => ControlSettings.Mode == ControlMode.TapDoubleTap,
                      v => ControlSettings.Mode = v ? ControlMode.TapDoubleTap : ControlMode.Flick);
         if (Debug.isDebugBuild)
         {

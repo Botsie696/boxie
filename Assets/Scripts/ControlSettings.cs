@@ -76,7 +76,7 @@ public class ControlModeSelector : MonoBehaviour
         var current = ControlSettings.Mode;
         MakeToggle(panel.transform, group, "Tap  (double-tap = flip to opposite side)",
             new Vector2(0, 40), current == ControlMode.TapDoubleTap, ControlMode.TapDoubleTap);
-        MakeToggle(panel.transform, group, "Flick  (left / right / up-down = flip)",
+        MakeToggle(panel.transform, group, "Swipe  (left / right / up-down = flip)",
             new Vector2(0, -60), current == ControlMode.Flick, ControlMode.Flick);
     }
 

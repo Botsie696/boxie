@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_soul_glacio
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: soul_glacio
+  displayName: Glacio
+  tagline: Cool head. Cooler crown.
+  rarity: 3
+  price: 135000
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 02779c202b58cca4cbb1aa597df84b9e, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.4862745, g: 0.79607844, b: 1, a: 1}
+  characterPrefab: {fileID: 3638312766885611204, guid: af5a63569f08ea445bd3b3ccc8849079, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 1, b: 1, a: 1}
+  trailMid: {r: 0.4862745, g: 0.79607844, b: 1, a: 1}
+  trailTail: {r: 0.4862745, g: 0.79607844, b: 1, a: 0}
+  attachedParticles: {fileID: 8663630946621818339, guid: 00f68f4cbc153d34ab0b410a06ef709a, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 0}

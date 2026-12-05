@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/BossSplash/BossSplash.unity
+    guid: c685c7f9960458449b233a7a02af743d
+  - enabled: 1
     path: Assets/JourneyMenu/JourneyMenu.unity
     guid: b0d2548f0bb84384e84f66b0639b0bd6
   - enabled: 1

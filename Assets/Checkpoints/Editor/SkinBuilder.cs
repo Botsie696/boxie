@@ -50,7 +50,7 @@ public static class SkinBuilder
                   baseC = new Color(0.66f, 0.88f, 1f), c2 = new Color(0.95f, 1f, 1f), edge = new Color(1f, 1f, 1f), edgeW = 0.04f, glow = 1f, alpha = 1f, scale = 3f, speed = 1f, squash = 0.05f,
                   trail = true, th = Color.white, tm = new Color(0.7f, 0.92f, 1f), tt = new Color(0.7f, 0.92f, 1f, 0f), attach = "frost",
                   burstA = Color.white, burstB = new Color(0.66f, 0.88f, 1f), frost = true },
-        new Def { id = "pixel", name = "Pixel", tag = "8 bits of attitude.", rarity = SkinRarity.Legendary, price = 3500, mode = 6,
+        new Def { id = "pixel", name = "Pixel", tag = "8 bits of attitude.", rarity = SkinRarity.Rare, price = 2800, mode = 6,
                   baseC = new Color(1f, 0.34f, 0.56f), c2 = new Color(0.28f, 0.84f, 1f), c3 = new Color(1f, 0.85f, 0.24f), edge = new Color(0.14f, 0.09f, 0.24f),
                   edgeW = 0.03f, glow = 1f, alpha = 1f, scale = 6f, speed = 1f, squash = 0.12f,
                   trail = true, th = new Color(1f, 0.85f, 0.24f), tm = new Color(1f, 0.34f, 0.56f), tt = new Color(0.28f, 0.84f, 1f, 0f),
@@ -89,7 +89,7 @@ public static class SkinBuilder
             skin.uiColor = d.id == "neon" ? d.edge : d.mode == 7 ? d.c2 : d.baseC;
             skin.overrideTrail = d.trail; skin.trailHead = d.th; skin.trailMid = d.tm; skin.trailTail = d.tt;
             skin.landingSquash = d.squash;
-            skin.attachedParticles = string.IsNullOrEmpty(d.attach) ? null : Fx(d.attach, d, mote);
+            skin.attachedParticles = string.IsNullOrEmpty(d.attach) ? CharacterAuras.Build.CharacterAuraBuilder.Find(d.id) : Fx(d.attach, d, mote);
             skin.deathBurstPrefab = d.id == SaveSystem.DefaultSkin ? null : Burst(d, mote);
             skin.rollSfx = d.id == SaveSystem.DefaultSkin ? null : Wav(AudioDir + "/roll_" + d.id + ".wav", RollSound(d.id));
             EditorUtility.SetDirty(skin);

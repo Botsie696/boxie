@@ -7,6 +7,7 @@ public enum ObstacleTheme312
 {
     Totem, RuinColumn, CoralTower, CastleTurret, Tulip, VoxelTree, Pencil, Rocket, Minaret,
     LanternStack, Cairn, BookStack, NeonPagoda, BarnSilo, OvergrownTree, Tram, LampTower, NeonBollard, HoverTruck, SeaMines, Submarine, DomePod, JellyStack, LifeguardTower, CruiserCar,
+    WaterTank, LTrainCar, TyreStack, F1Car,
 }
 
 /// <summary>
@@ -29,6 +30,7 @@ public enum ObstacleTheme312
 ///  13 Apocalypse        a dead tree in danger-red leaf with a signal lamp; the MOVING obstacles are an orange tram
 ///     (Grimoire, benched, keeps its red spellbooks stacked under a glowing crystal)
 ///  14 Neo Edo           a black pagoda with red roofs and neon trim
+///  14 Chicago (3.15)    a red rooftop water tank on a steel stand, a Chicago-flag band; the MOVING ones a red L car
 ///  12 The Mooooo        a red barn silo: white bands, a hayloft door with an X, a domed cap, a glowing bell (Green Valley,
 ///                       benched, keeps its cairn)
 /// Levels 3-10 take the stage's obstacle colour (LegStageColors) on their main part, so the within-level colour stages
@@ -64,6 +66,8 @@ public static class ObstacleThemes312
         if (s.Contains("verdant")) return ObstacleTheme312.DomePod;
         if (s.Contains("new friend")) return ObstacleTheme312.JellyStack;
         if (s.Contains("ocean drive")) return ObstacleTheme312.LifeguardTower;
+        if (s.Contains("chicago")) return ObstacleTheme312.WaterTank;
+        if (s.Contains("vegas") || s.Contains("grand prix")) return ObstacleTheme312.TyreStack;
         return ObstacleTheme312.Totem;
     }
 
@@ -118,6 +122,10 @@ public static class ObstacleThemes312
             case ObstacleTheme312.JellyStack: JellyStack(b); break;
             case ObstacleTheme312.LifeguardTower: LifeguardTower(b); break;
             case ObstacleTheme312.CruiserCar: CruiserCar(b); break;
+            case ObstacleTheme312.WaterTank: WaterTank(b); break;
+            case ObstacleTheme312.LTrainCar: LTrainCar(b); break;
+            case ObstacleTheme312.TyreStack: TyreStack(b); break;
+            case ObstacleTheme312.F1Car: F1Car(b); break;
         }
         m = b.ToMesh("ObstacleTheme312_" + t);
         bodies[t] = m;
@@ -877,6 +885,176 @@ public static class ObstacleThemes312
         foreach (float sx in new[] { -0.3f, 0.3f }) b.Box(new Vector3(sx, 0.62f, hl + 0.01f), new Vector3(0.18f, 0.1f, 0.04f));
         b.Paint(tail, 0f, 1f);
         foreach (float sx in new[] { -0.3f, 0.3f }) b.Box(new Vector3(sx, 0.62f, -hl - 0.01f), new Vector3(0.22f, 0.08f, 0.04f));
+    }
+
+    // 14 Chicago (3.15): a rooftop water tank - a dark steel stand with X braces and a catwalk, a red timber tank with iron
+    // hoops and a Chicago-flag band (white, two sky-blue stripes), a conical roof, a ladder and a glowing beacon. Same
+    // footprint as the totem.
+    static void WaterTank(MB b)
+    {
+        Color red = Hex(0xD8283A), redD = Hex(0x9C1A2C), steel = Hex(0x343842), iron = Hex(0x26222A), white = Hex(0xF4F0E6),
+              blue = Hex(0x7CC4EC), glow = Hex(0xFFD070);
+        b.Paint(iron, 0f);
+        b.Box(new Vector3(0f, 0.06f, 0f), new Vector3(0.92f, 0.12f, 0.92f));
+        b.Paint(steel, 0f);
+        foreach (float sx in new[] { -0.32f, 0.32f })
+            foreach (float sz in new[] { -0.32f, 0.32f })
+                b.Box(new Vector3(sx, 0.74f, sz), new Vector3(0.09f, 1.3f, 0.09f));                                // the legs
+        foreach (float sd in new[] { -1f, 1f })
+            foreach (float a in new[] { 38f, -38f })
+            {
+                b.Box(new Vector3(0f, 0.74f, sd * 0.32f), new Vector3(0.86f, 0.05f, 0.04f), Quaternion.Euler(0f, 0f, a));   // X braces
+                b.Box(new Vector3(sd * 0.32f, 0.74f, 0f), new Vector3(0.04f, 0.05f, 0.86f), Quaternion.Euler(a, 0f, 0f));
+            }
+        b.Box(new Vector3(0f, 1.42f, 0f), new Vector3(1.0f, 0.1f, 1.0f));                                        // the catwalk
+        b.Paint(red, 0f);
+        b.Lathe(new Vector3(0f, 1.47f, 0f), new[] { 0f, 1.45f }, new[] { 0.44f, 0.4f }, 10);                       // the tank
+        b.Paint(white, 0f);
+        b.Lathe(new Vector3(0f, 2.2f, 0f), new[] { 0f, 0.3f }, new[] { 0.432f, 0.428f }, 10, 0f, 1f, false, false);   // flag band
+        b.Paint(blue, 0f);
+        foreach (float y in new[] { 2.23f, 2.44f })
+            b.Lathe(new Vector3(0f, y, 0f), new[] { 0f, 0.04f }, new[] { 0.436f, 0.436f }, 10, 0f, 1f, false, false);
+        b.Paint(iron, 0f);
+        foreach (float y in new[] { 1.62f, 1.95f, 2.74f })
+            b.Lathe(new Vector3(0f, y, 0f), new[] { 0f, 0.045f }, new[] { 0.45f, 0.45f }, 10, 0f, 1f, false, false);   // hoops
+        b.Paint(redD, 0f);
+        b.Lathe(new Vector3(0f, 2.9f, 0f), new[] { 0f, 0.52f }, new[] { 0.5f, 0.04f }, 10);                         // the roof
+        b.Paint(steel, 0f);
+        foreach (float sz in new[] { -0.1f, 0.1f }) b.Box(new Vector3(0.45f, 2.2f, sz), new Vector3(0.03f, 1.46f, 0.03f));   // ladder
+        for (int k = 0; k < 6; k++) b.Box(new Vector3(0.45f, 1.6f + k * 0.24f, 0f), new Vector3(0.03f, 0.025f, 0.2f));
+        b.Paint(glow, 0f, 1f);
+        b.Sphere(new Vector3(0f, 3.52f, 0f), 0.1f, 1.2f, 8, 4);                                                    // the beacon
+    }
+
+    // 14 Chicago (3.15), the MOVING obstacles: a red L car - a red body with a white waist stripe, stainless roof with
+    // an air-con pod, dark windows, an amber destination sign and headlamps at each end, two trucks with third-rail shoes.
+    static void LTrainCar(MB b)
+    {
+        Color red = Hex(0xD62A36), redD = Hex(0x96182A), steel = Hex(0xC8CCD4), dark = Hex(0x1E1C24), glass = Hex(0x22384C),
+              white = Hex(0xF4F0E6), sign = Hex(0xFFC83C), head = Hex(0xFFF2D8);
+        const float hl = 0.92f, hw = 0.47f;
+        b.Paint(dark, 0f);
+        foreach (float sz in new[] { -0.52f, 0.52f })
+        {
+            b.Box(new Vector3(0f, 0.16f, sz), new Vector3(hw * 1.6f, 0.3f, 0.62f));                                   // trucks
+            foreach (float sx in new[] { -1f, 1f }) b.Box(new Vector3(sx * hw * 0.95f, 0.12f, sz), new Vector3(0.1f, 0.06f, 0.3f));   // shoes
+        }
+        b.Paint(redD, 0f);
+        b.Box(new Vector3(0f, 0.42f, 0f), new Vector3(hw * 1.94f, 0.18f, hl * 1.96f));                              // the skirt
+        b.Paint(red, 0f);
+        b.Box(new Vector3(0f, 1.2f, 0f), new Vector3(hw * 2f, 1.4f, hl * 2f));                                      // the body
+        b.Paint(white, 0f);
+        foreach (float sx in new[] { -1f, 1f }) b.Box(new Vector3(sx * (hw + 0.005f), 1.02f, 0f), new Vector3(0.02f, 0.08f, hl * 1.92f));
+        b.Paint(glass, 0f, 0.3f);
+        foreach (float sx in new[] { 1f, -1f })
+            for (int k = -1; k <= 1; k++)
+                b.Box(new Vector3(sx * hw, 1.46f, k * 0.56f), new Vector3(0.04f, 0.5f, 0.42f));                       // side windows
+        b.Paint(steel, 0f);
+        b.Box(new Vector3(0f, 2.0f, 0f), new Vector3(hw * 1.96f, 0.22f, hl * 1.98f));                               // the roof
+        b.Box(new Vector3(0f, 2.2f, 0f), new Vector3(hw * 1.2f, 0.18f, hl * 0.9f));                                 // air-con pod
+        foreach (float sz in new[] { 1f, -1f })
+        {
+            float z = sz * hl;
+            b.Paint(glass, 0f, 0.3f);
+            b.Box(new Vector3(0f, 1.48f, z), new Vector3(0.72f, 0.5f, 0.05f));                                       // windscreen
+            b.Paint(sign, 0f, 1f);
+            b.Box(new Vector3(0f, 1.82f, z + sz * 0.01f), new Vector3(0.5f, 0.13f, 0.05f));                         // destination sign
+            b.Paint(head, 0f, 1f);
+            b.Sphere(new Vector3(-0.28f, 0.8f, z + sz * 0.03f), 0.08f, 1f, 6, 3);                                    // headlamps
+            b.Sphere(new Vector3(0.28f, 0.8f, z + sz * 0.03f), 0.08f, 1f, 6, 3);
+            b.Paint(dark, 0f);
+            b.Box(new Vector3(0f, 0.5f, z + sz * 0.04f), new Vector3(0.24f, 0.14f, 0.1f));                            // coupler
+        }
+    }
+
+    // 19 Las Vegas Grand Prix (3.15): a trackside TYRE WALL - a tall stack of tyres in red / white (red = danger), each
+    // with its dark tread and a white sidewall line, belted together with a red conveyor-belt skin, a white-and-red
+    // marshal post on top waving a chequered flag, an amber warning light. Same footprint as the totem.
+    static void TyreStack(MB b)
+    {
+        Color red = Hex(0xE0283A), redD = Hex(0x9C1A2A), white = Hex(0xF6F2EC), tyre = Hex(0x1E1E24), steel = Hex(0xC8CCD4),
+              amber = Hex(0xFFB030), black = Hex(0x18181C);
+        const int n = 9;
+        const float th = 0.32f;
+        for (int k = 0; k < n; k++)
+        {
+            float y = 0.02f + k * th;
+            b.Paint(tyre, 0f);
+            b.Lathe(new Vector3(0f, y, 0f), new[] { 0f, 0.04f, th - 0.04f, th }, new[] { 0.36f, 0.43f, 0.43f, 0.36f }, 12);
+            b.Paint(k % 2 == 0 ? red : white, 0f);
+            b.Lathe(new Vector3(0f, y + 0.06f, 0f), new[] { 0f, th - 0.12f }, new[] { 0.44f, 0.44f }, 12, 0f, 1f, false, false);   // the belt
+            b.Paint(k % 2 == 0 ? white : redD, 0f);
+            b.Lathe(new Vector3(0f, y + th * 0.5f - 0.015f, 0f), new[] { 0f, 0.03f }, new[] { 0.448f, 0.448f }, 12, 0f, 1f, false, false);
+        }
+        float top = 0.02f + n * th;
+        b.Paint(black, 0f);
+        b.Lathe(new Vector3(0f, top - 0.02f, 0f), new[] { 0f, 0.04f }, new[] { 0.3f, 0.3f }, 12);                 // the hole on top
+        b.Paint(steel, 0f);
+        b.Box(new Vector3(0.18f, top + 0.4f, 0f), new Vector3(0.04f, 0.84f, 0.04f));                             // the flag pole
+        // a chequered flag
+        for (int i = 0; i < 4; i++)
+            for (int j = 0; j < 3; j++)
+            {
+                b.Paint((i + j) % 2 == 0 ? white : black, 0f);
+                b.Box(new Vector3(0.18f, top + 0.66f + j * 0.1f, 0.06f + i * 0.1f), new Vector3(0.02f, 0.1f, 0.1f), Quaternion.Euler(0f, 0f, (i - 1.5f) * 2f));
+            }
+        b.Paint(amber, 0f, 1f);
+        b.Sphere(new Vector3(-0.14f, top + 0.1f, 0f), 0.09f, 1.2f, 8, 4);                                         // the warning light
+    }
+
+    // 19 Las Vegas Grand Prix (3.15), the MOVING obstacles: a red F1 CAR racing down the face - a long low monocoque, a
+    // white nose stripe, sidepods, big black tyres with yellow sidewall lines, front and rear wings (the rear one high),
+    // the halo over the cockpit and a helmet, a glowing rain light at the back.
+    static void F1Car(MB b)
+    {
+        Color red = Hex(0xE0283A), redD = Hex(0x9C1828), white = Hex(0xFFF4EC), dark = Hex(0x1C1A22), tyre = Hex(0x18181C),
+              yellow = Hex(0xFFD43C), helmet = Hex(0xFFD43C), visor = Hex(0x223448), rain = Hex(0xFF2040), chrome = Hex(0xC8CCD4);
+        const float hl = 0.92f, hw = 0.47f;
+        // tyres: fat at the back, narrower at the front
+        foreach (float sx in new[] { -1f, 1f })
+            foreach (float sz in new[] { -0.58f, 0.6f })
+            {
+                bool rear = sz < 0f;
+                float w = rear ? 0.24f : 0.2f, r = rear ? 0.27f : 0.24f;
+                b.Paint(tyre, 0f);
+                b.Box(new Vector3(sx * (hw - w * 0.5f + 0.02f), r, sz), new Vector3(w, r * 2f, r * 2f));
+                b.Paint(yellow, 0f, 0.2f);
+                b.Box(new Vector3(sx * (hw + 0.025f), r, sz), new Vector3(0.015f, r * 1.3f, r * 1.3f));
+                b.Paint(chrome, 0f);
+                b.Box(new Vector3(sx * (hw + 0.03f), r, sz), new Vector3(0.015f, r * 0.6f, r * 0.6f));
+            }
+        b.Paint(dark, 0f);
+        b.Box(new Vector3(0f, 0.08f, 0f), new Vector3(hw * 1.2f, 0.06f, hl * 1.9f));                               // the floor / plank
+        b.Paint(red, 0f);
+        b.Box(new Vector3(0f, 0.32f, -0.05f), new Vector3(0.34f, 0.34f, 1.1f));                                    // the monocoque
+        b.Box(new Vector3(0f, 0.26f, 0.68f), new Vector3(0.2f, 0.18f, 0.5f), Quaternion.Euler(6f, 0f, 0f));         // the nose
+        foreach (float sx in new[] { -1f, 1f }) b.Box(new Vector3(sx * 0.27f, 0.27f, -0.12f), new Vector3(0.18f, 0.24f, 0.62f));   // sidepods
+        b.Box(new Vector3(0f, 0.6f, -0.32f), new Vector3(0.2f, 0.3f, 0.6f));                                         // the engine cover
+        b.Paint(white, 0f);
+        b.Box(new Vector3(0f, 0.355f, 0.68f), new Vector3(0.06f, 0.02f, 0.5f), Quaternion.Euler(6f, 0f, 0f));      // nose stripe
+        b.Box(new Vector3(0f, 0.755f, -0.32f), new Vector3(0.06f, 0.02f, 0.58f));                                    // engine stripe
+        b.Paint(dark, 0f);
+        b.Box(new Vector3(0f, 0.08f, hl - 0.02f), new Vector3(hw * 2f, 0.04f, 0.18f));                              // front wing
+        foreach (float sx in new[] { -1f, 1f }) b.Box(new Vector3(sx * hw * 0.98f, 0.14f, hl - 0.04f), new Vector3(0.03f, 0.14f, 0.2f));   // endplates
+        b.Paint(redD, 0f);
+        b.Box(new Vector3(0f, 0.14f, hl - 0.1f), new Vector3(hw * 1.8f, 0.03f, 0.1f));
+        b.Paint(dark, 0f);
+        foreach (float sx in new[] { -0.2f, 0.2f }) b.Box(new Vector3(sx, 0.78f, -hl + 0.12f), new Vector3(0.04f, 0.4f, 0.06f));   // wing pillars
+        b.Paint(red, 0f);
+        b.Box(new Vector3(0f, 1.0f, -hl + 0.1f), new Vector3(hw * 1.7f, 0.06f, 0.24f));                             // the rear wing
+        b.Paint(white, 0f);
+        b.Box(new Vector3(0f, 1.08f, -hl + 0.1f), new Vector3(hw * 1.7f, 0.04f, 0.18f));
+        b.Paint(dark, 0f);
+        foreach (float sx in new[] { -1f, 1f }) b.Box(new Vector3(sx * hw * 0.86f, 0.96f, -hl + 0.1f), new Vector3(0.03f, 0.26f, 0.3f));
+        b.Paint(helmet, 0f);
+        b.Sphere(new Vector3(0f, 0.6f, 0.08f), 0.11f, 1f, 8, 4);                                                     // the helmet
+        b.Paint(visor, 0f, 0.3f);
+        b.Box(new Vector3(0f, 0.62f, 0.17f), new Vector3(0.16f, 0.05f, 0.04f));
+        b.Paint(dark, 0f);
+        b.Box(new Vector3(0f, 0.76f, 0.1f), new Vector3(0.26f, 0.035f, 0.26f));                                      // the halo
+        b.Box(new Vector3(0f, 0.6f, 0.24f), new Vector3(0.04f, 0.3f, 0.04f));
+        b.Paint(rain, 0f, 1f);
+        b.Box(new Vector3(0f, 0.3f, -hl - 0.01f), new Vector3(0.1f, 0.08f, 0.04f));                                   // the rain light
     }
 
     // ------------------------------------------------------------------ Ocean Drive palms

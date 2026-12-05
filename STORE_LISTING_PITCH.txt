@@ -1,0 +1,903 @@
+=====================================================================================================
+BLOOP - STORE LISTING PITCH BOOK  (App Store + Google Play text, promo copy, keywords, taglines)
+=====================================================================================================
+Written 2026-12-05 for build 3.15 (game scene "MainScene prop camera 3.15", menu "JourneyMenu").
+Status: FIRST DRAFT. The user will optimize and rewrite it later. Nothing here has been uploaded anywhere.
+
+WHO THIS FILE IS FOR
+- The user, who will pick, trim and polish.
+- Other agents writing store text, ads, social posts or press text. Read section 1 (the game) and
+  section 2 (the rules) before writing anything. Every claim in this file was checked against the
+  project on 2026-12-05. Anything not checked is marked [VERIFY].
+- Numbers in square brackets before an option, like [27], are its length in characters (counted by
+  script). Each field's limit is given in the section heading. An option over the limit is marked OVER.
+
+RELATED FILES
+- StoreMedia/HANDOFF.md and StoreMedia/README.md: the screenshots and preview videos, and the
+  captions already used on them. That folder sits outside Assets and is gitignored.
+- GO_LIVE_CHECKLIST.txt: the privacy policy, App Privacy, Data safety and content rating steps.
+
+CONTENTS
+  1. The game in one page (fact sheet, the source of truth)
+  2. Rules for all marketing text (the user's rules plus store policy)
+  3. Store field limits
+  4. Research: what makes store text convert, applied to Bloop
+  5. Positioning: one-liners, pillars, audience, tone, hooks
+  6. App name options (30)
+  7. App Store subtitle options (30)
+  8. Google Play short description options (80)
+  9. App Store promotional text options (170)
+ 10. App Store full description (4000)
+ 11. Google Play full description (4000)
+ 12. Keywords: Apple keyword field strings (100) + keyword bank for Google Play
+ 13. What's New / release notes
+ 14. App Store In-App Events + Google Play promotional content ideas
+ 15. Custom product pages / store listing experiments (A/B ideas)
+ 16. Screenshot caption bank
+ 17. Taglines, slogans and ad hooks
+ 18. World blurbs (one per world)
+ 19. Character blurbs and character families
+ 20. Ad network text (Google App campaigns, Apple Search Ads), social posts, press blurb, YouTube text
+ 21. Review reply templates
+ 22. Localization notes
+ 23. Open questions for the user + checklist before submitting
+ 24. Sources
+
+
+=====================================================================================================
+1. THE GAME IN ONE PAGE (fact sheet)
+=====================================================================================================
+NAME
+- Product name in Unity: "Bloop.io". The in-game title and menu say BLOOP ("CONTINUE TO BLOOP").
+- Company: Botsie. Bundle ids: iOS com.botsie.boxicle, Android com.Botsie.Boxicle. The old working
+  name was "Boxicle". Do not use it in store text.
+- Remove Ads product id: com.botsie.boxicle.removeads ($1.99, one-time).
+- NAME CLASH: the App Store already has several games called "Bloop": "Bloop." (a colour-matching
+  puzzle, id1661435057), "Bloop - Tabletop Finger Frenzy" (id517320341), and "Bloop Go!" and
+  "Bloop Islands" from a developer called "Bloop Games". App names must be unique, so the store
+  name needs a suffix ("Bloop: ...") or the ".io". Check availability in App Store Connect and Play
+  Console before falling in love with a title.
+
+GENRE
+- One-thumb arcade endless runner with a level journey. Portrait. Isometric, Monument-Valley-like
+  diorama look (comparison for internal use only; never name it in store text).
+- Store category: Games > Arcade (primary). On Apple, add Games > Casual as the second subcategory.
+  On Google Play, use Arcade.
+
+THE CORE RULE (what makes it different from every other runner)
+- The track is a rail of cubes, a square beam one cube wide. Your character runs along it and can be on
+  any of its 4 sides (top, left, right, underside).
+- Tap the left or right half of the screen to ROLL one side around the beam. Swipe works too (a
+  setting).
+- Every stretch of track (a "leg") ends in a 90-degree corner. You only make the corner if you are on
+  the side that faces the new direction. Yellow arrows mark that side, and coins line it. Be on any
+  other side and you fly off the track: game over.
+- After each corner: 0 rolls needed about 18% of the time, 1 roll about 51%, and 2 rolls (to the
+  opposite side) about 31%. So each corner is a quick read-and-react puzzle at speed.
+- The path is generated as you run. Speed climbs every leg: about 12 cubes per second at the start,
+  rising toward 36, and up to 43 on boost legs.
+- Tap mode is forgiving ("fair corners" and a last-moment rescue window). The user calls tap mode
+  "perfect". Never call the game unfair or brutal in a way that suggests bad controls. "Hard to
+  master" is fine.
+
+WORLDS (levels) - the order in build 3.15. Each world is about 50 legs. At the end of each, you run
+through a DOOR / PORTAL and the whole world transforms around you live, with a wipe, a camera
+swoop and no loading screen.
+   1 Start             - the opening world, where you learn to roll
+   2 Crimson           - a deep red world (a focus world for media)
+   3 Overgrown Ruins   - toon ruins taken over by greenery (focus world)
+   4 Verdant Spires    - a comic-ink city of domed towers in light green mist; poster-printed track
+   5 Storybook Keep    - a storybook castle world (focus world)
+   6 Blossom Vale      - a flower valley
+   7 Brick Meadow      - a meadow built from bricks / voxels (focus world)
+   8 Sketchbook        - a world drawn in pencil
+   9 Rogue Planet      - drifting through space
+  10 Spice Route       - a warm trade-route world (focus world)
+  11 Lantern Peaks     - a cliff village at dusk: wooden walkways hung with paintings, cloud decks, birds
+  12 The Mooooo        - a cartoon cow world with critters behind the track
+  13 Apocalypse        - an overgrown ruined city, creepers on the track, trams (user: avoid in media)
+  14 Chicago           - a comic-book Chicago panorama, elevated "L" train rails, water tanks, jets, geese, gulls
+                         (focus world)
+  15 Cyber City        - a neon megacity with hover trucks and TV trees (user: avoid in media)
+  16 Atlantis          - underwater coral forest and habitats; the level change fills the screen with rising water
+  17 Jellyfish Grotto  - a glowing jellyfish cave
+  18 Las Vegas         - the neon Strip from day to night, fireworks, a giant eye-dome, and a live 20-car race
+                         roaring alongside you
+  19 Ocean Drive       - a Miami sunset: bay, palm islands, swaying palm obstacles (user: avoid in media, but the
+                         Las Vegas -> Ocean Drive portal is liked as a transition)
+- RULE: never print how many worlds there are (see section 2). Say "wild worlds", "new worlds",
+  "world after world".
+- "Neo Edo" (the old grand finale) is in the older 3.12 scene, not in 3.15. Do not advertise it.
+
+THINGS THAT HAPPEN IN A RUN (variety, so the store can show more than "runner")
+- TURBO / BOOST: race legs painted with stripes, >> chevrons and a checkered finish, with speed lines.
+  There is a run-start BOOST offer and a power-diamond autopilot ("fast mode").
+- Slow-motion stretches, twisting legs and one-side legs.
+- Obstacle legs themed per world, such as a tram in Apocalypse, palm trees on Ocean Drive and a water tank
+  in Chicago. Corner props such as trees and palms.
+- FORKS: two-way branches. The track splits and you choose a route (at most 2 per world, none in world 1).
+- Pop words on screen: PERFECT!, CLOSE ONE!, NEW BEST!, BOOST!. Near misses play marimba notes.
+- LAST-DEATH MARKER: a gate halfway along the leg where your last run ended, plus a "Not this time!"
+  voice and a TODAY! pop-up. The game dares you to beat your own wall.
+- REVIVE: a second chance in some runs (past 40% of a world, random).
+
+PROGRESSION / META (why players come back)
+- JOURNEY MAP menu: a top-down saga map of the worlds. Unexplored worlds sit under fog and clouds. The
+  NEXT world glows like a prize: a gold lock that cracks as you get closer, a sunburst and a glint, with
+  lines like "ONLY 7% TO GO!". A +10,000 coin reward chip sits on the next world. A record flag shows
+  your best progress. Unlock several worlds at once and you get a big combined banner.
+- STARS: 5 stars per world in 3.15, earned from endless bests.
+- ENDLESS mode: endless runs from any world (the infinity chip on each world's card).
+- DEATH SCREEN: TAP TO RESTART, a count-up score, a journey strip, "64% OF THE WAY TO <next world>",
+  and a NEW LEVEL UNLOCKED padlock-burst card.
+- DAILY (3.15): a 7-day login calendar of gifts (with a grace day and a comeback gift), 3 daily
+  challenges (easy / medium / hard, for coins + diamonds), a bonus character for finishing all 3,
+  and optional reminders (at most 3, only after a soft "YES, REMIND ME" prompt). A DAILY gift
+  button on the map.
+- CHALLENGES: sets of challenges that pay 2,000 / 3,500 / 5,000 coins, plus 10,000 for a set of five.
+- DIFFICULTY: AUTO (default; it learns your skill and keeps runs fair, and learns swipe separately)
+  or Easy / Medium / Hard / Ultra. Hard pays x1.2 coins and Ultra x1.5. Players who keep dying at the
+  same world get "stuck relief". Difficulty is set in Settings.
+- Tutorial: a quiet, friendly opening on a starter bridge for new players. A "?" button replays the
+  lesson.
+
+CHARACTERS (the collection) - 72 skins exist and the shop shows 64. Say "60+".
+- Coins are earned by playing and spent in a turntable SHOWROOM shop. Rarity tiers run from Common to
+  Legendary. Prices range from 500 to 220,000 coins.
+- Many characters have their own AURA (a trail of following particles: 39 of them) and coin-booster PERKS.
+- Families:
+  * Classic Totem (the free starter) and material skins: Glass, Gold, Ice, Lava, Neon Wireframe,
+    Pixel, Galaxy.
+  * The Soul crew (cute cube buddies): Parcel, Gloop, Fuzzo, Pip, Bolt, Zuri, Momo, Nori, Sir Cubert, Heech,
+    and the tribe totems Bloom, Glacio and Solara. Duo and Jinx are TWO-FACED (a face on both sides).
+  * HEROES: premium one-eyed block heroes with capes, hair that swings and wobbling parts. Boxley,
+    Grin, Grump, Squish, Dozer, Tubey, Cotton, Funk, Kasa, Nyx, Sparta, Jade, Ash, Raijin, Baron (a
+    moustache and a giant monocle eye), Comet, Koi, Volt, Ember and Crown. SCRAPPY, the two-eyed robot,
+    is the 200,000-coin grail. Several heroes turn their whole body to look around.
+  * Imported heroes: Curly, Dreadeye, Lovely, Moo Cow. Totem hair styles: Curly / Dread / Lovely /
+    Nova Totem, with swaying hair.
+  * Screen-heads (characters with a screen for a face): Computer Guy, Green Screen, Neon Byte, Toby,
+    Nova.
+  * Lively one-eyes, whose big eye swivels to look at YOU: Shroom, Peeka, Glim, Inky, Knut, Mopsy,
+    Frizz, Orbit.
+  * Racers (race-car characters with liveries): Blaze, Nitro, Viper, Sunset, Midnight, Rosso. They are
+    logo-free and original. NEVER call them "F1" or "Formula 1" (trademark).
+  * Squish and Scrappy are ORIGINAL characters. Never compare them to any cartoon or film robot in
+    store text.
+
+SOUND AND FEEL
+- An original soundtrack: one main theme with faster variants as you go further, plus real gameplay
+  sound effects. Nothing is licensed. Marimba notes play on close calls. Haptics are used (unlock,
+  pause, menu, character bonus).
+
+MONEY
+- Free to download. Shows ads (Google AdMob). A one-time "Remove Ads" purchase costs $1.99, with
+  RESTORE PURCHASES. Coins and characters are earned by playing. No other in-app purchases were
+  found in the code (the coin economy is play-earned).
+
+NOT IN THE GAME - never claim these
+- Multiplayer or PvP. ".io" in the product name suggests a multiplayer io game, and Bloop is not one.
+- Leaderboards / Game Center / Google Play Games: none found in the code.
+- Exact world or level counts (the user's rule), "#1", "best", awards or download numbers.
+- Offline play [VERIFY]: no internet check was found in the code, so it very likely plays offline (ads
+  and analytics just won't load). Test it with airplane mode on a phone before writing "play offline".
+  If it holds, "offline" is a high-value keyword.
+
+
+=====================================================================================================
+2. RULES FOR ALL MARKETING TEXT
+=====================================================================================================
+THE USER'S RULES (from the store media work, 2026-12-04)
+- NO WORLD / LEVEL COUNTS anywhere: not "19 worlds", not "20 levels". Use "wild worlds", "new worlds",
+  "world after world".
+- Character counts are fine: "60+ characters" / "60+ heroes" (true: 64 in the shop).
+- Focus worlds to name and show: Crimson, Overgrown Ruins, Storybook Keep, Brick Meadow, Spice
+  Route, Chicago. Lantern Peaks and Verdant Spires are also good. Avoid featuring Cyber City,
+  Apocalypse and Ocean Drive. They can sit in a list, but don't lead with them.
+- No "TAP!" bubbles on screenshots (videos may keep tap rings). Pop words like PERFECT!, CLOSE ONE!
+  and NEW BEST! are the style.
+- Never delete store media, only add.
+
+STORE POLICY (both stores)
+- Title, subtitle and icon: no price or promo words ("free", "sale", "discount"), no ranking claims
+  ("#1", "best", "top", "App of the Year"), no emojis, and no ALL CAPS tricks. Google applies the same
+  rule to the developer name and asks you to avoid "free", "#1" and "best" in the description too.
+  Apple: no prices in the name, subtitle or keywords.
+- No competitor or brand names anywhere in the text or keywords: Subway Surfers, ZigZag, Crossy Road,
+  Rolling Sky, Monument Valley, Geometry Dash, Formula 1 / F1, Las Vegas Grand Prix, Sphere, SpongeBob,
+  WALL-E, Apple, Google, iPhone, Android. A place name like "Chicago" or "Las Vegas" as a setting is
+  fine. Brand venues and events are not.
+- Never claim features that aren't there (see "NOT IN THE GAME" in section 1). Google reviews
+  descriptions for misleading claims.
+- Google Play: tablet screenshots have no text on them (large-screen rule; already done in StoreMedia).
+- Apple: the keyword field is never shown to users. Commas, no spaces after them. Don't repeat words
+  that are already in the name or subtitle.
+
+
+=====================================================================================================
+3. STORE FIELD LIMITS (cheat sheet)
+=====================================================================================================
+APPLE APP STORE                                   | GOOGLE PLAY
+App name ........... 30 chars, indexed            | App title ............. 30 chars, indexed (strongest)
+Subtitle ........... 30 chars, indexed            | Short description ..... 80 chars, indexed + shown in search
+Promotional text .. 170 chars, NOT indexed;       | Full description .... 4000 chars, indexed
+                    change any time, no review    | (no keyword field: Google reads the title,
+Description ...... 4000 chars, NOT indexed        |  short and full description)
+Keywords .......... 100 chars, hidden, indexed    | Promo video: YouTube URL (see StoreMedia/README.md)
+What's New ....... 4000 chars, per version        | Release notes ......... 500 chars per language
+In-App Event: name 30 / short description 50 /     | Promotional content (LiveOps) in Play Console:
+  long description 120, plus event card media       |   [VERIFY current limits in the console]
+Screenshots: up to 10 per device; previews up to 3 | Screenshots: 2-8 per device type; feature graphic 1024x500
+- Visible before "more": about the first 250 characters / 2-3 lines of the description on both stores.
+  Old StoreMaven data: only about 2% of App Store and 5% of Play visitors tap "read more". The first
+  lines and the screenshots do the selling.
+
+
+=====================================================================================================
+4. RESEARCH: WHAT MAKES STORE TEXT CONVERT (and what it means for Bloop)
+=====================================================================================================
+FINDINGS (sources in section 24)
+1. Most people never open the description. Screenshots, the preview video, the name, the subtitle /
+   short description and the first 2-3 lines decide the install. Put the hook in the first ~60-80
+   characters of the promotional text and in the first sentence of the description.
+2. Apple promotional text (170) sits ABOVE the description. It can be changed any time without review
+   and is not indexed for search, so use it for news, events, seasons and offers. Keep keywords in the
+   name, subtitle and keyword field.
+3. Google Play: the short description (80) is indexed AND shown in search, so it does double duty.
+   Use mechanics + theme + goal in plain words. Avoid calls to action like "Download now", ranking
+   claims, CAPS tricks and odd symbols.
+4. The full description on Google is indexed: use the main terms naturally a few times ("endless
+   runner", "arcade", "one tap", "cube"). Old advice says about 5 repeats of a major keyword. Do not
+   stuff; Google penalises it.
+5. Use the words players actually search. "endless runner" is searched more than "endless running" (an
+   AppFigures teardown). The genre vocabulary on top runner listings: "endless runner", "endless
+   arcade", "one-tap", "fast", "high-speed".
+6. Apple keyword field: skip words already in the name or subtitle, skip "app", "free", "best", "new",
+   "iPhone" and the category name, use singulars, and no spaces after commas.
+7. Hyper-casual / casual pages win with clean, simple messaging that matches a minimal UI: one verb,
+   one goal and one big visual promise.
+8. Match tone to genre: casual and arcade copy is short, bright and playful. Specific images beat
+   adjectives ("a neon Strip where a 20-car race roars beside you" beats "beautiful levels").
+9. 2026 ranking signals lean on review velocity, sentiment and developer replies, so reply to reviews
+   (templates in section 21).
+
+WHAT THAT MEANS FOR BLOOP: lead with these, in this order
+  A. The verb and the stakes: TAP to roll, TURN the corner, DON'T FALL. It is instantly understood and
+     has a built-in "can I do it?" challenge.
+  B. The twist: you run on ALL FOUR SIDES of the track and roll around it. That is the novelty;
+     no other runner works like this. Say it early, in one plain sentence.
+  C. The reveal: run through a door and the WHOLE WORLD TRANSFORMS around you. It is the most
+     screenshot- and video-worthy moment, and it creates a curiosity gap ("what's next?").
+  D. The collection: 60+ characters with personality (one-eyed heroes whose eye follows you, capes,
+     two-faced totems, race cars, a cow). Collection is a proven retention and install driver.
+  E. The pull back: a journey map with the next world glowing like a prize, daily gifts, challenges,
+     stars, and the "Not this time!" marker where you last fell.
+  F. Fairness and comfort: easy to learn, Auto difficulty that adapts, tap or swipe, short runs,
+     original music.
+
+PSYCHOLOGY HOOKS TO USE (honestly)
+- Challenge question: "How far can you go?" / "Can you make the next turn?"
+- Easy-to-learn / hard-to-master: "One second to learn. Forever to master."
+- Curiosity gap: worlds hidden in fog; "What's behind the next door?"
+- Goal gradient: "Only 7% to go!" (a real in-game line), the next world glowing like a prize.
+- Near miss: CLOSE ONE! and PERFECT! (real pop words); "just one more run".
+- Collection / identity: "Pick your hero", "Find your favourite", "Your style, your run".
+- Personal rivalry: the game marks where you fell last time. "Not this time!" (a real voice line).
+- Flow: "find your flow", fast but fair, music that speeds up with you.
+
+
+=====================================================================================================
+5. POSITIONING
+=====================================================================================================
+ONE-WORD FEELING: Flow.     THREE WORDS: Tap. Turn. Don't fall.
+
+ONE-LINER (internal)
+  A one-thumb endless runner where you roll around all four sides of a cube track to make each turn,
+  racing through worlds that transform live in front of you, while collecting 60+ characters.
+
+ELEVATOR PITCH (30 seconds)
+  Bloop is a one-thumb arcade runner on a rail of cubes. You can run on any side of the track: tap to
+  roll around it, and be on the right side when the corner comes, or fly off. It's simple enough
+  to get in one second and fast enough to keep you on the edge of your seat. Make it to the end of a
+  world, run through the door, and everything around you changes: storybook castles, a pencil-drawn
+  city, a brick meadow, a comic-book Chicago, a neon Las Vegas with a full race beside you. Collect
+  60+ characters on the way and chase the next glowing world on your journey map.
+
+PILLARS
+  1. One-thumb skill  - tap left / right, read the corner, react. Fair, fast, satisfying.
+  2. Worlds that transform - door after door, the whole world changes live. Discovery every few minutes.
+  3. Characters with personality - 60+ to unlock, auras, perks, a showroom turntable.
+  4. A journey to finish - map, fog, stars, endless records, dailies, challenges.
+
+AUDIENCE
+- Casual mobile players 13+ who like quick, skill-based arcade games (one-tap runners, rhythm-free
+  reflex games).
+- Collectors who play "just to unlock the next character".
+- Commuters and short-session players: one run is 30 s to a few minutes.
+- Players who love pretty, cosy worlds and discovery (storybook / cartoon art).
+- Internal reference points only (NEVER in store text or keywords): ZigZag, Rolling Sky, Twisty Road,
+  Crossy Road (the collection), Monument Valley (the look), Alto's (the worlds), Subway Surfers.
+
+TONE OF VOICE
+- Short, bright, punchy. Verbs first. Playful, never mean. A little cheeky ("Wrong side? Wrong turn.").
+- Talk to the player as "you". Use exclamation marks sparingly: one per paragraph at most.
+- Specific beats generic: name the worlds and characters, describe one vivid detail.
+- Never sound like a cash grab. The Remove Ads purchase is mentioned once, as an option.
+
+
+=====================================================================================================
+6. APP NAME OPTIONS (Apple "App Name" and Google Play "Title", limit 30)
+=====================================================================================================
+RECOMMENDED: "Bloop: Endless Cube Runner". Searchable terms (endless, cube, runner) plus a unique brand.
+[26] Bloop: Endless Cube Runner
+[28] Bloop: Tap, Turn, Don't Fall
+[26] Bloop: One Tap Cube Runner
+[20] Bloop: Roll the Edge
+[23] Bloop: Cube Rail Runner
+[19] Bloop: Tap Turn Run
+[22] Bloop Run: Wild Worlds
+[23] Bloop: Runner of Worlds
+[17] Bloop: Flip & Run
+[18] Bloop: Edge Runner
+[25] Bloop: Endless Arcade Run
+[21] Bloop.io: Cube Runner
+[24] Bloop.io: Endless Runner
+Notes:
+- Keep "Bloop" first (brand recall) and put keywords after the colon.
+- ".io" is the current Unity product name, but io games are multiplayer by expectation. Either keep it for
+  the search traffic on "io" or drop it to avoid a "where's multiplayer?" review. This is the user's
+  decision (section 23).
+- The home-screen icon label comes from the Unity product name / bundle display name, not the store
+  title. "Bloop" alone is ideal there.
+
+
+=====================================================================================================
+7. APP STORE SUBTITLE OPTIONS (limit 30, indexed; avoid repeating words from the name)
+=====================================================================================================
+Pairs with "Bloop: Endless Cube Runner" (so don't reuse endless / cube / runner):
+[28] Tap, turn & roll into worlds
+[30] Tap to roll. Turn. Don't fall!
+[29] One-tap arcade of wild worlds
+[30] Roll, turn & unlock 60+ heroes
+[30] Flip sides, take turns, go far
+[30] Turn fast. Unlock wild worlds.
+[27] Stay on track, chase worlds
+[26] Arcade dash through worlds
+[27] Roll around. Make the turn.
+Pairs with a name WITHOUT "runner" (e.g. "Bloop: Tap, Turn, Don't Fall"):
+[29] Endless cube runner adventure
+[29] One-tap endless arcade runner
+[30] Endless runner with 60+ heroes
+[29] Fast one-thumb endless runner
+
+
+=====================================================================================================
+8. GOOGLE PLAY SHORT DESCRIPTION OPTIONS (limit 80, indexed and shown in search)
+=====================================================================================================
+RECOMMENDED: the first one: mechanic + theme + collection + goal.
+[77] Tap to roll, make every turn and race through wild worlds. Unlock 60+ heroes!
+[69] One-tap endless runner: roll around the track, turn fast, don't fall!
+[77] Roll to the right side, make the turn, unlock wild worlds and 60+ characters.
+[75] An endless cube runner where every corner is a test. Tap, turn, don't fall!
+[77] Tap, turn and dash through worlds that change as you run. How far can you go?
+[69] Fast one-thumb arcade runner. Wild worlds, 60+ heroes, daily rewards.
+[65] Roll around a cube track at full speed. Miss a turn and you fall!
+[65] Easy to learn, hard to master: the one-tap runner of wild worlds.
+
+
+=====================================================================================================
+9. APP STORE PROMOTIONAL TEXT OPTIONS (limit 170, not indexed, changeable any time)
+=====================================================================================================
+Put the hook in the first ~70 characters. Rotate these with events and updates.
+
+LAUNCH / EVERGREEN
+[136] Tap to roll, turn every corner, don't fall! Race through worlds that transform as you run and unlock 60+ characters. How far can you go?
+[128] One thumb. Four sides. Every corner is a test. Roll to the right side, make the turn and run through doors into wild new worlds.
+[131] Run through the door and watch the whole world change around you: storybook castles, a brick meadow, a comic-book Chicago and more.
+[122] Easy to learn, impossible to put down. Tap, turn, chase the next glowing world on your journey map and collect 60+ heroes.
+[122] Wrong side? Wrong turn! Roll around the track, nail the corner and feel the rush as the speed climbs. Just one more run...
+[111] The track builds itself as you run, the speed keeps climbing and the next world is always one door away. Ready?
+
+CHARACTER-LED
+[140] 60+ characters to unlock: caped heroes, two-faced totems, race cars, a cow, and one-eyed buddies whose eye follows you. Who will you run as?
+[126] Save up for Scrappy, the two-eyed robot everyone wants. Earn coins every run and spin your new hero on the showroom turntable.
+[128] New look, same rush. Many characters come with glowing auras and coin-boosting perks. Find your favourite and take it for a run.
+
+WORLD-LED
+[143] From a pencil-drawn Sketchbook to Lantern Peaks at dusk to a neon Las Vegas where a whole race roars beside you. Where will the next door lead?
+[127] Every world hides behind fog on your journey map. Get close and the next one glows like a prize. Only 7% to go... one more run!
+[123] Brick Meadow. Storybook Keep. Spice Route. Chicago. Each world changes the sky, the track and the mood. Tap in and explore.
+
+RETENTION / DAILY
+[125] Daily gifts, three fresh challenges every day and a bonus character for finishing all three. Your daily dose of tap-and-turn.
+[84] Fell at the same spot twice? Bloop marks it. This time, roll past it. Not this time!
+[107] Fork in the road! Some tracks now split in two, so pick your path left or right and see where it takes you.
+
+UPDATE / EVENT TEMPLATES (fill in the brackets)
+[133] NEW: [World name] is here! Run through the door into [one vivid detail]. Plus new characters to unlock. Update now and take the turn.
+[122] [Holiday] week in Bloop: log in daily for gifts, finish the daily challenges and unlock [character]. Tap, turn, celebrate!
+[124] Winter rush! Collect your daily gifts all week and keep your streak alive. Can you reach the next world before the new year?
+
+
+=====================================================================================================
+10. APP STORE FULL DESCRIPTION (limit 4000; not indexed on Apple, so write for humans)
+=====================================================================================================
+The first 3 lines are visible before "more". They must sell on their own.
+
+>>> BEGIN APP STORE DESCRIPTION (2996 of 4000 characters)
+Tap. Turn. Don't fall.
+
+Bloop is a one-thumb arcade runner on a twisting rail of cubes. You can run on any of the track's four sides: tap to roll around it, get onto the side that faces the next turn, and whip around the corner at full speed. Wrong side? You fly off into the sky.
+
+It takes one second to learn and forever to master. The track builds itself as you run, the speed keeps climbing, and every corner asks the same question: are you on the right side?
+
+HOW TO PLAY
+1. Tap the left or right side of the screen to roll around the track.
+2. Follow the yellow arrows and the coins: they mark the side that makes the next turn.
+3. Hit the corner on the right side, keep your speed, and reach the door to the next world.
+
+RACE THROUGH WILD WORLDS
+Reach the end of a world, run through the door, and watch everything around you transform live, with no loading screen. Roll past storybook castles and a city drawn in pencil, across a meadow made of bricks, along lantern-lit cliff walkways at dusk, through coral reefs under the sea, over the rooftops of a comic-book Chicago and down a neon Las Vegas Strip, where a full race roars beside you.
+
+COLLECT 60+ CHARACTERS
+Caped heroes with swinging hair. One-eyed rascals whose big eye follows you. Screen-headed bots, two-faced totems, sleek race cars, a very proud cow, and Scrappy, the robot everyone saves up for. Many come with their own glowing aura and coin-boosting perks. Spin them on the showroom turntable, then take them for a run.
+
+NO TWO RUNS ALIKE
+• Turbo legs turn the track into a racing stripe
+• Slow-motion stretches, twisting legs and one-side sprints
+• World-themed obstacles: trams, palm trees, water towers and more
+• Forks in the road: choose your path, left or right
+• PERFECT turns, CLOSE ONE escapes and NEW BEST moments that pop on screen
+
+A JOURNEY WORTH FINISHING
+Follow your path across the journey map. Fog hides the worlds ahead, the next one glows like a prize, and the map tells you exactly how close you are. Only 7% to go? One more run! Earn stars in every world, then go endless and set a record to beat.
+
+PLAY YOUR WAY
+• Tap or swipe, whichever feels right
+• Auto difficulty learns how you play and keeps every run fair
+• Or pick Easy, Medium, Hard or Ultra; the harder modes pay bonus coins
+• Quick runs for the bus stop, long runs for the couch
+
+COME BACK EVERY DAY
+Open a daily gift on the 7-day calendar, take on three fresh daily challenges, and finish all three for a bonus character. Keep falling at the same spot? Bloop marks where you fell last time, so this time you can roll right past it.
+
+FEATURES
+• One-thumb controls: easy to learn, hard to master
+• A world-by-world journey plus endless mode
+• Hand-styled worlds that transform live as you run
+• 60+ collectible characters with auras and perks
+• An original soundtrack that speeds up the further you go
+• Daily gifts, daily challenges and challenge sets
+• Optional one-time purchase to remove ads
+
+Tap. Turn. Don't fall. How far can you go?
+<<< END APP STORE DESCRIPTION
+
+Shorter alternative opening lines (swap in for the first 3 lines and A/B test via custom product pages):
+- "Roll around the track. Make the turn. Don't fall. Bloop is the one-tap runner where every corner is a test, and every door opens a whole new world."
+- "Four sides. One thumb. Endless corners. Tap to roll onto the right side of the track before each turn, and race through worlds that transform around you."
+- "Can you make the next turn? In Bloop you run on every side of a cube track. Tap to roll, turn at full speed, and chase the next glowing world on your map."
+
+
+=====================================================================================================
+11. GOOGLE PLAY FULL DESCRIPTION (limit 4000; INDEXED, so it uses the key terms naturally)
+=====================================================================================================
+Key terms woven in: endless runner (x4), one tap / one-tap (x3), arcade (x3), cube (x4), runner (x6),
+worlds (many), characters / heroes, tap, turn, roll, speed, challenge, daily rewards, skins. No "free",
+"#1" or "best".
+
+>>> BEGIN GOOGLE PLAY DESCRIPTION (3262 of 4000 characters)
+Tap. Turn. Don't fall! Bloop is a one-tap endless runner on a twisting cube track, where every corner is a test of timing and every door opens a brand-new world.
+
+HOW TO PLAY
+1. Tap the left or right side of the screen to roll around the cube track.
+2. Follow the yellow arrows and the coins: they mark the side that makes the next turn.
+3. Take the corner on the right side, keep your speed, and reach the door to the next world.
+
+ROLL AROUND THE TRACK
+In most runners you dodge left and right. In Bloop you run on all four sides of a cube rail. Tap left or right to roll around the track, get onto the side that faces the next turn, and whip around the corner. Be on the wrong side and you fly off the edge. The track builds itself as you run, the speed keeps climbing, and your reflexes do the rest. It's the easy-to-learn, hard-to-master arcade runner you'll want to play "just one more time".
+
+WILD WORLDS THAT TRANSFORM AS YOU RUN
+Make it to the end of a world, run through the door, and the whole place changes around you: sky, track, obstacles and all. Explore storybook castles, a pencil-drawn Sketchbook, a meadow made of bricks, the Spice Route, Lantern Peaks at dusk, a coral reef under the sea, a comic-book Chicago skyline and a neon Las Vegas strip with a full car race roaring beside you. Each world has its own obstacles, its own colours and its own surprises.
+
+COLLECT 60+ CHARACTERS AND SKINS
+Earn coins on every run and unlock a cast with real personality: caped cube heroes, one-eyed buddies whose eye follows you, screen-headed bots, two-faced totems, race cars, a cow, and Scrappy, the robot every collector wants. Many characters come with glowing auras and coin-boosting perks. Spin them on the showroom turntable and pick your runner.
+
+EVERY RUN FEELS DIFFERENT
+• Turbo boost legs: the cube track becomes a racing stripe
+• Slow-motion moments, twisting legs and one-side sprints
+• Themed obstacles in every world
+• Forks in the road: choose your own path
+• PERFECT turns, CLOSE ONE escapes and NEW BEST records
+
+A JOURNEY MAP TO CONQUER
+Your progress lives on a beautiful journey map. Unexplored worlds hide in the fog, the next world glows like a prize, and the map shows how close you are to unlocking it. Earn stars in each world, replay for higher scores, or switch to endless runner mode and chase your record.
+
+DAILY REWARDS AND CHALLENGES
+• A 7-day calendar of daily gifts
+• Three new daily challenges: easy, medium and hard
+• Finish all three for a bonus character
+• Challenge sets with big coin rewards
+
+PLAY YOUR WAY
+• One-tap controls, or swipe if you prefer
+• Auto difficulty adapts to your skill so the challenge stays fair
+• Or choose Easy, Medium, Hard or Ultra, with bonus coins on the harder modes
+• Short sessions, instant restarts: perfect for a quick break
+
+WHY PLAYERS KEEP RUNNING
+• A fresh twist on the endless runner: roll around the track instead of dodging
+• A cube runner with hand-styled, cartoon-bright worlds
+• A big character collection to unlock
+• An original soundtrack that speeds up the further you go
+• Optional one-time purchase to remove ads
+
+If you love one-tap arcade games, endless runner challenges and collecting characters, Bloop is your next obsession. Tap, turn, and see how far you can go!
+<<< END GOOGLE PLAY DESCRIPTION
+
+
+=====================================================================================================
+12. KEYWORDS
+=====================================================================================================
+A) APPLE KEYWORD FIELD (limit 100, commas without spaces, hidden from users)
+Assumes name "Bloop: Endless Cube Runner" + subtitle "Tap, turn & roll into worlds". Those words
+(bloop, endless, cube, runner, tap, turn, roll, into, worlds) are already indexed, so they're left out.
+[99] run,arcade,dash,rush,reflex,speed,turbo,casual,skill,timing,block,rail,track,corner,path,hero,skins
+[96] run,arcade,dash,rush,reflex,speed,casual,offline,block,rail,track,corner,maze,hero,character,map
+[98] running,arcade,dash,reaction,fast,speed,block,voxel,rail,track,twist,flip,side,hero,skin,adventure
+- Set 2 includes "offline": use it ONLY after the airplane-mode test passes (section 1).
+- Apple combines words across fields: "endless" (name) + "run" (keywords) should match "endless run",
+  and "cube" + "block" should match "block cube" searches. Single words beat phrases here.
+- Re-check the ranks 2-4 weeks after launch in an ASO tool (AppTweak, AppFigures, FoxData, AppGoblin)
+  and swap the dead words.
+
+B) KEYWORD BANK (for Google Play text, ads and future ASO work)
+Primary (high relevance):   endless runner, runner game, cube runner, one tap game, tap game, arcade
+                             game, casual game, running game, endless arcade
+Mechanic words:              tap, turn, roll, flip, side, corner, track, rail, path, road, speed,
+                             fast, reflex, reaction, timing, skill, dash, rush, run, turbo, boost
+Theme words:                 worlds, adventure, journey, map, explore, castle, storybook, sketch,
+                             pencil, brick, voxel, block, ocean, underwater, city, neon, space,
+                             lantern, cartoon, cute, colourful
+Collection words:            characters, heroes, skins, collect, unlock, outfits, avatars
+Meta words:                  daily rewards, challenges, levels, stars, record, high score
+Long-tail ideas:             "one tap runner", "cube runner game", "tap to turn game", "endless
+                             runner 3d", "rolling cube game", "fast reflex game", "time killer game",
+                             "relaxing arcade runner", "isometric runner"
+USE WITH CARE:               "zigzag" (a generic word but also a famous game's name: keep it out of
+                             the title and use it once at most), "io" (multiplayer expectation),
+                             "offline" (verify first), "addictive" (fine in the description, Google
+                             frowns on hype in the title), "3d" (fine; the game is 3D).
+NEVER:                       competitor or brand names (section 2), "free", "best", "#1", "top", "new"
+                             in the title / keyword field.
+
+
+=====================================================================================================
+13. WHAT'S NEW / RELEASE NOTES
+=====================================================================================================
+VERSION 1.0 (Apple What's New, up to 4000; Google release notes, up to 500)
+[189] Welcome to Bloop! Tap to roll, turn every corner, and race through wild worlds. Collect 60+ characters, claim daily gifts and chase the next world on your journey map. See you on the track!
+
+TEMPLATES FOR LATER UPDATES (keep them short and specific; players read the first line)
+- "New world: [Name]! [One vivid line]. Plus [N] new characters, smoother turns and bug fixes."
+- "Fork in the road! Some tracks now split in two. Choose your path. Also: [fixes]."
+- "Daily rewards are here: a 7-day gift calendar, three daily challenges and a bonus character."
+- "Faster, smoother: we tuned performance on older phones and fixed [x]. Thanks for playing!"
+- "Meet [Character]: [one fun trait]. Unlock it in the shop!"
+Rule: no "bug fixes and performance improvements" on its own. Always name one thing the player will feel.
+
+
+=====================================================================================================
+14. IN-APP EVENTS (Apple) + PROMOTIONAL CONTENT (Google Play) IDEAS
+=====================================================================================================
+Apple In-App Events show in search, on the product page and in Today / Games tabs. Event types include
+Challenge, Competition, Live Event, Major Update, New Season, Premiere and Special Event. The event must
+match something real in the game during its dates.
+
+Event name (30) / short description (50) / long description (120)
+1. Type: Challenge
+   [15] Daily Gift Week
+   [34] Claim a gift every day for 7 days.
+   [97] Log in daily to open the gift calendar, beat three daily challenges and unlock a bonus character.
+2. Type: Major Update (when a world is added)
+   [18] A New World Awaits
+   [44] Run through the door into a brand-new world.
+   [114] A new world has arrived on your journey map. Reach the door, watch everything transform and explore what's inside.
+3. Type: Special Event (character drop)
+   [17] Hero Drop: [Name]
+   [45] A new hero joins the shop. Can you unlock it?
+   [107] Earn coins on every run and unlock [Name], with a glowing aura and a coin-boosting perk. Limited spotlight.
+4. Type: Challenge (skill)
+   [10] Ultra Week
+   [36] Switch to Ultra and earn 1.5x coins.
+   [104] Feeling brave? Ultra difficulty pays 50% more coins. Take the fastest turns in Bloop and set a new best.
+5. Type: Special Event (season, Dec-Jan)
+   [11] Winter Rush
+   [44] Daily gifts all week. Make every turn count.
+   [108] Celebrate the season: claim daily gifts, clear the challenges and chase the next world before the year ends.
+6. Type: Challenge (journey)
+   [15] Road to Chicago
+   [34] Can you reach the comic-book city?
+   [106] Push across your journey map and reach Chicago, with elevated train rails, water towers and jets overhead.
+Google Play: use the same ideas as Promotional content in Play Console ([VERIFY] its field limits).
+
+
+=====================================================================================================
+15. CUSTOM PRODUCT PAGES (Apple) / STORE LISTING EXPERIMENTS (Google) - A/B IDEAS
+=====================================================================================================
+Test ONE thing at a time. Run each for at least 7 days. Start with screenshot 1 + the subtitle.
+PAGE A "SKILL" (default): first screenshot = the TAP TO TURN / DON'T FALL panorama. Promo: "One thumb.
+  Four sides. Every corner is a test..." Subtitle: "Tap to roll. Turn. Don't fall!"
+PAGE B "WORLDS" (for ads with world footage): first screenshot = WARP TO NEW WORLDS (the portal wipe).
+  Promo: "Run through the door and watch the whole world change around you..."
+PAGE C "COLLECTORS" (for ads showing characters): first screenshot = PICK YOUR HERO / 60+ HEROES lineup.
+  Promo: "60+ characters to unlock: caped heroes, two-faced totems..."
+PAGE D "CHILL" (for relaxed-player ads): Storybook Keep / Lantern Peaks / Brick Meadow shots. Promo:
+  "Pretty worlds, simple taps, quick runs..." Mention Auto difficulty and Easy mode.
+Experiments to run on Google Play: short description (skill vs worlds vs collection), icon, feature graphic.
+
+
+=====================================================================================================
+16. SCREENSHOT CAPTION BANK (2-5 words, big and bold; a sub-line is optional)
+=====================================================================================================
+Already used in StoreMedia: TAP TO TURN, DON'T FALL!, 60+ HEROES, PICK YOUR HERO, GO TURBO, WARP TO NEW
+WORLDS, WILD WORLDS, FIND YOUR FLOW, SKY-HIGH SPRINTS, HOW FAR CAN YOU GO?, DIVE DEEPER, UNLOCK EVERY
+WORLD, STAY ON TRACK, SPICE ROUTE, BRICK MEADOW.
+New ideas:
+- ROLL TO THE RIGHT SIDE / sub: then make the turn
+- FOUR SIDES. ONE THUMB.
+- EVERY CORNER IS A TEST
+- WRONG SIDE? WRONG TURN!
+- THE WORLD CHANGES AS YOU RUN
+- WHAT'S BEHIND THE NEXT DOOR?
+- PICK YOUR PATH (forks)
+- FULL SPEED AHEAD
+- CLOSE ONE! (pop word on a near miss)
+- NOT THIS TIME! (the last-death gate shot)
+- ONLY 7% TO GO! (the journey map, next world glowing)
+- COLLECT THEM ALL
+- MEET SCRAPPY (the grail character)
+- AURAS & PERKS
+- DAILY GIFTS
+- RACE THE STRIP (the Las Vegas race, as a transition only)
+- A CITY DRAWN IN PENCIL (Sketchbook)
+- LANTERNS AT DUSK (Lantern Peaks)
+- ONE MORE RUN?
+Screenshot order that usually converts best: 1) the core mechanic + stakes, 2) the most beautiful world,
+3) characters, 4) the transformation moment, 5) speed / turbo, 6) the map / progression, 7+) more worlds.
+
+
+=====================================================================================================
+17. TAGLINES, SLOGANS AND AD HOOKS
+=====================================================================================================
+TAGLINES (for the icon area, the end card, social bios)
+- Tap. Turn. Don't fall.            (the current end card; the strongest)
+- Roll the edge.
+- Four sides. One thumb.
+- Every corner is a test.
+- Wrong side? Wrong turn.
+- The world changes as you run.
+- One more door. One more world.
+- Stay on the right side.
+- Easy to tap. Hard to stop.
+- One second to learn. Forever to master.
+- Run every side.
+- Corners. Doors. Worlds.
+- Make the turn.
+- The runner that rolls.
+
+AD HOOKS (the first 1-2 seconds of a video, or the first line of an ad)
+- "Only the right side makes the turn."
+- "Can you make 10 turns in a row?"
+- "Most runners dodge. This one ROLLS."
+- "Tap when the arrows light up... or fall."
+- "Watch the whole world change when I hit the door."
+- "I keep dying at THIS corner." (followed by the "Not this time!" gate)
+- "Pick a side. Quickly."
+- "Only 7% to the next world... one more run."
+- "This cow is faster than you." (the Moo Cow character)
+- "The robot costs 200,000 coins. Worth it?" (Scrappy)
+- "Turbo mode turns the track into a racetrack."
+- "POV: you finally reach the neon city."
+- "Fork in the road: left or right?"
+- "Satisfying turns only."
+CALLS TO ACTION (ads and social only, NOT store text): Play now. / Tap in. / Take the turn. / How far
+can you go? / Your turn.
+
+
+=====================================================================================================
+18. WORLD BLURBS (one per world, for feature cards, events, social posts and screenshot sub-lines)
+=====================================================================================================
+Lead with the focus worlds. Never print a total count.
+- Crimson: Red skies, sharp corners and nowhere to hide. Welcome to the fast lane.
+- Overgrown Ruins: Ancient stones swallowed by green. Roll through what's left of a lost world.
+- Verdant Spires: A comic-ink city of domed towers floating in soft green mist, with posters along the track.
+- Storybook Keep: Turn the page into a fairy-tale castle where every corner is a new chapter.
+- Blossom Vale: A valley in full bloom. Pretty, peaceful, and still not forgiving.
+- Brick Meadow: A whole meadow built brick by brick. Mind the corners; they're blocky.
+- Sketchbook: The world is drawn in pencil as you run. Don't fall off the page.
+- Rogue Planet: Cut loose into space on a track floating among the stars.
+- Spice Route: Warm colours, desert air and a road that never runs straight.
+- Lantern Peaks: Dusk in a cliff village. Wooden walkways hung with paintings, clouds below, birds alongside.
+- The Mooooo: A cartoon countryside where the locals are very, very interested in you. Moo.
+- Chicago: A comic-book skyline. Ride above the elevated trains, past water towers, with jets and geese overhead.
+- Atlantis: Dive beneath the waves into coral forests and glowing habitats. The water rises as you arrive.
+- Jellyfish Grotto: A dark cave lit by drifting jellyfish. Glow your way through.
+- Las Vegas: The neon Strip from sunset to night, fireworks overhead, and a full race roaring right beside you.
+- Ocean Drive: Miami at sunset: palm islands, bay views and palms swaying across the track.
+- Cyber City: A neon megacity of hover trucks and glowing screens. (Don't lead with it.)
+- Apocalypse: A ruined city reclaimed by nature, creepers climbing the track. (Don't lead with it.)
+
+
+=====================================================================================================
+19. CHARACTER BLURBS AND FAMILIES
+=====================================================================================================
+COLLECTION LINES
+- "60+ characters, from cute cubes to caped legends."
+- "Some have capes, some have hair that swings, and one has a monocle the size of his face."
+- "One-eyed buddies whose big eye turns to look right at you."
+- "Two faces, double the attitude." (Duo, Jinx)
+- "Save up for Scrappy: the two-eyed robot at the top of every wishlist."
+- "Each character runs differently: auras, perks and personality."
+- "Rarities from Common to Legendary."
+
+FEATURED CHARACTER ONE-LINERS (prices are coins, earned by playing)
+- Totem: the classic. Where every legend starts.
+- Boxley: the first hero most players unlock. Small price, big eye.
+- Grin: always smiling, even at full speed.
+- Grump: never smiling, even at full speed.
+- Squish: soft, squishy and surprisingly quick.
+- Baron: a moustache and a monocle eye. Very distinguished, very fast.
+- Raijin: thunder on the track.
+- Ember: leaves a trail of sparks.
+- Crown: royalty rolls differently.
+- Volt: fully charged.
+- Koi: graceful as a fish, quick as a dart.
+- Scrappy (200,000): the grail. The two-eyed robot everyone is saving for.
+- Duo (220,000): two faces, two moods, one runner. The priciest in the shop.
+- Jinx: the other two-faced trickster. Lucky or unlucky? Depends which side you see.
+- Solara / Glacio / Bloom: tribe totems of sun, ice and flowers.
+- Moo Cow: yes, you can run as a cow.
+- Curly / Lovely / Dreadeye: hair that sways with every turn.
+- Computer Guy / Green Screen / Neon Byte / Toby / Nova: screen-heads with something on their minds.
+- Shroom / Peeka / Glim / Inky / Knut / Mopsy / Frizz / Orbit: one-eyed oddballs that watch you back.
+- Blaze / Nitro / Viper / Sunset / Midnight / Rosso: race-car runners in bold liveries. (Never "F1".)
+- Material skins: Glass, Gold, Ice, Lava, Neon Wireframe, Pixel, Galaxy: the classic look, remixed.
+
+
+=====================================================================================================
+20. AD NETWORK TEXT, SOCIAL POSTS, PRESS BLURB, YOUTUBE TEXT
+=====================================================================================================
+GOOGLE APP CAMPAIGN headlines (target 30 or fewer; [VERIFY] current limits in Google Ads)
+[22] Tap. Turn. Don't Fall.
+[21] The Runner That Rolls
+[21] Roll Around the Track
+[22] Every Corner Is a Test
+[21] Unlock 60+ Characters
+[21] Worlds That Transform
+[22] One Thumb. Four Sides.
+[19] How Far Can You Go?
+GOOGLE APP CAMPAIGN descriptions (target 90 or fewer; [VERIFY])
+[85] Tap to roll onto the right side of the track and make the turn. Miss it and you fall!
+[78] Run through the door and watch the whole world change around you. What's next?
+[76] Collect 60+ characters: caped heroes, one-eyed buddies, race cars and a cow.
+[75] Easy to learn, hard to master. Quick runs, instant restarts, daily rewards.
+[77] A fresh twist on the endless runner: you run on every side of the cube track.
+APPLE SEARCH ADS: uses the store page (name, subtitle, screenshots). Custom product pages (section 15)
+can be matched to ad groups: "runner" -> Page A, "adventure" -> Page B, "skins" -> Page C.
+
+SOCIAL POSTS (TikTok / Reels / Shorts captions; pair them with real gameplay clips)
+- "Most runners make you dodge. This one makes you ROLL. Tap left or right to get on the right side
+  before the corner. #indiegame #mobilegame #endlessrunner"
+- "The moment the whole world changes... Run through the door in Bloop and see where it takes you."
+- "I've died at this exact corner 4 times. The game literally put up a sign. Not this time."
+- "60+ characters and I picked... the cow. Obviously."
+- "Only 7% to the next world. It's 2 AM. One more run."
+- "Which world would you live in? Storybook Keep, Brick Meadow or Lantern Peaks?"
+- "Fork in the road: left or right? Comment your pick before the turn!"
+- Hashtags bank: #mobilegame #indiegame #endlessrunner #arcadegame #satisfying #gamedev #iosgame
+  #androidgame #casualgame #onetap #madewithunity
+
+PRESS / FEATURE BLURB (about 100 words)
+  Bloop is a one-thumb arcade runner with a twist: instead of dodging left and right, you roll around
+  all four sides of a cube track to be on the right side for each turn. Reach the end of a world and
+  run through a door, and the whole world transforms around you live, from storybook castles and a
+  pencil-drawn city to a comic-book Chicago and a neon Las Vegas strip with a race roaring alongside.
+  Collect 60+ characters with auras and perks, follow a fog-covered journey map, and come back for daily
+  gifts and challenges. Easy to learn, hard to master, and made by indie studio Botsie.
+  [VERIFY that the user is happy with "indie studio Botsie".]
+
+YOUTUBE (promo video) title + description
+  Title: "Bloop: Tap. Turn. Don't Fall. (Gameplay Trailer)"
+  Description: "Roll around the track, make every turn and race through worlds that transform as you run.
+  Collect 60+ characters and chase the next world on your journey map. Available on iPhone, iPad and
+  Android." [Add the store links once they are live. Note: Play's promo video must have ads OFF.]
+
+
+=====================================================================================================
+21. REVIEW REPLY TEMPLATES (replies help ranking and conversion; keep them human, short and specific)
+=====================================================================================================
+- Love: "Thank you! Which world is your favourite so far? There's always another door to run through."
+- Too hard: "Thanks for trying Bloop! Tip: Auto difficulty (in Settings) adapts to you, or switch to Easy.
+  Watch for the yellow arrows; they show which side makes the turn."
+- Ads: "Thanks for the feedback! You can remove ads for good with the one-time Remove Ads option in the menu."
+- Bug: "Sorry about that! Could you tell us your device model and what happened? We'll fix it fast."
+- Controls: "Thanks! If tapping doesn't feel right, try Swipe controls in Settings."
+- Wants more: "More worlds and characters are on the way. Thanks for playing!" [only if true]
+
+
+=====================================================================================================
+22. LOCALIZATION NOTES
+=====================================================================================================
+- Localizing the name/subtitle/keywords per country is a cheap ASO win. Apple indexes some extra locales
+  in the US store (e.g. Spanish (Mexico) and others): a second 100-character keyword field. [VERIFY the
+  current locale list.]
+- Suggested first languages: Spanish, Portuguese (Brazil), French, German, Japanese, Korean,
+  Indonesian, Turkish, Russian (big casual-game markets).
+- Keep the brand "Bloop" untranslated. Translate the verbs (tap / turn / roll / don't fall), not
+  word for word. Have a native speaker check the tagline.
+- Google warns against identical text across languages in the short description: translate it properly.
+
+
+=====================================================================================================
+23. OPEN QUESTIONS FOR THE USER + CHECKLIST BEFORE SUBMITTING
+=====================================================================================================
+OPEN QUESTIONS
+1. Store name: keep "Bloop.io" or use "Bloop: <keywords>"? The plain "Bloop" is crowded on the App Store
+   (section 1), and ".io" suggests multiplayer.
+2. Offline: test with airplane mode. If it plays, add "offline" to the keywords and mention "play
+   offline" in the descriptions (a big search term).
+3. Can we name the developer "Botsie" in the press text and use "indie studio"?
+4. Is the Remove Ads price final ($1.99)? Should the description mention ads up front (honesty helps
+   ratings)?
+5. Age rating / target audience: the GO_LIVE checklist says "not kids" on Play (Families policy).
+   Keep the copy fun but not child-targeted (no "for kids").
+
+CHECKLIST
+[ ] Every field within its limit (the counts in this file are by script; re-count after editing)
+[ ] No world / level counts; "60+" characters only
+[ ] No "free", "#1", "best", "top", "new" or emojis in the title, subtitle or short description
+[ ] No competitor, brand or trademark names (F1, Sphere, Monument Valley...)
+[ ] Every feature mentioned exists in the shipped build (forks and daily are 3.15 only; the build uses 3.15)
+[ ] Apple keywords: no spaces, no words from the name or subtitle, singulars
+[ ] Screenshot 1 + promo text + the first 3 description lines tell the same story
+[ ] Privacy policy URL + support URL ready (GO_LIVE_CHECKLIST.txt section 5)
+[ ] Category: Arcade (+ Casual on Apple)
+
+
+=====================================================================================================
+24. SOURCES (research done 2026-12-05)
+=====================================================================================================
+- Apple, product page (subtitle 30, promotional text 170 changeable without review):
+  https://developer.apple.com/app-store/product-page/
+- Apple, App Store Connect app information reference:
+  https://developer.apple.com/help/app-store-connect/reference/app-information/
+- Google Play Console Help, store listing best practice (short description, avoid "free" / "#1" / "best"):
+  https://support.google.com/googleplay/android-developer/answer/13393723
+- Google Play metadata policy (no ranking / price / promo text or emojis in the title, icon, developer name):
+  https://support.google.com/googleplay/android-developer/answer/9898842
+- Gummicube, promotional text best practices (not indexed; use for timely content):
+  https://www.gummicube.com/blog/app-store-promotional-text-aso-best-practices
+- AppLaunchFlow, promotional text examples (hook in the first 60-80 characters):
+  https://www.applaunchflow.com/blog/app-store-promotional-text-examples
+- AppRadar, Play short + long description (mechanics, theme, goals; no CTAs or "#1"):
+  https://appradar.com/academy/google-play-app-store-optimization/short-long-app-description/
+- AppTweak, ASO tips for hyper-casual games (skip app / free / best / new / the category name):
+  https://www.apptweak.com/en/aso-blog/aso-tips-for-hyper-casual-mobile-games
+- AppTweak, Google Play ASO checklist: https://www.apptweak.com/en/aso-resources/google-play-store-aso-checklist
+- AppFigures keyword teardown, endless runner ("endless runner" beats "endless running"):
+  https://appfigures.com/resources/keyword-teardowns/59-endless-runner/amp
+- PocketGamer.biz, converting viewers to players with your app description:
+  https://www.pocketgamer.biz/aso-101-converting-viewers-to-players-with-your-app-description
+- Game Developer, 35 tips to increase mobile game downloads ("read more" tap rates ~2% / ~5%):
+  https://www.gamedeveloper.com/business/35-tips-to-increase-mobile-game-downloads-part-1-of-3
+- AppsFlyer, app description guide (don't stuff keywords): https://www.appsflyer.com/blog/tips-strategy/app-description/
+- Foxdata, hyper-casual runner ASO case study:
+  https://foxdata.com/en/blogs/how-foxdata-boosts-a-hypercasual-game-rank-in-the-top-5-in-2-months
+- Existing "Bloop" apps on the App Store (name clash): https://apps.apple.com/us/app/bloop/id1661435057 ,
+  https://apps.apple.com/us/app/bloop-tabletop-finger-frenzy/id517320341 ,
+  https://apps.apple.com/ca/app/bloop-go/id1377098598 , https://apps.apple.com/us/app/id1473594575
+- Project sources: CheckpointSet_3_15 (world order), SkinCatalog + Skin_*.asset (characters, prices,
+  rarity), Research_MainScenePropCamera2_Gameplay.txt (core rule, speed), StoreMedia/HANDOFF.md +
+  README.md (captions and the user's media rules), GO_LIVE_CHECKLIST.txt, the Daily315 / Journey /
+  Fork315 code notes.

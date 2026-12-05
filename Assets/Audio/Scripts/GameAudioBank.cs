@@ -8,7 +8,9 @@ public enum Sfx
     // hip-hop SFX levels (LevelTrack.hipHopSfx): GameAudio.Switch / Coin use these there (appended: ids above stay put)
     SwitchHipHop, FlipHipHop, CoinHipHop,
     // special modes (GameAudio.Modes.cs): stingers as a mode starts / ends, and the looped beds while it lasts
-    ModeBoostIn, ModeBoostOut, ModeBoostLoop, ModeFastLoop, ModeSlowIn, ModeSlowOut, ModeSlowLoop, ModeSideIn, ModeSideLoop
+    ModeBoostIn, ModeBoostOut, ModeBoostLoop, ModeFastLoop, ModeSlowIn, ModeSlowOut, ModeSlowLoop, ModeSideIn, ModeSideLoop,
+    // regular levels (LastDeathMarker): passing the leg the last run died on - a stinger and an announcer "Not this time!"
+    LastDeath, LastDeathVoice
 }
 
 /// <summary>

@@ -70,7 +70,8 @@ public partial class DynamicPathGenerator
         cycleStartSerial = 0;
         breatherFrom = breatherUntil = -1;
         lastHeavyEndSerial = -100;
-        taughtDecoy = taughtBridge = taughtMulti = false;
+        taughtDecoy = taughtBridge = RealLevelShift > 0;   // start-level A/B group B: level 1 (where they are taught) is skipped, as on a checkpoint 2 start
+        taughtMulti = false;
         peakBoostDone = buildBoostDone = false;
         buildBoostsDone = 0;
         decoysThisCycle = 0;
@@ -100,7 +101,7 @@ public partial class DynamicPathGenerator
         get
         {
             PeakKind k = difficultyProfile != null ? difficultyProfile.ShapeForCycle(cycleIndex).peakKind : PeakKind.Auto;
-            return k == PeakKind.Boost || (k == PeakKind.Auto && cycleIndex % 2 == 1);
+            return k == PeakKind.Boost || (k == PeakKind.Auto && RealCycle % 2 == 1);
         }
     }
 
@@ -134,7 +135,7 @@ public partial class DynamicPathGenerator
 
     Hazard FeaturedHazard()
     {
-        if (cycleIndex == 0) return Hazard.None;
+        if (RealCycle == 0) return Hazard.None;
         int fixedHazard = difficultyProfile != null ? difficultyProfile.ShapeForCycle(cycleIndex).featured : -1;
         if (fixedHazard >= 0 && fixedHazard <= (int)Hazard.None)
         {
@@ -147,7 +148,7 @@ public partial class DynamicPathGenerator
         Hazard[] rot = obstacleSections
             ? new[] { Hazard.Obstacle, Hazard.Decoy, Hazard.Bridge, Hazard.MultiPlank, Hazard.Mixed }
             : new[] { Hazard.Decoy, Hazard.Bridge, Hazard.MultiPlank, Hazard.Mixed };
-        return rot[(cycleIndex - 1) % rot.Length];
+        return rot[(RealCycle - 1) % rot.Length];
     }
 
     // How likely a hazard is on a BUILD leg, as a multiple of the scene's own chance.
@@ -241,7 +242,7 @@ public partial class DynamicPathGenerator
 
         WaveShape S = P.ShapeForCycle(cycleIndex);
         int doneBuild = Mathf.Max(buildBoostsDone, buildBoostDone ? 1 : 0);
-        if (cycleIndex == 0)
+        if (RealCycle == 0)
         {
             if (!buildBoostDone && pos >= S.onboardingBoost.x && pos <= S.onboardingBoost.x + 1) legs = S.onboardingBoost.y;
         }
@@ -273,7 +274,7 @@ public partial class DynamicPathGenerator
         if (SpecialsOn) MarkSpecialDone();
         if (peak) { peakBoostDone = true; return; }
         buildBoostDone = true;
-        buildBoostsDone = cycleIndex == 0 ? 1 : pendingBuildBoost + 1;
+        buildBoostsDone = RealCycle == 0 ? 1 : pendingBuildBoost + 1;
     }
 
     void OnBoostFinished()
@@ -308,7 +309,7 @@ public partial class DynamicPathGenerator
         bridgeRng ??= new System.Random();
 
         // The opening cycle's PEAK is the first bridge: one plank, taught.
-        if (cycleIndex == 0)
+        if (RealCycle == 0)
         {
             if (!taughtBridge && phase == WavePhase.Peak && pos >= 23 && pos <= 25) { teaching = true; return 1; }
             return 0;
@@ -373,7 +374,7 @@ public partial class DynamicPathGenerator
         if (prev.glide || prev.breather || !hazardPhase || prev.cyclePos < P.ShapeForCycle(prev.cycle).firstHazardLeg) return false;
         if (seg.serial - lastDecoySerial < 2) return false;     // never on adjacent legs
 
-        if (cycleIndex == 0)
+        if (RealCycle == 0)
         {
             // Teaching decoy: the first one sits at the end of a long, easy leg.
             if (taughtDecoy || !P.TeachOpeningDecoy || prev.cyclePos < 10) return false;

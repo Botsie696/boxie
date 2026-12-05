@@ -31,7 +31,7 @@ public partial class DynamicPathGenerator
     {
         if (!portalSquarePaths || seg == null) return;
 
-        Mesh mesh = PortalTileMeshFor();
+        Mesh mesh = IsVerticalObstacleLeg315(seg) && verticalEdgeLining315 > 0f ? VerticalTileMesh315() : PortalTileMeshFor();   // 3.15: edge lining
         Material mat = PortalTileMaterial();
         if (mesh == null || mat == null) return;
 

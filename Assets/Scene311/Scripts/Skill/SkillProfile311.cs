@@ -94,7 +94,7 @@ public class SkillProfile311 : MonoBehaviour
     {
         TierMods311 m = Model.ModsFor(checkpoint, out float tier, out int mercy);
         if (Adaptive311.Filter != null) { m = Adaptive311.Filter(checkpoint, m); tier = m.tier; }   // 3.12 difficulty modes
-        Adaptive311.Apply(m);
+        Adaptive311.Apply(m, checkpoint);
         AppliedCheckpoint = checkpoint;
         AppliedTier = tier;
         AppliedMercy = mercy;
@@ -106,9 +106,13 @@ public class SkillProfile311 : MonoBehaviour
     void OnTap(int dir)
     {
         float now = Time.time;
-        if (firstTap < 0f) { firstTap = now; Model.NoteReaction(now - legLanded); }
+        if (firstTap < 0f) { firstTap = now; if (!SwipeRun) Model.NoteReaction(now - legLanded); }
         lastTap = now;
     }
+
+    // Swipe controls: the per-leg skill rating learns from TAP play only (a swipe is recognised later, so its reactions and
+    // margins would drag the tap rating down). Auto learns the swipe player's level separately (AutoDifficulty312.swipeAdjust).
+    bool SwipeRun => runner != null && runner.SwipeControls;
 
     void OnRescued(CubeRailRunner.RescueInfo info) { rescued = true; Model.S.rescues++; Model.S.closeCalls++; dirty = true; }
     void OnShield(bool obstacle) { shielded = true; Model.S.shieldSaves++; dirty = true; }
@@ -180,14 +184,15 @@ public class SkillProfile311 : MonoBehaviour
     void EndLeg(DynamicPathGenerator.Segment s, float result)
     {
         if (s.portalRole == 2 || s.cubes.Count == 0) return;   // the runway out of a door asks nothing
-        if (s.taps > 0 && lastTap > 0f)
+        bool learn = !SwipeRun;   // swipe legs are reported (LegDone) but never move the tap rating
+        if (learn && s.taps > 0 && lastTap > 0f)
         {
             // margin: the corner deadline minus the last tap (seconds; < 0 = late)
             float deadline = legLanded + s.seconds - (gen.difficultyProfile != null ? gen.difficultyProfile.cornerDeadline : 0.03f);
             Model.NoteMargin(deadline - lastTap);
         }
         float slack = s.floorSeconds > 0f ? s.seconds - s.floorSeconds : 0.3f;
-        Model.OnLeg(FeatureMask(s), Mathf.Max(0, s.cost), slack, result);
+        if (learn) Model.OnLeg(FeatureMask(s), Mathf.Max(0, s.cost), slack, result);
         LegDone?.Invoke(s, result);
         dirty = true;
     }

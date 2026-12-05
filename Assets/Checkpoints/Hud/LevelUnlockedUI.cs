@@ -24,6 +24,8 @@ public class LevelUnlockedUI : MonoBehaviour
     int celebrated;
     bool panelWas;
     Coroutine seq;
+    /// <summary>The unlock celebration is playing (the 3.15 death screen holds its toast until it is done).</summary>
+    public bool Busy => seq != null;
     int rewardCoins = SaveSystem.LevelUnlockReward;
     CoinCounterUI coinUI;
 
@@ -178,7 +180,7 @@ public class LevelUnlockedUI : MonoBehaviour
         }
         Burst(new Vector2(0f, -58f), Color.Lerp(accent, Color.white, 0.4f));
 
-        // 3b  the level reward: a gold pill under the card pops in, "+10,000" rolls up with the coin ticking, the "COINS"
+        // 3b  the level reward: a gold pill under the card pops in, "+5,000" rolls up with the coin ticking, the "COINS"
         // stamp lands and a fountain of coins streams up into the coin counter
         var rewardR = ChUI.Rect(b, "Reward");
         ChUI.Place(rewardR, new Vector2(0f, -268f), new Vector2(560f, 110f));

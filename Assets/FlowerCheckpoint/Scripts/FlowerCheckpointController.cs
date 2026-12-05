@@ -34,6 +34,8 @@ public class FlowerCheckpointController : MonoBehaviour
     public bool alwaysFlower;
     [Tooltip("Portal whose runway out starts the flower level (hanging vines are made from its leg on). 3.10: 5.")]
     public int flowerPortal = 5;
+    // where the running set placed the level made at flowerPortal (start-level A/B group B: one earlier; else the same)
+    int FlowerPortalNow => CheckpointSet.PositionOfSlot(flowerPortal + 1) - 1;
 
     [Header("References (found when empty)")]
     public LookTransitionDirector director;
@@ -534,7 +536,7 @@ public class FlowerCheckpointController : MonoBehaviour
     {
         if (alwaysFlower) return true;
         if (pathGen == null) return false;
-        return serial >= pathGen.CheckpointLeg(flowerPortal) && serial < pathGen.CheckpointLeg(flowerPortal + 1);
+        return serial >= pathGen.CheckpointLeg(FlowerPortalNow) && serial < pathGen.CheckpointLeg(FlowerPortalNow + 1);
     }
 
     void ScanVines()

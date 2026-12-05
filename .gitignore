@@ -46,3 +46,22 @@ Thumbs.db
 # Creepwood Carnival asset pack (excluded from backup by choice)
 /Assets/MeshingunStudio/
 /Assets/MeshingunStudio.meta
+
+# Store screenshots / preview videos and their recording cache (outside Assets, never shipped or backed up)
+/StoreMedia/
+
+# Remote Config tool: service account key, publish copies, editor test values (never backed up)
+/RemoteConfig/secrets/*
+!/RemoteConfig/secrets/README.txt
+/RemoteConfig/history/
+/RemoteConfig/local_override.json
+
+# Blender auto-backups (rewritten on every save)
+*.blend1
+
+# Firebase client config files carry Google API keys, and this GitHub repo is PUBLIC
+# (Assets/ServiceKeys/README.md: commit them only to a private repo). They stay on this machine.
+/Assets/ServiceKeys/Firebase/Android/google-services.json
+/Assets/ServiceKeys/Firebase/Android/google-services.json.meta
+/Assets/ServiceKeys/Firebase/iOS/GoogleService-Info.plist
+/Assets/ServiceKeys/Firebase/iOS/GoogleService-Info.plist.meta

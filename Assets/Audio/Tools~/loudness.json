@@ -222,5 +222,13 @@
  "mode_side_loop": {
   "seconds": 4,
   "loud50": -9
+ },
+ "last_death": {
+  "seconds": 1.472,
+  "loud50": -13.3
+ },
+ "last_death_voice": {
+  "seconds": 1.824,
+  "loud50": -8.4
  }
 }

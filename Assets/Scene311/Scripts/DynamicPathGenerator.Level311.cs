@@ -169,7 +169,7 @@ public partial class DynamicPathGenerator
     void EnsureSpecialsPlan311(LevelSpec311 L)
     {
         var P = difficultyProfile as Scene311DifficultyProfile;
-        int level = cycleIndex + 1;
+        int level = RealCycle + 1;   // the real level (start-level A/B group B: one more than the position)
         var items = new List<SpecialSlot>();
 
         // Wave specials: runways, boosts, slow motion (placed below). Level 1 has none.
@@ -191,7 +191,7 @@ public partial class DynamicPathGenerator
 
         // The room inside the waves: from the first leg after the release to a few legs before the finale (a Mild
         // finale has no pattern of its own, so its specials may run on into it).
-        int from = L.releaseEnd + 2;
+        int from = LessonsRoomFromAB(L.releaseEnd + 2);   // start-level A/B group B: after the lessons on its first level
         int to = (L.signature == FinaleSignature311.Mild ? L.exhaleStart : L.finaleStart) - 2;
         int room = Mathf.Max(0, to - from);
         // Legs a special takes plus the clear legs after it (4 to anything; boost to boost 6, see the order below).
@@ -408,10 +408,11 @@ public partial class DynamicPathGenerator
     int runwayStationsNext;
 
     /// <summary>Seconds a runway with `stations` stations needs at the current leg (lead + gaps + tail).</summary>
-    float RunwaySeconds311(int stations, float lead, float tail)
+    float RunwaySeconds311(int stations, float lead, float tail, bool vertical315 = false)
     {
         LevelSpec311 L = L311;
         float gap = difficultyProfile.MinLegSeconds(2, segmentSerial, false) * L.gapFactor * (1f + L.gapJitter * 0.5f) + 0.15f;
+        if (vertical315) gap = VerticalGap315(gap, Mathf.Max(0.5f, LegSpeed(segmentSerial, false)));   // 3.15: room for the wider gaps
         float fence = FenceSpacing * 1.5f * cubeSize / Mathf.Max(0.5f, LegSpeed(segmentSerial, false));
         return lead + tail + Mathf.Max(0, stations - 1) * (gap + fence * 0.5f) + 0.6f;
     }
@@ -444,6 +445,7 @@ public partial class DynamicPathGenerator
         float floor = difficultyProfile.MinLegSeconds(rolls, seg.serial, false);
         float s = floor * L.gapFactor + (slide ? 0.15f : 0f);
         s = Mathf.Max(obstacleLegMinGapSeconds, s);
+        if (IsVerticalObstacleLeg315(seg)) s = VerticalGap315(s, LegSpeed(seg.serial, false));   // 3.15: climbs / dives spaced wider
         return s * (1f + (float)obstacleLegRng.NextDouble() * L.gapJitter);
     }
 

@@ -318,8 +318,8 @@ public static class HeechCubeBuilder
         skin.id = "soul_heech";
         skin.displayName = "Heech";
         skin.tagline = "One eye. All teeth. Zero chill.";
-        skin.rarity = SkinRarity.Legendary;
-        skin.price = 2500;
+        skin.rarity = SkinRarity.Epic;
+        skin.price = 26000;
         skin.mesh = null;
         skin.material = body;
         skin.keepSceneLook = false;
@@ -330,7 +330,7 @@ public static class HeechCubeBuilder
         skin.trailHead = new Color(1f, 0.66f, 0.38f);
         skin.trailMid = new Color(0.95f, 0.42f, 0.24f);
         skin.trailTail = new Color(0.95f, 0.42f, 0.24f, 0f);
-        skin.attachedParticles = null;
+        skin.attachedParticles = CharacterAuras.Build.CharacterAuraBuilder.Find(skin.id);   // its aura (Tools > Characters > Auras), if built
         skin.rollSfx = null;
         skin.landingSquash = 0f;   // the character squashes itself
         skin.deathBurstPrefab = null;

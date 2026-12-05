@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Gloop
   tagline: Nervous. Runs anyway.
   rarity: 0
-  price: 600
+  price: 1000
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: 3b42f61d5b1d88d49a66874b098ce08f, type: 2}
   keepSceneLook: 0
@@ -27,7 +27,7 @@ MonoBehaviour:
   trailHead: {r: 0.7, g: 0.9, b: 0.4, a: 1}
   trailMid: {r: 0.5, g: 0.32, b: 0.72, a: 1}
   trailTail: {r: 0.5, g: 0.32, b: 0.72, a: 0}
-  attachedParticles: {fileID: 0}
+  attachedParticles: {fileID: 7656619116257762913, guid: 233e36a15d319a746ae731311f8bd196, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0
   deathBurstPrefab: {fileID: 0}

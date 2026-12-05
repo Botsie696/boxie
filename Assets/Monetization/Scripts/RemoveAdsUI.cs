@@ -3,9 +3,9 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// Journey menu: a "NO ADS" pill on the bottom bar (left, level with the difficulty pill), opening the Remove Ads sheet.
-// Added at runtime (like DifficultyMenuUI312) so JourneyMenuController.cs is untouched. After the purchase the pill
-// reads "AD-FREE" and still opens the sheet (thanks + restore + debug tools).
+// A "NO ADS" pill on a menu's bottom bar, opening the Remove Ads sheet; added at runtime. The journey menu now builds
+// its own NO ADS slot in its navigation bar (an object named "RemoveAds" under "BottomBar"): then this adds nothing.
+// After the purchase the pill reads "AD-FREE" and still opens the sheet (thanks + restore + debug tools).
 public class RemoveAdsMenuButton : MonoBehaviour
 {
     const string MenuSceneName = "JourneyMenu";
@@ -43,13 +43,16 @@ public class RemoveAdsMenuButton : MonoBehaviour
         if (menu == null) return;
         Transform bar = Find(menu.transform, "BottomBar");
         if (bar == null) return;
+        // the journey menu's navigation bar has its own NO ADS slot (named "RemoveAds", opens RemoveAdsSheet): add nothing
+        if (Find(bar, "RemoveAds") != null) { enabled = false; return; }
 
         pill = MainMenuController.NewImage(bar, "RemoveAds", MenuIcons.Pill, new Color(0.035f, 0.05f, 0.11f, 0.8f));
         pill.type = Image.Type.Sliced;
         pill.pixelsPerUnitMultiplier = 32f / 40f;
         pill.raycastTarget = true;
-        // bottom-left, same height as the difficulty pill (centre, 480 wide) - clear of it on a 1080-wide canvas
-        MainMenuController.Place(pill.rectTransform, new Vector2(0f, 0f), new Vector2(44f, 218f), new Vector2(226f, 78f), new Vector2(0f, 0f));
+        // bottom-right (over ENDLESS), same height as the difficulty pill (centre, 480 wide) - clear of it and of the
+        // challenges button (bottom-left) on the 1080-wide canvas
+        MainMenuController.Place(pill.rectTransform, new Vector2(1f, 0f), new Vector2(-40f, 231f), new Vector2(226f, 78f), new Vector2(1f, 0f));
         var btn = pill.gameObject.AddComponent<Button>();
         btn.targetGraphic = pill;
         pill.gameObject.AddComponent<PressScale>();
@@ -76,6 +79,9 @@ public class RemoveAdsMenuButton : MonoBehaviour
         MainMenuController.Place(label.rectTransform, new Vector2(0f, 0.5f), new Vector2(76f, 0f), new Vector2(140f, 60f), new Vector2(0f, 0.5f));
         label.characterSpacing = 6f;
         label.textWrappingMode = TextWrappingModes.NoWrap;
+        label.enableAutoSizing = true;   // "AD-FREE" is wider than "NO ADS": shrink to fit, never past the pill's edge
+        label.fontSizeMin = 20f;
+        label.fontSizeMax = 28f;
 
         Ads.RemovedChanged += Refresh;
         Refresh();

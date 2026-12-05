@@ -1,0 +1,27 @@
+{
+  "name": "Frizz",
+  "fbx": "frizz.fbx",
+  "tris": 10552,
+  "verts": 5372,
+  "bones": 62,
+  "hair_chains": 18,
+  "eye_bones": [
+    "Eye"
+  ],
+  "swivel": "EyeSwivel",
+  "lid_bones": [
+    "Lid_Lower",
+    "Lid_Upper"
+  ],
+  "eye_look_max_deg": {
+    "side": 14,
+    "up": 10,
+    "down": 14
+  },
+  "textures": {
+    "albedo": "Textures/Frizz_BaseColor.png",
+    "mask": "Textures/Frizz_Mask.png"
+  },
+  "design": "hot-pink fluffball under a towering cotton-candy afro; the eye rolls round its round body to find you.",
+  "notes": "Body around the 1x1x1 runner cube, centred, faces Unity +Z. EyeSwivel carries eyeball + lids and is turned toward the camera by LivelyEye; Hair_NN_1..3 = wind (CubeCharacterControl) + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend, .claude/skills/blender-character-tuner/scripts/lively_*.py"
+}

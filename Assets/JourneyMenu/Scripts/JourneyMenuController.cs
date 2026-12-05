@@ -13,13 +13,23 @@ using UnityEngine.UI;
 ///              node on a winding path of "cube dots" (the game's blocks seen from above). Cleared and current levels are
 ///              live windows onto their worlds (MenuDioramaRig: the first legs a real run lays there). The current level is
 ///              bigger, ringed by a turning portal rim, with the player's character as a map pin above it.
-///   Next       the next level sits under a thin veil of fog: you can see its world, darkened, behind a lock, with a gold
-///              arc and lit dots showing how far into the current level you have got (JourneyProgress.Furthest, recorded in
-///              the game scene). Above it the clouds are thick: unexplored levels show only "?" (curiosity gap, fog of war).
-///   Dock       PLAY (the latest level, one tap), SHOP (the equipped character), ENDLESS (the latest level, forever),
-///              CHALLENGES above SHOP. Top bar: BLOOP (with eyes), best score, coins, diamonds, settings, % explored.
-///   Card       tap a level: a card rises with its live world, name, state and endless best; PLAY / ENDLESS, or for a locked
-///              level what opens it and how close you are.
+///   Next       the next level is the goal, and looks like a prize, not a disabled button: bigger than the levels around
+///              it, its world seen clearly through glass behind a gold padlock, in a clearing of the fog's veil, a slow
+///              sunburst behind it, its reward above it. A gold arc, lit dots and cracks in the lock (one per quarter) show
+///              how far your best run got into the current level (JourneyProgress.Furthest, recorded in the game scene); the
+///              closer it got, the livelier it gets (goal gradient). Words never say "% to go" (runs do not resume - a bare
+///              62% read as a save point): the record flag says "BEST 62%", the next level's line "NEXT WORLD" / "SO CLOSE!"
+///              (75%+), the card's bar "BEST 62%" with a tick, a better run "NEW BEST · 70%". Every few seconds a glint crosses its glass, the lock wiggles and
+///              a light runs along the trail into it. The level after it stays quiet under the veil; further on the clouds
+///              are thick: unexplored levels show only "?" (curiosity gap, fog of war).
+///   Dock       a floating navigation bar: PLAY (the latest level, one tap) is a raised gold disc in its middle with a
+///              "LEVEL 6" ribbon (what it plays); SHOP (the equipped character) and NO ADS on the left, CHALLENGES and
+///              SETTINGS on the right (ENDLESS is built but hidden: showEndlessButton). DIFFICULTY is in Settings. Top bar:
+///              BLOOP (with eyes), best score, stars, coins, diamonds, "?" (how to play), % explored.
+///   Endless    from level 2 on (a new player's map asks one thing: PLAY): your level has an "∞ ENDLESS" pill under its
+///              name, cleared levels a small ∞ chip; a one-time tip explains it the first time it shows. Stars too.
+///   Card       hold a level (a ring fills round it as you hold): a card rises with its live world, name, state and
+///              endless best; PLAY / ENDLESS, or for a locked level what opens it and how close you are. Tap = play.
 ///   Moments    a new level since the last visit: the pin walks the dots to it, the lock shatters, the fog rolls back, the
 ///              level reward flies into the coin pill. New progress: the new dots light one by one.
 ///   Launch     the level's world irises open from its node into the full screen, then 3.12 loads at that level.
@@ -62,7 +72,12 @@ public class JourneyMenuController : MainMenuController
     public float bandEdgeSoftness = 14f;
     [Tooltip("Art brightness under the nodes (lower = calmer map, more readable).")]
     [Range(0.2f, 1f)] public float artBrightness = 0.74f;
+    [Tooltip("Height of the bottom bar's zone (its bar + the raised PLAY): the map's open area starts above it.")]
     public float dockHeight = 250f;
+    [Tooltip("Show ENDLESS in the bottom bar (outer right slot). Off for now: endless is still one tap away on a level's card.")]
+    public bool showEndlessButton = false;
+    [Tooltip("SETTINGS sits in the bottom bar next to CHALLENGES (outer right slot). Off = the old gear in the top bar.")]
+    public bool settingsInNavBar = true;
     [Tooltip("Size of each level's live world (render target, reference px) and its render scale.")]
     public Vector2 previewPixels = new Vector2(1000f, 560f);
     [Range(0.25f, 1f)] public float previewRenderScale = 0.62f;
@@ -73,6 +88,24 @@ public class JourneyMenuController : MainMenuController
     public float dotStepSeconds = 0.05f;
     [Tooltip("Seconds the fog takes to roll back one level.")]
     public float revealSeconds = 1.25f;
+    [Tooltip("This many or more levels unlocked since the last visit: the walk to each one runs fast (no coin burst per " +
+             "level), then ONE banner and ONE big bonus - all their level rewards together - at the end.")]
+    [Min(2)] public int rushFromLevels = 2;
+    [Tooltip("How much faster the walk runs in a multi-level unlock (times).")]
+    [Range(1f, 5f)] public float rushSpeed = 3f;
+
+    [Header("Next level: the goal")]
+    [Tooltip("Size of the next (locked) level's node: bigger than the levels around it, smaller than yours. It is where you " +
+             "are going, so it should read right after your own level.")]
+    public float nextNodeSize = 146f;
+    [Tooltip("How dark the next level's world is inside its locked node (0 = clear glass; the old look was 0.42). Low = " +
+             "players see what is waiting for them.")]
+    [Range(0f, 0.6f)] public float nextTint = 0.14f;
+    [Tooltip("Seconds between the next level's 'look at me' beats (a glint crosses its glass, its lock wiggles). Up to " +
+             "45% shorter as you get closer.")]
+    [Min(1f)] public float nextTeaseEvery = 3.4f;
+    [Tooltip("How much the fog's veil thins around the next level (0 = none, 1 = clear): light on the next world.")]
+    [Range(0f, 1f)] public float nextClearing = 0.75f;
 
     [Header("Journey colours")]
     public Color mapInk = new Color(0.025f, 0.035f, 0.08f, 1f);
@@ -110,7 +143,26 @@ public class JourneyMenuController : MainMenuController
         public Image[] stars;
         public int starsShown;
         public float starPop;
+        // 3.15: the level's ENDLESS, one tap from the map - a small infinity chip beside the number tag (child of rt, over the hit)
+        public RectTransform endless;
+        public Vector2 endlessHome;
+        public bool endlessLeft;
+        // 12-05: your level's ENDLESS says its name - a labelled pill under its name and line (the small chips beside the
+        // cleared levels' tags mean the same thing; this one teaches it)
+        public RectTransform endlessPill;
+        // a ring that fills while a level is held (holding opens its card): you see the hold coming, so you find it
+        public Image holdRing;
+        public readonly System.Collections.Generic.List<JourneyNodeInput> inputs = new System.Collections.Generic.List<JourneyNodeInput>(2);
         public RectTransform reward;
+        public Vector2 rewardHome;   // where the chip floats (body space): above the node, or nudged clear (RewardSpot)
+        public Vector2 rewardAt;     // where it is now (glides to rewardHome)
+        public bool rewardSnap;
+        // the next level (the goal): a sunburst behind it, a glint across its glass, a sparkle on its lock, and cracks
+        // that spread over the lock as you get closer (they are the lock that shatters when the level opens)
+        public Image rays, shine, glint;
+        public Image[] cracks;
+        public int cracksShown;
+        public float nextK, tease, crackPop;
     }
 
     const float W = 1080f;
@@ -124,7 +176,7 @@ public class JourneyMenuController : MainMenuController
     // journey rail: every level as a tick on a slim line at the right edge, your place, the map's visible window, the finish
     RectTransform railRt, railWindow, railYou, railFill;
     Image[] railTicks;
-    TextMeshProUGUI railYouText;
+    TextMeshProUGUI railYouText, railTotal;
     ScrollRect mapScroll;
     JourneyRegionsGraphic regions;
     JourneyPathGraphic path;
@@ -132,6 +184,11 @@ public class JourneyMenuController : MainMenuController
     Material fogMat, cardFogMat;
     Image headDot;
     RectTransform headDotRt;
+    // a light that runs from the head dot along the rest of the trail into the next level ("this way"), and the
+    // clearing in the fog's veil that follows the next level
+    Image trailSpark;
+    Vector2 clearAt;
+    float clearK;
     Vector2[] dotPos;
     Image[] sparkles;
     float[] sparkleSeed;
@@ -141,6 +198,7 @@ public class JourneyMenuController : MainMenuController
     RectTransform hitLayer;
     // the record flag planted on the trail where your furthest run ended; the ripple where a level's area is pressed
     RectTransform flagRt, flagCloth;
+    float flagClothW = 96f;   // the pennant fits its words ("BEST 62%")
     TextMeshProUGUI flagText;
     Image rippleImg;
     float rippleT = -1f;
@@ -157,10 +215,10 @@ public class JourneyMenuController : MainMenuController
     float pupilRadius, blinkIn = 2.5f, blinkT = -1f;
     Vector2 look;
 
-    // dock
-    RectTransform dock, playRoot, chalRt, recenterRt, endlessDockRt;
-    TextMeshProUGUI playSubText, endlessCap, chalBadgeText, recenterText;
-    Image chalGlow, recenterArrow;
+    // dock: the bottom navigation bar
+    RectTransform dock, navBar, playRoot, chalRt, recenterRt, endlessDockRt;
+    TextMeshProUGUI endlessCap, chalBadgeText, recenterText, noAdsCaption;
+    Image chalGlow, recenterArrow, playGlow, playShine;
     RawImage shopRaw;
     Image shopRingImg;
 
@@ -183,11 +241,15 @@ public class JourneyMenuController : MainMenuController
     Image cardTint, cardLock, cardChip, cardPlayImg;
     TextMeshProUGUI cardNum, cardName, cardChipText, cardInfo, cardPct, cardPlayLabel, cardPlaySub, cardEndlessLabel;
     Image[] cardStars;
+    // 3.15: the DAILY button (rewards calendar + daily challenges) and the REMINDERS row in Settings
+    DailyMenuButton315 dailyButton;
+    System.Action reminderRefresh;
     Node cardNode;
     float sheetK, sheetTarget;
 
     // settings
     RectTransform settingsRt, resetSheet;
+    TextMeshProUGUI diffValue;
 
     // moments
     Image flashImg, cover;
@@ -199,6 +261,14 @@ public class JourneyMenuController : MainMenuController
     CanvasGroup toastGroup;
     TextMeshProUGUI toastText;
     float toastT = -1f;
+
+    // 12-05 final menu pass. Endless (and its stars) shows from level 2 on: a brand-new player sees one thing, PLAY. When
+    // it first shows, a one-time tip points at your level's ENDLESS pill. PLAY carries a "LEVEL 6" ribbon (what it plays).
+    bool endlessOpen;
+    RectTransform tipRt, tipPointer;
+    CanvasGroup tipGroup;
+    // the map keeps its place when the view changes size (a phone's safe area arriving late, a Game view resize, captures)
+    float viewHSeen = -1f, insetSeenB = -1f, insetSeenT = -1f, focusMapY;
 
     bool busy, going;
     float coinsShown, shownGems, coinsPunch, gemPunch, t0;
@@ -212,11 +282,14 @@ public class JourneyMenuController : MainMenuController
         Application.targetFrameRate = 60;
         Time.timeScale = 1f;
         SaveSystem.EnsureLoaded();
+        checkpoints = StartLevelAB.Map(checkpoints);   // start-level A/B group B: the levels without level 1 (StartLevelAB)
+        if (rig != null) rig.checkpoints = StartLevelAB.Map(rig.checkpoints);
         if (checkpoints == null || checkpoints.Count == 0) { Debug.LogError("[Journey] no checkpoint set."); enabled = false; return; }
         count = checkpoints.Count;
         frontier = Mathf.Clamp(SaveSystem.RealHighestCheckpoint, 1, count);
         openTo = Mathf.Clamp(SaveSystem.HighestCheckpoint, 1, count);
         shownFrontier = frontier;
+        endlessOpen = frontier >= 2 || openTo >= 2 || AnyEndlessBest();
 
         if (rig != null)
         {
@@ -232,9 +305,11 @@ public class JourneyMenuController : MainMenuController
         BuildTopBar();
         BuildDock();
         BuildRail();
+        if (Scene315.InBuild) BuildDailyButton();
         BuildCard();
         BuildSettings();
         BuildOverlay();
+        if (Scene315.InBuild) BuildEndlessTip();
 
         // the shop (and anything else written for MainUi) reads these through MainMenuController
         Bind("canvas", cv);
@@ -250,7 +325,85 @@ public class JourneyMenuController : MainMenuController
     void Start()
     {
         t0 = Time.unscaledTime;
+        Report315();
         StartCoroutine(Run());
+    }
+
+    // ------------------------------------------------------------------ 3.15: daily button, challenge GO, reports
+
+    void BuildDailyButton()
+    {
+        // top-left, just under the title bar (where events live in mobile games); the caption says what waits
+        float h = DailyMenuButton315.Disc + 70f;
+        dailyButton = DailyMenuButton315.Create(safeRt, new Vector2(margin + 64f, -(topBarHeight + 4f + h * 0.5f)), titleFont, bodyFont,
+            () => busy || going || Suspended || sheet.gameObject.activeSelf || settingsRt.gameObject.activeSelf || ChallengesPopup.IsOpen
+                  || DifficultyPanel312.IsOpen || CharacterReveal315.IsOpen || ReminderPrompt315.IsOpen,
+            GoFor);
+    }
+
+    void Report315()
+    {
+        if (!Scene315.InBuild || checkpoints == null) return;
+        ChallengeSystem.ReportBest(ChallengeKind.StarsTotal, JourneyStars.Total(checkpoints, count));
+        if (SaveSystem.EquippedSkin != SaveSystem.DefaultSkin) ChallengeSystem.ReportBest(ChallengeKind.EquipSkin, 1);
+        // where the journey stands (the day-3 reminder: "62% of the way to Neon Shore")
+        int lv = Mathf.Clamp(SaveSystem.RealHighestCheckpoint, 1, count);
+        if (lv < count && count > 0)
+        {
+            int a = checkpoints.NominalLeg(lv), b = checkpoints.NominalLeg(lv + 1);
+            int pct = Mathf.Clamp(Mathf.FloorToInt((JourneyProgress.Furthest - a) * 100f / Mathf.Max(1, b - a)), 0, 99);
+            Daily315.NoteJourney(pct, NameOfLevel(lv), NameOfLevel(lv + 1));
+        }
+        else Daily315.NoteJourney(-1, NameOfLevel(lv), "");
+        ChallengeSystem.Commit();
+    }
+
+    bool AnyEndlessBest()
+    {
+        for (int l = 1; l <= count; l++)
+            if (PlayerPrefs.GetInt(EndlessRun.BestKey(GameLaunchRequest.GameScene, l), 0) > 0) return true;
+        return false;
+    }
+
+    /// <summary>Something covers the map (a sheet, a popup, the shop, a launch, the visit's story).</summary>
+    bool Overlaid() => busy || going || Suspended || (sheet != null && sheet.gameObject.activeSelf)
+                       || (settingsRt != null && settingsRt.gameObject.activeSelf) || ChallengesPopup.IsOpen
+                       || DifficultyPanel312.IsOpen || CharacterReveal315.IsOpen || ReminderPrompt315.IsOpen || DailyHub315.IsOpen
+                       || RemoveAdsSheet.IsOpen;
+
+    string NameOfLevel(int level)
+    {
+        if (checkpoints == null || level < 1 || level > checkpoints.checkpoints.Count) return "";
+        CheckpointProfile p = checkpoints.checkpoints[level - 1];
+        return p != null && !string.IsNullOrEmpty(p.displayName) ? p.displayName.ToUpperInvariant() : "LEVEL " + level;
+    }
+
+    /// <summary>A challenge's GO (challenges popup / daily sheet): straight to where it can be done.</summary>
+    void GoFor(ChallengeState c)
+    {
+        if (c == null || going) return;
+        var kind = (ChallengeKind)c.kind;
+        int lv = Mathf.Clamp(frontier, 1, count);
+        switch (kind)
+        {
+            case ChallengeKind.EquipSkin: OpenShop(); return;
+            case ChallengeKind.DailySetsDone:
+                if (Daily315.Unlocked && !DailyHub315.IsOpen) DailyHub315.Open(titleFont, bodyFont, null, GoFor);
+                return;
+            case ChallengeKind.EndlessScoreOnLevel:
+                int el = Mathf.Clamp(c.param, 1, count);
+                Go(IsOpen(nodes[el - 1]) ? el : lv, true, nodes[(IsOpen(nodes[el - 1]) ? el : lv) - 1]);
+                return;
+            case ChallengeKind.EndlessScore: case ChallengeKind.EndlessCoins: case ChallengeKind.EndlessRuns:
+            case ChallengeKind.EndlessScoreLevels: case ChallengeKind.StarsTotal:
+                Go(lv, true, nodes[lv - 1]);
+                return;
+            case ChallengeKind.ClearLevel:
+                int cl = Mathf.Clamp(c.param, 1, count);
+                if (IsOpen(nodes[cl - 1])) lv = cl;
+                break;
+        }
+        Go(lv, false, nodes[lv - 1]);
     }
 
     void OnDestroy()
@@ -259,6 +412,7 @@ public class JourneyMenuController : MainMenuController
         if (cardFogMat != null) Destroy(cardFogMat);
         if (nodes != null) foreach (Node n in nodes) if (n != null && n.bandMat != null) Destroy(n.bandMat);
         foreach (var m in shadowMats.Values) if (m != null) Destroy(m);
+        Ads.RemovedChanged -= RefreshNoAds;
     }
 
     static readonly BindingFlags Priv = BindingFlags.Instance | BindingFlags.NonPublic;
@@ -462,6 +616,11 @@ public class JourneyMenuController : MainMenuController
         headDotRt = headDot.rectTransform;
         headDotRt.anchorMin = headDotRt.anchorMax = Vector2.zero;
         headDotRt.sizeDelta = new Vector2(24f, 24f);
+        trailSpark = NewImage(pathRt, "TrailSpark", ChallengeIcons.Glow, new Color(1f, 1f, 1f, 0f));
+        trailSpark.raycastTarget = false;
+        trailSpark.rectTransform.anchorMin = trailSpark.rectTransform.anchorMax = Vector2.zero;
+        trailSpark.rectTransform.sizeDelta = new Vector2(58f, 58f);
+        trailSpark.enabled = false;
 
         // ---- each level's whole band is its button (under the nodes, which keep their own) ----
         hitLayer = Layer("Areas");
@@ -525,6 +684,7 @@ public class JourneyMenuController : MainMenuController
 
     void WireInput(JourneyNodeInput input, Node n, bool area)
     {
+        n.inputs.Add(input);
         input.down = () =>
         {
             n.flingAtDown = mapScroll != null && mapScroll.velocity.sqrMagnitude > 260f * 260f;
@@ -662,7 +822,7 @@ public class JourneyMenuController : MainMenuController
         for (int i = 0; i < count; i++)
         {
             Node n = nodes[i];
-            var tex = Resources.Load<Texture2D>(postcardFolder + "/Level_" + n.index.ToString("00"));
+            var tex = Resources.Load<Texture2D>(postcardFolder + "/Level_" + StartLevelAB.ArtLevel(n.index).ToString("00"));   // B: the level made for it
             if (tex == null) continue;
             float seamTop = SeamAbove(n), seamBottom = SeamBelow(n);
             float above = sh != null ? wander * 1.9f + soft * 6f : 0f;   // room for the edge to wander and wash
@@ -691,10 +851,11 @@ public class JourneyMenuController : MainMenuController
         }
     }
 
-    // Light: your level's world glows, explored ones are calmer, the coming ones dimmer (they also sit under the veil).
+    // Light: your level's world glows, the next one (the goal, in a clearing of the veil) nearly as much, explored ones
+    // are calmer, the one after next dimmer.
     Color ArtColor(Node n)
     {
-        float k = n.state == State.Current ? 1f : n.state == State.Cleared || n.state == State.Open ? 0.8f : n.state == State.Next ? 0.75f : 0.62f;
+        float k = n.state == State.Current ? 1f : n.state == State.Next ? 0.92f : n.state == State.Cleared || n.state == State.Open ? 0.8f : 0.62f;
         float b = artBrightness * k * (1f + 0.24f * Smooth(n.areaPress));   // a pressed area lights up
         return new Color(b, b, b, n.artAlpha);
     }
@@ -706,8 +867,8 @@ public class JourneyMenuController : MainMenuController
             case State.Current: return 1f;
             case State.Cleared:
             case State.Open: return 0.9f;
-            case State.Next: return 0.85f;
-            case State.Soon: return 0.7f;
+            case State.Next: return 0.96f;
+            case State.Soon: return 0.62f;
             default: return 0f;
         }
     }
@@ -833,6 +994,12 @@ public class JourneyMenuController : MainMenuController
         n.body = NewRect(n.rt, "Body");
         Place(n.body, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(B, B), new Vector2(0.5f, 0.5f));
 
+        // the next level only: a slow sunburst behind it (the prize ahead)
+        n.rays = NewImage(n.body, "Rays", JourneyIcons.Rays, new Color(good.r, good.g, good.b, 0f));
+        Place(n.rays.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(B * 2.4f, B * 2.4f), new Vector2(0.5f, 0.5f));
+        n.rays.raycastTarget = false;
+        n.rays.gameObject.SetActive(false);
+
         n.halo = NewImage(n.body, "Halo", ChallengeIcons.Glow, new Color(n.accent.r, n.accent.g, n.accent.b, 0f));
         Place(n.halo.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(B * 2.5f, B * 2.5f), new Vector2(0.5f, 0.5f));
         n.halo.raycastTarget = false;
@@ -873,7 +1040,7 @@ public class JourneyMenuController : MainMenuController
         else
         {
             // no live world for this level (e.g. Ocean Drive, not in MenuSlices): its baked postcard, not a flat colour
-            n.still = Resources.Load<Texture2D>(postcardFolder + "/Level_" + n.index.ToString("00"));
+            n.still = Resources.Load<Texture2D>(postcardFolder + "/Level_" + StartLevelAB.ArtLevel(n.index).ToString("00"));   // B: the level made for it
             if (n.still != null)
             {
                 n.view.texture = n.still;
@@ -884,6 +1051,12 @@ public class JourneyMenuController : MainMenuController
         n.tint = NewImage(n.disc.rectTransform, "Tint", null, new Color(0.02f, 0.03f, 0.08f, 0f));
         Stretch(n.tint.rectTransform);
         n.tint.raycastTarget = false;
+        // the next level only: now and then a glint crosses its glass (clipped by the disc's mask)
+        n.shine = NewImage(n.disc.rectTransform, "Glint", JourneyIcons.Shine, new Color(1f, 1f, 1f, 0f));
+        Place(n.shine.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-B, 0f), new Vector2(B * 0.55f, B * 1.7f), new Vector2(0.5f, 0.5f));
+        n.shine.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -24f);
+        n.shine.raycastTarget = false;
+        n.shine.gameObject.SetActive(false);
         n.mystery = NewText(n.disc.rectTransform, "Mystery", titleFont, B * 0.55f, new Color(1f, 1f, 1f, 0.5f), TextAlignmentOptions.Center);
         Stretch(n.mystery.rectTransform);
         n.mystery.rectTransform.offsetMin = new Vector2(0f, 4f);
@@ -897,10 +1070,35 @@ public class JourneyMenuController : MainMenuController
         n.dash.type = Image.Type.Simple;
         Place(n.dash.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(B * 1.34f, B * 1.34f), new Vector2(0.5f, 0.5f));
         n.dash.raycastTarget = false;
+        n.holdRing = NewImage(n.body, "Hold", JourneyIcons.ThickRing, new Color(1f, 1f, 1f, 0f));
+        n.holdRing.type = Image.Type.Filled;
+        n.holdRing.fillMethod = Image.FillMethod.Radial360;
+        n.holdRing.fillOrigin = (int)Image.Origin360.Top;
+        n.holdRing.fillClockwise = true;
+        n.holdRing.fillAmount = 0f;
+        Place(n.holdRing.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(B + 22f, B + 22f), new Vector2(0.5f, 0.5f));
+        n.holdRing.raycastTarget = false;
 
         n.lockImg = NewImage(n.body, "Lock", MenuIcons.Lock, Color.white);
         Place(n.lockImg.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 6f), new Vector2(B * 0.36f, B * 0.36f), new Vector2(0.5f, 0.5f));
         n.lockImg.raycastTarget = false;
+        var lockShade = n.lockImg.gameObject.AddComponent<UnityEngine.UI.Shadow>();   // reads on a bright world too
+        lockShade.effectColor = new Color(0f, 0f, 0f, 0.5f);
+        lockShade.effectDistance = new Vector2(0f, -3f);
+        // the cracks the progress puts in the next level's lock (one per quarter of the way)
+        n.cracks = new Image[3];
+        for (int c = 0; c < n.cracks.Length; c++)
+        {
+            Image ck = NewImage(n.lockImg.rectTransform, "Crack" + (c + 1), JourneyIcons.LockCrack(c), new Color(ink.r, ink.g, ink.b, 0.92f));
+            Stretch(ck.rectTransform);
+            ck.raycastTarget = false;
+            ck.gameObject.SetActive(false);
+            n.cracks[c] = ck;
+        }
+        n.glint = NewImage(n.body, "Sparkle", ChallengeIcons.Sparkle, new Color(1f, 1f, 1f, 0f));
+        Place(n.glint.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(B * 0.15f, 6f + B * 0.2f), new Vector2(36f, 36f), new Vector2(0.5f, 0.5f));
+        n.glint.raycastTarget = false;
+        n.glint.gameObject.SetActive(false);
 
         n.check = NewImage(n.body, "Cleared", MenuIcons.Round, good);
         Place(n.check.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(B * 0.36f, B * 0.36f), new Vector2(42f, 42f), new Vector2(0.5f, 0.5f));
@@ -923,19 +1121,49 @@ public class JourneyMenuController : MainMenuController
         Place(hit.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(B + 50f, B + 50f), new Vector2(0.5f, 0.5f));
         WireInput(hit.gameObject.AddComponent<JourneyNodeInput>(), n, false);
 
-        // replay goals: three stars over the level (its endless best, JourneyStars)
+        // replay goals: three stars over the level (five in 3.15; its endless best, JourneyStars), on an arc
         n.stars = new Image[JourneyStars.Max];
+        float sMid = (n.stars.Length - 1) * 0.5f;
         for (int s = 0; s < n.stars.Length; s++)
         {
             Image st = NewImage(n.body, "Star" + (s + 1), JourneyIcons.Star, new Color(1f, 1f, 1f, 0.3f));
-            float sx = (s - 1) * 40f, sy = B * 0.5f + (s == 1 ? 38f : 26f), sz = s == 1 ? 38f : 31f;   // clear of the portal rim
+            float o = s - sMid, sx, sy, sz, rot;
+            if (n.stars.Length <= 3) { sx = o * 40f; sy = B * 0.5f + (o == 0f ? 38f : 26f); sz = o == 0f ? 38f : 31f; rot = -o * 14f; }   // clear of the portal rim
+            else { sx = o * 33f; sy = B * 0.5f + 24f + (sMid - Mathf.Abs(o)) * 7f; sz = o == 0f ? 34f : 29f; rot = -o * 12f; }
             Place(st.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(sx, sy), new Vector2(sz, sz), new Vector2(0.5f, 0.5f));
-            st.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -(s - 1) * 14f);
+            st.rectTransform.localRotation = Quaternion.Euler(0f, 0f, rot);
             st.raycastTarget = false;
             n.stars[s] = st;
         }
 
-        // the next level's reward, in sight: "+10,000" on a gold chip over it
+        // 3.15: the level's endless, straight from the map (an infinity chip beside the number tag, away from the label)
+        if (Scene315.InBuild)
+        {
+            // same family as your level's ENDLESS pill: an ice rim (the button's image) round dark glass, an ice infinity
+            Button eb = NewButton(n.rt, "Endless", MenuIcons.Pill, new Color(0.62f, 0.92f, 1f, 0.8f), out n.endless);
+            eb.image.pixelsPerUnitMultiplier = 32f / 21f;
+            Place(n.endless, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(70f, 44f), new Vector2(0.5f, 0.5f));
+            Image eg = NewImage(n.endless, "Body", MenuIcons.Pill, new Color(0.06f, 0.08f, 0.17f, 0.96f));
+            eg.pixelsPerUnitMultiplier = 32f / 19f;
+            Stretch(eg.rectTransform);
+            eg.rectTransform.offsetMin = new Vector2(2.5f, 2.5f); eg.rectTransform.offsetMax = new Vector2(-2.5f, -2.5f);
+            eg.raycastTarget = false;
+            Image ei = NewImage(n.endless, "Icon", MenuIcons.Infinity, new Color(0.62f, 0.92f, 1f, 1f));
+            Place(ei.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(40f, 40f), new Vector2(0.5f, 0.5f));
+            ei.preserveAspect = true;
+            ei.raycastTarget = false;
+            // a touch area a little bigger than the chip (it is small on screen)
+            Image ehit = NewImage(n.endless, "Hit", null, new Color(0f, 0f, 0f, 0f));
+            ehit.rectTransform.anchorMin = Vector2.zero;
+            ehit.rectTransform.anchorMax = Vector2.one;
+            ehit.rectTransform.offsetMin = new Vector2(-14f, -16f);
+            ehit.rectTransform.offsetMax = new Vector2(14f, 10f);
+            Node en = n;
+            eb.onClick.AddListener(() => PlayEndless(en));
+            n.endless.gameObject.SetActive(false);
+        }
+
+        // the next level's reward, in sight: "+5,000" on a gold chip over it
         n.reward = NewRect(n.body, "Reward");
         Place(n.reward, new Vector2(0.5f, 0.5f), new Vector2(0f, B * 0.5f + 34f), new Vector2(176f, 46f), new Vector2(0.5f, 0.5f));
         Image rbg = NewImage(n.reward, "Chip", MenuIcons.Pill, good);
@@ -971,7 +1199,87 @@ public class JourneyMenuController : MainMenuController
         Place(n.sub.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, -4f), new Vector2(340f, 34f), new Vector2(0f, 1f));
         n.sub.characterSpacing = 6f;
         Shadow(n.sub);
+        if (Scene315.InBuild) BuildEndlessPill(n);
         PlaceLabel(n);
+    }
+
+    // The endless way into your level, in words: "∞ ENDLESS" on a glass pill under its name and line, lined up with the text
+    // on the side nearest the node. Ice blue (endless) next to gold (the journey). Only your level shows it (LookOf); the
+    // touch area is bigger than the pill, but stays out of the name.
+    static readonly Color EndlessIce = new Color(0.62f, 0.92f, 1f, 1f);
+    const float PillY = -76f, PillH = 58f;
+
+    void BuildEndlessPill(Node n)
+    {
+        float side = n.labelLeft ? 1f : 0f;
+        // the button's own image is the ice rim; the dark glass body sits inside it (children draw over their parent)
+        Button pb = NewButton(n.label, "Endless", MenuIcons.Pill, new Color(EndlessIce.r, EndlessIce.g, EndlessIce.b, 0.85f), out n.endlessPill);
+        pb.image.pixelsPerUnitMultiplier = 32f / (PillH * 0.5f);
+        var ps = n.endlessPill.GetComponent<PressScale>();
+        if (ps != null) ps.pressed = 0.92f;
+        Image glass = NewImage(n.endlessPill, "Body", MenuIcons.Pill, new Color(0.06f, 0.08f, 0.17f, 0.97f));
+        glass.pixelsPerUnitMultiplier = 32f / (PillH * 0.5f - 3f);
+        Stretch(glass.rectTransform);
+        glass.rectTransform.offsetMin = new Vector2(3f, 3f);
+        glass.rectTransform.offsetMax = new Vector2(-3f, -3f);
+        glass.raycastTarget = false;
+        Image icon = NewImage(n.endlessPill, "Icon", MenuIcons.Infinity, EndlessIce);
+        Place(icon.rectTransform, new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(46f, 46f), new Vector2(0f, 0.5f));
+        icon.preserveAspect = true;
+        icon.raycastTarget = false;
+        var label = NewText(n.endlessPill, "Label", titleFont, 27f, Color.white, TextAlignmentOptions.Left);
+        label.characterSpacing = 3f;
+        label.text = "ENDLESS";
+        label.ForceMeshUpdate();
+        float w = 16f + 46f + 10f + label.preferredWidth + 22f;
+        Place(label.rectTransform, new Vector2(0f, 0.5f), new Vector2(16f + 46f + 10f, 1f), new Vector2(label.preferredWidth + 8f, PillH), new Vector2(0f, 0.5f));
+        Place(n.endlessPill, new Vector2(side, 0.5f), new Vector2(0f, PillY), new Vector2(w, PillH), new Vector2(side, 0.5f));
+        // a thumb-sized touch area (~40 pt tall): below and beside the pill, not up into the name
+        Image hit = NewImage(n.endlessPill, "Hit", null, new Color(0f, 0f, 0f, 0f));
+        hit.rectTransform.anchorMin = Vector2.zero;
+        hit.rectTransform.anchorMax = Vector2.one;
+        hit.rectTransform.offsetMin = new Vector2(-24f, -30f);
+        hit.rectTransform.offsetMax = new Vector2(24f, 8f);
+        Node en = n;
+        pb.onClick.AddListener(() => PlayEndless(en));
+        n.endlessPill.gameObject.SetActive(false);
+    }
+
+    // Your level's pill sits under its name, lined up with the text by the node - unless the record flag stands there
+    // (the trail can leave a level under its name, and early in a level the flag is close): then it slides outward,
+    // still under the name, until it is clear.
+    void PlacePill(bool flag)
+    {
+        Node n = NodeOf(shownFrontier);
+        if (n == null || n.endlessPill == null) return;
+        float shift = 0f;
+        if (flag && PillShown(n))
+        {
+            PlaceLabel(n);   // at its size now (a rebuild can come before the frame that places it)
+            Vector2 a = n.label.anchoredPosition;   // the label's edge by the node (its pivot), map px
+            float w = n.endlessPill.sizeDelta.x, py = a.y + PillY;
+            Rect pr = n.labelLeft ? Rect.MinMaxRect(a.x - w, py - PillH * 0.5f, a.x, py + PillH * 0.5f)
+                                  : Rect.MinMaxRect(a.x, py - PillH * 0.5f, a.x + w, py + PillH * 0.5f);
+            Vector2 f = flagRt.anchoredPosition;
+            bool clothLeft = flagCloth.pivot.x > 0.5f;
+            float cw = flagClothW + 4f;
+            Rect fr = Rect.MinMaxRect(clothLeft ? f.x - cw : f.x - 6f, f.y - 4f, clothLeft ? f.x + 6f : f.x + cw, f.y + FlagPole + 4f);
+            if (fr.xMin < pr.xMax && fr.xMax > pr.xMin && fr.yMin < pr.yMax && fr.yMax > pr.yMin)
+            {
+                shift = n.labelLeft ? pr.xMax - fr.xMin + 14f : fr.xMax - pr.xMin + 14f;
+                float room = n.labelLeft ? pr.xMin - margin : W - margin - 44f - pr.xMax;   // keep it on the map, off the rail
+                shift = Mathf.Clamp(shift, 0f, Mathf.Max(0f, room));
+            }
+        }
+        n.endlessPill.anchoredPosition = new Vector2((n.labelLeft ? -1f : 1f) * shift, PillY);
+    }
+
+    void PlayEndless(Node n)
+    {
+        if (going || !IsOpen(n)) return;   // during the visit's story too: Go skips it, like PLAY
+        if (mapScroll != null && mapScroll.velocity.sqrMagnitude > 260f * 260f) return;   // a tap that stops a fling only stops it
+        EndlessTipDone();
+        Go(n.index, true, n);
     }
 
     void PlaceLabel(Node n)
@@ -999,6 +1307,54 @@ public class JourneyMenuController : MainMenuController
             moteImgs[i] = m;
             moteSeed[i] = Hash(i, 62);
         }
+    }
+
+    // Seconds between the next level's beats: shorter the closer you are (up to 45%).
+    float TeaseEvery(float heat) => Mathf.Max(1.2f, nextTeaseEvery * Mathf.Lerp(1f, 0.55f, heat));
+    float TeaseTravel(float every) => Mathf.Min(1.2f, every * 0.5f);
+
+    // "This way": on the goal's beat a light leaves the head dot (your next step), runs along the rest of the current
+    // stretch, speeding up, and sinks into the next level just as it answers (a pulse, a glint, its lock wiggles).
+    // Leading lines + motion: the eye follows it from where you are to where you are going. It runs on the goal's own
+    // clock (Node.tease, the last TeaseTravel seconds of each beat); quiet during the story and the launch.
+    void UpdateTrailSpark(float dt)
+    {
+        if (trailSpark == null) return;
+        Node goal = NodeOf(shownFrontier + 1);
+        int N = dotsPerLevel;
+        bool on = goal != null && goal.state == State.Next && goal.visible && !busy && !going
+                  && dotPos != null && dotPos.Length >= shownFrontier * N;
+        float every = on ? TeaseEvery(Mathf.Clamp01(shownProgress)) : 1f, travel = TeaseTravel(every);
+        float t0 = on ? goal.tease - (every - travel) : -1f;
+        if (t0 < 0f)
+        {
+            if (trailSpark.enabled) trailSpark.enabled = false;
+            return;
+        }
+        // the points: the head dot (the first unlit one), the dots after it, then the next level's middle
+        int lit = Mathf.Clamp(Mathf.FloorToInt(shownProgress * N + 0.001f), 0, N - 1);
+        int first = (shownFrontier - 1) * N + lit, last = shownFrontier * N - 1;
+        float total = 0f;
+        for (int i = first; i < last; i++) total += Vector2.Distance(dotPos[i], dotPos[i + 1]);
+        total += Vector2.Distance(dotPos[last], goal.pos);
+        float u = Mathf.Clamp01(t0 / travel);
+        float along = total * Mathf.Pow(u, 1.6f);   // easing in: pulled toward the goal
+        Vector2 at = goal.pos;
+        for (int i = first; i <= last; i++)
+        {
+            Vector2 a = dotPos[i], b = i < last ? dotPos[i + 1] : goal.pos;
+            float len = Vector2.Distance(a, b);
+            if (along <= len || i == last) { at = Vector2.Lerp(a, b, len > 0.01f ? Mathf.Clamp01(along / len) : 1f); break; }
+            along -= len;
+        }
+        trailSpark.enabled = true;
+        trailSpark.rectTransform.anchoredPosition = at;
+        float k = Mathf.Sin(u * Mathf.PI);
+        Color c = Color.Lerp(good, Color.white, 0.35f);
+        c.a = 0.95f * Mathf.Min(1f, k * 1.6f);
+        trailSpark.color = c;
+        float s = 0.75f + 0.35f * k;
+        trailSpark.rectTransform.localScale = new Vector3(s, s, 1f);
     }
 
     // Lights of the current world rise slowly around its node, in its own colour (an invitation to go there).
@@ -1109,6 +1465,7 @@ public class JourneyMenuController : MainMenuController
 
         // settings: round glass, right
         Button gear = NewButton(topBarRt, "Settings", MenuIcons.Round, panel, out RectTransform gearRt);
+        gearRt.gameObject.SetActive(!settingsInNavBar);   // moved to the bottom bar, next to CHALLENGES
         Place(gearRt, new Vector2(1f, 1f), new Vector2(-margin, cy), new Vector2(92f, 92f), new Vector2(1f, 0.5f));
         Image gi = NewImage(gearRt, "Icon", MenuIcons.Gear, new Color(1f, 1f, 1f, 0.92f));
         Place(gi.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(50f, 50f), new Vector2(0.5f, 0.5f));
@@ -1119,7 +1476,7 @@ public class JourneyMenuController : MainMenuController
 
         // "?": replay the short tutorial any time (scene 3.13 tutorial, Tut313Replay), same look as the gear, left of it
         Button help = NewButton(topBarRt, "Tutorial", MenuIcons.Round, panel, out RectTransform helpRt);
-        Place(helpRt, new Vector2(1f, 1f), new Vector2(-margin - 92f - 14f, cy), new Vector2(92f, 92f), new Vector2(1f, 0.5f));
+        Place(helpRt, new Vector2(1f, 1f), new Vector2(settingsInNavBar ? -margin : -margin - 92f - 14f, cy), new Vector2(92f, 92f), new Vector2(1f, 0.5f));
         var helpMark = NewText(helpRt, "Mark", titleFont, 58f, new Color(1f, 1f, 1f, 0.92f), TextAlignmentOptions.Center);
         Stretch(helpMark.rectTransform);
         helpMark.rectTransform.offsetMin = new Vector2(0f, 2f);
@@ -1193,36 +1550,95 @@ public class JourneyMenuController : MainMenuController
         }
     }
 
-    // ------------------------------------------------------------------ build: dock
+    // ------------------------------------------------------------------ build: dock (the bottom navigation bar)
+
+    // From fast-to-play mobile menus (one dominant call to action, primary actions in the bottom thumb zone, 3-5 icon slots
+    // with short labels, nothing in the home-indicator strip): a dark floating bar a little above the safe area's bottom.
+    // PLAY is a raised gold disc in the middle (the only gold on the bar, the biggest target; it breathes and a glint crosses
+    // it now and then; a "LEVEL 6" ribbon on the captions' line says what it plays - casual saga maps put the level number
+    // on their main button); SHOP (your character) and NO ADS on the left, CHALLENGES on the right. ENDLESS is
+    // built but hidden (showEndlessButton) - shown, it takes the outer right slot and CHALLENGES the inner one.
+    // Reference px on the 1080-wide canvas (1 px = 0.36 pt on an iPhone): bar 148 tall (53 pt), PLAY 196 (71 pt), slots
+    // 196 wide.
+    const float NavH = 148f, NavLift = 22f, NavInset = 28f;
+    const float PlayD = 212f, PlayRise = 40f, BumpPad = 14f;   // PLAY 212 (was 196, 12-04: a little bigger)
+    const float SlotIcon = 88f, SlotIconY = 91f, CaptionY = 28f;
+    const float PlayGlintEvery = 4.2f;
+    const float PlayArrowLift = 14f;   // the arrow sits a little high: the LEVEL ribbon crosses the disc's bottom
 
     void BuildDock()
     {
-        dock = NewRect(safeRt, "BottomBar");   // DifficultyMenuUI312 hangs its difficulty pill on "BottomBar"
+        dock = NewRect(safeRt, "BottomBar");   // runtime add-ons look for "BottomBar" (RemoveAdsMenuButton, DifficultyMenuUI312)
         dock.anchorMin = new Vector2(0f, 0f);
         dock.anchorMax = new Vector2(1f, 0f);
         dock.pivot = new Vector2(0.5f, 0f);
         dock.sizeDelta = new Vector2(0f, dockHeight);
         dockGroup = dock.gameObject.AddComponent<CanvasGroup>();
-        Image fade = NewImage(dock, "Fade", MenuIcons.Gradient, mapInk);
+        // the map melts into ink behind the bar; below the bar's middle (and down through the home-indicator strip) it is ink
+        float groundTop = NavLift + NavH * 0.4f;
+        Image fade = NewImage(dock, "Fade", MenuIcons.Gradient, new Color(mapInk.r, mapInk.g, mapInk.b, 0.94f));
         fade.rectTransform.anchorMin = Vector2.zero;
-        fade.rectTransform.anchorMax = Vector2.one;
-        fade.rectTransform.offsetMin = new Vector2(0f, 90f);
-        fade.rectTransform.offsetMax = new Vector2(0f, 210f);
+        fade.rectTransform.anchorMax = new Vector2(1f, 0f);
+        fade.rectTransform.offsetMin = new Vector2(0f, groundTop - 2f);
+        fade.rectTransform.offsetMax = new Vector2(0f, dockHeight + 60f);
         fade.raycastTarget = false;
         Image solid = NewImage(dock, "Ground", null, mapInk);
         solid.rectTransform.anchorMin = Vector2.zero;
         solid.rectTransform.anchorMax = new Vector2(1f, 0f);
         solid.rectTransform.offsetMin = new Vector2(0f, -400f);
-        solid.rectTransform.offsetMax = new Vector2(0f, 92f);
-        solid.raycastTarget = true;   // taps on the dock never fall through to a level area
+        solid.rectTransform.offsetMax = new Vector2(0f, groundTop);
+        solid.raycastTarget = true;   // taps under the bar never fall through to a level area
 
-        const float h = 136f, y = 52f;
+        navBar = NewRect(dock, "NavBar");
+        navBar.anchorMin = Vector2.zero;
+        navBar.anchorMax = new Vector2(1f, 0f);
+        navBar.pivot = new Vector2(0.5f, 0f);
+        navBar.offsetMin = new Vector2(NavInset, NavLift);
+        navBar.offsetMax = new Vector2(-NavInset, NavLift + NavH);
+        Vector2 mid = new Vector2(0.5f, 0.5f), bottomMid = new Vector2(0.5f, 0f);
+        float bumpD = PlayD + 2f * BumpPad, playY = NavH * 0.5f + PlayRise;   // bar space: y up from the bar's bottom
+        Color barCol = new Color(0.07f, 0.09f, 0.18f, 1f), rimCol = new Color(1f, 1f, 1f, 0.1f);
+
+        // a soft shadow, a thin light rim round the bar and the bump PLAY sits in, then the body (bar + bump, one shape)
+        Image shade = NewImage(navBar, "Shadow", MenuIcons.SoftPill, new Color(0f, 0f, 0f, 0.5f));
+        shade.rectTransform.anchorMin = Vector2.zero;
+        shade.rectTransform.anchorMax = Vector2.one;
+        shade.rectTransform.offsetMin = new Vector2(-26f, -34f);
+        shade.rectTransform.offsetMax = new Vector2(26f, 10f);
+        shade.raycastTarget = false;
+        Image bumpShade = NewImage(navBar, "BumpShadow", ChallengeIcons.Glow, new Color(0f, 0f, 0f, 0.55f));
+        Place(bumpShade.rectTransform, bottomMid, new Vector2(0f, playY - 4f), new Vector2(bumpD * 1.45f, bumpD * 1.45f), mid);
+        bumpShade.raycastTarget = false;
+        Image rim = NewImage(navBar, "Rim", MenuIcons.Pill, rimCol);
+        rim.pixelsPerUnitMultiplier = 40f / (NavH * 0.5f + 3f);   // border = half the height: round ends
+        Stretch(rim.rectTransform);
+        rim.rectTransform.offsetMin = new Vector2(-3f, -3f);
+        rim.rectTransform.offsetMax = new Vector2(3f, 3f);
+        rim.raycastTarget = false;
+        Image bumpRim = NewImage(navBar, "BumpRim", MenuIcons.Round, rimCol);
+        Place(bumpRim.rectTransform, bottomMid, new Vector2(0f, playY), new Vector2(bumpD + 6f, bumpD + 6f), mid);
+        bumpRim.raycastTarget = false;
+        Image body = NewImage(navBar, "Body", MenuIcons.Pill, barCol);
+        body.pixelsPerUnitMultiplier = 40f / (NavH * 0.5f);
+        Stretch(body.rectTransform);
+        body.raycastTarget = true;
+        Image bump = NewImage(navBar, "Bump", MenuIcons.Round, barCol);
+        Place(bump.rectTransform, bottomMid, new Vector2(0f, playY), new Vector2(bumpD, bumpD), mid);
+        bump.raycastTarget = true;
+
+        // slots: two on the left of the bump, one (two with ENDLESS) on the right
+        float leftA = NavInset, leftB = W * 0.5f - bumpD * 0.5f - 8f;
+        float rightA = W * 0.5f + bumpD * 0.5f + 8f, rightB = W - NavInset;
+        float slotW = (leftB - leftA) * 0.5f;
+        Color discCol = new Color(0.035f, 0.05f, 0.11f, 1f);
 
         // SHOP: the equipped character's portrait in a rarity ring (ShopController paints it through Bind)
-        Button shopBtn = NewButton(dock, "Shop", MenuIcons.Round, new Color(0.06f, 0.08f, 0.16f, 1f), out RectTransform shopRt);
-        Place(shopRt, Vector2.zero, new Vector2(margin, y), new Vector2(h, h), Vector2.zero);
-        Image sm = NewImage(shopRt, "Mask", MenuIcons.Round, Color.white);
-        Place(sm.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(h - 12f, h - 12f), new Vector2(0.5f, 0.5f));
+        RectTransform shopIcon = NavSlot("Shop", Mathf.Lerp(leftA, leftB, 0.25f), slotW, "SHOP", out Button shopBtn, out _);
+        Image sd = NewImage(shopIcon, "Disc", MenuIcons.Round, discCol);
+        Stretch(sd.rectTransform);
+        sd.raycastTarget = false;
+        Image sm = NewImage(shopIcon, "Mask", MenuIcons.Round, Color.white);
+        Place(sm.rectTransform, mid, Vector2.zero, new Vector2(SlotIcon - 10f, SlotIcon - 10f), mid);
         sm.raycastTarget = false;
         sm.gameObject.AddComponent<Mask>().showMaskGraphic = false;
         shopRaw = new GameObject("Icon", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
@@ -1231,77 +1647,71 @@ public class JourneyMenuController : MainMenuController
         shopRaw.texture = MenuIcons.Cube.texture;
         shopRaw.color = new Color(1f, 1f, 1f, 0f);
         shopRaw.raycastTarget = false;
-        shopRingImg = NewImage(shopRt, "Ring", JourneyIcons.ThinRing, good);
+        shopRingImg = NewImage(shopIcon, "Ring", JourneyIcons.ThinRing, good);
         shopRingImg.type = Image.Type.Simple;
         Stretch(shopRingImg.rectTransform);
         shopRingImg.raycastTarget = false;
-        DockTag(shopRt, "SHOP", good, ink, 112f);
         shopBtn.onClick.AddListener(OpenShop);
 
-        // ENDLESS: the latest level's world, forever (its own best)
-        Button endBtn = NewButton(dock, "Endless", MenuIcons.Round, new Color(0.06f, 0.08f, 0.16f, 1f), out endlessDockRt);
-        Place(endlessDockRt, new Vector2(1f, 0f), new Vector2(-margin, y), new Vector2(h, h), new Vector2(1f, 0f));
-        Image er = NewImage(endlessDockRt, "Ring", JourneyIcons.ThinRing, new Color(1f, 1f, 1f, 0.3f));
-        er.type = Image.Type.Simple;
-        Stretch(er.rectTransform);
-        er.raycastTarget = false;
-        Image ei = NewImage(endlessDockRt, "Icon", MenuIcons.Infinity, Color.white);
-        Place(ei.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 8f), new Vector2(76f, 76f), new Vector2(0.5f, 0.5f));
-        ei.raycastTarget = false;
-        endlessCap = DockTag(endlessDockRt, "ENDLESS", new Color(0.06f, 0.08f, 0.16f, 1f), Color.white, 150f);
-        endBtn.onClick.AddListener(() => Go(frontier, true, NodeOf(frontier)));
+        // NO ADS: an "AD" mark struck through, opening the Remove Ads sheet (RemoveAdsMenuButton sees "RemoveAds" here and
+        // adds no pill of its own). Bought: the caption says AD-FREE and the sheet thanks you (restore, debug tools).
+        RectTransform adIcon = NavSlot("RemoveAds", Mathf.Lerp(leftA, leftB, 0.75f), slotW, "NO ADS", out Button adBtn, out noAdsCaption);
+        Image ad0 = NewImage(adIcon, "Disc", MenuIcons.Round, discCol);
+        Stretch(ad0.rectTransform);
+        ad0.raycastTarget = false;
+        Image adRing = NewImage(adIcon, "Ring", JourneyIcons.ThinRing, new Color(1f, 1f, 1f, 0.32f));
+        adRing.type = Image.Type.Simple;
+        Stretch(adRing.rectTransform);
+        adRing.raycastTarget = false;
+        // plain bold letters (the rounded title font's A and D read as "96" this small), struck through by a gold slash
+        // with a dark edge so it stays apart from the letters
+        var adMark = NewText(adIcon, "AD", bodyFont, 32f, Color.white, TextAlignmentOptions.Center);
+        Stretch(adMark.rectTransform);
+        adMark.fontStyle = FontStyles.Bold;
+        adMark.characterSpacing = 2f;
+        adMark.text = "AD";
+        Image slashEdge = NewImage(adIcon, "SlashEdge", MenuIcons.Pill, discCol);
+        slashEdge.pixelsPerUnitMultiplier = 32f / 7f;
+        Place(slashEdge.rectTransform, mid, Vector2.zero, new Vector2(SlotIcon * 0.7f, 14f), mid);
+        slashEdge.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -40f);
+        slashEdge.raycastTarget = false;
+        Image slash = NewImage(adIcon, "Slash", MenuIcons.Pill, good);
+        slash.pixelsPerUnitMultiplier = 32f / 3.5f;
+        Place(slash.rectTransform, mid, Vector2.zero, new Vector2(SlotIcon * 0.66f, 7f), mid);
+        slash.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -40f);
+        slash.raycastTarget = false;
+        adBtn.onClick.AddListener(() =>
+        {
+            if (busy || going || Ads.IsShowing) return;
+            MenuFeedback.Selection();
+            GameAudio.Play(Sfx.UiTap);
+            RemoveAdsSheet.Open();
+        });
+        Ads.RemovedChanged += RefreshNoAds;
+        RefreshNoAds();
 
-        // PLAY: the one gold thing - the latest level, one tap
-        playRoot = NewRect(dock, "PlayRoot");
-        playRoot.anchorMin = new Vector2(0f, 0f);
-        playRoot.anchorMax = new Vector2(1f, 0f);
-        playRoot.pivot = new Vector2(0.5f, 0f);
-        playRoot.offsetMin = new Vector2(margin + h + 22f, y);
-        playRoot.offsetMax = new Vector2(-(margin + h + 22f), y + h);
-        Image glow = NewImage(playRoot, "Glow", MenuIcons.SoftPill, new Color(good.r, good.g, good.b, 0.4f));
-        glow.rectTransform.anchorMin = Vector2.zero;
-        glow.rectTransform.anchorMax = Vector2.one;
-        glow.rectTransform.offsetMin = new Vector2(-28f, -38f);
-        glow.rectTransform.offsetMax = new Vector2(28f, 16f);
-        glow.raycastTarget = false;
-        Button play = NewButton(playRoot, "Play", MenuIcons.Pill, good, out RectTransform face);
-        Stretch(face);
-        face.GetComponent<Image>().pixelsPerUnitMultiplier = 32f / 68f;
-        var ps = face.GetComponent<PressScale>(); if (ps != null) ps.dropPixels = 6f;
-        Image icon = NewImage(face, "Icon", MenuIcons.Play, ink);
-        Place(icon.rectTransform, new Vector2(0f, 0.5f), new Vector2(34f, 0f), new Vector2(54f, 54f), new Vector2(0f, 0.5f));
-        icon.raycastTarget = false;
-        var pl = NewText(face, "Label", titleFont, 62f, ink, TextAlignmentOptions.Center);
-        Place(pl.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(22f, 15f), new Vector2(420f, 76f), new Vector2(0.5f, 0.5f));
-        pl.text = "PLAY";
-        pl.characterSpacing = 6f;
-        playSubText = NewText(face, "Sub", bodyFont, 22f, new Color(ink.r, ink.g, ink.b, 0.78f), TextAlignmentOptions.Center);
-        Place(playSubText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(22f, -33f), new Vector2(420f, 30f), new Vector2(0.5f, 0.5f));
-        playSubText.characterSpacing = 4f;
-        playSubText.enableAutoSizing = true;
-        playSubText.fontSizeMin = 16f;
-        playSubText.fontSizeMax = 22f;
-        play.onClick.AddListener(() => Go(frontier, false, NodeOf(frontier)));
-
-        // CHALLENGES: above SHOP, gold ring and badge (k/5, or "!" for a completion not seen yet)
-        Button chal = NewButton(safeRt, "Challenges", MenuIcons.Round, new Color(0.06f, 0.08f, 0.16f, 0.94f), out chalRt);
-        Place(chalRt, Vector2.zero, new Vector2(margin + h * 0.5f, y + h + 96f), new Vector2(112f, 112f), new Vector2(0.5f, 0.5f));
-        chalGlow = NewImage(chalRt, "Glow", ChallengeIcons.Glow, new Color(1f, 0.8f, 0.3f, 0f));
-        Place(chalGlow.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(240f, 240f), new Vector2(0.5f, 0.5f));
+        // CHALLENGES: gold ring and badge (k/5, or "!" for a completion not seen yet, with a pulsing glow)
+        float chalX = showEndlessButton || settingsInNavBar ? Mathf.Lerp(rightA, rightB, 0.25f) : (rightA + rightB) * 0.5f;
+        RectTransform chalIcon = NavSlot("Challenges", chalX, slotW, "CHALLENGES", out Button chal, out _);
+        chalRt = (RectTransform)chal.transform;
+        chalGlow = NewImage(chalIcon, "Glow", ChallengeIcons.Glow, new Color(1f, 0.8f, 0.3f, 0f));
+        Place(chalGlow.rectTransform, mid, Vector2.zero, new Vector2(SlotIcon * 2.2f, SlotIcon * 2.2f), mid);
         chalGlow.raycastTarget = false;
-        chalGlow.transform.SetAsFirstSibling();
-        Image cr = NewImage(chalRt, "Ring", JourneyIcons.ThinRing, good);
+        Image cd = NewImage(chalIcon, "Disc", MenuIcons.Round, discCol);
+        Stretch(cd.rectTransform);
+        cd.raycastTarget = false;
+        Image cr = NewImage(chalIcon, "Ring", JourneyIcons.ThinRing, good);
         cr.type = Image.Type.Simple;
         Stretch(cr.rectTransform);
         cr.raycastTarget = false;
-        Image cicon = NewImage(chalRt, "Icon", ChallengeIcons.Scroll, good);
-        Place(cicon.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(62f, 62f), new Vector2(0.5f, 0.5f));
+        Image cicon = NewImage(chalIcon, "Icon", ChallengeIcons.Scroll, good);
+        Place(cicon.rectTransform, mid, Vector2.zero, new Vector2(52f, 52f), mid);
         cicon.raycastTarget = false;
-        Image badge = NewImage(chalRt, "Badge", MenuIcons.Pill, good);
-        badge.pixelsPerUnitMultiplier = 32f / 21f;
-        Place(badge.rectTransform, new Vector2(1f, 1f), new Vector2(16f, 8f), new Vector2(70f, 42f), new Vector2(1f, 1f));
+        Image badge = NewImage(chalIcon, "Badge", MenuIcons.Pill, good);
+        badge.pixelsPerUnitMultiplier = 32f / 19f;
+        Place(badge.rectTransform, new Vector2(1f, 1f), new Vector2(24f, 10f), new Vector2(66f, 38f), new Vector2(1f, 1f));
         badge.raycastTarget = false;
-        chalBadgeText = NewText(badge.rectTransform, "Count", titleFont, 26f, ink, TextAlignmentOptions.Center);
+        chalBadgeText = NewText(badge.rectTransform, "Count", titleFont, 24f, ink, TextAlignmentOptions.Center);
         Stretch(chalBadgeText.rectTransform);
         chalBadgeText.rectTransform.offsetMin = new Vector2(0f, 2f);
         chal.onClick.AddListener(() =>
@@ -1309,14 +1719,110 @@ public class JourneyMenuController : MainMenuController
             if (busy || going) return;
             MenuFeedback.Selection();
             GameAudio.Play(Sfx.UiTap);
-            ChallengesPopup.Open(titleFont, bodyFont, RefreshChallenges);
+            Report315();
+            ChallengesPopup.Open(titleFont, bodyFont, RefreshChallenges, Scene315.InBuild ? GoFor : (System.Action<ChallengeState>)null);
         });
         RefreshChallenges();
 
-        // back-to-you chip: shows when the current level is off screen
+        // SETTINGS: a gear next to CHALLENGES (outer right slot; ENDLESS, if ever shown, would share it - settings wins)
+        if (settingsInNavBar)
+        {
+            RectTransform setIcon = NavSlot("SettingsSlot", Mathf.Lerp(rightA, rightB, 0.75f), slotW, "SETTINGS", out Button setBtn, out _);
+            Image sd0 = NewImage(setIcon, "Disc", MenuIcons.Round, discCol);
+            Stretch(sd0.rectTransform);
+            sd0.raycastTarget = false;
+            Image sr0 = NewImage(setIcon, "Ring", JourneyIcons.ThinRing, new Color(1f, 1f, 1f, 0.32f));
+            sr0.type = Image.Type.Simple;
+            Stretch(sr0.rectTransform);
+            sr0.raycastTarget = false;
+            Image sg0 = NewImage(setIcon, "Icon", MenuIcons.Gear, new Color(1f, 1f, 1f, 0.92f));
+            Place(sg0.rectTransform, mid, Vector2.zero, new Vector2(50f, 50f), mid);
+            sg0.raycastTarget = false;
+            setBtn.onClick.AddListener(() =>
+            {
+                if (busy || going) return;
+                MenuFeedback.Selection();
+                GameAudio.Play(Sfx.UiTap);
+                ShowSettings(true);
+            });
+        }
+
+        // ENDLESS (hidden for now, kept): the latest level's world, forever; the caption shows its best
+        RectTransform endIcon = NavSlot("Endless", Mathf.Lerp(rightA, rightB, 0.75f), slotW, "ENDLESS", out Button endBtn, out endlessCap);
+        endlessDockRt = (RectTransform)endBtn.transform;
+        Image ed = NewImage(endIcon, "Disc", MenuIcons.Round, discCol);
+        Stretch(ed.rectTransform);
+        ed.raycastTarget = false;
+        Image er = NewImage(endIcon, "Ring", JourneyIcons.ThinRing, new Color(1f, 1f, 1f, 0.3f));
+        er.type = Image.Type.Simple;
+        Stretch(er.rectTransform);
+        er.raycastTarget = false;
+        Image ei = NewImage(endIcon, "Icon", MenuIcons.Infinity, Color.white);
+        Place(ei.rectTransform, mid, Vector2.zero, new Vector2(58f, 58f), mid);
+        ei.raycastTarget = false;
+        endBtn.onClick.AddListener(() => Go(frontier, true, NodeOf(frontier)));
+        endlessDockRt.gameObject.SetActive(showEndlessButton && !settingsInNavBar);
+
+        // PLAY: the one gold thing - the latest level, one tap. A disc with a darker gold rim, lit from above, in the bump
+        playRoot = NewRect(navBar, "PlayRoot");
+        Place(playRoot, bottomMid, new Vector2(0f, playY), new Vector2(PlayD, PlayD), mid);
+        playGlow = NewImage(playRoot, "Glow", ChallengeIcons.Glow, new Color(good.r, good.g, good.b, 0.3f));
+        Place(playGlow.rectTransform, mid, Vector2.zero, new Vector2(PlayD * 1.7f, PlayD * 1.7f), mid);
+        playGlow.raycastTarget = false;
+        Button play = NewButton(playRoot, "Play", MenuIcons.Round, new Color(0.8f, 0.5f, 0.1f, 1f), out RectTransform face);
+        Stretch(face);
+        var ps = face.GetComponent<PressScale>();
+        if (ps != null) { ps.pressed = 0.93f; ps.dropPixels = 5f; }
+        Image top = NewImage(face, "Face", MenuIcons.Round, good);
+        Place(top.rectTransform, mid, new Vector2(0f, 3f), new Vector2(PlayD - 12f, PlayD - 12f), mid);
+        top.raycastTarget = false;
+        top.gameObject.AddComponent<Mask>().showMaskGraphic = true;   // the light and the glint stay on the disc
+        Image lit = NewImage(top.rectTransform, "Light", ChallengeIcons.Glow, new Color(1f, 0.98f, 0.88f, 0.5f));
+        Place(lit.rectTransform, mid, new Vector2(0f, PlayD * 0.3f), new Vector2(PlayD * 1.1f, PlayD * 0.72f), mid);
+        lit.raycastTarget = false;
+        playShine = NewImage(top.rectTransform, "Glint", JourneyIcons.Shine, new Color(1f, 1f, 1f, 0f));
+        Place(playShine.rectTransform, mid, new Vector2(-PlayD, 0f), new Vector2(PlayD * 0.42f, PlayD * 1.5f), mid);
+        playShine.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -24f);
+        playShine.raycastTarget = false;
+        Image icon = NewImage(top.rectTransform, "Icon", JourneyIcons.PlayArrow, ink);
+        Place(icon.rectTransform, mid, new Vector2(0f, PlayArrowLift), new Vector2(PlayD * 0.5f, PlayD * 0.5f), mid);
+        icon.raycastTarget = false;
+        Image playHit = NewImage(face, "Hit", null, new Color(0f, 0f, 0f, 0f));   // a little bigger than the disc
+        Place(playHit.rectTransform, mid, Vector2.zero, new Vector2(PlayD + 36f, PlayD + 36f), mid);
+        play.onClick.AddListener(() => Go(frontier, false, NodeOf(frontier)));
+
+        // what PLAY plays, on a ribbon across the bottom of the disc ("LEVEL 6": the node's own number tag, at hand).
+        // It sits on the captions' line, so the bar reads SHOP · NO ADS · LEVEL 6 · CHALLENGES · SETTINGS.
+        RectTransform ribbon = NewRect(face, "LevelRibbon");
+        Image rShade = NewImage(ribbon, "Shade", MenuIcons.Pill, new Color(0f, 0f, 0f, 0.35f));
+        rShade.pixelsPerUnitMultiplier = 32f / 22f;
+        Stretch(rShade.rectTransform);
+        rShade.rectTransform.offsetMin = new Vector2(-2f, -6f);
+        rShade.rectTransform.offsetMax = new Vector2(2f, 0f);
+        rShade.raycastTarget = false;
+        Image rRim = NewImage(ribbon, "Rim", MenuIcons.Pill, new Color(0.55f, 0.33f, 0.05f, 1f));
+        rRim.pixelsPerUnitMultiplier = 32f / 22f;
+        Stretch(rRim.rectTransform);
+        rRim.raycastTarget = false;
+        Image rBody = NewImage(ribbon, "Body", MenuIcons.Pill, barCol);
+        rBody.pixelsPerUnitMultiplier = 32f / 19f;
+        Stretch(rBody.rectTransform);
+        rBody.rectTransform.offsetMin = new Vector2(3f, 3f);
+        rBody.rectTransform.offsetMax = new Vector2(-3f, -3f);
+        rBody.raycastTarget = false;
+        var rText = NewText(ribbon, "Label", titleFont, 26f, good, TextAlignmentOptions.Center);
+        Stretch(rText.rectTransform);
+        rText.rectTransform.offsetMin = new Vector2(0f, 2f);
+        rText.characterSpacing = 3f;
+        rText.text = "LEVEL " + frontier;
+        rText.ForceMeshUpdate();
+        // the ribbon's middle on the captions' line (bar space CaptionY), in the face's space (centred at playY)
+        Place(ribbon, mid, new Vector2(0f, CaptionY - playY + 2f), new Vector2(rText.preferredWidth + 40f, 44f), mid);
+
+        // back-to-you chip: shows when the current level is off screen - centred above the raised PLAY
         Button rc = NewButton(safeRt, "Recenter", MenuIcons.Pill, new Color(0.06f, 0.08f, 0.16f, 0.96f), out recenterRt);
         rc.image.pixelsPerUnitMultiplier = 32f / 30f;
-        Place(recenterRt, new Vector2(1f, 0f), new Vector2(-margin, y + h + 70f), new Vector2(210f, 64f), new Vector2(1f, 0.5f));
+        Place(recenterRt, new Vector2(0.5f, 0f), new Vector2(0f, dockHeight + 62f), new Vector2(210f, 64f), new Vector2(0.5f, 0.5f));
         Image rcRing = NewImage(recenterRt, "Ring", MenuIcons.Pill, new Color(good.r, good.g, good.b, 0.9f));
         rcRing.pixelsPerUnitMultiplier = 32f / 30f;
         Stretch(rcRing.rectTransform);
@@ -1339,26 +1845,33 @@ public class JourneyMenuController : MainMenuController
         RefreshDock();
     }
 
-    TextMeshProUGUI DockTag(RectTransform on, string text, Color fill, Color txt, float width)
+    /// <summary>One slot of the bar, centred at canvas x: the button is the whole slot (wide, easy to hit); returns the
+    /// icon's rect (SlotIcon square, above the caption).</summary>
+    RectTransform NavSlot(string name, float x, float width, string caption, out Button btn, out TextMeshProUGUI cap)
     {
-        Image tag = NewImage(on, "Tag", MenuIcons.Pill, fill);
-        tag.pixelsPerUnitMultiplier = 32f / 19f;
-        tag.raycastTarget = false;
-        Place(tag.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, -16f), new Vector2(width, 38f), new Vector2(0.5f, 0f));
-        var l = NewText(tag.rectTransform, "Label", titleFont, 24f, txt, TextAlignmentOptions.Center);
-        Stretch(l.rectTransform);
-        l.rectTransform.offsetMin = new Vector2(0f, 1f);
-        l.text = text;
-        l.characterSpacing = 5f;
-        return l;
+        btn = NewButton(navBar, name, null, new Color(0f, 0f, 0f, 0f), out RectTransform rt);
+        Place(rt, new Vector2(0.5f, 0f), new Vector2(x - W * 0.5f, NavH * 0.5f), new Vector2(width, NavH), new Vector2(0.5f, 0.5f));
+        var ps = rt.GetComponent<PressScale>();
+        if (ps != null) ps.pressed = 0.9f;
+        RectTransform icon = NewRect(rt, "IconArea");
+        Place(icon, new Vector2(0.5f, 0f), new Vector2(0f, SlotIconY), new Vector2(SlotIcon, SlotIcon), new Vector2(0.5f, 0.5f));
+        cap = NewText(rt, "Caption", titleFont, 24f, new Color(1f, 1f, 1f, 0.78f), TextAlignmentOptions.Center);
+        Place(cap.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, CaptionY), new Vector2(width + 20f, 30f), new Vector2(0.5f, 0.5f));
+        cap.characterSpacing = 3f;
+        cap.text = caption;
+        return icon;
+    }
+
+    void RefreshNoAds()
+    {
+        if (noAdsCaption == null) return;
+        bool removed = Ads.Removed;
+        noAdsCaption.text = removed ? "AD-FREE" : "NO ADS";
+        noAdsCaption.color = removed ? new Color(0.6f, 1f, 0.7f, 0.85f) : new Color(1f, 1f, 1f, 0.78f);
     }
 
     void RefreshDock()
     {
-        Node f = NodeOf(frontier);
-        string name = f != null && f.profile != null ? f.profile.displayName.ToUpperInvariant() : "";
-        if (frontier == 1 && JourneyProgress.Furthest <= 0) playSubText.text = "START YOUR JOURNEY";
-        else playSubText.text = "LEVEL " + frontier + "  ·  " + name;
         int eb = PlayerPrefs.GetInt(EndlessRun.BestKey(GameLaunchRequest.GameScene, frontier), 0);
         if (eb > 0) endlessCap.SetText("BEST {0}", eb); else endlessCap.text = "ENDLESS";
     }
@@ -1429,11 +1942,11 @@ public class JourneyMenuController : MainMenuController
         RectTransform cr = crown.rectTransform;
         cr.anchorMin = cr.anchorMax = new Vector2(0.5f, 0f);   // the finish, at the bottom
         cr.sizeDelta = new Vector2(30f, 30f);
-        cr.anchoredPosition = new Vector2(0f, -28f);
-        var total = NewText(railRt, "Total", titleFont, 22f, new Color(1f, 1f, 1f, 0.75f), TextAlignmentOptions.Center);
-        Place(total.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, -58f), new Vector2(80f, 28f), new Vector2(0.5f, 0.5f));
-        total.text = count.ToString();
-        Shadow(total);
+        cr.anchoredPosition = new Vector2(0f, -36f);   // clear of the "you" marker when you stand on the last level
+        railTotal = NewText(railRt, "Total", titleFont, 22f, new Color(1f, 1f, 1f, 0.75f), TextAlignmentOptions.Center);
+        Place(railTotal.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, -70f), new Vector2(80f, 28f), new Vector2(0.5f, 0.5f));
+        railTotal.text = count.ToString();
+        Shadow(railTotal);
 
         Image you = NewImage(railRt, "You", JourneyIcons.Diamond, Color.white);
         you.raycastTarget = false;
@@ -1462,6 +1975,8 @@ public class JourneyMenuController : MainMenuController
             railTicks[i].rectTransform.sizeDelta = s == State.Current ? new Vector2(0f, 0f) : new Vector2(13f, 13f);
         }
         railYouText.SetText("{0}", shownFrontier);
+        // on the last level the "you" marker already says its number, right above the finish: no second one under it
+        if (railTotal != null) railTotal.gameObject.SetActive(shownFrontier < count);
     }
 
     void UpdateRail(float c, float viewH, float now)
@@ -1588,7 +2103,8 @@ public class JourneyMenuController : MainMenuController
         for (int s = 0; s < cardStars.Length; s++)
         {
             Image st = NewImage(cardPreview, "Star" + (s + 1), JourneyIcons.Star, Color.white);
-            Place(st.rectTransform, new Vector2(1f, 1f), new Vector2(-128f - (cardStars.Length - 1 - s) * 60f, -30f), new Vector2(56f, 56f), new Vector2(1f, 1f));
+            float step = cardStars.Length > 3 ? 48f : 60f, csz = cardStars.Length > 3 ? 46f : 56f;
+            Place(st.rectTransform, new Vector2(1f, 1f), new Vector2(-128f - (cardStars.Length - 1 - s) * step, -30f - (56f - csz) * 0.5f), new Vector2(csz, csz), new Vector2(1f, 1f));
             st.raycastTarget = false;
             cardStars[s] = st;
         }
@@ -1602,15 +2118,20 @@ public class JourneyMenuController : MainMenuController
         track.pixelsPerUnitMultiplier = 32f / 12f;
         track.raycastTarget = false;
         cardBar = track.rectTransform;
-        Place(cardBar, new Vector2(0f, 1f), new Vector2(48f, -24f - 560f - 140f), new Vector2(W - 36f - 96f - 140f, 26f), new Vector2(0f, 1f));
+        Place(cardBar, new Vector2(0f, 1f), new Vector2(48f, -24f - 560f - 140f), new Vector2(W - 36f - 96f - 230f, 26f), new Vector2(0f, 1f));
         Image fill = NewImage(cardBar, "Fill", MenuIcons.Pill, good);
         fill.pixelsPerUnitMultiplier = 32f / 12f;
         fill.raycastTarget = false;
         cardBarFill = fill.rectTransform;
         cardBarFill.anchorMin = Vector2.zero; cardBarFill.anchorMax = new Vector2(0f, 1f); cardBarFill.pivot = new Vector2(0f, 0.5f);
         cardBarFill.sizeDelta = new Vector2(26f, 0f);
+        // the record line: a white tick where the best run ended (the map's flag, small)
+        Image tick = NewImage(cardBarFill, "Best", MenuIcons.Pill, Color.white);
+        tick.pixelsPerUnitMultiplier = 32f / 3f;
+        tick.raycastTarget = false;
+        Place(tick.rectTransform, new Vector2(1f, 0.5f), new Vector2(-3f, 0f), new Vector2(6f, 44f), new Vector2(0.5f, 0.5f));
         cardPct = NewText(cardRt, "Pct", titleFont, 36f, good, TextAlignmentOptions.Right);
-        Place(cardPct.rectTransform, new Vector2(1f, 1f), new Vector2(-48f, -24f - 560f - 128f), new Vector2(160f, 50f), new Vector2(1f, 1f));
+        Place(cardPct.rectTransform, new Vector2(1f, 1f), new Vector2(-48f, -24f - 560f - 128f), new Vector2(240f, 50f), new Vector2(1f, 1f));
 
         // buttons: PLAY (gold, wide) + ENDLESS (glass)
         Button cp = NewButton(cardRt, "Play", MenuIcons.Pill, good, out cardPlayRt);
@@ -1641,7 +2162,7 @@ public class JourneyMenuController : MainMenuController
         cardEndlessLabel = NewText(cardEndlessRt, "Label", bodyFont, 22f, Color.white, TextAlignmentOptions.Center);
         Place(cardEndlessLabel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -36f), new Vector2(300f, 30f), new Vector2(0.5f, 0.5f));
         cardEndlessLabel.characterSpacing = 5f;
-        ce.onClick.AddListener(() => { if (cardNode != null && IsOpen(cardNode)) Go(cardNode.index, true, cardNode); });
+        ce.onClick.AddListener(() => { if (cardNode != null && IsOpen(cardNode)) { EndlessTipDone(); Go(cardNode.index, true, cardNode); } });
 
         sheetGroup.alpha = 0f;
         sheet.gameObject.SetActive(false);
@@ -1661,7 +2182,16 @@ public class JourneyMenuController : MainMenuController
 
         bool dbg = Debug.isDebugBuild;
         RectTransform sheetRt = NewRect(settingsRt, "Card");
-        Place(sheetRt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, dbg ? 1500f : 1140f), new Vector2(0.5f, 0.5f));
+        bool rem = Scene315.InBuild;   // + REMINDERS (rows a little closer)
+        float cardH = (dbg ? 1660f : 1470f) + (rem ? 86f : 0f);
+        Place(sheetRt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, cardH), new Vector2(0.5f, 0.5f));
+        if (rem)
+        {
+            // short screens (iPad): the card scales down to fit the safe area
+            float sc = Mathf.Pow(2f, Mathf.Lerp(Mathf.Log(Screen.width / 1080f, 2f), Mathf.Log(Screen.height / 1920f, 2f), 0.5f));
+            float fit = Mathf.Clamp((Screen.safeArea.height / Mathf.Max(0.01f, sc) - 60f) / cardH, 0.7f, 1f);
+            sheetRt.localScale = new Vector3(fit, fit, 1f);
+        }
         Image cb = sheetRt.gameObject.AddComponent<Image>();
         cb.sprite = MenuIcons.Pill; cb.type = Image.Type.Sliced; cb.pixelsPerUnitMultiplier = 32f / 36f;
         cb.color = new Color(0.07f, 0.09f, 0.18f, 0.98f);
@@ -1671,16 +2201,42 @@ public class JourneyMenuController : MainMenuController
         title.text = "SETTINGS";
         title.characterSpacing = 4f;
 
-        float y = -190f;
-        ChoiceRow(sheetRt, "MUSIC", y, "ON", "OFF", () => GameAudio.MusicOn, v => GameAudio.MusicOn = v); y -= 150f;
-        ChoiceRow(sheetRt, "SOUND", y, "ON", "OFF", () => GameAudio.SoundOn, v => GameAudio.SoundOn = v); y -= 150f;
-        ChoiceRow(sheetRt, "HAPTICS", y, "ON", "OFF", () => SaveSystem.Data.settings.haptics, v => { SaveSystem.Data.settings.haptics = v; SaveSystem.MarkDirty(); }); y -= 150f;
-        ChoiceRow(sheetRt, "CONTROLS", y, "TAP", "FLICK", () => ControlSettings.Mode == ControlMode.TapDoubleTap,
-                  v => ControlSettings.Mode = v ? ControlMode.TapDoubleTap : ControlMode.Flick); y -= 160f;
+        // Close: a round frosted button in the card's top-right corner, level with the title (tapping the dim still works).
+        Button close = NewButton(sheetRt, "Close", MenuIcons.Round, new Color(1f, 1f, 1f, 0.12f), out RectTransform closeRt);
+        Place(closeRt, new Vector2(1f, 1f), new Vector2(-40f, -101f), new Vector2(86f, 86f), new Vector2(1f, 0.5f));   // centred on the title
+        Image closeX = NewImage(closeRt, "X", JourneyIcons.Close, new Color(1f, 1f, 1f, 0.92f));
+        Place(closeX.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(38f, 38f), new Vector2(0.5f, 0.5f));
+        closeX.raycastTarget = false;
+        close.onClick.AddListener(() => ShowSettings(false));
+
+        float y = -240f;   // rows start clear of the title + close button (header band)
+        float rowStep = rem ? 134f : 150f;
+        ChoiceRow(sheetRt, "MUSIC", y, "ON", "OFF", () => GameAudio.MusicOn, v => GameAudio.MusicOn = v); y -= rowStep;
+        ChoiceRow(sheetRt, "SOUND", y, "ON", "OFF", () => GameAudio.SoundOn, v => GameAudio.SoundOn = v); y -= rowStep;
+        ChoiceRow(sheetRt, "HAPTICS", y, "ON", "OFF", () => SaveSystem.Data.settings.haptics, v => { SaveSystem.Data.settings.haptics = v; SaveSystem.MarkDirty(); }); y -= rowStep;
+        if (rem) { ReminderRow(sheetRt, y); y -= rowStep + 16f; }
+        // a line under the controls row says how the picked controls work (and that Auto eases a little on swipe)
+        var controlsHint = NewText(sheetRt, "ControlsHint", bodyFont, 24f, new Color(1f, 1f, 1f, 0.62f), TextAlignmentOptions.Right);
+        Place(controlsHint.rectTransform, new Vector2(1f, 1f), new Vector2(-70f, y - 86f), new Vector2(760f, 34f), new Vector2(1f, 0.5f));
+        controlsHint.enableAutoSizing = true; controlsHint.fontSizeMin = 18f; controlsHint.fontSizeMax = 24f;
+        void ControlsHint() => controlsHint.text = ControlSettings.Mode == ControlMode.Flick
+            ? "Swipe sideways to roll, up/down to flip. Auto eases a little."
+            : "Tap the left / right side to roll, double-tap to flip.";
+        ControlsHint();
+        ChoiceRow(sheetRt, "CONTROLS", y, "TAP", "SWIPE", () => ControlSettings.Mode == ControlMode.TapDoubleTap,
+                  v => { ControlSettings.Mode = v ? ControlMode.TapDoubleTap : ControlMode.Flick; ControlsHint(); }); y -= 200f;
+        DifficultyRow(sheetRt, y); y -= 150f;   // was a pill above PLAY
 
         WideButton(sheetRt, "HOW TO PLAY", y, new Color(1f, 1f, 1f, 0.12f), Color.white, () => { MenuFeedback.Selection(); GameAudio.Play(Sfx.UiTap); Tut313Replay.Open(); });
         y -= 140f;
         WideButton(sheetRt, "RESET GAME", y, new Color(danger.r, danger.g, danger.b, 0.22f), new Color(1f, 0.82f, 0.82f), () => ShowResetConfirm(true));
+        y -= 140f;
+        // UNLOCK ALL (debug, shown in every build for now): toggles SaveSystem.UnlockAllDebug - every level + character open.
+        // GO LIVE: remove / gate this together with RESET GAME (GO_LIVE_CHECKLIST.txt).
+        bool unlocked = SaveSystem.UnlockAllDebug;
+        WideButton(sheetRt, unlocked ? "ALL UNLOCKED  ·  TAP TO UNDO" : "UNLOCK ALL", y,
+                   new Color(1f, 0.6f, 0.25f, unlocked ? 0.35f : 0.2f), new Color(1f, 0.88f, 0.75f),
+                   () => { MenuFeedback.Selection(); GameAudio.Play(Sfx.UiTap); SaveSystem.UnlockAllDebug = !SaveSystem.UnlockAllDebug; Reload(); });
         y -= 150f;
         if (dbg)
         {
@@ -1688,8 +2244,7 @@ public class JourneyMenuController : MainMenuController
             Place(tag.rectTransform, new Vector2(0f, 1f), new Vector2(72f, y + 40f), new Vector2(500f, 30f), new Vector2(0f, 0.5f));
             tag.text = "DEBUG";
             tag.characterSpacing = 6f;
-            ChoiceRow(sheetRt, "ALL LEVELS", y - 30f, "ON", "OFF", () => SaveSystem.UnlockAllDebug, v => { SaveSystem.UnlockAllDebug = v; Reload(); });
-            y -= 170f;
+            y -= 30f;
             Button a = NewButton(sheetRt, "Dev+1000", MenuIcons.Pill, new Color(1f, 1f, 1f, 0.12f), out RectTransform aRt);
             Place(aRt, new Vector2(0.5f, 1f), new Vector2(-190f, y), new Vector2(340f, 110f), new Vector2(0.5f, 0.5f));
             var al = NewText(aRt, "L", bodyFont, 28f, Color.white, TextAlignmentOptions.Center); Stretch(al.rectTransform); al.text = "DEV  +1000";
@@ -1701,6 +2256,83 @@ public class JourneyMenuController : MainMenuController
         }
         BuildResetConfirm();
         settingsRt.gameObject.SetActive(false);
+    }
+
+    // REMINDERS (3.15): ON / OFF for the daily reward reminder. ON asks the OS (the player chose it, so that is the right
+    // moment); if the phone blocks them, ON opens the phone's settings and a line says so.
+    void ReminderRow(RectTransform sheetRt, float y)
+    {
+        var l = NewText(sheetRt, "REMINDERS", bodyFont, 34f, Color.white, TextAlignmentOptions.Left);
+        Place(l.rectTransform, new Vector2(0f, 1f), new Vector2(70f, y + 12f), new Vector2(330f, 60f), new Vector2(0f, 0.5f));
+        l.text = "REMINDERS"; l.characterSpacing = 6f;
+        var hint = NewText(sheetRt, "RemindersHint", bodyFont, 21f, new Color(1f, 1f, 1f, 0.55f), TextAlignmentOptions.Left);
+        Place(hint.rectTransform, new Vector2(0f, 1f), new Vector2(72f, y - 30f), new Vector2(330f, 30f), new Vector2(0f, 0.5f));
+        hint.enableAutoSizing = true; hint.fontSizeMin = 16f; hint.fontSizeMax = 21f;
+        Button ba = NewButton(sheetRt, "RemindersON", MenuIcons.Pill, Color.white, out RectTransform ra);
+        Place(ra, new Vector2(1f, 1f), new Vector2(-70f - 210f, y), new Vector2(200f, 112f), new Vector2(1f, 0.5f));
+        Button bb = NewButton(sheetRt, "RemindersOFF", MenuIcons.Pill, Color.white, out RectTransform rb);
+        Place(rb, new Vector2(1f, 1f), new Vector2(-70f, y), new Vector2(200f, 112f), new Vector2(1f, 0.5f));
+        var ta = NewText(ra, "T", titleFont, 32f, Color.white, TextAlignmentOptions.Center); Stretch(ta.rectTransform); ta.text = "ON";
+        var tb = NewText(rb, "T", titleFont, 32f, Color.white, TextAlignmentOptions.Center); Stretch(tb.rectTransform); tb.text = "OFF";
+        Color inkC = new Color(0.08f, 0.09f, 0.14f), off = new Color(1f, 1f, 1f, 0.12f);
+        void Show()
+        {
+            bool on = DailyNotify315.IsOn;
+            ba.image.color = on ? Color.white : off; bb.image.color = on ? off : Color.white;
+            ta.color = on ? inkC : Color.white; tb.color = on ? Color.white : inkC;
+            hint.text = DailyNotify315.BlockedByOS && Daily315.Save.notifyWanted ? "Blocked in your phone settings"
+                      : on ? "One a day, when a reward is ready" : "Daily reward reminders";
+            hint.color = DailyNotify315.BlockedByOS && Daily315.Save.notifyWanted ? new Color(1f, 0.75f, 0.5f, 0.85f) : new Color(1f, 1f, 1f, 0.55f);
+        }
+        reminderRefresh = Show;
+        Show();
+        ba.onClick.AddListener(() =>
+        {
+            MenuFeedback.Selection(); GameAudio.Play(Sfx.UiTap);
+            if (DailyNotify315.BlockedByOS) { Daily315.Save.notifyWanted = true; SaveSystem.MarkDirty(); DailyNotify315.OpenPhoneSettings(); Show(); return; }
+            if (DailyNotify315.Instance != null) DailyNotify315.Instance.SetWanted(true, _ => Show());
+            Show();
+        });
+        bb.onClick.AddListener(() =>
+        {
+            MenuFeedback.Selection(); GameAudio.Play(Sfx.UiBack);
+            if (DailyNotify315.Instance != null) DailyNotify315.Instance.SetWanted(false);
+            else { Daily315.Save.notifyWanted = false; SaveSystem.MarkDirty(); }
+            Show();
+        });
+    }
+
+    // DIFFICULTY: the current mode ("AUTO 4.2" / "HARD") on a wide pill; tap = the difficulty panel a run's pause opens too
+    void DifficultyRow(RectTransform sheetRt, float y)
+    {
+        var l = NewText(sheetRt, "DIFFICULTY", bodyFont, 34f, Color.white, TextAlignmentOptions.Left);
+        Place(l.rectTransform, new Vector2(0f, 1f), new Vector2(70f, y), new Vector2(330f, 120f), new Vector2(0f, 0.5f));
+        l.text = "DIFFICULTY";
+        l.characterSpacing = 6f;
+        Button b = NewButton(sheetRt, "DifficultyRow", MenuIcons.Pill, new Color(1f, 1f, 1f, 0.12f), out RectTransform rt);
+        Place(rt, new Vector2(1f, 1f), new Vector2(-70f, y), new Vector2(410f, 112f), new Vector2(1f, 0.5f));
+        diffValue = NewText(rt, "Value", titleFont, 32f, Color.white, TextAlignmentOptions.Center);
+        Stretch(diffValue.rectTransform);
+        diffValue.rectTransform.offsetMax = new Vector2(-36f, 0f);
+        diffValue.characterSpacing = 3f;
+        Image chev = NewImage(rt, "Chevron", JourneyIcons.PlayArrow, new Color(1f, 1f, 1f, 0.7f));
+        Place(chev.rectTransform, new Vector2(1f, 0.5f), new Vector2(-30f, 0f), new Vector2(30f, 30f), new Vector2(1f, 0.5f));
+        chev.raycastTarget = false;
+        RefreshDifficultyRow();
+        b.onClick.AddListener(() =>
+        {
+            MenuFeedback.Selection();
+            GameAudio.Play(Sfx.UiTap);
+            DifficultyPanel312.Open(titleFont, bodyFont, false, RefreshDifficultyRow);
+        });
+    }
+
+    void RefreshDifficultyRow()
+    {
+        if (diffValue == null) return;
+        DifficultyMode312 m = DifficultySettings312.Mode;
+        float skill = m == DifficultyMode312.Auto ? AutoSave312.Load().lastSkill : -1f;
+        diffValue.text = skill >= 0f ? "AUTO " + skill.ToString("0.0") : DifficultySettings312.Name(m);
     }
 
     void WideButton(RectTransform parent, string label, float y, Color fill, Color text, UnityEngine.Events.UnityAction act)
@@ -1761,7 +2393,7 @@ public class JourneyMenuController : MainMenuController
         Button ok = NewButton(c, "Reset", MenuIcons.Pill, danger, out RectTransform oRt);
         Place(oRt, new Vector2(0.5f, 0f), new Vector2(180f, 70f), new Vector2(330f, 120f), new Vector2(0.5f, 0f));
         var ol = NewText(oRt, "L", titleFont, 34f, Color.white, TextAlignmentOptions.Center); Stretch(ol.rectTransform); ol.text = "RESET";
-        ok.onClick.AddListener(() => { MenuFeedback.Medium(); GameAudio.Play(Sfx.UiTap); SaveSystem.ResetGame(); Reload(); });
+        ok.onClick.AddListener(() => { MenuFeedback.Medium(); GameAudio.Play(Sfx.UiTap); SaveSystem.ResetGame(); RestartFromSplash(); });
         resetSheet.gameObject.SetActive(false);
     }
 
@@ -1772,6 +2404,8 @@ public class JourneyMenuController : MainMenuController
         GameAudio.Play(show ? Sfx.UiTap : Sfx.UiBack);
         settingsRt.gameObject.SetActive(show);
         settingsRt.SetAsLastSibling();
+        if (show) RefreshDifficultyRow();   // a run's pause menu can change it
+        if (show) reminderRefresh?.Invoke();  // the phone's settings may have changed while away
         if (!show) resetSheet.gameObject.SetActive(false);
     }
 
@@ -1784,6 +2418,13 @@ public class JourneyMenuController : MainMenuController
     }
 
     void Reload() => SceneManager.LoadScene(gameObject.scene.name);
+
+    /// <summary>After RESET the game starts over like a fresh launch: the BOSS GAMES splash (when it is in the build), then this map.</summary>
+    void RestartFromSplash()
+    {
+        if (Application.CanStreamedLevelBeLoaded(BossSplash.SceneName)) SceneManager.LoadScene(BossSplash.SceneName);
+        else Reload();
+    }
 
     // ---- test hooks (public, no reflection: the editor's RunCommand cannot use reflection) ----
     public bool DebugBusy => busy || going;
@@ -1905,7 +2546,7 @@ public class JourneyMenuController : MainMenuController
             Node n = nodes[i];
             State was = n.state;
             n.state = StateFor(n.index);
-            n.targetSize = n.state == State.Current ? currentNodeSize : nodeSize;
+            n.targetSize = n.state == State.Current ? currentNodeSize : n.state == State.Next ? nextNodeSize : nodeSize;
             if (instant)
             {
                 n.size = n.targetSize;
@@ -1965,22 +2606,28 @@ public class JourneyMenuController : MainMenuController
                 n.sub.color = good;
                 break;
             case State.Next:
-                n.ring.color = new Color(1f, 1f, 1f, 0.35f);
-                n.tint.color = new Color(0.02f, 0.03f, 0.08f, 0.42f);
-                n.tag.color = new Color(0.1f, 0.12f, 0.22f, 1f); n.number.color = Color.white;
+                // the goal: a prize behind glass, not a disabled button - its world clear, a bright rim, a gold lock,
+                // a white number tag (not the dark tag of the levels beyond), the name in full white, the words in gold
+                n.ring.color = new Color(1f, 1f, 1f, 0.85f);
+                n.tint.color = new Color(0.02f, 0.03f, 0.08f, nextTint);
+                n.tag.color = Color.white; n.number.color = ink;
                 n.title.text = name;
-                n.title.color = new Color(1f, 1f, 1f, 0.88f);
-                n.sub.color = new Color(1f, 1f, 1f, 0.7f);
+                n.title.color = Color.white;
+                n.title.fontSizeMax = 42f;
+                n.sub.color = good;
+                n.lockImg.color = good;
                 SetNextSub(n);
                 break;
             case State.Soon:
-                n.ring.color = new Color(1f, 1f, 1f, 0.22f);
-                n.tint.color = new Color(0.02f, 0.03f, 0.08f, 0.55f);
-                n.tag.color = new Color(0.1f, 0.12f, 0.22f, 1f); n.number.color = new Color(1f, 1f, 1f, 0.8f);
+                // the level after: a quiet tease under the veil, so the next one stands out
+                n.ring.color = new Color(1f, 1f, 1f, 0.16f);
+                n.tint.color = new Color(0.02f, 0.03f, 0.08f, 0.6f);
+                n.tag.color = new Color(0.1f, 0.12f, 0.22f, 1f); n.number.color = new Color(1f, 1f, 1f, 0.7f);
                 n.title.text = name;
-                n.title.color = new Color(1f, 1f, 1f, 0.7f);
+                n.title.color = new Color(1f, 1f, 1f, 0.6f);
                 n.sub.text = "LOCKED";
-                n.sub.color = new Color(1f, 1f, 1f, 0.5f);
+                n.sub.color = new Color(1f, 1f, 1f, 0.42f);
+                n.lockImg.color = new Color(1f, 1f, 1f, 0.6f);
                 break;
             default:
                 n.ring.color = new Color(coolLocked.r, coolLocked.g, coolLocked.b, 0.18f);
@@ -1997,29 +2644,141 @@ public class JourneyMenuController : MainMenuController
         n.mystery.gameObject.SetActive(n.state == State.Locked);
         n.arc.gameObject.SetActive(n.state == State.Next);
         n.arcTrack.gameObject.SetActive(n.state == State.Next);
-        bool goals = n.state == State.Cleared || n.state == State.Open || n.state == State.Current;
+        // replay goals (stars, endless) from level 2 on: a new player's first map asks one thing - PLAY
+        bool goals = endlessOpen && (n.state == State.Cleared || n.state == State.Open || n.state == State.Current);
         for (int s = 0; s < n.stars.Length; s++)
         {
             n.stars[s].gameObject.SetActive(goals);
             n.stars[s].color = s < n.starsShown ? good : new Color(1f, 1f, 1f, 0.32f);
         }
-        n.reward.gameObject.SetActive(n.state == State.Next && SaveSystem.LevelUnlockReward > 0);
+        if (n.endless != null)
+        {
+            // your level says ENDLESS in words (the pill under its name); the others keep the small chip
+            n.endless.gameObject.SetActive(goals && n.state != State.Current);
+            n.endlessLeft = !n.labelLeft;   // the side away from the name
+            n.endlessHome = new Vector2((n.endlessLeft ? -1f : 1f) * (nodeSize * 0.5f + 22f), -nodeSize * 0.5f + 2f);
+        }
+        if (n.endlessPill != null) n.endlessPill.gameObject.SetActive(PillShown(n));
+        bool chip = n.state == State.Next && SaveSystem.LevelUnlockReward > 0;
+        if (chip && !n.reward.gameObject.activeSelf) n.rewardSnap = true;   // a chip that appears starts at its spot
+        n.reward.gameObject.SetActive(chip);
+        if (n.state == State.Next) n.rewardHome = RewardSpot(n);
+        for (int c = 0; c < n.cracks.Length; c++) n.cracks[c].gameObject.SetActive(n.state == State.Next && c < n.cracksShown);
         // a level without a baked world (no menu slice yet) shows its colours instead
         n.disc.color = n.state == State.Locked ? Color.Lerp(n.ground, Color.black, 0.55f)
                      : n.hasView || n.still != null ? Color.Lerp(n.ground, Color.black, 0.3f) : Color.Lerp(n.ground, n.accent, 0.45f);
     }
 
+    // The reward chip floats above the next level - unless something else is there: the level above (yours: big, with
+    // its portal rim, number tag, name and pin, as when the trail drops almost straight down) or the record flag on the
+    // trail into it. Then it takes the nearest spot that is clear: a little lower (onto the node's own rim, never over
+    // its lock) or to the side, on screen and off the rail. Body space of `n` (its scale comes from its target size).
+    // Runs when the states change and whenever the flag moves (RebuildPath); the chip glides there (AnimateNode).
+    readonly System.Collections.Generic.List<Rect> keepOut = new System.Collections.Generic.List<Rect>(6);
+    Vector2 RewardSpot(Node n)
+    {
+        float s = n.targetSize / nodeSize;
+        Vector2 home = new Vector2(0f, nodeSize * 0.5f + 34f);
+        keepOut.Clear();
+        Node up = NodeOf(n.index - 1);
+        if (up != null)
+        {
+            // the level above: its lower rim (portal for yours) and number tag, its name, and the pin when it is yours
+            float su = up.targetSize / nodeSize;
+            float rim = up.state == State.Current ? nodeSize * 1.34f * 0.5f * su : up.targetSize * 0.5f;
+            float bottom = Mathf.Min(up.pos.y - (nodeSize * 0.5f + 10f + 19f) * su, up.pos.y - rim);
+            float halfW = Mathf.Max(35f * su, rim * 0.75f);
+            keepOut.Add(Rect.MinMaxRect(up.pos.x - halfW, bottom, up.pos.x + halfW, up.pos.y + rim));
+            keepOut.Add(LabelBox(up));
+            if (up.index == shownFrontier && pin != null)
+            {
+                Vector2 p = PinSpot(up);
+                keepOut.Add(Rect.MinMaxRect(p.x - 46f, p.y - 14f, p.x + 46f, p.y + 125f));
+            }
+        }
+        keepOut.Add(LabelBox(n));
+        // the record flag on the stretch into this level (pole + pennant on its side)
+        if (flagRt != null && flagRt.gameObject.activeSelf && shownFrontier == n.index - 1)
+        {
+            Vector2 a = flagRt.anchoredPosition;
+            bool left = flagCloth.pivot.x > 0.5f;
+            float cw = flagClothW + 4f;
+            keepOut.Add(Rect.MinMaxRect(left ? a.x - cw : a.x - 6f, a.y - 14f, left ? a.x + 6f : a.x + cw, a.y + FlagPole + 6f));
+        }
+
+        float chipW = 176f * s + 16f, chipH = 46f * s + 10f + 10f;   // + a little air, + the bob
+        float xMin = margin + chipW * 0.5f, xMax = W - margin - 44f - chipW * 0.5f;
+        float yLow = 22f + 23f + 4f;                                  // lowest: the chip still clears the lock
+        Vector2 best = home;
+        float bestCost = float.MaxValue;
+        for (float dy = 0f; home.y - dy >= yLow - 0.01f; dy += 6f)
+            for (int i = 0; i <= 20; i++)
+            {
+                float dx = (i % 2 == 1 ? -1f : 1f) * ((i + 1) / 2) * 12f;   // 0, -12, +12, -24, ...
+                float cx = n.pos.x + dx * s, cy = n.pos.y + (home.y - dy) * s;
+                if (cx < xMin - 0.01f || cx > xMax + 0.01f) continue;
+                var chip = new Rect(cx - chipW * 0.5f, cy - chipH * 0.5f, chipW, chipH);
+                float hit = 0f;
+                for (int k = 0; k < keepOut.Count; k++)
+                {
+                    Rect r = keepOut[k];
+                    float w = Mathf.Min(chip.xMax, r.xMax) - Mathf.Max(chip.xMin, r.xMin);
+                    float h = Mathf.Min(chip.yMax, r.yMax) - Mathf.Max(chip.yMin, r.yMin);
+                    if (w > 0f && h > 0f) hit += w * h;
+                }
+                // anything clear beats any overlap; then the smallest move (down a bit is nicer than far to the side)
+                float cost = hit * 10f + Mathf.Abs(dx) + 1.5f * dy;
+                if (cost < bestCost) { bestCost = cost; best = new Vector2(dx, home.y - dy); }
+            }
+        return best;
+    }
+
+    // a level's name + line (+ its ENDLESS pill), in map px (as wide as the label can get, on its side)
+    Rect LabelBox(Node n)
+    {
+        if (n.label == null) return Rect.zero;
+        Vector2 a = n.label.anchoredPosition;
+        float low = PillShown(n) ? -PillY + PillH * 0.5f + 6f : 38f;
+        return n.labelLeft ? Rect.MinMaxRect(a.x - 340f, a.y - low, a.x, a.y + 52f) : Rect.MinMaxRect(a.x, a.y - low, a.x + 340f, a.y + 52f);
+    }
+
+    bool PillShown(Node n) => n.endlessPill != null && endlessOpen && n.state == State.Current;
+
+    /// <summary>"BEST 62%" with a smaller BEST: how far the best run got into a level (runs always start at its start).</summary>
+    static string BestPct(int pct) => "<size=72%>BEST</size> " + pct + "%";
+
+    // The next level's line names no number: "38% TO GO" / "62% THERE" read as progress kept between runs, and every run
+    // starts at the level's start (the record flag says "BEST 62%"). How close the best run got shows without words - the
+    // gold arc, the lit dots, a crack in the lock per quarter - and past 75% the line cheers "SO CLOSE!".
+    // A new crack pops when it happens on screen, not on a rebuild.
     void SetNextSub(Node n)
     {
         int pct = Mathf.FloorToInt(shownProgress * 100f);
-        if (pct <= 0) n.sub.text = "LOCKED";
-        else if (shownProgress >= 0.75f) n.sub.SetText("{0}%  ·  ALMOST THERE", pct);
-        else n.sub.SetText("{0}% THERE", pct);
+        if (pct >= 100) n.sub.text = "UNLOCKING!";   // the pin's walk in, just before the lock shatters
+        else if (shownProgress >= 0.75f) n.sub.text = "SO CLOSE!";
+        else n.sub.text = "NEXT WORLD";
+
+        int want = CrackStage(shownProgress);
+        if (want != n.cracksShown)
+        {
+            bool pop = want > n.cracksShown && n.appear >= 1f && n.visible;
+            n.cracksShown = want;
+            for (int c = 0; c < n.cracks.Length; c++) n.cracks[c].gameObject.SetActive(n.state == State.Next && c < want);
+            if (pop)
+            {
+                n.crackPop = 1f;
+                MenuFeedback.Light();
+                GameAudio.Play(Sfx.Tick, 0.5f, 0.7f);
+            }
+        }
     }
+
+    static int CrackStage(float progress) => progress >= 0.75f ? 3 : progress >= 0.5f ? 2 : progress >= 0.25f ? 1 : 0;
 
     void RefreshStarTotal()
     {
         if (starTotalText == null) return;
+        starTotalRt.gameObject.SetActive(endlessOpen);   // stars come from endless: they arrive with it
         int got = 0;
         for (int i = 0; i < count; i++) got += nodes[i].starsShown;
         starTotalText.SetText("{0}/{1}", got, count * JourneyStars.Max);
@@ -2084,17 +2843,26 @@ public class JourneyMenuController : MainMenuController
             // the pennant flies on the side away from the levels around it (never over a portal or its number)
             float Clear(float side)
             {
-                Vector2 c = at + new Vector2(side * 50f, FlagPole - 22f);
+                Vector2 c = at + new Vector2(side * (flagClothW * 0.5f + 2f), FlagPole - 22f);
                 float d = float.MaxValue;
                 for (int k = Mathf.Max(0, shownFrontier - 2); k <= Mathf.Min(count - 1, shownFrontier); k++)
                     d = Mathf.Min(d, Vector2.Distance(c, nodes[k].pos));
                 return d;
             }
-            bool flip = at.x > W - margin - 150f || (at.x > margin + 150f && Clear(-1f) > Clear(1f));
+            // "BEST 62%": a bare "62%" read as saved progress (as if the next run starts there); every run starts at the
+            // level's start, the flag marks how far the best one got - the word the top bar already uses ("BEST 12")
+            flagText.text = BestPct(Mathf.FloorToInt(shownProgress * 100f));
+            flagClothW = Mathf.Max(96f, Mathf.Ceil(flagText.preferredWidth) + 30f);
+            flagCloth.sizeDelta = new Vector2(flagClothW, 44f);
+            float reach = flagClothW + 54f;
+            bool flip = at.x > W - margin - reach || (at.x > margin + reach && Clear(-1f) > Clear(1f));
             flagCloth.pivot = new Vector2(flip ? 1f : 0f, 1f);
             flagCloth.anchoredPosition = new Vector2(flip ? -2f : 2f, FlagPole);
-            flagText.SetText("{0}%", Mathf.FloorToInt(shownProgress * 100f));
         }
+        PlacePill(flag);
+        // the flag moved (or went): the next level's reward chip finds its clear spot again
+        Node goal = NodeOf(shownFrontier + 1);
+        if (goal != null && goal.state == State.Next) goal.rewardHome = RewardSpot(goal);
     }
 
     void SetFog(float level)
@@ -2144,6 +2912,9 @@ public class JourneyMenuController : MainMenuController
         JumpTo(YOf(from + (from < frontier ? 0.5f : 0f)), focusHeight);
         RefreshDock();
 
+        // a cold start: the BOSS GAMES splash still covers the screen - the intro plays as it opens (BossSplash)
+        while (SplashGate.Holding) yield return null;
+
         // intro: the map is already there; nodes pop in from the current level outward, the bars slide in (fast)
         const float Intro = 0.55f;
         for (float t = 0f; t < Intro; t += Time.unscaledDeltaTime)
@@ -2165,8 +2936,12 @@ public class JourneyMenuController : MainMenuController
         topBarGroup.alpha = dockGroup.alpha = 1f;
         topBarRt.anchoredPosition = dock.anchoredPosition = Vector2.zero;
 
-        // new levels since the last visit: walk to each one
-        for (int lv = from; lv < frontier; lv++) yield return WalkAndUnlock(lv);
+        // new levels since the last visit: walk to each one. Several at once (rushFromLevels+): the walk runs fast and
+        // their rewards come as one big bonus at the end - nobody waits through three full celebrations.
+        int newLevels = frontier - from;
+        bool rush = newLevels >= Mathf.Max(2, rushFromLevels);
+        for (int lv = from; lv < frontier; lv++) yield return WalkAndUnlock(lv, rush);
+        if (rush) yield return BigUnlockBonus(newLevels);
 
         // new progress on the current level: light the new dots
         float pNow = ProgressAt(frontier, furthest);
@@ -2179,7 +2954,15 @@ public class JourneyMenuController : MainMenuController
         JourneyProgress.SeenFurthest = Mathf.Max(furthest, JourneyProgress.SeenFurthest);
         SaveSystem.ClearNewlyUnlocked();
         RefreshDock();
+        // the goal's first beat comes right after the story: the trail's light sets off in 0.3 s, so the eye lands there next
+        Node goalNode = NodeOf(frontier + 1);
+        if (goalNode != null && goalNode.state == State.Next)
+        {
+            float every = TeaseEvery(Mathf.Clamp01(shownProgress));
+            goalNode.tease = every - TeaseTravel(every) - 0.3f;
+        }
         busy = false;
+        storyDoneAt = Time.unscaledTime;
     }
 
     IEnumerator PopNewStars()
@@ -2213,11 +2996,17 @@ public class JourneyMenuController : MainMenuController
 
     Vector2 PinSpot(Node n) => n.pos + new Vector2((n.labelLeft ? 1f : -1f) * (n.targetSize * 0.5f + 52f), -n.targetSize * 0.14f);
 
-    IEnumerator WalkAndUnlock(int lv)
+    // rush (several levels at once): the last lock that broke, where the one big bonus rises from
+    Vector3 rushLockPos;
+    Color rushAccent = Color.white;
+    string rushName = "";
+
+    IEnumerator WalkAndUnlock(int lv, bool rush = false)
     {
         Node a = NodeOf(lv), b = NodeOf(lv + 1);
         if (a == null || b == null) yield break;
-        yield return ScrollTo((a.pos.y + b.pos.y) * 0.5f, 0.45f, 0.4f);
+        float sp = rush ? Mathf.Max(1f, rushSpeed) : 1f;   // everything below runs sp times faster in a rush
+        yield return ScrollTo((a.pos.y + b.pos.y) * 0.5f, 0.45f, 0.4f / sp);
 
         // the pin walks the rest of the dots, lighting each as it passes
         int N = dotsPerLevel;
@@ -2227,24 +3016,32 @@ public class JourneyMenuController : MainMenuController
         {
             Vector2 to = dotPos[(lv - 1) * N + k] + new Vector2(0f, 10f);
             shownProgress = (k + 1f) / N;
-            yield return Hop(to, Mathf.Max(0.04f, dotStepSeconds), 18f);
+            yield return Hop(to, Mathf.Max(rush ? 0.016f : 0.04f, dotStepSeconds / sp), rush ? 10f : 18f);
             RebuildPath();
+            SetNextSub(b);   // the lock cracks on as the pin closes in, then shatters
             if (b.arc != null) b.arcShown = shownProgress;
-            GameAudio.Play(Sfx.Tick, 0.32f, 1f + 0.045f * k);
+            if (!rush || k % 2 == 0) GameAudio.Play(Sfx.Tick, 0.32f, 1f + 0.045f * k);
         }
 
         // onto the new level: the lock shakes, then shatters
-        yield return Hop(PinSpot(b) + new Vector2(0f, 40f), 0.18f, 60f);
-        b.shake = 0.35f;
+        yield return Hop(PinSpot(b) + new Vector2(0f, 40f), 0.18f / sp, rush ? 36f : 60f);
+        b.shake = 0.35f / sp;
         MenuFeedback.Light();
-        yield return Wait(0.32f);
+        yield return Wait(0.32f / sp);
         MenuFeedback.Medium();
         GameAudio.Play(Sfx.Unlock);
         Vector3 lockPos = b.lockImg.rectTransform.position;
         // the banner first, so the shards and the reward fly in front of it
-        ShowBanner("LEVEL " + b.index + " UNLOCKED", b.profile != null ? b.profile.displayName.ToUpperInvariant() : "", b.accent, 2.1f);
+        ShowBanner("LEVEL " + b.index + " UNLOCKED", b.profile != null ? b.profile.displayName.ToUpperInvariant() : "", b.accent, rush ? 1.0f : 2.1f);
         StartCoroutine(Shatter(lockPos, b.accent));
-        StartCoroutine(CoinsFly(lockPos, SaveSystem.LevelUnlockReward));
+        if (rush)
+        {
+            // no coin burst per level: they all come together at the end (BigUnlockBonus)
+            rushLockPos = lockPos;
+            rushAccent = b.accent;
+            rushName = b.profile != null ? b.profile.displayName.ToUpperInvariant() : "LEVEL " + b.index;
+        }
+        else StartCoroutine(CoinsFly(lockPos, SaveSystem.LevelUnlockReward));
 
         shownFrontier = lv + 1;
         shownProgress = 0f;
@@ -2257,13 +3054,27 @@ public class JourneyMenuController : MainMenuController
         // the fog rolls back one level
         float f0 = fogLevel;
         fogBurst = 1f;
-        for (float t = 0f; t < revealSeconds; t += Time.unscaledDeltaTime)
+        float reveal = revealSeconds / sp;
+        for (float t = 0f; t < reveal; t += Time.unscaledDeltaTime)
         {
-            SetFog(Mathf.Lerp(f0, lv + 1, EaseInOut(t / revealSeconds)));
+            SetFog(Mathf.Lerp(f0, lv + 1, EaseInOut(t / reveal)));
             yield return null;
         }
         SetFog(lv + 1);
-        yield return Wait(0.25f);
+        yield return Wait(0.25f / sp);
+    }
+
+    // After a rush: one banner for all the new levels and ONE bonus - every level's reward together (already in the
+    // wallet, like the single-level reward) - rising from the last lock, with a bigger coin stream.
+    IEnumerator BigUnlockBonus(int levels)
+    {
+        ShowBanner(levels + " LEVELS UNLOCKED", "UP TO " + rushName, rushAccent, 2.4f);
+        MenuFeedback.Medium();
+        GameAudio.Play(Sfx.Unlock, 1f, 1.12f);
+        int total = SaveSystem.LevelUnlockReward * levels;
+        // the coins stream on by themselves (as a single level's do); the story only pauses long enough to read the total
+        if (total > 0) StartCoroutine(CoinsFly(rushLockPos, total, 26, 92f));
+        yield return Wait(0.6f);
     }
 
     IEnumerator GrowProgress(float to)
@@ -2290,7 +3101,14 @@ public class JourneyMenuController : MainMenuController
         SetNextSub(nxt);
         RefreshExplored();
         int gained = toLit - from;
-        if (gained > 0) ShowToast(to >= 0.75f ? "ALMOST THERE!" : "+" + gained + (gained == 1 ? " STEP" : " STEPS") + " CLOSER", 2.2f);
+        // the new progress reaches the goal: its lock takes the hit
+        if (gained > 0)
+        {
+            nxt.shake = 0.3f;
+            nxt.flash = Mathf.Max(nxt.flash, 0.55f);
+            MenuFeedback.Light();
+        }
+        if (gained > 0) ShowToast("NEW BEST  ·  " + Mathf.FloorToInt(to * 100f) + "%", 2.2f);   // the flag moved: a record, not saved progress
     }
 
     // ------------------------------------------------------------------ taps
@@ -2304,7 +3122,11 @@ public class JourneyMenuController : MainMenuController
         GameAudio.Play(Sfx.UiTap);
         MenuFeedback.Light();
         n.shake = 0.3f;   // the lock rattles: curious, not "no"
-        if (n.state == State.Next) ShowToast(shownProgress > 0f ? "FINISH LEVEL " + frontier + " TO OPEN IT" : "PLAY LEVEL " + frontier + " TO OPEN IT", 1.6f);
+        if (n.state == State.Next)
+        {
+            int pct = Mathf.FloorToInt(shownProgress * 100f);
+            ShowToast((pct > 0 ? "FINISH LEVEL " : "PLAY LEVEL ") + frontier + " TO OPEN IT", 1.6f);
+        }
         else if (n.state == State.Soon) ShowToast("TWO WORLDS AWAY", 1.4f);
         else ShowToast("UNCHARTED  ·  KEEP GOING", 1.4f);
     }
@@ -2336,8 +3158,10 @@ public class JourneyMenuController : MainMenuController
         else if (cardView.texture != null)
             cardView.uvRect = StillCrop(cardView.texture, cardPreview.rect.width / Mathf.Max(1f, cardPreview.rect.height));
         cardFog.gameObject.SetActive(mystery && cardFogMat != null);
-        cardTint.color = new Color(0.02f, 0.03f, 0.08f, n.state == State.Next ? 0.45f : 0f);
+        // the next level's card: a peek at its world (lightly shaded), behind a gold lock
+        cardTint.color = new Color(0.02f, 0.03f, 0.08f, n.state == State.Next ? Mathf.Max(0.18f, nextTint) : 0f);
         cardLock.gameObject.SetActive(n.state == State.Next);
+        cardLock.color = good;
         cardNum.SetText("LEVEL {0}", n.index);
         cardName.text = mystery ? "???" : name;
 
@@ -2363,19 +3187,21 @@ public class JourneyMenuController : MainMenuController
                 else cardInfo.text = "The last world. How far can you go? " + StarGoal(n, eb);
                 break;
             case State.Next:
-                Chip("LOCKED", new Color(0.1f, 0.12f, 0.22f, 1f), Color.white);
+            {
+                Chip("NEXT WORLD", good, ink);
+                // the bar under it says how far the best run got ("BEST 62%"); no "% to go" - runs do not resume
                 cardInfo.text = "Clear <b>Level " + frontier + "</b> to open this world"
-                              + (SaveSystem.LevelUnlockReward > 0 ? " and win <b>+" + ChUI.N(SaveSystem.LevelUnlockReward) + "</b> coins." : ".")
-                              + (shownProgress >= 0.75f ? " Almost there!" : "");
+                              + (SaveSystem.LevelUnlockReward > 0 ? " and win <b>+" + ChUI.N(SaveSystem.LevelUnlockReward) + "</b> coins." : ".");
                 bar = true; pct = shownProgress;
                 break;
+            }
             default:
                 Chip("UNCHARTED", new Color(0.1f, 0.12f, 0.22f, 1f), new Color(1f, 1f, 1f, 0.8f));
                 int steps = n.index - frontier;
                 cardInfo.text = steps == 2 ? "Beyond the next world. Keep going to chart it." : steps + " worlds away. Nobody knows what is out there.";
                 break;
         }
-        bool goals = open;
+        bool goals = open && endlessOpen;
         int got = JourneyStars.For(checkpoints, n.index, eb);
         for (int s = 0; s < cardStars.Length; s++)
         {
@@ -2388,12 +3214,14 @@ public class JourneyMenuController : MainMenuController
         cardRt.sizeDelta = new Vector2(cardRt.sizeDelta.x, bar ? 1000f : 900f);
         if (bar)
         {
+            int p100 = Mathf.FloorToInt(pct * 100f);
             cardBarFill.sizeDelta = new Vector2(Mathf.Max(26f, cardBar.rect.width * pct), 0f);
-            cardPct.SetText("{0}%", Mathf.FloorToInt(pct * 100f));
+            cardBarFill.gameObject.SetActive(p100 > 0);   // no best yet: an empty track, no tick
+            cardPct.text = p100 > 0 ? BestPct(p100) : "<size=62%>NO BEST YET</size>";
         }
 
-        cardEndlessRt.gameObject.SetActive(open);
-        cardPlayRt.sizeDelta = new Vector2(open ? 600f : W - 36f - 72f, 140f);
+        cardEndlessRt.gameObject.SetActive(open && endlessOpen);
+        cardPlayRt.sizeDelta = new Vector2(open && endlessOpen ? 600f : W - 36f - 72f, 140f);
         if (open)
         {
             cardPlayLabel.text = n.state == State.Current ? "PLAY" : "PLAY AGAIN";
@@ -2403,7 +3231,7 @@ public class JourneyMenuController : MainMenuController
         else
         {
             cardPlayLabel.text = "PLAY LEVEL " + frontier;
-            cardPlaySub.text = "GET CLOSER";
+            cardPlaySub.text = "TO OPEN IT";
         }
 
         sheet.gameObject.SetActive(true);
@@ -2417,11 +3245,129 @@ public class JourneyMenuController : MainMenuController
         StartCoroutine(ScrollToScreen(n.pos.y, screenY, 0.3f));
     }
 
+    // ------------------------------------------------------------------ the endless tip (once)
+
+    // When endless first shows (level 2 reached), a small bubble under your level's ENDLESS pill says what it is - once.
+    // It takes no touch: any tap anywhere (PLAY included, which still plays) puts it away; it also goes by itself. Shown at
+    // most twice (a tap in its first moments may skip it); never again once it has been read or endless has been played.
+    const float TipLife = 7f, TipRead = 2.5f, TipW = 560f, TipH = 156f;
+    float tipK, tipShownFor, storyDoneAt = -1f;
+    bool tipOn, tipThisVisit;   // tipThisVisit: still to come in this visit (at most once a visit)
+    string TipShowsKey => JourneyProgress.Prefix + "EndlessTipShows";
+    string TipDoneKey => JourneyProgress.Prefix + "EndlessTipDone";
+    bool TipWanted => PlayerPrefs.GetInt(TipDoneKey, 0) == 0 && PlayerPrefs.GetInt(TipShowsKey, 0) < 2;
+
+    void BuildEndlessTip()
+    {
+        tipRt = NewRect(fxLayer, "EndlessTip");
+        tipRt.anchorMin = tipRt.anchorMax = Vector2.zero;
+        tipRt.pivot = new Vector2(0.5f, 1f);
+        tipRt.sizeDelta = new Vector2(TipW, TipH);
+        tipGroup = tipRt.gameObject.AddComponent<CanvasGroup>();
+        tipGroup.blocksRaycasts = false;
+        tipGroup.interactable = false;
+        Color body = new Color(0.06f, 0.08f, 0.17f, 0.98f), rimC = new Color(EndlessIce.r, EndlessIce.g, EndlessIce.b, 0.8f);
+
+        Image shade = NewImage(tipRt, "Shadow", MenuIcons.SoftPill, new Color(0f, 0f, 0f, 0.45f));
+        Stretch(shade.rectTransform);
+        shade.rectTransform.offsetMin = new Vector2(-22f, -30f);
+        shade.rectTransform.offsetMax = new Vector2(22f, 8f);
+        // the pointer: a turned square on the bubble's top edge - its rim square, the bubble's rim, its body square, the
+        // bubble's body (each covers the last one's lower half, so the pointer joins the bubble without a seam)
+        Image pr = NewImage(tipRt, "PointerRim", null, rimC);
+        tipPointer = pr.rectTransform;
+        Place(tipPointer, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(40f, 40f), new Vector2(0.5f, 0.5f));
+        tipPointer.localRotation = Quaternion.Euler(0f, 0f, 45f);
+        Image rim = NewImage(tipRt, "Rim", MenuIcons.Pill, rimC);
+        rim.pixelsPerUnitMultiplier = 32f / 37f;
+        Stretch(rim.rectTransform);
+        rim.rectTransform.offsetMin = new Vector2(-3f, -3f);
+        rim.rectTransform.offsetMax = new Vector2(3f, 3f);
+        Image pb = NewImage(tipRt, "PointerBody", null, body);
+        tipPointerBody = pb.rectTransform;
+        Place(tipPointerBody, new Vector2(0.5f, 1f), new Vector2(0f, -2f), new Vector2(34f, 34f), new Vector2(0.5f, 0.5f));
+        tipPointerBody.localRotation = Quaternion.Euler(0f, 0f, 45f);
+        Image bg = NewImage(tipRt, "Body", MenuIcons.Pill, body);
+        bg.pixelsPerUnitMultiplier = 32f / 34f;
+        Stretch(bg.rectTransform);
+
+        Image icon = NewImage(tipRt, "Icon", MenuIcons.Infinity, EndlessIce);
+        Place(icon.rectTransform, new Vector2(0f, 0.5f), new Vector2(30f, 2f), new Vector2(76f, 76f), new Vector2(0f, 0.5f));
+        icon.preserveAspect = true;
+        var title = NewText(tipRt, "Title", titleFont, 36f, EndlessIce, TextAlignmentOptions.BottomLeft);
+        Place(title.rectTransform, new Vector2(0f, 0.5f), new Vector2(126f, 6f), new Vector2(TipW - 150f, 46f), new Vector2(0f, 0f));
+        title.characterSpacing = 3f;
+        title.text = "NEW: ENDLESS";
+        var line = NewText(tipRt, "Line", bodyFont, 27f, new Color(1f, 1f, 1f, 0.88f), TextAlignmentOptions.TopLeft);
+        Place(line.rectTransform, new Vector2(0f, 0.5f), new Vector2(126f, -2f), new Vector2(TipW - 150f, 70f), new Vector2(0f, 1f));
+        line.textWrappingMode = TextWrappingModes.Normal;
+        line.text = "Run this world forever. Beat your best to earn stars.";
+        foreach (Graphic gr in tipRt.GetComponentsInChildren<Graphic>(true)) gr.raycastTarget = false;
+        tipRt.gameObject.SetActive(false);
+        tipThisVisit = endlessOpen && TipWanted;
+    }
+
+    RectTransform tipPointerBody;
+
+    void UpdateEndlessTip(float dt)
+    {
+        if (tipRt == null) return;
+        Node cur = NodeOf(frontier);
+        bool can = cur != null && PillShown(cur) && cur.endlessPill.gameObject.activeInHierarchy && cur.appear >= 1f && !Overlaid();
+        if (!tipOn && tipK <= 0f)
+        {
+            // show once the visit's story is over and your level (with its pill) sits well inside the map's open area
+            if (!tipThisVisit || !can || storyDoneAt < 0f || Time.unscaledTime - storyDoneAt < 0.7f) return;
+            float y = cur.pos.y + mapContent.anchoredPosition.y;
+            if (y < ZoneY(0.3f) || y > ZoneY(0.97f)) return;
+            tipOn = true;
+            tipThisVisit = false;
+            tipShownFor = 0f;
+            PlayerPrefs.SetInt(TipShowsKey, PlayerPrefs.GetInt(TipShowsKey, 0) + 1);
+            PlayerPrefs.Save();
+            tipRt.gameObject.SetActive(true);
+            tipRt.SetAsLastSibling();
+            GameAudio.Play(Sfx.UiTap, 0.6f, 1.25f);
+        }
+        if (tipOn)
+        {
+            tipShownFor += dt;
+            bool touched = tipShownFor > 0.3f && (Input.GetMouseButtonDown(0) || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began));
+            if (tipShownFor >= TipRead && PlayerPrefs.GetInt(TipDoneKey, 0) == 0) { PlayerPrefs.SetInt(TipDoneKey, 1); PlayerPrefs.Save(); }
+            if (touched || tipShownFor > TipLife || !can) tipOn = false;
+        }
+        tipK = Mathf.MoveTowards(tipK, tipOn ? 1f : 0f, dt / (tipOn ? 0.28f : 0.18f));
+        if (tipK <= 0f && !tipOn) { tipRt.gameObject.SetActive(false); return; }
+        if (cur == null || cur.endlessPill == null) return;
+
+        // under the pill, the pointer at its middle; the bubble kept on the map (off the edges and the rail)
+        RectTransform p = cur.endlessPill;
+        Vector3 world = p.TransformPoint(new Vector3(p.rect.center.x, p.rect.yMin, 0f));
+        Vector2 at = fxLayer.InverseTransformPoint(world);
+        float half = TipW * 0.5f;
+        float x = Mathf.Clamp(at.x, margin + half, W - margin - 44f - half);
+        float bob = Mathf.Sin(Time.unscaledTime * 3f) * 5f;
+        tipRt.anchoredPosition = new Vector2(x, at.y - 34f + bob);
+        float px = Mathf.Clamp(at.x - x, -half + 48f, half - 48f);
+        tipPointer.anchoredPosition = new Vector2(px, 0f);
+        tipPointerBody.anchoredPosition = new Vector2(px, -2f);
+        float e = tipOn ? BackOut(tipK) : Smooth(tipK);
+        tipGroup.alpha = Smooth(tipK);
+        tipRt.localScale = new Vector3(Mathf.LerpUnclamped(0.85f, 1f, e), Mathf.LerpUnclamped(0.85f, 1f, e), 1f);
+    }
+
+    /// <summary>Endless was played (or the tip has done its job): never show the tip again.</summary>
+    void EndlessTipDone()
+    {
+        PlayerPrefs.SetInt(TipDoneKey, 1);
+        tipOn = tipThisVisit = false;
+    }
+
     // The replay goal in words: what the next star asks for (stars come from the level's endless best).
     string StarGoal(Node n, int endlessBest)
     {
         int next = JourneyStars.NextThreshold(checkpoints, n.index, endlessBest);
-        if (next == 0) return "All three stars won (endless best <b>" + endlessBest + "</b>).";
+        if (next == 0) return (JourneyStars.Max == 5 ? "All five" : "All three") + " stars won (endless best <b>" + endlessBest + "</b>).";
         string best = endlessBest > 0 ? "Endless best <b>" + endlessBest + "</b>, n" : "N";
         return best + "ext star at <b>" + next + "</b> in an endless run.";
     }
@@ -2528,14 +3474,32 @@ public class JourneyMenuController : MainMenuController
         }
         iris.position = centre;
         iris.sizeDelta = new Vector2(diag, diag);
-        for (float t = 0f; t < 0.1f; t += Time.unscaledDeltaTime)
+
+        // 12-05 (iOS: "sometimes a white screen wait going to a level"): the cream flash used to stay up, full, while the
+        // game scene loaded and through its long activation frame - a slow load on a phone showed a white screen. Now the
+        // level's own world holds the screen while it loads (still drawn live), the flash is a quick pulse that falls back
+        // to it, and the activation frame freezes on the level's picture, never on the flash.
+        while (op != null && op.progress < 0.9f)
         {
-            flashImg.color = new Color(1f, 0.95f, 0.82f, Smooth(t / 0.1f));
             if (n != null) rig.Request(n.index, 1, true);
             yield return null;
         }
-        flashImg.color = new Color(1f, 0.95f, 0.82f, 1f);
-        while (op != null && op.progress < 0.9f) yield return null;
+        const float FlashUp = 0.1f, FlashDown = 0.14f;
+        for (float t = 0f; t < FlashUp; t += Mathf.Min(Time.unscaledDeltaTime, 1f / 30f))
+        {
+            flashImg.color = new Color(1f, 0.95f, 0.82f, Smooth(t / FlashUp));
+            if (n != null) rig.Request(n.index, 1, true);
+            yield return null;
+        }
+        for (float t = 0f; t < FlashDown; t += Mathf.Min(Time.unscaledDeltaTime, 1f / 30f))
+        {
+            flashImg.color = new Color(1f, 0.95f, 0.82f, 1f - Smooth(t / FlashDown));
+            if (n != null) rig.Request(n.index, 1, true);
+            yield return null;
+        }
+        flashImg.color = new Color(1f, 0.95f, 0.82f, 0f);
+        if (n != null) rig.Request(n.index, 1, true);
+        yield return null;   // the level's world on screen before the long activation frame
         if (op != null) op.allowSceneActivation = true;
     }
 
@@ -2551,6 +3515,15 @@ public class JourneyMenuController : MainMenuController
         if (Suspended || nodes == null) return;   // the shop covers the map
 
         float c = mapContent.anchoredPosition.y, viewH = mapView.rect.height;
+        // the view changed size (safe area arriving late, a resize): keep the same place of the map at the focus height
+        Insets(out float insetB, out float insetT);
+        if (viewHSeen > 0f && !going && (Mathf.Abs(viewH - viewHSeen) > 0.5f || Mathf.Abs(insetB - insetSeenB) > 0.5f || Mathf.Abs(insetT - insetSeenT) > 0.5f))
+        {
+            JumpTo(focusMapY, focusHeight);
+            homeScroll = ScrollYFor(YOf(frontier), focusHeight);
+            c = mapContent.anchoredPosition.y;
+        }
+        viewHSeen = viewH; insetSeenB = insetB; insetSeenT = insetT;
         // parallax: the decor drifts a little slower than the map (lined up at the home view)
         decorLayer.anchoredPosition = new Vector2(0f, -(c - homeScroll) * 0.08f);
 
@@ -2599,6 +3572,7 @@ public class JourneyMenuController : MainMenuController
 
         UpdatePin(dt, now);
         UpdateMotes(now);
+        UpdateTrailSpark(dt);
         UpdateRipple(dt);
         if (flagRt != null && flagRt.gameObject.activeSelf)
         {
@@ -2609,20 +3583,43 @@ public class JourneyMenuController : MainMenuController
         UpdateRail(c, viewH, now);
         UpdateCard(dt);
         UpdateMoments(dt);
+        UpdateEndlessTip(dt);
         if (fogMat != null)
         {
             fogBurst = Mathf.MoveTowards(fogBurst, 0f, dt * 0.7f);
             fogMat.SetFloat("_Burst", fogBurst);
+            // a clearing in the veil around the next level (light on the goal); it glides on to the new next level when
+            // one opens, and fades out when there is none (the last level, debug ALL LEVELS)
+            Node goal = NodeOf(shownFrontier + 1);
+            bool clear = goal != null && goal.state == State.Next;
+            if (clear) clearAt = clearK <= 0.001f ? goal.pos : Vector2.MoveTowards(clearAt, goal.pos, dt * 600f);
+            clearK = Mathf.MoveTowards(clearK, clear ? 1f : 0f, dt * 1.2f);
+            fogMat.SetVector("_Spot", new Vector4(clearAt.x, contentH - clearAt.y, nextNodeSize * 1.6f, nextClearing * Smooth(clearK)));
         }
 
-        // PLAY breathes while nothing else moves (an invitation, not a nag)
-        float breathe = busy || going ? 0f : 0.022f * (0.5f + 0.5f * Mathf.Sin(now * 2.6f));
+        // PLAY breathes while nothing else moves (an invitation, not a nag), its glow with it; every few seconds a glint
+        // crosses the disc
+        bool idle = !busy && !going && sheetK < 0.01f;
+        float wave = 0.5f + 0.5f * Mathf.Sin(now * 2.6f);
+        float breathe = idle ? 0.022f * wave : 0f;
         playRoot.localScale = new Vector3(1f + breathe, 1f + breathe, 1f);
+        playGlow.color = new Color(good.r, good.g, good.b, idle ? 0.2f + 0.16f * wave : 0.2f);
+        float g = idle ? Mathf.Repeat(now - t0, PlayGlintEvery) / 0.7f : 1f;
+        playShine.color = new Color(1f, 1f, 1f, g < 1f ? 0.6f * Mathf.Sin(g * Mathf.PI) : 0f);
+        playShine.rectTransform.anchoredPosition = new Vector2(Mathf.Lerp(-PlayD * 0.75f, PlayD * 0.75f, Mathf.Clamp01(g)), 0f);
 
         bool hot = ChallengeSystem.UnseenCount > 0;
         float pulse = 0.5f + 0.5f * Mathf.Sin(now * 3.2f);
         chalGlow.color = new Color(1f, 0.8f, 0.3f, hot ? 0.25f + 0.3f * pulse : 0f);
         if (Time.frameCount % 30 == 0) RefreshChallenges();
+    }
+
+    // after the coroutines (which jump and scroll the map) and before the next frame: the map height at the focus line,
+    // so a change of the view's size can put the same place back there (Update)
+    void LateUpdate()
+    {
+        if (mapContent == null || mapView == null) return;
+        focusMapY = ZoneY(focusHeight) - mapContent.anchoredPosition.y;
     }
 
     void AnimateNode(Node n, float dt, float now)
@@ -2643,11 +3640,53 @@ public class JourneyMenuController : MainMenuController
         n.viewAlpha = Mathf.MoveTowards(n.viewAlpha, ViewAlphaFor(n) * (rig != null ? rig.FadeFor(n.index) : 1f), dt * 3f);
         n.view.color = new Color(1f, 1f, 1f, n.viewAlpha);
 
-        bool current = n.state == State.Current;
+        bool current = n.state == State.Current, isNext = n.state == State.Next;
+        // how close the goal is: everything about the next level gets livelier with it (goal gradient)
+        float heat = isNext ? Mathf.Clamp01(shownProgress) : 0f;
         Color ha = n.accent;
-        float haloA = current ? 0.32f + 0.14f * Mathf.Sin(now * 2.4f) : n.state == State.Next ? 0.12f : n.state == State.Locked ? 0f : 0.1f;
+        float haloA = current ? 0.32f + 0.14f * Mathf.Sin(now * 2.4f)
+                    : isNext ? 0.17f + 0.15f * heat + 0.06f * Mathf.Sin(now * 2.2f + n.index)
+                    : n.state == State.Locked ? 0f : 0.1f;
         ha.a = Mathf.Max(haloA, n.flash * 0.8f);
         n.halo.color = ha;
+
+        // the next level: a slow sunburst, and every few seconds a beat - a glint across its glass, its lock wiggles, and
+        // from halfway a sparkle on the lock. They fade in when a level becomes the next one (after an unlock) and out.
+        n.nextK = Mathf.MoveTowards(n.nextK, isNext ? 1f : 0f, dt * 1.5f);
+        bool fx = n.nextK > 0.001f;
+        if (n.rays.gameObject.activeSelf != fx)
+        {
+            n.rays.gameObject.SetActive(fx);
+            n.shine.gameObject.SetActive(fx);
+            n.glint.gameObject.SetActive(fx);
+        }
+        float wiggle = 0f;
+        if (fx)
+        {
+            Color rc = Color.Lerp(good, n.accent, 0.2f);
+            rc.a = n.nextK * (0.14f + 0.16f * heat + 0.04f * Mathf.Sin(now * 1.9f + n.index));
+            n.rays.color = rc;
+            n.rays.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -now * 7f);
+
+            float every = TeaseEvery(heat);
+            if (isNext) n.tease += dt;
+            if (n.tease >= every)
+            {
+                n.tease -= every;
+                if (isNext) n.flash = Mathf.Max(n.flash, 0.3f);   // the trail's light has just arrived (UpdateTrailSpark)
+            }
+            float t = n.tease;   // seconds into this beat; the light runs along the trail in its last second or so
+            float sw = Mathf.Clamp01(t / 0.7f);
+            n.shine.rectTransform.anchoredPosition = new Vector2(Mathf.Lerp(-nodeSize * 0.8f, nodeSize * 0.8f, Smooth(sw)), 0f);
+            n.shine.color = new Color(1f, 1f, 1f, n.nextK * 0.6f * Mathf.Sin(sw * Mathf.PI));
+            float wt = (t - 0.25f) / 0.45f;
+            if (wt > 0f && wt < 1f) wiggle = Mathf.Sin(wt * Mathf.PI * 5f) * (1f - wt) * Mathf.Lerp(5f, 11f, heat);
+            float gt = (t - 0.45f) / 0.55f;
+            float g = heat >= 0.5f && gt > 0f && gt < 1f ? Mathf.Sin(gt * Mathf.PI) : 0f;
+            n.glint.color = new Color(1f, 0.96f, 0.82f, g * n.nextK);
+            n.glint.rectTransform.localScale = Vector3.one * (0.4f + 0.8f * g);
+            n.glint.rectTransform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Clamp01(gt) * 90f);
+        }
         Color dc = n.dash.color;
         dc.a = Mathf.MoveTowards(dc.a, current ? 0.95f : 0f, dt * 3f);
         n.dash.color = dc;
@@ -2657,12 +3696,26 @@ public class JourneyMenuController : MainMenuController
             n.arcShown = Mathf.MoveTowards(n.arcShown, shownProgress, dt * 1.2f);
             n.arc.fillAmount = n.arcShown;
         }
-        if (n.lockImg.gameObject.activeSelf) n.lockImg.rectTransform.localRotation = Quaternion.Euler(0f, 0f, n.shake > 0f ? Mathf.Sin(n.shake * 55f) * 18f : 0f);
+        if (n.lockImg.gameObject.activeSelf)
+        {
+            // a tap rattles it; otherwise the next level's lock wiggles on its beat. Bigger on the goal, smaller beyond;
+            // a new crack makes it jump.
+            n.lockImg.rectTransform.localRotation = Quaternion.Euler(0f, 0f, n.shake > 0f ? Mathf.Sin(n.shake * 55f) * 18f : wiggle);
+            float ls = isNext ? 1.2f : 0.85f;
+            if (n.crackPop > 0f)
+            {
+                n.crackPop = Mathf.MoveTowards(n.crackPop, 0f, dt * 2.5f);
+                ls *= 1f + 0.28f * Mathf.Sin(n.crackPop * Mathf.PI);
+            }
+            n.lockImg.rectTransform.localScale = new Vector3(ls, ls, 1f);
+        }
         // the reward ahead bobs (it is the next thing to get); a new star pops
         if (n.reward.gameObject.activeSelf)
         {
             float bob = Mathf.Sin(now * 2.6f + n.index) * 5f;
-            n.reward.anchoredPosition = new Vector2(0f, nodeSize * 0.5f + 34f + bob);
+            n.rewardAt = n.rewardSnap ? n.rewardHome : Vector2.MoveTowards(n.rewardAt, n.rewardHome, dt * 360f);
+            n.rewardSnap = false;
+            n.reward.anchoredPosition = n.rewardAt + new Vector2(0f, bob);
         }
         if (n.starPop > 0f)
         {
@@ -2674,6 +3727,18 @@ public class JourneyMenuController : MainMenuController
             }
         }
         n.ring.rectTransform.localScale = Vector3.one * (1f + 0.08f * Smooth(n.flash));
+        // a press that lasts fills a ring round the level: at full, its card opens (a quick tap never shows it)
+        float hold = 0f;
+        for (int k = 0; k < n.inputs.Count; k++) hold = Mathf.Max(hold, n.inputs[k].HoldProgress);
+        float hk = Mathf.InverseLerp(0.3f, 1f, hold);
+        n.holdRing.fillAmount = hk;
+        n.holdRing.color = new Color(1f, 1f, 1f, hk > 0f ? 0.92f : 0f);
+        if (n.endless != null && n.endless.gameObject.activeSelf)
+        {
+            n.endless.anchoredPosition = n.body.anchoredPosition + n.endlessHome * s;
+            float es = Mathf.Max(0.85f, s) * pop;
+            n.endless.localScale = new Vector3(es, es, 1f);
+        }
     }
 
     void UpdatePin(float dt, float now)
@@ -2765,11 +3830,28 @@ public class JourneyMenuController : MainMenuController
     {
         float gw = 12f + 48f + 10f + gemText.preferredWidth + 24f;
         gemPillRt.sizeDelta = new Vector2(gw, 76f);
-        float cw = 12f + 52f + 10f + coinCount.preferredWidth + 24f;
-        coinPillRt.sizeDelta = new Vector2(cw, 76f);
         float right = -margin - 2f * (92f + 14f);   // left of the "?" and the gear
+        // the coin pill grows to the left: a big balance must never reach BLOOP - then it shows short ("1.23M")
+        float room = W + right - gw - 12f - (margin - 4f + titleText.preferredWidth + 22f);
+        float cw = 12f + 52f + 10f + coinCount.preferredWidth + 24f;
+        if (cw > room && lastCoins >= 10000)
+        {
+            coinCount.SetText(ShortNumber(lastCoins));
+            coinCount.ForceMeshUpdate();
+            cw = 12f + 52f + 10f + coinCount.preferredWidth + 24f;
+        }
+        coinPillRt.sizeDelta = new Vector2(cw, 76f);
         gemPillRt.anchoredPosition = new Vector2(right, gemPillRt.anchoredPosition.y);
         coinPillRt.anchoredPosition = new Vector2(right - gw - 12f, coinPillRt.anchoredPosition.y);
+    }
+
+    // 1234567 -> "1.23M", 98765 -> "98.7K" (only where the full number would not fit)
+    static string ShortNumber(int n)
+    {
+        var ci = System.Globalization.CultureInfo.InvariantCulture;
+        if (n >= 999500) return (n / 1000000f).ToString(n >= 99950000 ? "0" : n >= 9995000 ? "0.#" : "0.##", ci) + "M";
+        if (n >= 1000) return (n / 1000f).ToString(n >= 100000 ? "0" : "0.#", ci) + "K";
+        return n.ToString(ci);
     }
 
     void UpdateEyes(float dt, float now)
@@ -2804,7 +3886,7 @@ public class JourneyMenuController : MainMenuController
 
     void Back()
     {
-        if (Suspended || ChallengesPopup.IsOpen || going) return;   // the shop and the popup handle their own back
+        if (Suspended || ChallengesPopup.IsOpen || DifficultyPanel312.IsOpen || DailyHub315.IsOpen || CharacterReveal315.IsOpen || ReminderPrompt315.IsOpen || going) return;   // the shop and the popups handle their own back
         if (resetSheet.gameObject.activeSelf) ShowResetConfirm(false);
         else if (settingsRt.gameObject.activeSelf) ShowSettings(false);
         else if (sheet.gameObject.activeSelf) CloseCard(false);
@@ -2893,16 +3975,17 @@ public class JourneyMenuController : MainMenuController
         for (int i = 0; i < pieces.Length; i++) Destroy(pieces[i].gameObject);
     }
 
-    // The level reward (already in the wallet): "+10,000" rises from the lock and coins stream into the coin pill.
-    IEnumerator CoinsFly(Vector3 from, int amount)
+    // The level reward (already in the wallet): "+5,000" rises from the lock and coins stream into the coin pill.
+    // (count / labelSize: the one big bonus of a multi-level unlock streams more coins under a bigger label)
+    IEnumerator CoinsFly(Vector3 from, int amount, int count = 14, float labelSize = 66f)
     {
-        var label = NewText(overlayRt, "Reward", titleFont, 66f, good, TextAlignmentOptions.Center);
-        label.rectTransform.sizeDelta = new Vector2(700f, 90f);
+        var label = NewText(overlayRt, "Reward", titleFont, labelSize, good, TextAlignmentOptions.Center);
+        label.rectTransform.sizeDelta = new Vector2(800f, labelSize * 1.4f);
         label.rectTransform.position = from;
         label.text = "+" + ChUI.N(amount);
         Shadow(label);
         Vector2 l0 = label.rectTransform.anchoredPosition;
-        const int N = 14;
+        int N = Mathf.Max(1, count);
         var coins = new RectTransform[N];
         var mids = new Vector3[N];
         float scale = cv.scaleFactor;
@@ -2917,14 +4000,15 @@ public class JourneyMenuController : MainMenuController
             mids[i] = from + (Vector3)(new Vector2(Random.Range(-280f, 280f), Random.Range(140f, 420f)) * scale);
         }
         float start = coinsShown, per = amount / (float)N;
-        const float Life = 0.7f, Stagger = 0.05f, Total = 1.7f;
+        const float Life = 0.7f, Stagger = 0.05f;
+        float Total = Mathf.Max(1.7f, 0.2f + (N - 1) * Stagger + Life);   // 1.7 s for the usual 14 coins; every coin lands
         int landed = 0;
         for (float t = 0f; t < Total; t += Time.unscaledDeltaTime)
         {
             float pop = t < 0.25f ? Mathf.LerpUnclamped(0.4f, 1.15f, Smooth(t / 0.25f)) : Mathf.Lerp(1.15f, 1f, Smooth((t - 0.25f) / 0.2f));
             label.rectTransform.localScale = new Vector3(pop, pop, 1f);
             label.rectTransform.anchoredPosition = l0 + new Vector2(0f, 60f + 100f * Smooth(t / Total));
-            label.alpha = 1f - Smooth((t - 1.15f) / 0.5f);
+            label.alpha = 1f - Smooth((t - (Total - 0.55f)) / 0.5f);
             Vector3 to = coinIco.position;
             for (int i = 0; i < N; i++)
             {
@@ -3068,6 +4152,9 @@ public class JourneyNodeInput : MonoBehaviour, IPointerDownHandler, IPointerUpHa
     PointerEventData pressed;
     float t;
     bool held;
+
+    /// <summary>0..1 while a press is on its way to a hold (0 when not pressed, dragging or already held).</summary>
+    public float HoldProgress => pressed != null && !held && !pressed.dragging ? Mathf.Clamp01(t / holdSeconds) : 0f;
 
     public void OnPointerDown(PointerEventData e) { pressed = e; t = 0f; held = false; down?.Invoke(); downAt?.Invoke(e.position); }
     public void OnPointerUp(PointerEventData e) { pressed = null; up?.Invoke(); }

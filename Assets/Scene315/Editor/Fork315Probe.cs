@@ -128,6 +128,105 @@ public static class Fork315Probe
         }
     }
 
+    // ------------------------------------------------------------------ forks vs slow motion (bot plays)
+
+    class SlowWatcher : MonoBehaviour
+    {
+        public float until;
+        public string file;
+        public int startAt;
+        public readonly StringBuilder log = new StringBuilder();
+        int lastSerial = -999, lastSlowSerial = -999, lastForkSerial = -999, forks, bad, slowLegs;
+        float minTs = 9f, overAt = -1f;
+        bool lastFork, lastSlow;
+        DynamicPathGenerator gen;
+        CheckpointRunController ctl;
+
+        void Update()
+        {
+            if (gen == null) gen = FindFirstObjectByType<DynamicPathGenerator>();
+            if (ctl == null) ctl = FindFirstObjectByType<CheckpointRunController>();
+            if (gen == null || gen.player == null) return;
+            if (Time.unscaledTime >= until) { Finish(); return; }
+            var r = gen.player;
+            if (r.IsGameOver)
+            {
+                if (overAt < 0f) { overAt = Time.unscaledTime; Flush(); log.AppendLine("  death"); lastSerial = -999; lastSlowSerial = -999; lastForkSerial = -999; }
+                else if (Time.unscaledTime - overAt > 2.5f && ctl != null) { overAt = -1f; ctl.RestartAt(startAt); }
+                return;
+            }
+            overAt = -1f;
+            var s = gen.PlayerSegment;
+            if (s == null) return;
+            if (s.serial != lastSerial)
+            {
+                Flush();
+                lastSerial = s.serial; minTs = 9f; lastFork = s.forkLeg; lastSlow = s.slowMo;
+                int clear = gen.forkSlowMoClearLegs;
+                if (s.slowMo)
+                {
+                    if (lastSlowSerial != s.serial - 1 && lastForkSerial > -999)   // a section's first leg
+                    {
+                        int g = s.serial - lastForkSerial;
+                        if (g <= clear) { bad++; log.AppendLine($"  !! slow-mo starts at leg {s.serial}, {g} legs after fork leg {lastForkSerial}"); }
+                        else if (g <= clear + 4) log.AppendLine($"  slow-mo starts at leg {s.serial}, {g} legs after fork leg {lastForkSerial}");
+                    }
+                    lastSlowSerial = s.serial;
+                }
+                if (s.forkLeg)
+                {
+                    if (lastForkSerial != s.serial - 1 && lastSlowSerial > -999)    // a fork's first leg
+                    {
+                        int gap = s.serial - lastSlowSerial;
+                        if (gap <= clear) { bad++; log.AppendLine($"  !! fork leg {s.serial} only {gap} legs after slow-mo leg {lastSlowSerial}"); }
+                        else if (gap <= clear + 4) log.AppendLine($"  fork leg {s.serial} is {gap} legs after slow-mo leg {lastSlowSerial}");
+                    }
+                    lastForkSerial = s.serial;
+                }
+            }
+            if (r.IsRunning && Time.timeScale > 0.001f) minTs = Mathf.Min(minTs, Time.timeScale);   // 0 = the start countdown, not slow-mo
+        }
+
+        void Flush()
+        {
+            if (lastSerial == -999) return;
+            if (lastFork) forks++;
+            if (lastSlow) slowLegs++;
+            if (lastFork || lastSlow)
+                log.AppendLine($"  leg {lastSerial}{(lastFork ? " FORK" : "")}{(lastSlow ? " SLOW" : "")} min timeScale {minTs:0.00}");
+            if (lastFork && minTs < 0.97f) { bad++; log.AppendLine($"  !! fork leg {lastSerial} ran slowed (x{minTs:0.00})"); }
+            lastSerial = -999;
+        }
+
+        void Finish()
+        {
+            Flush();
+            string s = $"[Fork315Probe] slow-mo watch: fork legs run {forks}, slow-mo legs run {slowLegs}, problems {bad}\n" + log;
+            Debug.Log(s);
+            if (!string.IsNullOrEmpty(file)) File.WriteAllText(file, s);
+            Destroy(gameObject);
+        }
+    }
+
+    /// <summary>Bot plays from level `startAt` (restarting there on each death) for `seconds`; logs every fork / slow-mo
+    /// leg with the lowest time scale on it, and flags a fork leg run slowed or within 4 legs after slow motion.</summary>
+    public static void SlowWatch(float seconds, string file, int startAt)
+    {
+        if (!Application.isPlaying) { Debug.LogError("[Fork315Probe] enter Play in 3.15 first"); return; }
+        var go = new GameObject("Fork315SlowWatch");
+        DontDestroyOnLoad(go);
+        var w = go.AddComponent<SlowWatcher>();
+        w.until = Time.unscaledTime + seconds;
+        w.file = file;
+        w.startAt = startAt;
+        // the editor losing focus would pause the run (PauseController) and stall the bot: off for this play session
+        foreach (var pc in Object.FindObjectsByType<PauseController>(FindObjectsSortMode.None)) pc.enabled = false;
+        var ctl = Object.FindFirstObjectByType<CheckpointRunController>();
+        if (ctl != null) ctl.RestartAt(startAt);
+    }
+
+    static void DontDestroyOnLoad(GameObject go) => Object.DontDestroyOnLoad(go);
+
     /// <summary>Checks the forks while the game runs for `seconds` (start the bot first), then writes the summary.</summary>
     public static void Watch(float seconds, string file)
     {

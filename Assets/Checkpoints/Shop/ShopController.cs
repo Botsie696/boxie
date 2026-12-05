@@ -22,7 +22,7 @@ using UnityEngine.UI;
 ///             UNLOCKED!, and it is equipped at once.
 /// Unscaled time, pooled effects, nothing allocated per frame. Skins are cosmetic only.
 /// </summary>
-public class ShopController : MonoBehaviour
+public partial class ShopController : MonoBehaviour
 {
     public SkinCatalog catalog;
     public Material railMaterial;
@@ -33,8 +33,18 @@ public class ShopController : MonoBehaviour
 
     [Header("Showroom camera")]
     [Range(15f, 50f)] public float fieldOfView = 30f;
+    [Tooltip("Floor for the fitted start distance (see frameWidth / frameHeight).")]
     public float startDistance = 7f;
+    [Tooltip("Pinch / wheel range. The far end grows to 1.4 x the fitted start distance when that is further.")]
     public Vector2 distanceRange = new Vector2(3.6f, 11f);
+    // 2026-12-05 (user: "too zoomed in, zoom out a little, research the best zoom"): the start distance used to be a fixed 7,
+    // and with a fixed VERTICAL fov a tall phone (19.5:9) sees only ~13 deg across - the character filled ~80% of the width
+    // and the turntable was cut off. Showroom framing as in mobile shops: the subject ~40-55% of the width while it turns,
+    // its stand fully in view, room around it. Fitted per screen at every reset, so phones, the SE and iPads all match.
+    [Tooltip("World units across the screen's width at the start. The turntable's top tier is 1.75 wide, a cube character 1: 2.45 = the character ~40% (face on) to ~55% (turned) of a phone's width, the whole top tier in view.")]
+    public float frameWidth = 2.45f;
+    [Tooltip("World units of the free area (between the header and the shelf) at the start: the turntable plus a typical character and its hop.")]
+    public float frameHeight = 2.4f;
     public float startPitch = 12f;
     public Vector2 pitchRange = new Vector2(-6f, 58f);
     [Tooltip("Degrees per second it turns by itself when nobody touches it.")]
@@ -217,10 +227,26 @@ public class ShopController : MonoBehaviour
     {
         yaw = StartYaw; yawVel = 0f;
         pitchTarget = startPitch;
-        distTarget = startDistance;
+        distTarget = FitDistance();
         if (snap) { pitch = pitchTarget; dist = distTarget; }
         idleT = 0f;
     }
+
+    // The start distance for this screen: far enough that frameWidth fits across it and frameHeight fits the free area
+    // (that area is counted as at least 40% of the screen, so a short screen - iPad, SE - does not shrink the character to a dot).
+    float FitDistance()
+    {
+        float t = Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad);
+        Rect r = menu != null && menu.Canvas != null ? ((RectTransform)menu.Canvas.transform).rect : new Rect(0f, 0f, Screen.width, Screen.height);
+        if (r.height <= 1f || r.width <= 1f) return startDistance;
+        float aspect = r.width / r.height;
+        float free = Mathf.Clamp((r.height - 500f - (PanelH + 60f)) / r.height, 0.4f, 1f);
+        float dW = frameWidth / (2f * t * aspect);
+        float dH = frameHeight / (2f * t * free);
+        return Mathf.Max(startDistance, dW, dH);
+    }
+
+    float MaxDistance => Mathf.Max(distanceRange.y, FitDistance() * 1.4f);
 
     void ShowSkin(CubeSkin sk)
     {
@@ -259,7 +285,7 @@ public class ShopController : MonoBehaviour
         {
             float d = Vector2.Distance(Input.GetTouch(0).position, Input.GetTouch(1).position);
             if (!pinching) { pinching = true; pinchDist0 = Mathf.Max(1f, d); pinchStart = distTarget; }
-            distTarget = Mathf.Clamp(pinchStart * pinchDist0 / Mathf.Max(1f, d), distanceRange.x, distanceRange.y);
+            distTarget = Mathf.Clamp(pinchStart * pinchDist0 / Mathf.Max(1f, d), distanceRange.x, MaxDistance);
             idleT = 0f;
         }
         else pinching = false;
@@ -327,7 +353,7 @@ public class ShopController : MonoBehaviour
     void StageEnd() { stageDragging = false; idleT = 0f; yawVel = Mathf.Clamp(yawVel, -900f, 900f); }
     void StageScroll(float s)
     {
-        distTarget = Mathf.Clamp(distTarget * (1f - s * 0.12f), distanceRange.x, distanceRange.y);
+        distTarget = Mathf.Clamp(distTarget * (1f - s * 0.12f), distanceRange.x, MaxDistance);
         idleT = 0f;
         HideHint();
     }
@@ -486,18 +512,22 @@ public class ShopController : MonoBehaviour
         bi.raycastTarget = false;
         back.onClick.AddListener(Close);
 
-        // coins
+        // coins (3.15 ads: a green + at its left end - FREE COINS for a video; the whole pill is the button)
+        bool freeCoins = AdsHere && AdRewards.ShopCoinsOn;
+        float plusW = freeCoins ? 80f : 0f;
         Image coinPill = MainMenuController.NewImage(safe, "Coins", MenuIcons.Pill, Slate);
         coinPill.pixelsPerUnitMultiplier = 32f / 46f;
         coinPill.raycastTarget = false;
         RectTransform coinRt = coinPill.rectTransform;
-        MainMenuController.Place(coinRt, new Vector2(1f, 1f), new Vector2(-m, -44f), new Vector2(270f, 96f), new Vector2(1f, 1f));
+        MainMenuController.Place(coinRt, new Vector2(1f, 1f), new Vector2(-m, -44f), new Vector2(270f + plusW, 96f), new Vector2(1f, 1f));
+        if (freeCoins) BuildFreeCoinsPlus(coinPill);
         Image ci = MainMenuController.NewImage(coinRt, "Icon", MenuIcons.Coin, Color.white);
-        MainMenuController.Place(ci.rectTransform, new Vector2(0f, 0.5f), new Vector2(14f, 0f), new Vector2(68f, 68f), new Vector2(0f, 0.5f));
+        MainMenuController.Place(ci.rectTransform, new Vector2(0f, 0.5f), new Vector2(14f + plusW, 0f), new Vector2(68f, 68f), new Vector2(0f, 0.5f));
         ci.raycastTarget = false;
         coinIcon = ci.rectTransform;
         coinText = menu.NewText(coinRt, "Count", menu.TitleFont, 48f, Color.white, TextAlignmentOptions.Right);
-        MainMenuController.Place(coinText.rectTransform, new Vector2(1f, 0.5f), new Vector2(-24f, 2f), new Vector2(170f, 80f), new Vector2(1f, 0.5f));
+        // the box ends 8 px right of the coin, so a big total shrinks (auto size) instead of running into the coin
+        MainMenuController.Place(coinText.rectTransform, new Vector2(1f, 0.5f), new Vector2(-24f, 2f), new Vector2(156f, 80f), new Vector2(1f, 0.5f));
         coinText.enableAutoSizing = true; coinText.fontSizeMin = 26f; coinText.fontSizeMax = 48f;
 
         // collection: "COLLECTION 5 / 24" + a bar (the progress the shop is about)
@@ -745,11 +775,27 @@ public class ShopController : MonoBehaviour
         CubeSkin sk = catalog.skins[i];
         Card c = cards[i];
         bool owned = SaveSystem.Owns(sk.id), equipped = SaveSystem.EquippedSkin == sk.id, afford = !owned && SaveSystem.Coins >= sk.Price;
+        bool video = !owned && IsVideoSkin(sk);
+        if (video) afford = false;
         c.coin.gameObject.SetActive(!owned);
+        c.coin.sprite = video ? AdIcons.Video : MenuIcons.Coin;
         c.frame.color = equipped ? new Color(0.08f, 0.2f, 0.15f, 1f) : owned || afford ? TileFill : TileDim;
         c.price.rectTransform.anchoredPosition = new Vector2(0f, 14f);
         if (equipped) { c.price.text = "EQUIPPED"; c.price.color = Green; c.price.fontSize = 26f; }
         else if (owned) { c.price.text = "OWNED"; c.price.color = new Color(1f, 1f, 1f, 0.8f); c.price.fontSize = 26f; }
+        else if (video)
+        {
+            // "(video) 1 / 3" in green, centred as one group
+            int need = AdRewards.VideosNeeded(sk.id), have = AdRewards.VideosWatched(sk.id);
+            c.price.SetText(have + "/" + need);
+            c.price.color = AdStyle.GreenHi;
+            c.price.fontSize = 34f;
+            c.price.ForceMeshUpdate();
+            float w = c.price.preferredWidth, total = 34f + 8f + w;
+            c.price.rectTransform.anchoredPosition = new Vector2((34f + 8f) * 0.5f, 14f);
+            c.coin.rectTransform.anchoredPosition = new Vector2(-total * 0.5f + 17f, 20f);
+            c.coin.color = AdStyle.GreenHi;
+        }
         else
         {
             c.price.SetText(ShortPrice(sk.Price));
@@ -765,12 +811,18 @@ public class ShopController : MonoBehaviour
         c.name.color = owned || afford ? Color.white : new Color(1f, 1f, 1f, 0.65f);
 
         // badge
-        c.badge.gameObject.SetActive(equipped || afford || !owned);
+        c.badge.gameObject.SetActive(equipped || afford || video || !owned);
         if (equipped)
         {
             c.badge.color = Green; c.badgeRt.sizeDelta = new Vector2(48f, 48f);
             c.badgeIcon.sprite = ChallengeIcons.Check; c.badgeIcon.color = Color.white; c.badgeIcon.gameObject.SetActive(true);
             c.badgeText.gameObject.SetActive(false);
+        }
+        else if (video)
+        {
+            c.badge.color = AdStyle.Green; c.badgeRt.sizeDelta = new Vector2(96f, 44f);
+            c.badgeIcon.gameObject.SetActive(false);
+            c.badgeText.gameObject.SetActive(true); c.badgeText.text = "FREE";
         }
         else if (afford)
         {
@@ -803,12 +855,14 @@ public class ShopController : MonoBehaviour
         primaryLabel.rectTransform.offsetMin = Vector2.zero;
         primaryLabel.rectTransform.offsetMax = Vector2.zero;
         primaryLabel.fontSize = 62f;
+        HideSkinAd();
         if (equipped)
         {
             primaryImg.color = GreenDark; primaryLabel.color = Green; primaryLabel.text = "EQUIPPED";
             primaryCoin.gameObject.SetActive(false);
         }
         else if (owned) { primaryImg.color = Color.white; primaryLabel.color = Ink; primaryLabel.text = "EQUIP"; }
+        else if (IsVideoSkin(sk)) PrimaryForVideo(sk);
         else if (SaveSystem.Coins >= sk.Price)
         {
             primaryImg.color = menu.good; primaryLabel.color = Ink;
@@ -961,6 +1015,7 @@ public class ShopController : MonoBehaviour
     public void Close()
     {
         if (!open || busy) return;
+        if (freeSheet != null) { CloseFreeCoins(); return; }
         MenuFeedback.Selection();
         GameAudio.Play(Sfx.UiBack);
         StartCoroutine(Slide(false));
@@ -1052,11 +1107,13 @@ public class ShopController : MonoBehaviour
             perkRimRt.localScale = new Vector3(ps, ps, 1f);
         }
 
+        TickFreeCoins(dt);
         // the BUY button breathes while it can be bought
         if (!busy && selected >= 0 && denyT <= 0f)
         {
             CubeSkin sk = catalog.skins[selected];
-            bool buyable = !SaveSystem.Owns(sk.id) && SaveSystem.Coins >= sk.Price;
+            bool buyable = !SaveSystem.Owns(sk.id) && (IsVideoSkin(sk) ? Ads.RewardedReady : SaveSystem.Coins >= sk.Price);
+            if (IsVideoSkin(sk) && !SaveSystem.Owns(sk.id) && videoReadyShown != Ads.RewardedReady) RefreshPrimary();
             float b = buyable ? 1f + 0.025f * Mathf.Sin(stageTime * 5f) : 1f;
             primaryRt.localScale = new Vector3(b, b, 1f);
         }
@@ -1066,7 +1123,7 @@ public class ShopController : MonoBehaviour
         {
             denyT = Mathf.Max(0f, denyT - dt);
             float k = denyT / 0.45f;
-            primaryImg.color = Color.Lerp(Slate, menu.danger, Mathf.Sin(k * Mathf.PI));
+            primaryImg.color = Color.Lerp(deniedFrom, menu.danger, Mathf.Sin(k * Mathf.PI));
             primaryRt.anchoredPosition = new Vector2(Mathf.Sin(denyT * 70f) * 16f * k, PrimaryY);
             if (denyT <= 0f) RefreshPrimary();
         }
@@ -1104,8 +1161,10 @@ public class ShopController : MonoBehaviour
         CubeSkin sk = catalog.skins[selected];
         if (SaveSystem.EquippedSkin == sk.id) { punch = 1f; MenuFeedback.Selection(); return; }
         if (SaveSystem.Owns(sk.id)) { EquipSelected(sk, true); return; }
+        if (IsVideoSkin(sk)) { WatchForSkin(sk); return; }
         if (SaveSystem.Coins < sk.Price)
         {
+            deniedFrom = Slate;
             denyT = 0.45f;
             MenuFeedback.Light();
             GameAudio.Play(Sfx.Deny);

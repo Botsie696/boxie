@@ -97,7 +97,7 @@ public partial class DynamicPathGenerator
         if (slowMoLevelOverride > 0) return slowMoLevelOverride;
         if (obstacleTestMode) return difficultyProfile.slowMoFromLevel;
         if (endlessLevel > 0) return Mathf.Min(10, difficultyProfile.slowMoFromLevel + slowMoEndlessCount);
-        return cycleIndex + 1;
+        return RealCycle + 1;   // the real level (start-level A/B)
     }
 
     static int RollRange(System.Random rng, Vector2Int r) => rng.Next(Mathf.Min(r.x, r.y), Mathf.Max(r.x, r.y) + 1);
@@ -140,6 +140,7 @@ public partial class DynamicPathGenerator
             }
             if (segmentSerial < slowMoAtSerial) return false;
             if (portalHold || portalExitPending) return false;
+            if (ForkHoldsSlowMo315) return false;                                          // 3.15: keep clear of a fork (false elsewhere)
             if (boostPlanIndex < boostPlanDirs.Count) return false;                        // let a boost finish first
             if (Mathf.Abs(prevDir.y) > 0.9f) return false;
             if (segmentSerial < lastHeavyEndSerial + 5) return false;                       // not right after a boost

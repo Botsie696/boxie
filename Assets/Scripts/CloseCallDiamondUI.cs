@@ -38,6 +38,10 @@ public class CloseCallDiamondUI : MonoBehaviour
     Sprite gemSprite, pillSprite;
     /// <summary>The diamond icon (built in Start), for screens that show a diamond price (3.12 revive).</summary>
     public Sprite GemSprite => gemSprite;
+    /// <summary>The counter pill (top right, under the coins), for HUD bits that must sit clear of it.</summary>
+    public RectTransform Pill => pill;
+    /// <summary>The pill is on screen (not faded out with the coin counter).</summary>
+    public bool Showing => pill != null && pill.gameObject.activeInHierarchy && group != null && group.alpha > 0.01f;
 
     void Start()
     {

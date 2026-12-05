@@ -34,7 +34,8 @@ public class EndlessHighScore : MonoBehaviour
         public string label;
         public bool placed, hit;
         public bool big;
-        public Gate gate;
+        public Gate gate, altGate;                  // altGate: on the other branch of a 3.15 fork (same serial)
+        public DynamicPathGenerator.Segment seg;
     }
 
     DynamicPathGenerator gen;
@@ -89,7 +90,7 @@ public class EndlessHighScore : MonoBehaviour
     void Arm()
     {
         best = PlayerPrefs.GetInt(bestKey, 0);
-        foreach (Target t in targets) { t.placed = t.hit = false; t.gate = null; }
+        foreach (Target t in targets) { t.placed = t.hit = false; t.gate = t.altGate = null; t.seg = null; }
         if (best <= 0) { targets[0].score = targets[1].score = 0; return; }
         targets[0].score = best;
         targets[0].label = "HIGH SCORE";
@@ -109,7 +110,11 @@ public class EndlessHighScore : MonoBehaviour
         if (Time.time >= nextScan)
         {
             nextScan = Time.time + 0.25f;
-            foreach (Target t in targets) if (!t.placed && !t.hit) TryPlace(t);
+            foreach (Target t in targets)
+            {
+                if (!t.placed && !t.hit) TryPlace(t);
+                if (!t.hit && t.altGate == null && t.seg != null && t.seg.forkAlt != null) t.altGate = PlaceOn(t.seg.forkAlt, t);
+            }
         }
 
         foreach (Target t in targets)
@@ -117,6 +122,7 @@ public class EndlessHighScore : MonoBehaviour
             if (t.hit || t.score <= 0 || s < t.score) continue;
             t.hit = true;
             if (t.gate != null) t.gate.Burst();
+            if (t.altGate != null) t.altGate.Burst();
             Celebrate(t);
         }
         AnimatePopup(Time.unscaledDeltaTime);
@@ -135,15 +141,22 @@ public class EndlessHighScore : MonoBehaviour
             if (seg == null) continue;
             if (seg.serial > serial) continue;
             if (seg.serial < serial) return;                      // newer legs are all ahead of the target: not laid yet
-            if (seg.cubes.Count < 3) return;
-            // just after the corner the leg starts at - the score changes as the runner reaches the leg
-            GameObject cube = seg.cubes[Mathf.Min(2, seg.cubes.Count - 1)];
-            if (cube == null) return;
-            Vector3 fwd = seg.direction.sqrMagnitude > 0.01f ? seg.direction.normalized : Vector3.forward;
-            t.gate = Gate.Create(cube.transform, fwd, gen.cubeSize, gateHalf * (t.big ? 1f : 0.85f), GateMaterial(), t.big);
+            t.gate = PlaceOn(seg, t);
+            if (t.gate == null) return;
+            t.seg = seg;
             t.placed = true;
             return;
         }
+    }
+
+    // just after the corner the leg starts at - the score changes as the runner reaches the leg
+    Gate PlaceOn(DynamicPathGenerator.Segment seg, Target t)
+    {
+        if (seg.cubes.Count < 3) return null;
+        GameObject cube = seg.cubes[Mathf.Min(2, seg.cubes.Count - 1)];
+        if (cube == null) return null;
+        Vector3 fwd = seg.direction.sqrMagnitude > 0.01f ? seg.direction.normalized : Vector3.forward;
+        return Gate.Create(cube.transform, fwd, gen.cubeSize, gateHalf * (t.big ? 1f : 0.85f), GateMaterial(), t.big);
     }
 
     Material GateMaterial()
@@ -262,9 +275,18 @@ public class EndlessHighScore : MonoBehaviour
 
     /// <summary>A square frame of four beams with a block in each corner, standing across the leg. No colliders. Follows
     /// (and goes with) the cube it stands on.</summary>
-    class Gate : MonoBehaviour
+    [DefaultExecutionOrder(60)]   // after PathDepthShading (50) has shaded this frame's cubes
+    internal class Gate : MonoBehaviour   // also LastDeathMarker's gate
     {
         Transform follow;
+        // Drawn like the track under it (PathDepthShading): grows in with its cube's reveal, dims with the far-track fade,
+        // shrinks away as its leg is left behind - it never glows on a leg the track has not reached yet.
+        PathDepthShading shading;
+        MeshRenderer[] parts;
+        MaterialPropertyBlock mpb;
+        Color baseCol;
+        float lastLook = -1f;
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"), EmissionId = Shader.PropertyToID("_EmissionColor");
         Transform[] corners;
         Transform frame;
         float burstT = -1f, phase, cornerSize;
@@ -296,6 +318,10 @@ public class EndlessHighScore : MonoBehaviour
                 g.corners[i] = Bar(frame, shared, new Vector3((i & 1) == 0 ? h : -h, (i & 2) == 0 ? h : -h, 0f), Vector3.one * corner);
             g.cornerSize = corner;
             g.phase = Random.value * 6.28f;
+            g.parts = go.GetComponentsInChildren<MeshRenderer>();
+            g.baseCol = shared.HasProperty("_BaseColor") ? shared.GetColor("_BaseColor") : Color.white;
+            g.shading = FindFirstObjectByType<PathDepthShading>();
+            g.Look(0f, 0f);   // hidden until its cube is drawn
             return g;
         }
 
@@ -317,6 +343,18 @@ public class EndlessHighScore : MonoBehaviour
 
         public void Burst() { if (burstT < 0f) burstT = 0f; }
 
+        /// <summary>size 0..1 (reveal / left behind), glow 0..1 (how opaque the track is here).</summary>
+        void Look(float size, float glow)
+        {
+            frame.gameObject.SetActive(size > 0.01f);
+            if (Mathf.Abs(glow - lastLook) < 0.01f) return;
+            lastLook = glow;
+            if (mpb == null) mpb = new MaterialPropertyBlock();
+            mpb.SetColor(BaseColorId, baseCol * glow);
+            mpb.SetColor(EmissionId, emission * glow);
+            foreach (MeshRenderer r in parts) if (r != null) r.SetPropertyBlock(mpb);
+        }
+
         void LateUpdate()
         {
             if (follow == null) { Destroy(gameObject); return; }
@@ -327,7 +365,21 @@ public class EndlessHighScore : MonoBehaviour
             frame.localRotation = Quaternion.Euler(0f, 0f, phase * 28f);
             float breathe = 1f + 0.035f * Mathf.Sin(phase * 3f);
             for (int i = 0; i < corners.Length; i++) corners[i].localRotation = Quaternion.Euler(phase * 70f, phase * 55f, 0f);
-            if (burstT < 0f) { frame.localScale = baseScale * breathe; return; }
+            if (burstT < 0f)
+            {
+                float size = 1f, glow = 1f;
+                if (shading != null)
+                {
+                    GameObject c = follow.gameObject;
+                    size = Mathf.SmoothStep(0f, 1f, shading.ShownAmount(c)) * (1f - Mathf.SmoothStep(0f, 1f, shading.CrossedAmount(c)));
+                    glow = Mathf.Clamp01(shading.DrawnAlpha(c));
+                    glow *= glow;   // the far track is see-through; an opaque glowing frame reads brighter, so dim it harder
+                }
+                Look(size, glow);
+                frame.localScale = baseScale * breathe * Mathf.Max(0.01f, size);
+                return;
+            }
+            Look(1f, Mathf.Max(lastLook, 0.6f));
 
             // burst: the frame flares and widens outward, the corner blocks fly out and shrink, 0.45 s, then it is gone
             burstT += dt;

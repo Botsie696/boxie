@@ -133,6 +133,7 @@ public class TutorialStyle : ScriptableObject
     [Tooltip("Real seconds the miss plays before the rewind.")] public float failSeconds = 0.4f;
     [Tooltip("Game seconds of runner and camera history kept for the rewind.")] public float recordSeconds = 1.5f;
     [Tooltip("Real seconds the rewind plays.")] public float rewindSeconds = 0.6f;
+    [Tooltip("Log where each rewind lands (debug).")] public bool logRewind = false;
     [Tooltip("Rewind lands this many game seconds before the corner.")] public float rewindToBeforeCorner = 1.2f;
     [Tooltip("Real seconds the camera blends from the rewound pose back to the rig.")] public float rewindCameraBlend = 0.35f;
 

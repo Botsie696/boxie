@@ -37,14 +37,31 @@ public partial class DynamicPathGenerator
         closeCallSincePrevCorner = false;
     }
 
-    /// <summary>A close call: diamonds equal to the streak length (1, 2, 3 ...). Not added to the score.</summary>
+    /// <summary>Diamonds the last close call paid (what the +N popup shows).</summary>
+    public int LastCloseCallDiamonds { get; private set; }
+
+    // 3.15 (GameLaunchRequest.BranchTestScene) pays a flat 1 per close call, 2 from the 3rd in a row on.
+    int closeCallPay315Scene = -1;
+    bool CloseCallPay315 { get { if (closeCallPay315Scene < 0) closeCallPay315Scene = gameObject.scene.name == GameLaunchRequest.BranchTestScene ? 1 : 0; return closeCallPay315Scene == 1; } }
+
+    /// <summary>Diamonds a close call pays at this streak: 3.15 = 1, 1, then 2 each; other scenes = the streak (1, 2, 3 ...).</summary>
+    int CloseCallPay(int streak) => CloseCallPay315 ? (streak > 2 ? 2 : 1) : streak;
+
+    /// <summary>A close call pays diamonds (CloseCallPay). Not added to the score.</summary>
     public void AwardCloseCall()
     {
         CloseCallStreak++;
-        Diamonds += CloseCallStreak;     // the streak pays diamonds only; the score stays one per leg
+        LastCloseCallDiamonds = CloseCallPay(CloseCallStreak);
+        Diamonds += LastCloseCallDiamonds;     // the streak pays diamonds only; the score stays one per leg
         closeCallSincePrevCorner = true;
-        CloseCallAwarded?.Invoke(CloseCallStreak, CloseCallStreak, Diamonds);
+        CloseCallAwarded?.Invoke(LastCloseCallDiamonds, CloseCallStreak, Diamonds);
         GameAudio.CloseCall(CloseCallStreak);   // marimba note climbs with the streak; a broken streak starts at the bottom
+    }
+
+    /// <summary>3.12 Hard / Ultra bonus (DifficultyBonus312): adds diamonds to this run's, banked with them.</summary>
+    public void AddBonusDiamonds(int n)
+    {
+        if (n > 0) Diamonds += n;
     }
 
     /// <summary>3.12 revive: pays `n` diamonds of this run's. False (nothing paid) when there are not enough.</summary>

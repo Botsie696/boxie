@@ -274,7 +274,7 @@ namespace CubeChars.Build
             ColorUtility.TryParseHtmlString("#" + d.trailHead, out Color th); skin.trailHead = th;
             ColorUtility.TryParseHtmlString("#" + d.trailMid, out Color tm); skin.trailMid = tm;
             skin.trailTail = d.trailTail;
-            skin.attachedParticles = null;
+            skin.attachedParticles = CharacterAuras.Build.CharacterAuraBuilder.Find(skin.id);   // its aura (Tools > Characters > Auras), if built
             skin.deathBurstPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Checkpoints/Shop/Particles/" + d.burst + ".prefab");
             skin.landingSquash = 0f;
             EditorUtility.SetDirty(skin);

@@ -1,0 +1,14 @@
+{
+  "name": "F1Rosso",
+  "fbx": "f1rosso.fbx",
+  "tris": 17783,
+  "verts": 8744,
+  "bones": 7,
+  "eye_center": [
+    0.015399999916553497,
+    -0.2568047344684601,
+    -0.0615384615957737
+  ],
+  "eye_r": 0.4124260355029586,
+  "notes": "Source Tripo car kept as is (logos painted out); our eyeball + lids; script f1_teams.py."
+}

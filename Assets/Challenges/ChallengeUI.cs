@@ -234,13 +234,15 @@ public class ChallengesPopup : MonoBehaviour
     int showingSet;
     bool showingFinished;
 
-    const float SheetW = 980f, CardW = 900f, Gap = 22f;
+    const float SheetW = 980f, CardW = 900f, Gap = 18f, CardH = 150f;
+    System.Action<ChallengeState> goAction;
+    ChallengeState pendingGo;
 
     class Card
     {
         public ChallengeState c;
         public bool isBonus;
-        public RectTransform rt, statusRt, checkRt, rewardRt, gemRt, coinRt, barFill, inner;
+        public RectTransform rt, statusRt, checkRt, rewardRt, gemRt, coinRt, barFill, inner, goRt;
         public Image bg, status, statusRing, check, flash, glow;
         public TextMeshProUGUI title, tag, prog, hint, num, earned, gemNum, coinNum;
         public readonly List<RectTransform> strikes = new List<RectTransform>();
@@ -249,12 +251,14 @@ public class ChallengesPopup : MonoBehaviour
         public CanvasGroup group;
     }
 
-    public static ChallengesPopup Open(TMP_FontAsset title, TMP_FontAsset body, System.Action closed = null)
+    /// <summary>go: optional - a GO button on each open challenge closes the popup and calls it (the menu starts the right
+    /// level or mode).</summary>
+    public static ChallengesPopup Open(TMP_FontAsset title, TMP_FontAsset body, System.Action closed = null, System.Action<ChallengeState> go = null)
     {
         if (current != null) return current;
-        var go = new GameObject("ChallengesPopup", typeof(RectTransform));
-        var p = go.AddComponent<ChallengesPopup>();
-        p.fTitle = title; p.fBody = body != null ? body : title; p.onClosed = closed;
+        var obj = new GameObject("ChallengesPopup", typeof(RectTransform));
+        var p = obj.AddComponent<ChallengesPopup>();
+        p.fTitle = title; p.fBody = body != null ? body : title; p.onClosed = closed; p.goAction = go;
         current = p;
         p.Build();
         return p;
@@ -289,6 +293,7 @@ public class ChallengesPopup : MonoBehaviour
         // the canvas is not laid out yet: the safe height in reference pixels, as the scaler (match 0.5) will make it
         float scale = Mathf.Pow(2f, Mathf.Lerp(Mathf.Log(Screen.width / 1080f, 2f), Mathf.Log(Screen.height / 1920f, 2f), 0.5f));
         float h = Mathf.Clamp(Screen.safeArea.height / Mathf.Max(0.01f, scale) - 110f, 900f, 1720f);
+        maxSheetH = h;   // BuildList shrinks the sheet to its cards (no empty band at the bottom)
         sheet = ChUI.Pill(safe, "Sheet", ChUI.Ink, 100f, 56f).rectTransform;
         ChUI.Place(sheet, Vector2.zero, new Vector2(SheetW, h));
         sheet.GetComponent<Image>().raycastTarget = true;   // taps on the sheet do not close
@@ -423,7 +428,9 @@ public class ChallengesPopup : MonoBehaviour
         }
         content.sizeDelta = new Vector2(0f, -y + 20f);
         content.anchoredPosition = Vector2.zero;
+        sheet.sizeDelta = new Vector2(SheetW, Mathf.Clamp(330f + (-y + 20f), 900f, maxSheetH));
     }
+    float maxSheetH = 1720f;
 
     Card NewCardShell(string name, float height, Color fill)
     {
@@ -442,36 +449,27 @@ public class ChallengesPopup : MonoBehaviour
         return c;
     }
 
+    // One line per challenge (the 12-04 simpler card): status disc, the title, a bar with "2/3" beside it, the reward,
+    // and GO (straight to where it can be done) while it is open and the menu offers a way there.
     Card BuildCard(ChallengeState st, int index)
     {
         Color tc = ChUI.Tier[Mathf.Clamp(st.tier, 0, 2)];
-        // measure the title first: the card grows to two lines
-        var probe = ChUI.Text(content, "Probe", fTitle, 36f, Color.white, TextAlignmentOptions.TopLeft);
-        probe.textWrappingMode = TextWrappingModes.Normal;
-        probe.rectTransform.sizeDelta = new Vector2(500f, 200f);
-        probe.text = ChallengeSystem.Title(st);
-        probe.ForceMeshUpdate();
-        int lines = Mathf.Max(1, probe.textInfo.lineCount);
-        Destroy(probe.gameObject);
-        string hintStr = ChallengeSystem.Hint(st);
-        float height = 64f + lines * 44f + 46f + (hintStr.Length > 0 ? 34f : 0f) + 18f;
-        height = Mathf.Max(196f, height);
-
+        const float height = CardH;
         Card c = NewCardShell("Card" + index, height, ChUI.CardFill);
         c.c = st;
         var accent = ChUI.Pill(c.inner, "Accent", tc, 10f);
         accent.rectTransform.anchorMin = new Vector2(0f, 0f); accent.rectTransform.anchorMax = new Vector2(0f, 1f);
         accent.rectTransform.pivot = new Vector2(0f, 0.5f);
-        accent.rectTransform.offsetMin = new Vector2(14f, 26f); accent.rectTransform.offsetMax = new Vector2(24f, -26f);
+        accent.rectTransform.offsetMin = new Vector2(14f, 30f); accent.rectTransform.offsetMax = new Vector2(24f, -30f);
 
-        // status circle
+        // status circle: the number, a green check once done
         c.statusRt = ChUI.Rect(c.inner, "Status");
-        ChUI.Place(c.statusRt, new Vector2(0f, 1f), new Vector2(84f, -height * 0.5f), new Vector2(92f, 92f), new Vector2(0.5f, 0.5f));
+        ChUI.Place(c.statusRt, new Vector2(0f, 0.5f), new Vector2(80f, 0f), new Vector2(84f, 84f), new Vector2(0.5f, 0.5f));
         c.status = ChUI.Img(c.statusRt, "Fill", MenuIcons.Round, new Color(tc.r, tc.g, tc.b, 0.16f));
         MainMenuController.Stretch(c.status.rectTransform);
         c.statusRing = ChUI.Img(c.statusRt, "Ring", MenuIcons.Ring, new Color(tc.r, tc.g, tc.b, 0.9f));
         MainMenuController.Stretch(c.statusRing.rectTransform);
-        c.num = ChUI.Text(c.statusRt, "Num", fTitle, 42f, tc);
+        c.num = ChUI.Text(c.statusRt, "Num", fTitle, 40f, tc);
         MainMenuController.Stretch(c.num.rectTransform);
         c.num.rectTransform.offsetMin = new Vector2(0f, 2f);
         c.num.text = (index + 1).ToString();
@@ -480,43 +478,48 @@ public class ChallengesPopup : MonoBehaviour
         var checkBg = ChUI.Img(c.checkRt, "Bg", MenuIcons.Round, ChUI.Green);
         MainMenuController.Stretch(checkBg.rectTransform);
         c.check = ChUI.Img(c.checkRt, "Check", ChallengeIcons.Check, Color.white);
-        ChUI.Place(c.check.rectTransform, Vector2.zero, new Vector2(62f, 62f));
+        ChUI.Place(c.check.rectTransform, Vector2.zero, new Vector2(58f, 58f));
         c.checkRt.gameObject.SetActive(false);
 
-        // tag, title, bar, hint
-        const float tx = 150f;
-        c.tag = ChUI.Text(c.inner, "Tag", fBody, 25f, tc, TextAlignmentOptions.TopLeft);
-        ChUI.Place(c.tag.rectTransform, new Vector2(0f, 1f), new Vector2(tx, -24f), new Vector2(500f, 30f), new Vector2(0f, 1f));
-        c.tag.text = ChallengeSystem.TierNames[Mathf.Clamp(st.tier, 0, 2)] + "   ·   " + ChallengeSystem.ModeTag(st);
-        c.tag.characterSpacing = 6f;
-        c.tag.fontStyle = FontStyles.Bold;
+        bool go = goAction != null && !st.done;
+        float goW = go ? 120f : 0f;
+        const float tx = 142f, rewardW = 150f;
+        float textW = CardW - tx - rewardW - goW - 40f;
 
-        c.title = ChUI.Text(c.inner, "Title", fTitle, 36f, Color.white, TextAlignmentOptions.TopLeft);
-        c.title.textWrappingMode = TextWrappingModes.Normal;
-        c.title.lineSpacing = -6f;
-        ChUI.Place(c.title.rectTransform, new Vector2(0f, 1f), new Vector2(tx, -56f), new Vector2(500f, lines * 44f + 10f), new Vector2(0f, 1f));
+        c.title = ChUI.Text(c.inner, "Title", fTitle, 34f, Color.white, TextAlignmentOptions.Left);
+        c.title.enableAutoSizing = true; c.title.fontSizeMin = 24f; c.title.fontSizeMax = 34f;
+        ChUI.Place(c.title.rectTransform, new Vector2(0f, 1f), new Vector2(tx, -50f), new Vector2(textW, 48f), new Vector2(0f, 0.5f));
         c.title.text = ChallengeSystem.Title(st);
 
-        float by = -56f - lines * 44f - 22f;
-        c.barW = 300f;
-        var barBg = ChUI.Pill(c.inner, "Bar", ChUI.Track, 14f);
-        ChUI.Place(barBg.rectTransform, new Vector2(0f, 1f), new Vector2(tx, by), new Vector2(c.barW, 14f), new Vector2(0f, 0.5f));
-        var fill = ChUI.Pill(barBg.rectTransform, "Fill", tc, 14f);
-        c.barFill = fill.rectTransform;
-        ChUI.Place(c.barFill, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(Mathf.Max(14f, c.barW * ChallengeSystem.Progress01(st)), 14f), new Vector2(0f, 0.5f));
-        fill.enabled = ChallengeSystem.Progress01(st) > 0f;
-        c.prog = ChUI.Text(c.inner, "Prog", fBody, 27f, new Color(1f, 1f, 1f, 0.95f), TextAlignmentOptions.Left);
-        ChUI.Place(c.prog.rectTransform, new Vector2(0f, 1f), new Vector2(tx + c.barW + 18f, by), new Vector2(220f, 34f), new Vector2(0f, 0.5f));
+        const float by = -106f;
+        c.prog = ChUI.Text(c.inner, "Prog", fBody, 26f, new Color(1f, 1f, 1f, 0.95f), TextAlignmentOptions.Right);
         c.prog.text = ChallengeSystem.ProgressText(st);
-        if (hintStr.Length > 0)
-        {
-            c.hint = ChUI.Text(c.inner, "Hint", fBody, 24f, new Color(1f, 1f, 1f, 0.72f), TextAlignmentOptions.Left);
-            ChUI.Place(c.hint.rectTransform, new Vector2(0f, 1f), new Vector2(tx, by - 36f), new Vector2(520f, 30f), new Vector2(0f, 0.5f));
-            c.hint.text = hintStr;
-        }
+        c.prog.ForceMeshUpdate();
+        float progW = Mathf.Clamp(c.prog.preferredWidth + 6f, 70f, 170f);
+        c.barW = Mathf.Max(120f, textW - progW - 18f);
+        var barBg = ChUI.Pill(c.inner, "Bar", ChUI.Track, 16f);
+        ChUI.Place(barBg.rectTransform, new Vector2(0f, 1f), new Vector2(tx, by), new Vector2(c.barW, 16f), new Vector2(0f, 0.5f));
+        var fill = ChUI.Pill(barBg.rectTransform, "Fill", tc, 16f);
+        c.barFill = fill.rectTransform;
+        ChUI.Place(c.barFill, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(Mathf.Max(16f, c.barW * ChallengeSystem.Progress01(st)), 16f), new Vector2(0f, 0.5f));
+        fill.enabled = ChallengeSystem.Progress01(st) > 0f;
+        ChUI.Place(c.prog.rectTransform, new Vector2(0f, 1f), new Vector2(tx + textW, by), new Vector2(progW, 34f), new Vector2(1f, 0.5f));
 
-        // reward column
-        BuildReward(c, st.rewardDiamonds, st.rewardCoins, height, 44f);
+        BuildReward(c, st.rewardDiamonds, st.rewardCoins, height, 38f, goW);
+
+        if (go)
+        {
+            var g = ChUI.Pill(c.inner, "Go", ChUI.Gold, 72f);
+            c.goRt = g.rectTransform;
+            ChUI.Place(c.goRt, new Vector2(1f, 0.5f), new Vector2(-24f, 0f), new Vector2(104f, 72f), new Vector2(1f, 0.5f));
+            var gl = ChUI.Text(c.goRt, "Label", fTitle, 32f, ChUI.Ink);
+            MainMenuController.Stretch(gl.rectTransform);
+            gl.rectTransform.offsetMin = new Vector2(0f, 2f);
+            gl.text = "GO";
+            gl.characterSpacing = 4f;
+            ChallengeState target = st;
+            ChUI.Button(g, () => Go(target));
+        }
 
         ApplyDone(c, st.done && (st.seenPopup || !NeedsUnlock(st)));
         return c;
@@ -524,67 +527,70 @@ public class ChallengesPopup : MonoBehaviour
 
     bool NeedsUnlock(ChallengeState st) => st.done && !st.seenPopup;
 
-    void BuildReward(Card c, int gems, int coins, float height, float gemSize)
+    void Go(ChallengeState st)
+    {
+        if (closing || animating) return;
+        pendingGo = st;
+        Close();
+    }
+
+    void BuildReward(Card c, int gems, int coins, float height, float gemSize, float rightPad = 0f)
     {
         c.rewardRt = ChUI.Rect(c.inner, "Reward");
-        ChUI.Place(c.rewardRt, new Vector2(1f, 0.5f), new Vector2(-30f, 0f), new Vector2(200f, 140f), new Vector2(1f, 0.5f));
+        ChUI.Place(c.rewardRt, new Vector2(1f, 0.5f), new Vector2(-28f - rightPad, 0f), new Vector2(170f, 120f), new Vector2(1f, 0.5f));
         c.earned = ChUI.Text(c.rewardRt, "Earned", fBody, 20f, ChUI.Green, TextAlignmentOptions.Right);
-        ChUI.Place(c.earned.rectTransform, new Vector2(1f, 0.5f), new Vector2(0f, 60f), new Vector2(200f, 30f), new Vector2(1f, 0.5f));
+        ChUI.Place(c.earned.rectTransform, new Vector2(1f, 0.5f), new Vector2(0f, 0f), new Vector2(170f, 30f), new Vector2(1f, 0.5f));
         c.earned.text = "EARNED";
         c.earned.characterSpacing = 8f;
         c.earned.fontStyle = FontStyles.Bold;
         c.earned.gameObject.SetActive(false);
 
-        c.gemNum = ChUI.Text(c.rewardRt, "GemNum", fTitle, 40f, ChUI.Cyan, TextAlignmentOptions.Right);
-        ChUI.Place(c.gemNum.rectTransform, new Vector2(1f, 0.5f), new Vector2(0f, 22f), new Vector2(150f, 50f), new Vector2(1f, 0.5f));
+        c.gemNum = ChUI.Text(c.rewardRt, "GemNum", fTitle, 34f, ChUI.Cyan, TextAlignmentOptions.Right);
+        ChUI.Place(c.gemNum.rectTransform, new Vector2(1f, 0.5f), new Vector2(0f, 22f), new Vector2(130f, 44f), new Vector2(1f, 0.5f));
         c.gemNum.text = "+" + ChUI.N(gems);
         c.gemNum.ForceMeshUpdate();
         var gi = ChUI.Img(c.rewardRt, "Gem", ChUI.Gem, Color.white);
         gi.preserveAspect = true;
         c.gemRt = gi.rectTransform;
-        ChUI.Place(c.gemRt, new Vector2(1f, 0.5f), new Vector2(-c.gemNum.preferredWidth - 10f, 24f), new Vector2(gemSize, gemSize), new Vector2(1f, 0.5f));
+        ChUI.Place(c.gemRt, new Vector2(1f, 0.5f), new Vector2(-c.gemNum.preferredWidth - 8f, 23f), new Vector2(gemSize, gemSize), new Vector2(1f, 0.5f));
 
-        c.coinNum = ChUI.Text(c.rewardRt, "CoinNum", fTitle, 32f, ChUI.Gold, TextAlignmentOptions.Right);
-        ChUI.Place(c.coinNum.rectTransform, new Vector2(1f, 0.5f), new Vector2(0f, -28f), new Vector2(170f, 44f), new Vector2(1f, 0.5f));
+        c.coinNum = ChUI.Text(c.rewardRt, "CoinNum", fTitle, 28f, ChUI.Gold, TextAlignmentOptions.Right);
+        ChUI.Place(c.coinNum.rectTransform, new Vector2(1f, 0.5f), new Vector2(0f, -22f), new Vector2(150f, 40f), new Vector2(1f, 0.5f));
         c.coinNum.text = "+" + ChUI.N(coins);
         c.coinNum.ForceMeshUpdate();
         var ci = ChUI.Img(c.rewardRt, "Coin", MenuIcons.Coin, Color.white);
         c.coinRt = ci.rectTransform;
-        ChUI.Place(c.coinRt, new Vector2(1f, 0.5f), new Vector2(-c.coinNum.preferredWidth - 10f, -28f), new Vector2(gemSize * 0.82f, gemSize * 0.82f), new Vector2(1f, 0.5f));
+        ChUI.Place(c.coinRt, new Vector2(1f, 0.5f), new Vector2(-c.coinNum.preferredWidth - 8f, -22f), new Vector2(gemSize * 0.82f, gemSize * 0.82f), new Vector2(1f, 0.5f));
     }
 
     Card BuildBonusCard(List<ChallengeState> l, bool done)
     {
-        Card c = NewCardShell("Bonus", 188f, new Color(0.16f, 0.12f, 0.04f, 1f));
+        const float h = 132f;
+        Card c = NewCardShell("Bonus", h, new Color(0.16f, 0.12f, 0.04f, 1f));
         c.isBonus = true;
         var border = ChUI.Pill(c.inner, "Border", new Color(ChUI.Gold.r, ChUI.Gold.g, ChUI.Gold.b, 0.85f), 80f, 39f);
         MainMenuController.Stretch(border.rectTransform);
         border.rectTransform.offsetMin = new Vector2(-3f, -3f); border.rectTransform.offsetMax = new Vector2(3f, 3f);
         border.transform.SetSiblingIndex(c.bg.transform.GetSiblingIndex());
-        var shine = ChUI.Img(c.inner, "Shine", MenuIcons.Gradient, new Color(1f, 0.8f, 0.3f, 0.16f));
-        ChUI.Place(shine.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -6f), new Vector2(CardW - 40f, 120f), new Vector2(0.5f, 1f));
 
         c.statusRt = ChUI.Rect(c.inner, "Trophy");
-        ChUI.Place(c.statusRt, new Vector2(0f, 0.5f), new Vector2(84f, 0f), new Vector2(104f, 104f), new Vector2(0.5f, 0.5f));
-        var tg = ChUI.Img(c.statusRt, "Glow", ChallengeIcons.Glow, new Color(1f, 0.75f, 0.2f, 0.45f));
-        ChUI.Place(tg.rectTransform, Vector2.zero, new Vector2(190f, 190f));
+        ChUI.Place(c.statusRt, new Vector2(0f, 0.5f), new Vector2(80f, 0f), new Vector2(84f, 84f), new Vector2(0.5f, 0.5f));
+        var tg = ChUI.Img(c.statusRt, "Glow", ChallengeIcons.Glow, new Color(1f, 0.75f, 0.2f, 0.4f));
+        ChUI.Place(tg.rectTransform, Vector2.zero, new Vector2(160f, 160f));
         c.status = ChUI.Img(c.statusRt, "Icon", ChallengeIcons.Trophy, Color.white);
         MainMenuController.Stretch(c.status.rectTransform);
 
-        c.tag = ChUI.Text(c.inner, "Tag", fBody, 22f, ChUI.Gold, TextAlignmentOptions.TopLeft);
-        ChUI.Place(c.tag.rectTransform, new Vector2(0f, 1f), new Vector2(150f, -30f), new Vector2(460f, 30f), new Vector2(0f, 1f));
-        c.tag.text = "SET BONUS";
-        c.tag.characterSpacing = 8f;
-        c.tag.fontStyle = FontStyles.Bold;
-        c.title = ChUI.Text(c.inner, "Title", fTitle, 36f, Color.white, TextAlignmentOptions.TopLeft);
-        ChUI.Place(c.title.rectTransform, new Vector2(0f, 1f), new Vector2(150f, -62f), new Vector2(460f, 50f), new Vector2(0f, 1f));
-        c.title.text = "Complete all 5";
-        c.prog = ChUI.Text(c.inner, "Prog", fBody, 27f, new Color(1f, 0.93f, 0.75f, 0.95f), TextAlignmentOptions.Left);
-        ChUI.Place(c.prog.rectTransform, new Vector2(0f, 1f), new Vector2(150f, -134f), new Vector2(460f, 34f), new Vector2(0f, 0.5f));
-        c.prog.text = "Then a new set of challenges unlocks";
+        c.title = ChUI.Text(c.inner, "Title", fTitle, 34f, Color.white, TextAlignmentOptions.Left);
+        ChUI.Place(c.title.rectTransform, new Vector2(0f, 0.5f), new Vector2(142f, 18f), new Vector2(480f, 46f), new Vector2(0f, 0.5f));
+        c.title.text = "ALL 5 DONE";
+        c.title.characterSpacing = 2f;
+        c.prog = ChUI.Text(c.inner, "Prog", fBody, 25f, new Color(1f, 0.93f, 0.75f, 0.9f), TextAlignmentOptions.Left);
+        ChUI.Place(c.prog.rectTransform, new Vector2(0f, 0.5f), new Vector2(142f, -24f), new Vector2(480f, 34f), new Vector2(0f, 0.5f));
+        c.prog.text = "Bonus, then a new set";
+        c.tag = c.prog;
 
-        BuildReward(c, ChallengeSystem.BonusDiamonds, ChallengeSystem.BonusCoins, 188f, 50f);
-        if (done) { c.earned.gameObject.SetActive(true); c.earned.text = "EARNED"; }
+        BuildReward(c, ChallengeSystem.BonusDiamonds, ChallengeSystem.BonusCoins, h, 44f);
+        if (done) { c.gemNum.alpha = c.coinNum.alpha = 0.5f; }   // paid: the reward dims (no label over it)
         return c;
     }
 
@@ -598,12 +604,14 @@ public class ChallengesPopup : MonoBehaviour
         c.status.enabled = !done;
         c.bg.color = done ? ChUI.CardDone : ChUI.CardFill;
         c.title.color = done ? new Color(1f, 1f, 1f, 0.62f) : Color.white;
-        c.earned.gameObject.SetActive(done);
+        c.earned.gameObject.SetActive(false);   // the check, the green bar and DONE say it (EARNED sat on the reward)
         c.gemNum.alpha = c.coinNum.alpha = done ? 0.5f : 1f;
         c.gemRt.GetComponent<Image>().color = c.coinRt.GetComponent<Image>().color = new Color(1f, 1f, 1f, done ? 0.5f : 1f);
         if (c.hint != null) c.hint.gameObject.SetActive(!done);
+        if (c.goRt != null) c.goRt.gameObject.SetActive(!done);
+        if (c.rewardRt != null && done && c.goRt != null) c.rewardRt.anchoredPosition = new Vector2(-28f, 0f);
         c.prog.color = done ? ChUI.Green : new Color(1f, 1f, 1f, 0.95f);
-        if (done) c.prog.text = "COMPLETED";
+        if (done) c.prog.text = "DONE";
         BuildStrikes(c, done ? 1f : 0f);
     }
 
@@ -1018,6 +1026,7 @@ public class ChallengesPopup : MonoBehaviour
         }
         current = null;
         onClosed?.Invoke();
+        if (pendingGo != null && goAction != null) goAction(pendingGo);
         Destroy(gameObject);
     }
 }

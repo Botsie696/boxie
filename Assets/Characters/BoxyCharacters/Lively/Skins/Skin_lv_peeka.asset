@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_lv_peeka
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: lv_peeka
+  displayName: Peeka
+  tagline: Up periscope. Eyes on you.
+  rarity: 2
+  price: 46000
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 0f3e26ce7e7b2e2479cf6df6f95dc368, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 1, g: 0.8235294, b: 0.12156863, a: 1}
+  characterPrefab: {fileID: 8195879029346032718, guid: 7cf012b3964fcea43bf270015c1237b4, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 1, b: 1, a: 1}
+  trailMid: {r: 0.49803922, g: 0.9411765, b: 1, a: 1}
+  trailTail: {r: 1, g: 0.82, b: 0.12, a: 0}
+  attachedParticles: {fileID: 6809259986045944216, guid: 6b86bc94ebbde2646adeb6b9b6b91198, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3616476338471712835, guid: 4f71f387436ff8546b5895e26eef9fe9, type: 3}

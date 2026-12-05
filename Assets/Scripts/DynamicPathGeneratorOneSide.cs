@@ -108,7 +108,7 @@ public partial class DynamicPathGenerator
         if (!OneSideActive && RotateActive312) return false;   // 3.12: a twist section stays in a row
         if (!OneSideActive)
         {
-            int level = cycleIndex + 1, legs = 0;
+            int level = RealCycle + 1, legs = 0;   // real level (start-level A/B)
             if (SpecialsOn) { if (!SpecialDue(SpecialOneSide, out legs)) return false; }
             else if (endlessLevel > 0)
             {

@@ -15,18 +15,19 @@ MonoBehaviour:
   id: soul_momo
   displayName: Momo
   tagline: Purrs at every corner.
-  rarity: 2
-  price: 1800
+  rarity: 1
+  price: 5200
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: efae3f565cdd57b4aa85bd2d49417d75, type: 2}
   keepSceneLook: 0
   uiColor: {r: 1, g: 0.62, b: 0.7, a: 1}
   characterPrefab: {fileID: 1697158112638338775, guid: 2cccb1e4c9ef3b74c87a75a0a3e4b202, type: 3}
+  sceneCharacter: 0
   overrideTrail: 1
   trailHead: {r: 1, g: 0.75, b: 0.8, a: 1}
   trailMid: {r: 0.95, g: 0.5, b: 0.62, a: 1}
   trailTail: {r: 0.95, g: 0.5, b: 0.62, a: 0}
-  attachedParticles: {fileID: 0}
+  attachedParticles: {fileID: 5236862481529510957, guid: b808725d665d26f47bfba31e948e322c, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0
   deathBurstPrefab: {fileID: 0}

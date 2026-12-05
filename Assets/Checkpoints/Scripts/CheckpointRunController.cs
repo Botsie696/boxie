@@ -49,6 +49,8 @@ public class CheckpointRunController : MonoBehaviour
 
     /// <summary>The checkpoint this run (and its restarts) begins at: 1 = the run start.</summary>
     public int StartCheckpoint => startCheckpoint;
+    /// <summary>The furthest checkpoint (level) this run has reached: 1 until the level 1 door is crossed.</summary>
+    public int ReachedCheckpoint => reachedCheckpoint;
     public bool IsCheckpointRun => startCheckpoint > 1;
     public int MaxCheckpoint => checkpoints != null ? checkpoints.Count : 10;
     /// <summary>True while a checkpoint start is coming out of its door (from the load until the cinematic hands the camera back): no pausing then.</summary>
@@ -64,6 +66,7 @@ public class CheckpointRunController : MonoBehaviour
         director = FindFirstObjectByType<LookTransitionDirector>();
         rig = FindFirstObjectByType<CameraParentRotator>();
         if (checkpoints == null && director != null) checkpoints = director.checkpoints;
+        checkpoints = StartLevelAB.Map(checkpoints);   // start-level A/B group B: the set without level 1 (the director's copy)
         SaveSystem.EnsureLoaded();
 
         int cp = GameLaunchRequest.Consume(out fromMenu);
@@ -127,6 +130,9 @@ public class CheckpointRunController : MonoBehaviour
         // Endless runs mark the level's best on the track (gate + burst + themed popup).
         if (EndlessRun.Active && GetComponent<EndlessHighScore>() == null)
             gameObject.AddComponent<EndlessHighScore>().Init(checkpoints != null ? checkpoints.Get(startCheckpoint) : null);
+        // Regular runs mark where the last run died in the furthest unlocked level (same gate, a voice as you pass it).
+        if (!EndlessRun.Active && GetComponent<LastDeathMarker>() == null)
+            gameObject.AddComponent<LastDeathMarker>().Init(this, checkpoints);
 
         if (startCheckpoint > 1)
         {

@@ -45,12 +45,26 @@ public class ChallengeDeathUI : MonoBehaviour
         var prev = hud.tapBlocker;
         hud.tapBlocker = p => (prev != null && prev(p)) || Blocks(p);
         var _ = ChallengeSystem.Save;
+        compact = Scene315.Active;
+        if (compact)
+        {
+            unlockUI = FindFirstObjectByType<LevelUnlockedUI>();
+            charBonus = FindFirstObjectByType<CharacterBonus>();
+            boostOffer = FindFirstObjectByType<EarlyBoostOffer>();
+        }
         Build();
     }
 
     bool Blocks(Vector2 screen)
     {
         if (ChallengesPopup.IsOpen) return true;
+        if (compact && btn != null && btn.gameObject.activeInHierarchy && group.alpha >= 0.5f)
+        {
+            btn.GetWorldCorners(corners);
+            Rect cr = new Rect(corners[0].x, corners[0].y, corners[2].x - corners[0].x, corners[2].y - corners[0].y);
+            cr.xMin -= 24f; cr.yMin -= 24f;   // a near miss of the corner chip does not restart either
+            return cr.Contains(screen);
+        }
         if (btn == null || !btn.gameObject.activeInHierarchy || group.alpha < 0.5f) return false;
         btn.GetWorldCorners(corners);   // overlay canvas: world = screen
         Rect r = new Rect(corners[0].x, corners[0].y, corners[2].x - corners[0].x, corners[2].y - corners[0].y);
@@ -76,6 +90,24 @@ public class ChallengeDeathUI : MonoBehaviour
         group.alpha = 0f;
         group.blocksRaycasts = false;
 
+        if (compact) BuildCornerButton();
+        else BuildBigButton();
+
+        // wallet, top centre: what the rewards fly into (the old banners only; 3.15 shows the amounts on its toast)
+        wallet = ChUI.Rect(root, "Wallet");
+        ChUI.Place(wallet, new Vector2(0.5f, 1f), new Vector2(0f, -50f), new Vector2(600f, 76f), new Vector2(0.5f, 1f));
+        walletGroup = wallet.gameObject.AddComponent<CanvasGroup>();
+        walletGroup.alpha = 0f;
+        gemPill = Pill(wallet, ChUI.Gem, ChUI.Cyan, out gemText);
+        coinPill = Pill(wallet, MenuIcons.Coin, ChUI.Gold, out coinText);
+
+        fx = ChUI.Rect(root, "Fx");
+        MainMenuController.Stretch(fx);
+        root.gameObject.SetActive(false);
+    }
+
+    void BuildBigButton()
+    {
         // CHALLENGES button, under "tap anywhere" (prompt at -560 from the centre)
         Image face = ChUI.Pill(root, "Challenges", new Color(0.06f, 0.08f, 0.16f, 0.92f), 116f);
         btn = face.rectTransform;
@@ -105,18 +137,6 @@ public class ChallengeDeathUI : MonoBehaviour
         badgeText = ChUI.Text(badge, "Count", fTitle, 32f, new Color(0.13f, 0.08f, 0.02f, 1f));
         MainMenuController.Stretch(badgeText.rectTransform);
         badgeText.rectTransform.offsetMin = new Vector2(0f, 2f);
-
-        // wallet, top centre: what the rewards fly into
-        wallet = ChUI.Rect(root, "Wallet");
-        ChUI.Place(wallet, new Vector2(0.5f, 1f), new Vector2(0f, -50f), new Vector2(600f, 76f), new Vector2(0.5f, 1f));
-        walletGroup = wallet.gameObject.AddComponent<CanvasGroup>();
-        walletGroup.alpha = 0f;
-        gemPill = Pill(wallet, ChUI.Gem, ChUI.Cyan, out gemText);
-        coinPill = Pill(wallet, MenuIcons.Coin, ChUI.Gold, out coinText);
-
-        fx = ChUI.Rect(root, "Fx");
-        MainMenuController.Stretch(fx);
-        root.gameObject.SetActive(false);
     }
 
     RectTransform Pill(Transform p, Sprite icon, Color c, out TextMeshProUGUI txt)
@@ -164,7 +184,7 @@ public class ChallengeDeathUI : MonoBehaviour
         bool hot = ChallengeSystem.UnseenCount > 0;
         float pulse = 0.5f + 0.5f * Mathf.Sin(t * 3.4f);
         btnGlow.color = new Color(1f, 0.8f, 0.3f, hot ? 0.3f + 0.35f * pulse : 0f);
-        float s = hot ? 1f + 0.035f * pulse : 1f;
+        float s = hot && !compact ? 1f + 0.035f * pulse : 1f;
         btn.localScale = new Vector3(s, s, 1f);
         if (Time.frameCount % 15 == 0) RefreshBadge();
 
@@ -180,6 +200,7 @@ public class ChallengeDeathUI : MonoBehaviour
     {
         int unseen = ChallengeSystem.UnseenCount;
         badgeText.text = unseen > 0 ? "!" : ChallengeSystem.DoneCount + "/" + ChallengeSystem.SetSize;
+        if (compact) { badgeText.color = unseen > 0 ? ChUI.Gold : new Color(1f, 1f, 1f, 0.92f); return; }
         badge.sizeDelta = new Vector2(unseen > 0 ? 52f : 84f, 52f);
     }
 
@@ -190,6 +211,14 @@ public class ChallengeDeathUI : MonoBehaviour
         RefreshBadge();
         var queue = ChallengeSystem.UnseenOnDeath();
         bool bonus = ChallengeSystem.Save.bonusPendingDeath;
+        if (compact)
+        {
+            var daily = Daily315.UnseenOnDeath();
+            bool dailyBonus = Daily315.BonusPendingDeath;
+            if (queue.Count > 0 || bonus || daily.Count > 0 || dailyBonus || !string.IsNullOrEmpty(Daily315.PendingReveal))
+                seq = StartCoroutine(CelebrateCompact(queue, bonus, daily, dailyBonus));
+            return;
+        }
         if (queue.Count > 0 || bonus) seq = StartCoroutine(Celebrate(queue, bonus));
     }
 
@@ -200,6 +229,12 @@ public class ChallengeDeathUI : MonoBehaviour
         // anything not shown yet counts as shown: the next run starts clean
         foreach (var c in ChallengeSystem.UnseenOnDeath()) ChallengeSystem.MarkSeenDeath(c);
         ChallengeSystem.ClearBonusDeath();
+        if (compact)
+        {
+            foreach (var c in Daily315.UnseenOnDeath()) Daily315.MarkSeenDeath(c);
+            Daily315.ClearBonusDeath();   // a character not shown yet stays pending: the daily sheet shows it
+            ChallengeSystem.Commit();
+        }
         for (int i = fx.childCount - 1; i >= 0; i--) Destroy(fx.GetChild(i).gameObject);
         walletGroup.alpha = 0f;
         group.alpha = 0f;
@@ -377,5 +412,225 @@ public class ChallengeDeathUI : MonoBehaviour
         if (gems) { shownGems = Mathf.Min(SaveSystem.Diamonds, shownGems + share); gemPunch = 1f; }
         else { shownCoins = Mathf.Min(SaveSystem.Coins, shownCoins + share); coinPunch = 1f; }
         LayoutWallet();
+    }
+    // ------------------------------------------------------------------ 3.15: one lane, one quick toast (12-04)
+    //
+    // Research (12-04): the retry must stay one tap away and nothing may stand between death and restart; show one message
+    // at a time, batch several unlocks into one, keep it short and let it go by itself. So in 3.15 every completion of the
+    // run (challenges, daily challenges, a set or daily bonus) is ONE toast in the empty band under MENU, about 1.8 s,
+    // after the other end-of-run cards (new level, character bonus, coin doubler) are done; a character won comes as one
+    // short card after it. Neither takes a tap: TAP TO RESTART works the whole time.
+
+    bool compact;
+    LevelUnlockedUI unlockUI;
+    CharacterBonus charBonus;
+    EarlyBoostOffer boostOffer;
+    RenderTexture revealRT;
+
+    bool OthersBusy() =>
+        (unlockUI != null && unlockUI.Busy) || (charBonus != null && charBonus.CardShowing) || (boostOffer != null && boostOffer.DoublerBusy);
+
+    void BuildCornerButton()
+    {
+        // top-right, mirroring MENU (top-left): a small chip with the scroll and "3/5" ("!" while one waits to be seen)
+        Image face = ChUI.Pill(root, "Challenges", new Color(0.04f, 0.05f, 0.09f, 0.62f), 92f);
+        btn = face.rectTransform;
+        ChUI.Place(btn, new Vector2(1f, 1f), new Vector2(-40f, -40f), new Vector2(196f, 92f), new Vector2(1f, 1f));
+        btnGlow = ChUI.Img(btn, "Glow", ChallengeIcons.Glow, new Color(1f, 0.8f, 0.3f, 0f));   // radial: fades fully out (no box edge)
+        MainMenuController.Stretch(btnGlow.rectTransform);
+        btnGlow.rectTransform.offsetMin = new Vector2(-70f, -60f); btnGlow.rectTransform.offsetMax = new Vector2(70f, 60f);
+        btnGlow.transform.SetAsFirstSibling();
+        ChUI.Button(face, OpenPopup);
+        var icon = ChUI.Img(btn, "Icon", ChallengeIcons.Scroll, ChUI.Gold);
+        ChUI.Place(icon.rectTransform, new Vector2(0f, 0.5f), new Vector2(18f, 0f), new Vector2(54f, 54f), new Vector2(0f, 0.5f));
+        var b = ChUI.Pill(btn, "Badge", new Color(1f, 1f, 1f, 0f), 52f);
+        badge = b.rectTransform;
+        ChUI.Place(badge, new Vector2(1f, 0.5f), new Vector2(-18f, 0f), new Vector2(104f, 52f), new Vector2(1f, 0.5f));
+        badgeText = ChUI.Text(badge, "Count", fTitle, 36f, new Color(1f, 1f, 1f, 0.92f));
+        MainMenuController.Stretch(badgeText.rectTransform);
+        badgeText.rectTransform.offsetMin = new Vector2(0f, 2f);
+    }
+
+    IEnumerator CelebrateCompact(List<ChallengeState> queue, bool bonus, List<ChallengeState> daily, bool dailyBonus)
+    {
+        // after the new-level card, the character bonus and the doubler (at most ~4 s of waiting)
+        yield return Wait(0.6f);
+        for (float w = 0f; w < 4f && OthersBusy(); w += Time.unscaledDeltaTime) yield return null;
+        yield return Wait(0.15f);
+
+        int n = queue.Count + daily.Count, gems = 0, coins = 0;
+        foreach (var c in queue) { gems += c.rewardDiamonds; coins += c.rewardCoins; }
+        foreach (var c in daily) { gems += c.rewardDiamonds; coins += c.rewardCoins; }
+        if (bonus) { gems += ChallengeSystem.BonusDiamonds; coins += ChallengeSystem.BonusCoins; }
+        DailySave315 ds = Daily315.Save;
+        if (dailyBonus) { gems += ds.bonusPaidGems; coins += ds.bonusPaidCoins; }
+
+        if (n > 0 || bonus || dailyBonus)
+        {
+            string head, sub;
+            ChallengeState first = queue.Count > 0 ? queue[0] : daily.Count > 0 ? daily[0] : null;
+            string firstTitle = first != null ? ChallengeSystem.Title(first) : "";
+            if (bonus) { head = "SET COMPLETE!"; sub = "New challenges unlocked"; }
+            else if (dailyBonus) { head = "ALL 3 DAILY DONE!"; sub = string.IsNullOrEmpty(ds.bonusPaidSkin) ? "Daily bonus paid" : "Bonus: a new character"; }
+            else if (n == 1) { head = queue.Count == 1 ? "CHALLENGE COMPLETE" : "DAILY CHALLENGE DONE"; sub = firstTitle; }
+            else { head = n + " CHALLENGES DONE"; sub = firstTitle + "  +" + (n - 1) + " more"; }
+            foreach (var c in queue) ChallengeSystem.MarkSeenDeath(c);
+            foreach (var c in daily) Daily315.MarkSeenDeath(c);
+            if (bonus) ChallengeSystem.ClearBonusDeath();
+            if (dailyBonus) Daily315.ClearBonusDeath();
+            ChallengeSystem.Commit();
+            yield return Toast(head, sub, gems, coins, bonus || dailyBonus ? ChUI.Gold : first != null ? ChUI.Tier[Mathf.Clamp(first.tier, 0, 2)] : ChUI.Gold);
+        }
+
+        string skin = Daily315.PendingReveal;
+        if (!string.IsNullOrEmpty(skin))
+        {
+            CubeSkin sk = SkinCatalog.Load() != null ? SkinCatalog.Load().Find(skin) : null;
+            if (sk != null && sk.id == skin)
+            {
+                Daily315.ClearReveal();
+                yield return Wait(0.2f);
+                yield return RevealCard(sk);
+            }
+        }
+        seq = null;
+    }
+
+    IEnumerator Toast(string head, string sub, int gems, int coins, Color accent)
+    {
+        MenuFeedback.Light();
+        GameAudio.Play(Sfx.Challenge);
+        var b = ChUI.Rect(fx, "Toast");
+        ChUI.Place(b, new Vector2(0.5f, 1f), new Vector2(0f, -228f), new Vector2(880f, 124f), new Vector2(0.5f, 0.5f));
+        var g = b.gameObject.AddComponent<CanvasGroup>();
+        var card = ChUI.Pill(b, "Card", new Color(0.05f, 0.065f, 0.13f, 1f), 124f, 46f);   // opaque: the rim must not tint it
+        MainMenuController.Stretch(card.rectTransform);
+        var rim = ChUI.Pill(b, "Rim", new Color(accent.r, accent.g, accent.b, 0.55f), 124f, 46f);
+        MainMenuController.Stretch(rim.rectTransform);
+        rim.rectTransform.offsetMin = new Vector2(-3f, -3f); rim.rectTransform.offsetMax = new Vector2(3f, 3f);
+        rim.transform.SetAsFirstSibling();
+        var disc = ChUI.Img(b, "Disc", MenuIcons.Round, accent);
+        ChUI.Place(disc.rectTransform, new Vector2(0f, 0.5f), new Vector2(20f, 0f), new Vector2(86f, 86f), new Vector2(0f, 0.5f));
+        var tick = ChUI.Img(disc.rectTransform, "Check", ChallengeIcons.Check, ChUI.Ink);
+        ChUI.Place(tick.rectTransform, Vector2.zero, new Vector2(54f, 54f));
+        var headT = ChUI.Text(b, "Head", fTitle, 34f, accent, TextAlignmentOptions.Left);
+        ChUI.Place(headT.rectTransform, new Vector2(0f, 0.5f), new Vector2(126f, 20f), new Vector2(470f, 44f), new Vector2(0f, 0.5f));
+        headT.enableAutoSizing = true; headT.fontSizeMin = 24f; headT.fontSizeMax = 34f;
+        headT.text = head;
+        var subT = ChUI.Text(b, "Sub", fBody, 26f, new Color(1f, 1f, 1f, 0.9f), TextAlignmentOptions.Left);
+        ChUI.Place(subT.rectTransform, new Vector2(0f, 0.5f), new Vector2(126f, -22f), new Vector2(470f, 36f), new Vector2(0f, 0.5f));
+        subT.enableAutoSizing = true; subT.fontSizeMin = 18f; subT.fontSizeMax = 26f;
+        subT.text = sub;
+        // the reward: what landed in the wallet (already paid)
+        var gemT = ChUI.Text(b, "Gems", fTitle, 34f, ChUI.Cyan, TextAlignmentOptions.Right);
+        ChUI.Place(gemT.rectTransform, new Vector2(1f, 0.5f), new Vector2(-28f, 22f), new Vector2(150f, 44f), new Vector2(1f, 0.5f));
+        gemT.text = gems > 0 ? "+" + ChUI.N(gems) : "";
+        gemT.ForceMeshUpdate();
+        var gemI = ChUI.Img(b, "GemIcon", ChUI.Gem, Color.white);
+        gemI.preserveAspect = true;
+        ChUI.Place(gemI.rectTransform, new Vector2(1f, 0.5f), new Vector2(-34f - gemT.preferredWidth, 23f), new Vector2(38f, 38f), new Vector2(1f, 0.5f));
+        gemI.enabled = gems > 0;
+        var coinT = ChUI.Text(b, "Coins", fTitle, 28f, ChUI.Gold, TextAlignmentOptions.Right);
+        ChUI.Place(coinT.rectTransform, new Vector2(1f, 0.5f), new Vector2(-28f, -22f), new Vector2(170f, 40f), new Vector2(1f, 0.5f));
+        coinT.text = coins > 0 ? "+" + ChUI.N(coins) : "";
+        coinT.ForceMeshUpdate();
+        var coinI = ChUI.Img(b, "CoinIcon", MenuIcons.Coin, Color.white);
+        ChUI.Place(coinI.rectTransform, new Vector2(1f, 0.5f), new Vector2(-34f - coinT.preferredWidth, -22f), new Vector2(32f, 32f), new Vector2(1f, 0.5f));
+        coinI.enabled = coins > 0;
+
+        const float inT = 0.3f, hold = 1.3f, outT = 0.25f;
+        bool burst = false;
+        for (float x = 0f; x < inT + hold + outT; x += Time.unscaledDeltaTime)
+        {
+            float e = ChUI.Back(x / inT), o = ChUI.EaseInOut((x - inT - hold) / outT);
+            b.anchoredPosition = new Vector2(0f, Mathf.LerpUnclamped(-128f, -228f, e) + 90f * o);
+            g.alpha = Mathf.Clamp01(x / 0.12f) * (1f - o);
+            float ds = 1f + 0.18f * Mathf.Sin(Mathf.Clamp01((x - 0.15f) / 0.35f) * Mathf.PI);
+            disc.rectTransform.localScale = new Vector3(ds, ds, 1f);
+            if (!burst && x > 0.2f) { burst = true; Burst(disc.rectTransform, accent, 10, 150f); }
+            yield return null;
+        }
+        Destroy(b.gameObject);
+    }
+
+    IEnumerator RevealCard(CubeSkin sk)
+    {
+        MenuFeedback.Medium();
+        GameAudio.Play(Sfx.Unlock);
+        Color rc = sk.RarityColor;
+        var b = ChUI.Rect(fx, "NewCharacter");
+        ChUI.Place(b, new Vector2(0.5f, 1f), new Vector2(0f, -284f), new Vector2(880f, 230f), new Vector2(0.5f, 0.5f));
+        var g = b.gameObject.AddComponent<CanvasGroup>();
+        var card = ChUI.Pill(b, "Card", new Color(0.05f, 0.065f, 0.13f, 1f), 230f, 56f);
+        MainMenuController.Stretch(card.rectTransform);
+        var rim = ChUI.Pill(b, "Rim", new Color(rc.r, rc.g, rc.b, 0.7f), 230f, 56f);
+        MainMenuController.Stretch(rim.rectTransform);
+        rim.rectTransform.offsetMin = new Vector2(-4f, -4f); rim.rectTransform.offsetMax = new Vector2(4f, 4f);
+        rim.transform.SetAsFirstSibling();
+        // portrait in a rarity ring, light rays behind
+        RectTransform pr = ChUI.Rect(b, "Portrait");
+        ChUI.Place(pr, new Vector2(0f, 0.5f), new Vector2(120f, 0f), new Vector2(184f, 184f), new Vector2(0.5f, 0.5f));
+        var rays = ChUI.Img(pr, "Rays", JourneyIcons.Rays, new Color(rc.r, rc.g, rc.b, 0.5f));
+        ChUI.Place(rays.rectTransform, Vector2.zero, new Vector2(330f, 330f));
+        var disc = ChUI.Img(pr, "Disc", MenuIcons.Round, Color.Lerp(new Color(0.08f, 0.1f, 0.2f, 1f), rc, 0.25f));
+        MainMenuController.Stretch(disc.rectTransform);
+        disc.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+        if (revealRT != null) { revealRT.Release(); Destroy(revealRT); }
+        revealRT = CharacterPortrait315.Render(sk, 256, new Color(0f, 0f, 0f, 0f));
+        if (revealRT != null)
+        {
+            var face = new GameObject("Face", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+            face.transform.SetParent(disc.rectTransform, false);
+            MainMenuController.Stretch(face.rectTransform);
+            face.texture = revealRT;
+            face.raycastTarget = false;
+        }
+        var ring = ChUI.Img(pr, "Ring", JourneyIcons.ThinRing, rc);
+        MainMenuController.Stretch(ring.rectTransform);
+        var headT = ChUI.Text(b, "Head", fTitle, 38f, ChUI.Gold, TextAlignmentOptions.Left);
+        ChUI.Place(headT.rectTransform, new Vector2(0f, 0.5f), new Vector2(240f, 58f), new Vector2(600f, 50f), new Vector2(0f, 0.5f));
+        headT.text = "NEW CHARACTER!";
+        headT.characterSpacing = 2f;
+        var nameT = ChUI.Text(b, "Name", fTitle, 58f, Color.white, TextAlignmentOptions.Left);
+        ChUI.Place(nameT.rectTransform, new Vector2(0f, 0.5f), new Vector2(240f, 2f), new Vector2(600f, 70f), new Vector2(0f, 0.5f));
+        nameT.enableAutoSizing = true; nameT.fontSizeMin = 34f; nameT.fontSizeMax = 58f;
+        nameT.text = sk.displayName.ToUpperInvariant();
+        var subT = ChUI.Text(b, "Sub", fBody, 26f, new Color(1f, 1f, 1f, 0.75f), TextAlignmentOptions.Left);
+        ChUI.Place(subT.rectTransform, new Vector2(0f, 0.5f), new Vector2(240f, -56f), new Vector2(600f, 36f), new Vector2(0f, 0.5f));
+        subT.text = sk.rarity.ToString().ToUpperInvariant() + "  ·  waiting in your SHOP";
+
+        const float inT = 0.35f, hold = 2.3f, outT = 0.3f;
+        bool burst = false;
+        for (float x = 0f; x < inT + hold + outT; x += Time.unscaledDeltaTime)
+        {
+            float e = ChUI.Back(x / inT), o = ChUI.EaseInOut((x - inT - hold) / outT);
+            float s = Mathf.LerpUnclamped(0.7f, 1f, e) * (1f - 0.08f * o);
+            b.localScale = new Vector3(s, s, 1f);
+            b.anchoredPosition = new Vector2(0f, -284f + 80f * o);
+            g.alpha = Mathf.Clamp01(x / 0.12f) * (1f - o);
+            rays.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -x * 40f);
+            float ps = 1f + 0.12f * Mathf.Sin(Mathf.Clamp01((x - 0.2f) / 0.4f) * Mathf.PI);
+            pr.localScale = new Vector3(ps, ps, 1f);
+            if (!burst && x > 0.25f) { burst = true; Burst(pr, rc, 16, 230f); }
+            yield return null;
+        }
+        Destroy(b.gameObject);
+        if (revealRT != null) { revealRT.Release(); Destroy(revealRT); revealRT = null; }
+    }
+
+    void Burst(RectTransform at, Color c, int n, float dist)
+    {
+        Vector2 o = FxPos(at);
+        for (int i = 0; i < n; i++)
+        {
+            float a = i / (float)n * Mathf.PI * 2f + Random.Range(-0.2f, 0.2f);
+            Color col = i % 3 == 0 ? Color.white : (i % 3 == 1 ? c : ChUI.Gold);
+            StartCoroutine(Particle(o, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * dist * Random.Range(0.6f, 1.15f), col, Random.Range(16f, 30f), 0.55f));
+        }
+    }
+
+    void OnDestroy()
+    {
+        if (revealRT != null) { revealRT.Release(); Destroy(revealRT); }
     }
 }

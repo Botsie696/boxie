@@ -108,12 +108,14 @@ public class ObstacleLegCamera : MonoBehaviour
         exitWorldShift = Vector3.zero;
         if (pathGen == null || runner == null || r.boomCamera == null) return;
         if (director != null && director.CameraCinematicActive) { exitObs = null; return; }
-        if (runner.IsGameOver || runner.IsRebuilding) { seg = null; exitObs = null; return; }
+        if (runner.IsGameOver || runner.IsRebuilding) { seg = null; exitObs = null; preFor = null; preShownU = 0f; return; }
 
         DynamicPathGenerator.Segment s = pathGen.PlayerSegment;
-        bool onObstacle = pathGen.PlayerOnObstacleLeg;
+        // a vertical (climbing / diving, 3.15) obstacle leg has no heading to chase along: the normal shot follows it
+        bool onObstacle = pathGen.PlayerOnChaseObstacleLeg;
         CameraModeMProfile M = r.ModeMActive ? r.ModeMProfile : null;   // mode M (3.14): calmer glides, see below
         float w = 0f;
+        bool preNow = false;
         if (onObstacle)
         {
             float along = Vector3.Dot(runner.transform.position - s.startPosition, s.direction);
@@ -124,10 +126,21 @@ public class ObstacleLegCamera : MonoBehaviour
                 // to the new leg in one move (no glide back out and in again around the turn)
                 bool chain = M != null && M.chainChase && lastObs != null && lastObs != s && lastObsW > 0.9f
                              && Time.time - lastObsTime < 0.5f && pathGen.SegmentAfter(lastObs) == s;
-                if (chain) { chainFromYaw = chaseYaw; chainFromOrtho = chaseOrtho; chainFromX = runnerX; chainFromY = runnerY; chainFromAnchor = lastObs.startPosition + lastObs.direction * anchorAlong; }
-                seg = s; anchorAlong = along; anchorVel = 0f; PickChase(r, s);
+                // 3.15 pre-turn: the turn over already ran (most or all of it) before the corner - carry on from what was shown
+                bool pre = chain && preFor == s && preShownU > 0f;
+                if (chain)
+                {
+                    if (pre) { chainFromYaw = preShownYaw; chainFromOrtho = preShownOrtho; chainFromX = preShownX; chainFromY = preShownY; }
+                    else { chainFromYaw = chaseYaw; chainFromOrtho = chaseOrtho; chainFromX = runnerX; chainFromY = runnerY; }
+                    chainFromAnchor = lastObs.startPosition + lastObs.direction * anchorAlong;
+                }
+                seg = s; anchorAlong = along; anchorVel = 0f;
+                if (pre) PickChase(r, s, preShownYaw); else PickChase(r, s);
                 chainT = chain ? 0f : -1f; chainLeg = chain;
+                chainDur = M != null ? M.chainTurnSeconds : 1f;
+                if (pre) chainDur = Mathf.Max(M.chainPreTurnArriveSeconds, chainDur * (1f - preShownU));   // only what is left
                 if (chain) chainFromAnchor -= s.startPosition + s.direction * along;   // now: old anchor minus new, eased out
+                preFor = null; preShownU = 0f;
             }
             anchorAlong = anchorSmooth > 0f ? Mathf.SmoothDamp(anchorAlong, along, ref anchorVel, anchorSmooth) : along;
 
@@ -159,17 +172,27 @@ public class ObstacleLegCamera : MonoBehaviour
             { exitObs = s; exitFade = 1f; exitFresh = true; }
             if (outLoggedSeg != s && d >= s.obstacleGlideOutFrom) { outLoggedSeg = s; LastGlideOut = $"leg {s.serial} chase {chaseYaw:0} live {r.transform.eulerAngles.y:0} swing {Mathf.DeltaAngle(chaseYaw, r.transform.eulerAngles.y):0} outCubes {(outCubes >= float.MaxValue ? -1f : outCubes):0.0} of {s.cubes.Count}"; }
             lastObs = s; lastObsW = w; lastObsTime = Time.time;
+            preNow = M != null && chainT < 0f && PreTurnTick(r, s, M, along, d);
         }
-        else { seg = null; chainT = -1f; chainLeg = false; }
+        else { seg = null; chainT = -1f; chainLeg = false; preFor = null; preShownU = 0f; }
 
         if (exitObs != null) ExitFraming(r, s, M);
         if (w <= 0.0001f) return;
         Weight = w;
+        if (preNow)
+        {
+            // 3.15: the chase shot is already turning over to the chained leg ahead (PreTurnTick picked what to show)
+            float yawN = chaseYaw, orthoN = chaseOrtho, xN = runnerX, yN = runnerY;
+            chaseYaw = preShownYaw; chaseOrtho = preShownOrtho; runnerX = preShownX; runnerY = preShownY;
+            WritePose(r, s, w);
+            chaseYaw = yawN; chaseOrtho = orthoN; runnerX = xN; runnerY = yN;
+            return;
+        }
         if (chainT >= 0f && M != null)
         {
             // chained leg (mode M): ease the chase framing from the leg before over to this one
             chainT += Time.deltaTime;
-            float u = Smoother(chainT / Mathf.Max(0.1f, M.chainTurnSeconds));
+            float u = Smoother(chainT / Mathf.Max(0.1f, chainDur));
             float yawN = chaseYaw, orthoN = chaseOrtho, xN = runnerX, yN = runnerY;
             chaseYaw = chainFromYaw + Mathf.DeltaAngle(chainFromYaw, yawN) * u;
             chaseOrtho = Mathf.Lerp(chainFromOrtho, orthoN, u);
@@ -201,7 +224,61 @@ public class ObstacleLegCamera : MonoBehaviour
         runnerX = runnerX0 * Mathf.Sin(chaseOff * Mathf.Deg2Rad) / Mathf.Sin(chaseOff0 * Mathf.Deg2Rad);
     }
 
+    // 3.15 pre-turn (mode M, chained legs): from chainPreTurnSeconds before the corner (and only once the last station is
+    // behind) the chase shot turns over to the next leg's chase shot on an S-curve that ends AT the corner, so the player
+    // sees the next leg lined up before taking the turn, instead of the turn starting once the runner is on it. The runner
+    // keeps its place at the bottom; sideways it shares the frame with the corner (each half the gap off centre), so
+    // the runner, the corner and the start of the next leg are all in view through the turn.
+    DynamicPathGenerator.Segment preFor;       // the chained leg the pre-turn is turning to (null = none)
+    float preL, preYaw, preOrtho, preX, preY;   // its arming distance to the corner, and the next leg's chase pick
+    float preShownU, preShownYaw, preShownOrtho, preShownX, preShownY;   // what was shown last frame
+    int scene315 = -1;
+    bool Is315 { get { if (scene315 < 0) scene315 = gameObject.scene.name == GameLaunchRequest.BranchTestScene ? 1 : 0; return scene315 == 1; } }
+
+    bool PreTurnTick(CameraParentRotator r, DynamicPathGenerator.Segment s, CameraModeMProfile M, float along, float d)
+    {
+        DynamicPathGenerator.Segment next = M.chainChase && M.chainPreTurn && Is315 ? pathGen.SegmentAfter(s) : null;
+        if (next == null || !next.obstacleChain312 || !DynamicPathGenerator.IsChaseObstacleLeg(next)) { preFor = null; preShownU = 0f; return false; }
+        float v = Mathf.Max(1f, runner.CurrentMoveSpeed);
+        Vector3 pivot = next.startPosition - next.direction * pathGen.cubeSize;   // the corner cube the runner turns on
+        float D = Vector3.Dot(pivot - s.startPosition, s.direction) - along;      // world units to it
+        if (preFor != next)
+        {
+            // arm once the corner is near enough and the last station is behind (the chain's tail is long enough in 3.15)
+            if (D > M.chainPreTurnSeconds * v || d < s.obstacleGlideOutFrom) return false;
+            preFor = next;
+            // too little room left (a chain without the 3.15 clear tail): no pre-turn, the turn runs on the next leg as before
+            if (D < M.chainPreTurnMinSeconds * v) { preL = -1f; preShownU = 0f; return false; }
+            preL = Mathf.Max(0.5f * pathGen.cubeSize, D);
+            // the next leg's chase shot, picked on the side nearer this one (the shorter swing); this leg's pick kept
+            float cy = chaseYaw, co = chaseOrtho, rx = runnerX, ry = runnerY, ch = chaseHeading, cOff = chaseOff, cOff0 = chaseOff0,
+                  cOffV = chaseOffVel, rx0 = runnerX0, ps = pickSwing;
+            string lp = LastPick;
+            PickChase(r, next, chaseYaw);
+            preYaw = chaseYaw; preOrtho = chaseOrtho; preX = runnerX; preY = runnerY;
+            chaseYaw = cy; chaseOrtho = co; runnerX = rx; runnerY = ry; chaseHeading = ch; chaseOff = cOff; chaseOff0 = cOff0;
+            chaseOffVel = cOffV; runnerX0 = rx0; pickSwing = ps; LastPick = lp + $" | pre-turn to leg {next.serial}: {cy:0} -> {preYaw:0} from {D / v:0.00}s before the corner";
+        }
+        if (preL < 0f) return false;
+        float u = Smoother(1f - Mathf.Max(0f, D) / preL);
+        preShownU = u;
+        preShownYaw = chaseYaw + Mathf.DeltaAngle(chaseYaw, preYaw) * u;
+        preShownOrtho = Mathf.Lerp(chaseOrtho, preOrtho, u);
+        preShownY = Mathf.Lerp(runnerY, preY, u);
+        float x = Mathf.Lerp(runnerX, preX, u);
+        // the corner sits beside the runner while the view turns: split the gap about the centre
+        Camera cam = r.boomCamera;
+        Vector3 right = Quaternion.Euler(0f, preShownYaw, 0f) * Vector3.right;
+        Vector3 anchorPt = s.startPosition + s.direction * anchorAlong;
+        float xc = Vector3.Dot(pivot - anchorPt, right) / Mathf.Max(0.01f, preShownOrtho * cam.aspect);
+        CameraFeelProfile P = r.FeelProfile;
+        float gaze = P != null ? P.gazeZone : fallbackGazeZone;
+        preShownX = Mathf.Clamp(x - 0.5f * xc * Smoother(2f * u), -gaze, gaze);
+        return true;
+    }
+
     // mode M chained legs: the chase shot of the leg before, eased over to the new one (chainT < 0 = off)
+    float chainDur = 1f;
     float chainT = -1f, chainFromYaw, chainFromOrtho, chainFromX, chainFromY;
     bool chainLeg;
     Vector3 chainFromAnchor, chainAnchorShift;
@@ -283,13 +360,15 @@ public class ObstacleLegCamera : MonoBehaviour
         return 0f;
     }
 
-    void PickChase(CameraParentRotator r, DynamicPathGenerator.Segment s)
+    // sideFrom: the yaw the side of the leg is picked by (the nearer of heading +- chaseYawOffset); NaN = the live shot's
+    void PickChase(CameraParentRotator r, DynamicPathGenerator.Segment s, float sideFrom = float.NaN)
     {
         float liveYaw = r.transform.eulerAngles.y;
         Vector3 dir = s.direction; dir.y = 0f;
         float heading = dir.sqrMagnitude > 1e-4f ? Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg : liveYaw;
         float y1 = heading + chaseYawOffset, y2 = heading - chaseYawOffset;
-        bool plus = Mathf.Abs(Mathf.DeltaAngle(liveYaw, y1)) <= Mathf.Abs(Mathf.DeltaAngle(liveYaw, y2));
+        float refYaw = float.IsNaN(sideFrom) ? liveYaw : sideFrom;
+        bool plus = Mathf.Abs(Mathf.DeltaAngle(refYaw, y1)) <= Mathf.Abs(Mathf.DeltaAngle(refYaw, y2));
         chaseYaw = plus ? y1 : y2;
 
         // The D/E framing rules (half-height units: -1 bottom .. +1 top; half-width units for x).

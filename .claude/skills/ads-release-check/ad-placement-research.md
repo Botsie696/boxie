@@ -1,7 +1,7 @@
 # Bloop - Ad placement research & plan (2026-12-02)
 
-Status: RESEARCH ONLY. Nothing here is wired into the game yet. When the user says "apply the ads" / "wire placement X",
-use this file as the plan, ask which phase to apply, then build it through `Ads.*` (Assets/Monetization/Scripts).
+Status (2026-12-05): **WIRED IN 3.15 ONLY** with Google's TEST ad units (see §9 for exactly what is live and where).
+3.12 / 3.13 / 3.14 scenes have no ad placements. Changes to placements: edit §9 and the code together.
 
 User's goal (their words): "medium to lower side of disturbing players ... but still higher end to earn".
 => Strategy in one line: **rewarded-first, gentle interstitials, no banners in play, a long new-player grace period.**
@@ -171,6 +171,50 @@ Code mapping: `Ads.ShowRewarded("<placement id>", earned => ...)`, `Ads.RunFinis
 Death screen edits go in RunnerHUD.Retry312.cs (another agent edits RunnerHUD - keep edits small).
 
 ---------------------------------------------------------------------------------------------------------------------
+## 9. LIVE in 3.15 (built 2026-12-05, user: "go for it")
+
+Everything is gated by `Scene315.Active` (game scene) / `Scene315.InBuild` (menu side) and runs on Google TEST units
+(`AdsConfig.UseGoogleTestUnits = true`, also in Xcode builds) through the Google Mobile Ads plugin (v11.7.0, define
+`GOOGLE_MOBILE_ADS`, iOS + Android). In the editor: fake TEST AD cards (DebugAdsBackend) unless
+Tools > Ads > Editor: Use Google Plugin Placeholders. Every number below is a Remote Config key (`ads_*`).
+
+| Placement | Where / when | Rules |
+|---|---|---|
+| **Revive (R1)** | Revive312 card "SECOND CHANCE?" | short of diamonds -> **REVIVE FREE** video only; enough diamonds -> ALWAYS both, SIDE BY SIDE in one row under the timer ring (user 12-05): green [play FREE / WATCH VIDEO] (OR disc) gold [gem 75 / USE DIAMONDS], "you have N" under the gold; no video loaded -> diamonds only. Ring pauses while the video plays; video closed early = back to the card (ring carries on, diamonds still there). Still the 3.15 40% rule + one revive per run |
+| **x2 coins (R2)** | death screen, green button between journey strip and TAP TO RESTART (which drops 150 px while it shows) | after ~1.15 s and after any level-unlock celebration; run coins >= `ads_doubleCoinsMinCoins` (15); not when the diamond 2x COINS doubler ran; not in the tutorial. Paid straight to the wallet (never onto the run counter, so CharacterBonus does not pay on it); coins fly into the coin row and it counts up; button turns gold "COINS DOUBLED!" |
+| **Shop free coins (R4)** | green + (video badge, red dot when ready) at the left of the shop's coin counter -> FREE COINS card | +`ads_shopCoinsAmount` (1,000) per video, `ads_shopCoinsPerDay` (5) per local day, `ads_shopCoinsCooldownMinutes` (5) apart; shows "N OF 5 LEFT TODAY" / countdown |
+| **Video characters (R5)** | shop: soul_gloop 2, soul_fuzzo 2, soul_pip 3, pixel 3 videos (`AdsConfig.AdUnlockSkins`, `ads_adUnlockOn`) | tile "(video) 1/3" + green FREE flag; big button = green UNLOCK FREE with one pip per video; last video = the purchase reveal |
+| **Daily x2 (R7)** | DailyHub315: after claiming, the claim button becomes DOUBLE TODAY'S REWARD (x2 tag) | once per day, doubles that day's coins + diamonds (`ads_dailyDoubleOn`) |
+| **Interstitial (I1)** | TAP TO RESTART only (AdsRun315 via RunnerHUD.tapBlocker) - never MENU, never in a run | tutorial done + >= 5 counted runs (>= 8 s each) + >= 5 min played; every 3 runs (day 0: every 4), >= 120 s apart (day 0: 180 s), >= 120 s after any rewarded, max 6 / hour, 20 / day; skipped on a death that unlocked a level |
+| **Remove Ads prompt** | right after an interstitial closes | from the 5th interstitial, at most every 3 days: TIRED OF ADS? REMOVE ADS $1.99 / NO THANKS |
+| **App-open** | cold start, BOSS splash -> menu (AppOpenAds) | ON since 12-05: never first launch / tutorial; after 3 deaths or a relaunch past the tutorial; >= 30 min apart; counts as an interstitial for the 120 s gap |
+
+No banners. Analytics: every placement logs `ad_offer` (placement, action: shown / accepted / earned / closed_early ...)
+via `Ads.Offer`; video characters log `skin_unlocked_by_video`.
+Run-start BOOST (coins) and 2x COINS (diamonds) cards: NO video there (user 2026-12-05) - coins / diamonds only.
+**Review 2026-12-05 (play-tested in the editor with the fake backend, all passed):** video character 0->1->2 videos =
+unlocked + equipped; shop FREE COINS +1000, 4 left, 5 min cooldown (button stays, grey, with the clock); daily x2 paid
++250 coins +5 diamonds once; revive by video revived, early close back to the card; death x2 paid exactly the run's coins;
+restart tap -> AD BREAK (0.75 s, taps eaten) -> interstitial -> new run; Remove Ads blocks interstitial + app-open + stops
+interstitial requests, rewarded stays. Best practices in code: one ad of each kind preloaded + reloaded after each show;
+stale (> 50 min) or unshowable cached ads dropped + reloaded; an ad that never opens is given up after 6 s (no frozen
+screen); reward arriving after the close (Android) waited for 0.3 s; offline first launch re-asks consent quietly every
+30 s; back-off 2..64 s on no fill; "NO INTERNET" on video buttons offline; MaxAdContentRating PG; AdsConfig.TestDeviceIds;
+x2 button ignores taps in its first 0.4 s (no accidental videos); paid x2 button = a normal restart tap; x2 + TAP TO
+RESTART move down under the HARD BONUS chip when it shows.
+Tests: Tools > Ads (pacing off, reset all, status, revive by video / both, death x2 now, shop free
+coins card, select a video character, Remove Ads prompt). Code: Assets/Monetization/Scripts/{AdsRun315, AdRewards, AdUI}.cs,
+ShopController.Ads315.cs, Revive312, DailyHub315, RunnerHUD (retryDrop).
+
+Extra research behind the 12-05 numbers:
+- First interstitial after a few minutes AND a few sessions/runs; day-0 lighter; 2-3 min floor between forced ads:
+  udonis interstitial guide, Unity interstitial best practices, Felix Braberg (substack), monetizationguy first-time setup.
+- Rewarded: opt-in, show the reward on the button, never more than one offer at a time, no ad at the first death; revive
+  and x2 are the top earners; a daily cap on shop videos keeps currency balanced: AppSamurai, CrazyGames rewarded deep dive,
+  Adjust rewarded best practices, Poki monetization guide, Unity rewarded fundamentals.
+- AdMob rewarded policy (clear opt-in, reward stated, no forced rewarded): https://support.google.com/admob/answer/7313578
+
+---------------------------------------------------------------------------------------------------------------------
 ## Sources
 - AdMob policy, unexpected/disallowed interstitials: https://support.google.com/admob/answer/6201362
 - AdMob blog, splash pages vs launch interstitials: https://blog.google/products/admob/using-splash-pages-to-avoid-unexpected-launch-interstitials/
@@ -185,3 +229,15 @@ Death screen edits go in RunnerHUD.Retry312.cs (another agent edits RunnerHUD - 
 - eCPM ranges: https://appodeal.com/the-mobile-ecpm-report-updated-q4-2024-view , https://www.playwire.com/blog/admob-ecpm-benchmarks-what-publishers-should-expect , https://appfollow.io/blog/mobile-game-ads-formats-monetization
 - Rewarded placements / Subway Surfers pattern: https://www.blog.udonis.co/mobile-marketing/mobile-games/rewarded-video-ad-placements
 - Sensor Tower monetization + retention: https://sensortower.com/blog/best-mobile-game-monetization-retention-practices
+- Interstitial timing (first ad after minutes + sessions): https://www.blog.udonis.co/mobile-marketing/mobile-games/interstitial-ads
+- Unity, interstitial best practices: https://unity.com/how-to/best-practices-interstitial-ads
+- Rewarded fundamentals: https://unity.com/how-to/rewarded-ads-fundamentals
+- AppSamurai rewarded placements: https://appsamurai.com/blog/rewarded-video-ads-placement/
+- CrazyGames rewarded deep dive: https://docs.crazygames.com/resources/rewarded-ads-deep-dive/
+- Adjust rewarded best practices: https://www.adjust.com/blog/rewarded-video-ads-best-practices/
+- Poki monetization guide: https://developers.poki.com/guide/monetization
+- AdMob rewarded ads policy: https://support.google.com/admob/answer/7313578
+- Google Mobile Ads Unity plugin releases: https://github.com/googleads/googleads-mobile-unity/releases
+- Felix Braberg, 7 best practices for interstitials: https://felixbraberg.substack.com/p/7-best-practices-for-interstitial
+- monetizationguy, mobile game ads first-time setup: https://monetizationguy.com/articles/mobile-game-ads-first-time-setup
+- Shop / no-interrupt monetization example: https://hackernoon.com/how-i-monetize-morning-words-without-interrupting-players-after-every-level

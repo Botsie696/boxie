@@ -2,7 +2,8 @@
 // so the clouds scroll with the map. Below _Reveal.x the map is clear (explored); from _Reveal.x a thin veil covers the next
 // level (alpha _Reveal.w: a teaser you can just see through); from _Reveal.y the clouds are thick (unexplored). The edges are
 // broken up by the cloud noise and the thick edge carries a soft glow (_EdgeColor). Unlocks animate _Reveal upward.
-// _Burst (0..1) brightens the edge for an unlock. Works under RectMask2D (UNITY_UI_CLIP_RECT) and Mask (stencil).
+// _Burst (0..1) brightens the edge for an unlock. _Spot opens a soft, cloud-edged clearing in the veil around the next
+// level (the goal: light on it). Works under RectMask2D (UNITY_UI_CLIP_RECT) and Mask (stencil).
 Shader "UI/JourneyFog"
 {
     Properties
@@ -16,6 +17,7 @@ Shader "UI/JourneyFog"
         _Reveal ("x thin starts, y thick starts (px), z edge width (px), w veil alpha", Vector) = (0, 400, 160, 0.45)
         _Drift ("xy drift px/s, z noise scale (1/px), w max alpha", Vector) = (10, 4, 0.0042, 0.94)
         _Burst ("Unlock burst", Range(0, 1)) = 0
+        _Spot ("Clearing: xy centre (px, y from the top), z radius (px), w strength", Vector) = (0, 0, 1, 0)
 
         _StencilComp ("Stencil Comparison", Float) = 8
         _Stencil ("Stencil ID", Float) = 0
@@ -86,7 +88,7 @@ Shader "UI/JourneyFog"
 
             fixed4 _Color;
             fixed4 _FogDeep, _FogLight, _EdgeColor;
-            float4 _Size, _Reveal, _Drift;
+            float4 _Size, _Reveal, _Drift, _Spot;
             float _Burst;
             float4 _ClipRect;
 
@@ -154,6 +156,13 @@ Shader "UI/JourneyFog"
                 float thin = smoothstep(_Reveal.x - edgeW, _Reveal.x + edgeW, px.y + wobble);
                 float thick = smoothstep(_Reveal.y - edgeW, _Reveal.y + edgeW, px.y + wobble);
                 float cover = thin * _Reveal.w + thick * (1.0 - _Reveal.w);
+
+                // the clearing over the next level: an ellipse (wider than tall) with a cloudy rim; it thins only the veil,
+                // never the thick clouds beyond
+                float2 sd = (px - _Spot.xy) / float2(max(_Spot.z, 1.0) * 1.6, max(_Spot.z, 1.0));
+                float sl = length(sd) + (cloud - 0.5) * 0.4;
+                float spot = _Spot.w * (1.0 - smoothstep(0.3, 1.0, sl));
+                cover *= 1.0 - spot * (1.0 - thick);
 
                 // puffy clouds: dense, lit on their tops (a second, offset sample is the "shadow" side), small gaps
                 // you can just see through; the veil stays soft

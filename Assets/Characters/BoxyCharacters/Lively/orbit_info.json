@@ -1,0 +1,27 @@
+{
+  "name": "Orbit",
+  "fbx": "orbit.fbx",
+  "tris": 8468,
+  "verts": 4282,
+  "bones": 11,
+  "hair_chains": 1,
+  "eye_bones": [
+    "Eye"
+  ],
+  "swivel": "EyeSwivel",
+  "lid_bones": [
+    "Lid_Lower",
+    "Lid_Upper"
+  ],
+  "eye_look_max_deg": {
+    "side": 14,
+    "up": 10,
+    "down": 12
+  },
+  "textures": {
+    "albedo": "Textures/Orbit_BaseColor.png",
+    "mask": "Textures/Orbit_Mask.png"
+  },
+  "design": "a little astronaut; the eye lives in a space helmet that swivels all the way round. Jetpack, bobbing antenna.",
+  "notes": "Body around the 1x1x1 runner cube, centred, faces Unity +Z. EyeSwivel carries eyeball + lids and is turned toward the camera by LivelyEye; Hair_NN_1..3 = wind (CubeCharacterControl) + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend, .claude/skills/blender-character-tuner/scripts/lively_*.py"
+}

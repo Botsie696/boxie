@@ -1,0 +1,63 @@
+--- Assets/Checkpoints/Hud/PauseController.cs	2026-12-04 18:43:37.484156900 -0800
++++ "C:/Users/Harshil/My project (1)/Staged_MobilePerf315/Assets/Checkpoints/Hud/PauseController.cs"	2026-12-04 23:21:34.357750100 -0800
+@@ -213,11 +213,13 @@
+ 
+     void OnApplicationPause(bool paused)
+     {
++        if (MenuLoader.Busy) return;
+         if (paused && (state == State.Resuming || (state == State.Playing && CanPause))) Pause();
+     }
+ 
+     void OnApplicationFocus(bool focus)
+     {
++        if (MenuLoader.Busy) return;
+         if (!focus && (state == State.Resuming || (state == State.Playing && CanPause))) Pause();
+     }
+ 
+@@ -298,13 +300,13 @@
+ 
+     void ToMenu()
+     {
+-        if (state != State.Paused) return;
++        if (state != State.Paused || MenuLoader.Busy) return;
+         GameAudio.Play(Sfx.UiBack);
+         if (ctl != null) ctl.BankCoins();
+         SaveSystem.Flush();
+-        RestoreTime(false);
+-        HideAll();
+-        SceneManager.LoadScene(GameLaunchRequest.MenuScene);
++        // Mobile perf (MenuLoader): fade to black while the menu loads in the background, the game still paused under
++        // the black; time comes back and the pause screen goes only when the menu is switched on (no frozen frame).
++        MenuLoader.Go(() => { RestoreTime(false); HideAll(); });
+     }
+ 
+     void HideAll()
+@@ -335,6 +337,7 @@
+ 
+     void Update()
+     {
++        if (MenuLoader.Busy) return;   // going to the menu: nothing may pause, continue or restart under the fade
+         float dt = Time.unscaledDeltaTime;
+ 
+         if (pendingUntil > 0f)
+--- Assets/Scripts/RunnerHUD.cs	2026-12-02 17:00:17.847892600 -0800
++++ "C:/Users/Harshil/My project (1)/Staged_MobilePerf315/Assets/Scripts/RunnerHUD.cs"	2026-12-04 23:21:34.358249700 -0800
+@@ -262,7 +262,7 @@
+         promptText.color = new Color(0.75f, 0.97f, 1f, Mathf.Lerp(0.55f, 1f, pulse));
+         UpdateRetryPrompt();
+ 
+-        if (Input.GetKeyDown(KeyCode.R) || overlayT < TapLockout) return;
++        if (Input.GetKeyDown(KeyCode.R) || overlayT < TapLockout || MenuLoader.Busy) return;   // MENU pressed: no restart under the fade
+         bool tapped = Input.GetKeyDown(KeyCode.Space);
+         Vector2 pos = Input.mousePosition;
+         if (Input.GetMouseButtonDown(0)) tapped = true;
+@@ -406,7 +406,8 @@
+         var menuBtn = menuGO.GetComponent<Button>();
+         menuBtn.targetGraphic = menuImg;
+         // TimeScaleMixer is static: a slow-mo / revive ease still held at the death screen would follow into the menu
+-        menuBtn.onClick.AddListener(() => { TimeScaleMixer.ResetAll(); SceneManager.LoadScene(GameLaunchRequest.MenuScene); });
++        // Mobile perf (MenuLoader): fade to black + background load instead of a frozen last frame
++        menuBtn.onClick.AddListener(() => { if (MenuLoader.Busy) return; TimeScaleMixer.ResetAll(); MenuLoader.Go(); });
+         var menuLabel = MakeText(menuGO.transform, "Label", font, 40, TextAnchor.MiddleCenter, pale);
+         Place(menuLabel.rectTransform, Vector2.zero, new Vector2(250, 90));
+         menuLabel.text = "MENU";

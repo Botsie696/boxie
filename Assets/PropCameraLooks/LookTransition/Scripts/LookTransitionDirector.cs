@@ -167,8 +167,13 @@ public class LookTransitionDirector : MonoBehaviour
     void Awake()
     {
         FindRefs();
+        // Start-level A/B group B (3.15): the set without level 1 - level 2 is the first level, so the run starts in its look.
+        checkpoints = StartLevelAB.Map(checkpoints);
+        if (StartLevelAB.IsShiftedSet(checkpoints) && baseLookOverride == null && checkpoints.Get(1) != null && checkpoints.Get(1).look != null)
+            baseLookOverride = checkpoints.Get(1).look;
         if (checkpoints != null)
         {
+            CheckpointSet.Active = checkpoints;   // CheckpointSet.DesignSlot: moved levels keep their own look tables
             runtimeSequence = checkpoints.BuildRuntimeSequence();
             sequence = runtimeSequence;
             // Before the generator's Start lays the path (this runs at execution order -1000).
@@ -260,6 +265,7 @@ public class LookTransitionDirector : MonoBehaviour
 
     void OnDestroy()
     {
+        if (checkpoints != null && CheckpointSet.Active == checkpoints) CheckpointSet.Active = null;
         if (zones != null) { zones.DoorCrossed -= OnDoorCrossed; zones.OpeningRestored -= OnOpeningRestored; }
         if (rig != null) { rig.CameraOverride -= OnCameraOverride; rig.SuppressYawChanges = false; }
         if (runner != null) { runner.inputSuspended = false; runner.CinematicSpeedFactor = 1f; }

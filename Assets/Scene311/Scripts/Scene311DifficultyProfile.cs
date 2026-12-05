@@ -81,9 +81,54 @@ public class Scene311DifficultyProfile : Scene310DifficultyProfile
     public int levelLegCap312 = 75;
     [Tooltip("3.12: level 1 (Start) never needs more than this many legs; the door to level 2 comes right after. 0 = off (the authored length, 40).")]
     public int firstLevelLegCap312 = 30;
+    [Tooltip("3.15 only: level 1 cap used instead of firstLevelLegCap312 (the 3.15 game scene, and the menu of the 3.15 build).")]
+    public int firstLevelLegCap315 = 21;
+
+    [Header("3.15 level 1: gentler after the tutorial legs (production, 12-05; 3.15 game scene only)")]
+    [Tooltip("Level 1 legs from this one on (0-based; the 3.15 tutorial plays legs 0-9) are eased as below, to its door. " +
+             "Level 2 is untouched (its blend starts from level 1's eased end speed). 0 = off.")]
+    public int firstLevelEaseFrom315 = 10;
+    [Tooltip("Share of level 1's authored speed rise kept from that leg to the door (1 = as authored, 0 = held flat).")]
+    [Range(0f, 1f)] public float firstLevelSpeedRise315 = 0.35f;
+    [Tooltip("Reaction window + (s) on those legs.")]
+    public float firstLevelTHumanAdd315 = 0.06f;
+    [Tooltip("Leg seconds x on those legs (corners come less often).")]
+    public float firstLevelDurScale315 = 1.1f;
+    [Tooltip("Hazard budget x on those legs (the finale included).")]
+    [Range(0.3f, 1f)] public float firstLevelBudget315 = 0.75f;
+    [Tooltip("Rescue window + (s) on those legs (a late tap is saved a little more often).")]
+    public float firstLevelRescueAdd315 = 0.02f;
+
+    [Header("3.15 ease ranges: every ease together never goes past these (3.15 game scene only)")]
+    [Tooltip("A leg's speed is never under this share of its designed speed (difficulty mode + stuck wall together). " +
+             "D 0, the gentlest difficulty row, is 0.82: the wall may go a little under it, never further.")]
+    [Range(0.6f, 1f)] public float easeMinSpeed315 = 0.78f;
+    [Tooltip("A leg's seconds are never over this x its designed seconds (difficulty mode, learner, level 1, stuck wall " +
+             "together). The difficulty modes alone stop at 1.4, so the level never gets longer than the gentlest mode allows.")]
+    [Range(1f, 1.6f)] public float easeMaxDur315 = 1.4f;
+    [Tooltip("The reaction window is never more than this (s) over the designed one (D 0 alone adds 0.14).")]
+    public float easeMaxTHumanAdd315 = 0.16f;
+    [Tooltip("The level 1 / stuck wall extras never take the rescue window past this (s); a level already above it keeps its own.")]
+    public float easeMaxRescue315 = 0.15f;
+
+    // the 3.15 game scene, or a menu (no game scene loaded) in the 3.15 build
+    static bool Cap315 => Scene315.Active || (!UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.StartsWith("MainScene prop camera") && Scene315.InBuild);
     [Tooltip("From this level on, at most lateRunwaysMax312 obstacle runways per level.")]
     public int lateRunwaysFrom312 = 11;
     public int lateRunwaysMax312 = 2;
+
+    [Header("3.12 late levels: leg reach (off in 3.11)")]
+    [Tooltip("From this level on (1-based; 11 = Lantern Peaks) no leg runs further than its reach: speed x the leg's longest " +
+             "seconds <= legReach312 x the level's reach scale. The SPEED comes down to fit, so the seconds per leg (the " +
+             "difficulty) stay - in every difficulty mode. 0 = off. Levels before it are never touched.")]
+    public int lateFromLevel312 = 0;
+    [Tooltip("World units the longest leg may run (speed x its seconds). Spice Route's longest legs: ~29.")]
+    public float legReach312 = 29.5f;
+    [Tooltip("The speed never drops under this to fit the reach (the leg's seconds are trimmed instead).")]
+    public float lateMinSpeed312 = 21f;
+    [Tooltip("Per level from lateFromLevel312 (the last row carries on): x = reach scale (1 = Spice Route's longest legs), " +
+             "y = pace (the leg seconds x this: under 1 = harder, quicker turns; over 1 = a breather).")]
+    public Vector2[] lateLevels312 = new Vector2[0];
 
     [Header("3.11 slow motion")]
     [Tooltip("Most tiny legs in a finale slow-motion section (the finale has to hold the rest of the signature).")]
@@ -161,28 +206,92 @@ public class Scene311DifficultyProfile : Scene310DifficultyProfile
 
     bool IsFreefall(int k) { Identity(Mathf.Max(0, k), out int e); return e > 0; }
 
-    LevelExtra311 Extra(int k, out int endlessCycle)
+    LevelExtra311 Extra(int k, out int endlessCycle) => ExtraReal(Mathf.Max(0, k) + levelShift, out endlessCycle);
+
+    /// <summary>The 3.11 extras of REAL level k (0 = level 1), whatever position it is played at (start-level A/B).</summary>
+    LevelExtra311 ExtraReal(int k, out int endlessCycle)
     {
-        LevelTuning310 t = Identity(Mathf.Max(0, k), out endlessCycle);
+        LevelTuning310 t = IdentityReal(Mathf.Max(0, k), out endlessCycle);
         int idx = levels.IndexOf(t);
         if (levels311 == null || levels311.Count == 0) return new LevelExtra311();
         return levels311[Mathf.Clamp(idx, 0, levels311.Count - 1)];
     }
 
     /// <summary>The tier, unless this level is freefall (adaptive off there).</summary>
-    TierMods311 ModsFor(int k) => IsFreefall(k) && !Adaptive311.AppliesInFreefall ? TierMods311.Average : Adaptive311.Mods;
+    /// 3.15: each level reads the numbers it was laid with to its door (Adaptive311.ModsForLevel); other scenes as before.
+    TierMods311 ModsFor(int k) => IsFreefall(k) && !Adaptive311.AppliesInFreefall ? TierMods311.Average
+        : Scene315.Active ? Adaptive311.ModsForLevel(k + 1) : Adaptive311.Mods;
 
     // ---------------------------------------------------------------------- overrides
 
     public override float SpeedForLeg(int leg)
     {
+        if (TutorialPaceLeg(leg)) return tutorialPace.SpeedForLeg(leg);   // start-level A/B group B: the lessons' own pace
         float v = base.SpeedForLeg(leg);
         if (!HasLevels) return v;
-        return v * Mathf.Clamp(ModsFor(LevelOf(leg)).speed, 0.5f, 1.25f);
+        int k = LevelOf(leg);
+        v = FirstLevelSpeed315(k, leg, v);   // the designed speed (level 1's eased ramp is part of the design in 3.15)
+        TierMods311 m = ModsFor(k);
+        return v * Mathf.Clamp(m.speed, 0.5f, 1.25f) * SpotSpeed315(m, k, leg - Door(k));
+    }
+
+    /// <summary>The stuck wall's speed x for a leg (1 = none), on top of the mode's speed. 3.15 range: mode x wall never
+    /// under easeMinSpeed315 of the designed speed (a mode already slower than that gets no wall slow-down).</summary>
+    float SpotSpeed315(TierMods311 m, int k, int pos)
+    {
+        float spot = Spot312(m, k, pos);
+        if (spot <= 0f) return 1f;
+        float mode = Mathf.Clamp(m.speed, 0.5f, 1.25f);
+        float x = Mathf.Lerp(1f, Mathf.Clamp(m.spotSpeed, 0.7f, 1f), spot);
+        return Mathf.Clamp(Mathf.Max(mode * x, easeMinSpeed315) / mode, x, 1f);
+    }
+
+    // ---------------------------------------------------------------------- 3.12 level 1 ease + stuck relief
+
+    /// <summary>A leg's position in its level (0 = the first leg after the door), as the plan and the stuck relief read it.</summary>
+    public int LevelPos312(int leg) => HasLevels && leg >= 0 ? leg - Door(LevelOf(leg)) : -1;
+
+    /// <summary>The 3.15 level 1 ease is on (3.15 game scene only; other scenes lay level 1 as before). Never in start-level
+    /// A/B group B: its first level is real level 2, played as level 2 (no level 1 rules).</summary>
+    bool FirstLevelEaseOn315 => firstLevelEaseFrom315 > 0 && Scene315.Active && levelShift == 0;
+
+    /// <summary>Level 1 from firstLevelEaseFrom315 on (the legs after the tutorial).</summary>
+    bool FirstLevelEased315(int k, int pos) =>
+        k == 0 && pos >= firstLevelEaseFrom315 && FirstLevelEaseOn315 && !IsFreefall(0);
+
+    // Level 1: only firstLevelSpeedRise315 of the authored rise after the ease leg. Level 2's blend legs start from that
+    // eased end instead of the authored one, so the pace picks back up over level 2's blend (no jump at the door).
+    float FirstLevelSpeed315(int k, int leg, float v)
+    {
+        int from = firstLevelEaseFrom315;
+        if (k > 1 || !FirstLevelEaseOn315 || IsFreefall(0) || LevelLen(0) <= from + 1) return v;
+        float share = Mathf.Clamp01(firstLevelSpeedRise315);
+        float atFrom = base.SpeedForLeg(Door(0) + from);
+        if (k == 0)
+            return leg - Door(0) > from ? atFrom + (v - atFrom) * share : v;
+        LevelTuning310 t = Identity(1, out int e);
+        int blend = e > 0 ? Mathf.Max(t.blendLegs, 4) : t.blendLegs;
+        int pos = leg - Door(1);
+        if (pos < 0 || pos >= blend) return v;
+        float end0 = EndSpeed(0);
+        float eased = atFrom + (end0 - atFrom) * share;
+        return v - (1f - Smooth01((pos + 1f) / (blend + 1f))) * (end0 - eased);
+    }
+
+    /// <summary>How much of the stuck relief's slow-down a leg of level k at `pos` gets: 1 on the wall's legs, 1/3 and
+    /// 2/3 on the two legs before it, 1/2 on the leg after it, else 0.</summary>
+    static float Spot312(TierMods311 m, int k, int pos)
+    {
+        if (m.spotLevel != k + 1 || m.spotSpeed <= 0f || m.spotTo < m.spotFrom) return 0f;
+        if (pos >= m.spotFrom && pos <= m.spotTo) return 1f;
+        if (pos == m.spotTo + 1) return 0.5f;
+        int before = m.spotFrom - pos;
+        return before == 1 ? 2f / 3f : before == 2 ? 1f / 3f : 0f;
     }
 
     public override float THuman(int taps, int leg, bool boost)
     {
+        if (TutorialPaceLeg(leg)) return tutorialPace.THuman(taps, leg, boost);   // start-level A/B group B: the lessons
         if (!HasLevels) return base.THuman(taps, leg, boost);
         if (taps <= 0) return tHuman0;
         int k = LevelOf(leg);
@@ -206,6 +315,10 @@ public class Scene311DifficultyProfile : Scene310DifficultyProfile
             TierMods311 m = ModsFor(k);
             v += m.tHumanAdd;
             if (taps >= 2 && m.weakTwoRoll) v += weakTwoRollAdd;
+            // 3.15 level 1 after the tutorial + stuck relief, together never past easeMaxTHumanAdd315 over the design
+            float extra = (FirstLevelEased315(k, pos) ? Mathf.Max(0f, firstLevelTHumanAdd315) : 0f)
+                        + Mathf.Max(0f, m.spotTHuman) * Spot312(m, k, pos);
+            if (extra > 0f) v += Mathf.Min(extra, Mathf.Max(0f, easeMaxTHumanAdd315 - Mathf.Max(0f, m.tHumanAdd)));
             v = Mathf.Max(v, taps == 1 ? absoluteFloor1 : absoluteFloor2);      // the hardest tier's floor
         }
         if (boost) v = Mathf.Max(v * boostWindowScale, taps == 1 ? boostMin1Tap : boostMin2Tap);
@@ -214,16 +327,77 @@ public class Scene311DifficultyProfile : Scene310DifficultyProfile
 
     public override Vector2 DurationRange(int leg)
     {
+        if (TutorialPaceLeg(leg)) return tutorialPace.DurationRange(leg);   // start-level A/B group B: the lessons
         Vector2 d = base.DurationRange(leg);
         if (!HasLevels) return d;
         int k = LevelOf(leg);
         LevelSpec311 s = Spec311(k);
-        if (s == null) return d;
+        if (s == null) return FitLegSeconds312(k, leg, d);
         float f = s.PlanAt(leg - Door(k)).durScale;
         if (f > 0f) d *= f;
         // 3.12 difficulty modes: longer / shorter legs. MinLegSeconds (the human floor) still wins in the generator.
-        float ms = ModsFor(k).durScale;
-        if (ms > 0f) d *= Mathf.Clamp(ms, 0.7f, 1.4f);
+        TierMods311 mods = ModsFor(k);
+        float ms = mods.durScale > 0f ? Mathf.Clamp(mods.durScale, 0.7f, 1.4f) : 1f;
+        float x = ms;
+        int pos = leg - Door(k);
+        if (FirstLevelEased315(k, pos)) x *= Mathf.Clamp(firstLevelDurScale315, 1f, 1.3f);   // 3.15 level 1 after the tutorial
+        // 3.15 stuck relief: the slowed legs last as much longer (same length in cubes; the corners come less often)
+        x /= SpotSpeed315(mods, k, pos);
+        // 3.15 range: all of it together never past easeMaxDur315 (the mode's own scale is never cut)
+        if (x > ms) x = Mathf.Min(x, Mathf.Max(ms, easeMaxDur315));
+        d *= x;
+        return FitLegSeconds312(k, leg, d);
+    }
+
+    // ---------------------------------------------------------------------- 3.12 late levels: leg reach
+
+    /// <summary>Level k (0-based) is a late level; row = (reach scale, pace) for it (the last row carries on).</summary>
+    bool Late312(int k, out Vector2 row)
+    {
+        k += levelShift;   // start-level A/B: the real level
+        row = Vector2.one;
+        if (lateFromLevel312 <= 0 || k + 1 < lateFromLevel312) return false;
+        if (lateLevels312 != null && lateLevels312.Length > 0)
+        {
+            Vector2 r = lateLevels312[Mathf.Min(k + 1 - lateFromLevel312, lateLevels312.Length - 1)];
+            row = new Vector2(r.x > 0f ? r.x : 1f, r.y > 0f ? r.y : 1f);
+        }
+        return true;
+    }
+
+    float ModDur312(int k)
+    {
+        float m = ModsFor(k).durScale;
+        return m > 0f ? Mathf.Clamp(m, 0.7f, 1.4f) : 1f;
+    }
+
+    /// <summary>
+    /// A late level's speed at its start (u 0) or end (u 1): the authored speed, brought down so its longest leg
+    /// (speed x the leg's longest seconds, the difficulty mode's leg scale included) runs no further than the reach -
+    /// the seconds per leg (the difficulty) stay, the legs get shorter and the runner slower. Never under
+    /// lateMinSpeed312 (FitLegSeconds312 trims the seconds then), never above the authored speed.
+    /// </summary>
+    float FitSpeed312(int k, float v, float u)
+    {
+        if (!Late312(k, out Vector2 row)) return v;
+        LevelTuning310 t = Identity(k, out _);
+        float dMax = Mathf.Lerp(t.durStart.y, t.durEnd.y, u) * row.y * ModDur312(k);
+        float ms = Mathf.Clamp(ModsFor(k).speed, 0.5f, 1.25f);
+        float fit = legReach312 * row.x / Mathf.Max(0.05f, dMax * ms);
+        return Mathf.Max(Mathf.Min(v, fit), Mathf.Min(v, lateMinSpeed312));
+    }
+
+    protected override float StartSpeed(int k) => FitSpeed312(k, base.StartSpeed(k), 0f);
+    protected override float EndSpeed(int k) => FitSpeed312(k, base.EndSpeed(k), 1f);
+
+    /// <summary>A late level's leg seconds x its pace, and never longer than the reach at the leg's real speed (the
+    /// blend legs after the door, the speed floor, a long glide in the plan) - so no leg outruns the camera.</summary>
+    Vector2 FitLegSeconds312(int k, int leg, Vector2 d)
+    {
+        if (!Late312(k, out Vector2 row)) return d;
+        d *= row.y;
+        float most = legReach312 * row.x / Mathf.Max(0.01f, SpeedForLeg(leg));
+        if (d.y > most) { d.y = most; d.x = Mathf.Min(d.x, most); }
         return d;
     }
 
@@ -242,13 +416,23 @@ public class Scene311DifficultyProfile : Scene310DifficultyProfile
 
     public override float RescueWindowAt(int leg)
     {
+        if (TutorialPaceLeg(leg)) return tutorialPace.RescueWindowAt(leg);   // start-level A/B group B: the lessons
         if (!HasLevels || leg < 0) return rescueWindow;
-        LevelSpec311 s = Spec311(LevelOf(leg));
-        return s != null ? s.rescueWindow : rescueWindow;
+        int k = LevelOf(leg);
+        LevelSpec311 s = Spec311(k);
+        if (s == null) return rescueWindow;
+        int pos = leg - Door(k);
+        TierMods311 m = ModsFor(k);
+        float extra = (FirstLevelEased315(k, pos) ? Mathf.Clamp(firstLevelRescueAdd315, 0f, 0.05f) : 0f)   // 3.15 level 1 after the tutorial
+                    + Mathf.Clamp(m.spotRescue, 0f, 0.05f) * Spot312(m, k, pos);                         // 3.15 stuck relief
+        if (extra <= 0f) return s.rescueWindow;
+        // 3.15 range: the extras never take the window past easeMaxRescue315 (a level already above it keeps its own)
+        return Mathf.Max(s.rescueWindow, Mathf.Min(s.rescueWindow + extra, easeMaxRescue315));
     }
 
     public override float RescueReachAt(int leg)
     {
+        if (TutorialPaceLeg(leg)) return tutorialPace.RescueReachAt(leg);   // start-level A/B group B: the lessons
         if (!HasLevels || leg < 0) return rescueMaxCubes;
         LevelSpec311 s = Spec311(LevelOf(leg));
         return s != null ? s.rescueReach : rescueMaxCubes;
@@ -260,34 +444,39 @@ public class Scene311DifficultyProfile : Scene310DifficultyProfile
     public int ObstacleLegExtra => countObstacleLegs312 ? Mathf.Max(0, obstacleLegWorth312 - 1) : 0;
 
     /// <summary>Obstacle runways a level gets (its own + the extra), capped from lateRunwaysFrom312 on.</summary>
-    public int RunwaysFor312(int k, int planned)
+    public int RunwaysFor312(int k, int planned) => RunwaysForReal312(k + levelShift, planned);   // k = position
+
+    // The same for REAL level k (0 = level 1; start-level A/B group B plays it at position k - levelShift).
+    int RunwaysForReal312(int k, int planned)
     {
         if (countObstacleLegs312 && k + 1 >= lateRunwaysFrom312) return Mathf.Min(planned, Mathf.Max(0, lateRunwaysMax312));
         return planned;
     }
 
-    // The runways a level is expected to lay (before the difficulty tier and the room trims): its legs are shortened by them.
+    // The runways REAL level k is expected to lay (before the difficulty tier and the room trims): its legs are shortened by them.
     int ExpectedRunways312(int k)
     {
-        LevelExtra311 x = Extra(k, out int e);
+        LevelExtra311 x = ExtraReal(k, out int e);
         bool ff = e > 0;
         if (k < 1 && !ff) return 0;                                   // level 1 has no specials
-        return RunwaysFor312(k, (ff ? freefallRunways : x.runways) + extraRunways311);
+        return RunwaysForReal312(k, (ff ? freefallRunways : x.runways) + extraRunways311);
     }
 
-    int AuthoredLeg(int k) => base.PortalLeg(k, 50);
+    int AuthoredLeg(int k) => base.RealPortalLeg(k);
 
-    /// <summary>3.12: the door legs with each level capped and shortened by its obstacle runways (counted at their worth).</summary>
-    public override int PortalLeg(int k, int uniformL)
+    /// <summary>3.12: the door legs with each level capped and shortened by its obstacle runways (counted at their worth).
+    /// REAL levels (0 = level 1): PortalLeg (Scene310) turns them into positions for the start-level A/B.</summary>
+    protected override int RealPortalLeg(int k)
     {
-        if (!countObstacleLegs312 || !HasLevels) return base.PortalLeg(k, uniformL);
+        if (!countObstacleLegs312 || !HasLevels) return base.RealPortalLeg(k);
         if (k <= 0) return 0;
         int leg = 0;
         for (int j = 0; j < k; j++)
         {
             int len = AuthoredLeg(j + 1) - AuthoredLeg(j);
             if (j + 1 >= levelCapFrom312) len = Mathf.Min(len, Mathf.Max(20, levelLegCap312));
-            if (j == 0 && firstLevelLegCap312 > 0) len = Mathf.Min(len, Mathf.Max(20, firstLevelLegCap312));
+            int cap1 = Cap315 ? firstLevelLegCap315 : firstLevelLegCap312;
+            if (j == 0 && cap1 > 0) len = Mathf.Min(len, Mathf.Max(20, cap1));
             len -= ObstacleLegExtra * ExpectedRunways312(j);
             leg += Mathf.Max(20, len);
         }
@@ -318,7 +507,7 @@ public class Scene311DifficultyProfile : Scene310DifficultyProfile
         TierMods311 m = ModsFor(k);
         bool ff = e > 0;
         int len = LevelLen(k);
-        int level = k + 1;
+        int level = k + 1 + levelShift;   // the REAL level number (start-level A/B group B: one more than the position)
         var s = new LevelSpec311 { level = level, freefall = ff, length = len, signature = x.signature };
 
         int waves = ff ? freefallWaves : Mathf.Max(1, x.waves);
@@ -438,6 +627,9 @@ public class Scene311DifficultyProfile : Scene310DifficultyProfile
         // 3.12 learner level 1 (brand new player): the only half turns are the planned ones (the finale's singles).
         if (!ff && m.learner >= 0.75f)
             for (int p = 0; p < len; p++) if (s.plan[p].wantTaps != 2) s.plan[p].oneTap = true;
+        // 3.15 level 1 after the tutorial legs: a lighter hazard budget to the door (level 2 keeps its own).
+        if (!ff && k == 0 && FirstLevelEaseOn315)
+            for (int p = firstLevelEaseFrom315; p < len; p++) s.plan[p].budget *= Mathf.Clamp(firstLevelBudget315, 0.3f, 1f);
         return s;
     }
 

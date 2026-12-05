@@ -1,0 +1,158 @@
+MOBILE PERFORMANCE REVIEW - "MainScene prop camera 3.15" (the build's game scene) + JourneyMenu
+Date: 2026-12-04.  Target: mid-range iOS + Android (iPhone 11/12 class, 2021-22 mid Android).
+STATUS: CODE + SETTINGS REVIEW ONLY. Nothing was changed. Nothing was measured: another agent was using the editor
+(editing DynamicPathGenerator.cs + MCP calls), so no play mode / profiler run. Phone timings below are estimates.
+Builds on Optimization_Notes_3.12.txt (11-29) and PerfResearch_3.12_JourneyMenu_2026-12-02.txt (12-02).
+Rule used: only things that keep the game looking IDENTICAL are recommended as fixes. Anything that would change a pixel
+is listed separately as "your call".
+
+Of the 12-02 list only A1 (music streaming) has been done. Still open: A2-A8, B1-B4, C1-C4, D1-D5, E1.
+
+
+==========================================================================================================
+VERDICT
+==========================================================================================================
+Not ready yet for mid-range phones. Gameplay code is mostly fine (budgeted rock rebuilds, async save, no Find calls
+per frame). Three things will show on a mid phone:
+  1. a freeze the first time each level's door is crossed (shaders drawn for the first time, no warm-up);
+  2. the track cubes are drawn without batching (hundreds of draw calls every frame, in every level);
+  3. the Android build settings (Mono, 32-bit ARMv7 only) - slow, and Google Play rejects it.
+Sketchbook (Pencil) is the heaviest level of all, both at its door and while you run in it.
+
+
+==========================================================================================================
+WHY THE DOOR INTO SKETCHBOOK DROPS FRAMES
+==========================================================================================================
+On the door frame (PencilCheckpointController.LateUpdate, the frame the wipe starts) all of this happens at once:
+  a) The camera swaps to a different URP renderer, PencilCP_Renderer (UpdateRenderer -> camData.SetRenderer(6)).
+     It adds 2 full-screen passes (PencilLines, PencilPaper), each with a full-screen colour copy first.
+  b) About 10 shaders / materials are drawn for the FIRST time: PencilLines, PencilPaper, PencilBackdrop, 4 pencil
+     runner materials (SwapRunner), PencilProp (cliffs + village), PencilRunnerFX (front trail, flecks, streaks), plus
+     the Pencil_Volume post settings.
+     - In the editor, full-screen passes usually compile their shader synchronously the first time per editor session.
+       That is the likely hitch you see on the PC.
+     - On a phone the shader code is precompiled, but the GPU driver still has to build a "pipeline state" for each
+       new shader + render target. That takes about 5-50 ms each on a mid Android (Vulkan) and 2-20 ms on iOS (Metal),
+       so roughly 100-300 ms of freeze the first time per app launch. Every level with its own shaders has the same
+       problem at its door; Sketchbook has the most new shaders.
+  c) UpdateRocks(zone): the rock layout is swapped to tall pencil columns, 6 new cliff templates are added (nothing
+     in the pool yet, so each one is a fresh Instantiate), and RebuildOutOfSight starts on that same frame.
+  d) DressRock: every new column top gets a village: about 26 objects on average (houses 3-7, trees 6-12,
+     bushes 3-6, plants 6-12, landmark 40%), each one GameObject + MeshFilter + MeshRenderer. The rock builder's
+     3 ms budget is checked between cells, but one cell is always built in full. A pencil cell (2 columns =
+     about 50-80 objects + stacked rock pieces) can take 4-8 ms on a phone by itself. When rocks are recycled the
+     village objects are destroyed, not reused.
+  e) logTimeline = 1 on LookTransitionDirector in the 3.15 scene: a Debug.Log on the door frame, at the first
+     turn and at Commit. Release builds keep "Script Only" stack traces for every log type, so each log costs about
+     0.5-2 ms on a phone. logForks = 1 does the same at every fork.
+
+FIXES (all keep the look identical):
+  F1  Shader / pipeline warm-up (Unity 6.3 GraphicsStateCollection). Record once in a Development build on a phone
+      while playing through every level, ship the file, and warm it up during the Boss splash / journey menu. This
+      removes (b) at every door, not only Sketchbook.                              Impact HIGH. Effort medium. Risk low.
+  F2  Merge each column top's village into ONE mesh (Mesh.CombineMeshes, in the rock holder's space). The PencilProp
+      shader only uses world position + world normal (checked), so the result is pixel-identical. It goes from ~26
+      renderers to 1 per column. That fixes (d) and the steady draw-call load in S2 below. Same trick fits Tsukiyo /
+      Ocean Drive props if they are built the same way.    Impact HIGH for Sketchbook. Effort small-medium. Risk low.
+      (Memory: one mesh per column, ~0.2-0.3 MB each; destroy it when the rock is released. Alternative: pool the
+      prop objects instead of destroying them.)
+  F3  Start the pencil rock-layout swap one or two frames after the door frame, so it isn't on the same frame as the
+      wipe start, the cinematic and the renderer swap.                                Impact low-med. Effort tiny.
+  F4  Logs off in builds: logTimeline / logForks off in the scene, or once at boot
+      Debug.unityLogger.logEnabled = Debug.isDebugBuild; and Player Settings > Stack Trace = None for Log + Warning.
+                                                                                  Impact low-med. Effort minutes.
+
+
+==========================================================================================================
+STEADY FPS (every frame)
+==========================================================================================================
+S1  Track cubes are not batched                                                     HIGH (CPU / render thread)
+    PathDepthShading.cs:381-387 gives every cube its own MaterialPropertyBlock (colour, alpha, glow). In URP, a
+    renderer with a property block drops out of the SRP Batcher, so each visible cube becomes 3 separately prepared
+    draws (shadow, depth-normals for SSAO, colour). With 100-200 cubes on screen that is about 300-600 slow draws
+    every frame, in every level. Forks (two branches visible) make it worse. FlatFaceBlockPixel.shader itself is
+    batcher-ready (UnityPerMaterial cbuffer, multi_compile_instancing).
+    Fix, identical look: move _BaseColor / _Color / _EmissionColor into an instancing buffer (only when instancing is
+    on, so the material stays batcher-ready) and enable GPU instancing on the cube materials. The property-block
+    values then become per-instance data and the cubes draw in a few instanced batches with the exact same colours.
+    Check before/after in the Frame Debugger ("SRP Batch" vs "Node uses MaterialPropertyBlock").
+    (Unity 6.3's Renderer.SetShaderUserValue is batcher-friendly too, but it holds only 32 bits, so colour + alpha +
+    glow would lose precision. Instancing keeps full floats.)                              Effort medium.
+
+S2  Sketchbook village = hundreds of extra renderers                                 HIGH in Sketchbook only
+    Live rock cells (cellSize 32, spawn radius 70, path reach 60) x up to 2 dressed columns x ~26 props: a few
+    hundred to ~1000 prop renderers in view. Fix = F2.
+
+S3  Sketchbook full-screen passes are the heaviest GPU work in the game             MEDIUM-HIGH (GPU), Sketchbook
+    PencilLines does about 22 texture reads per pixel (depth + normals around 2 strokes x 4 neighbours) plus 6 world
+    position rebuilds, at native resolution (~3 M pixels on an iPhone), plus 2 full-screen copies and PencilPaper.
+    Pixel-identical savings are small (skip the normal read when the depth edge already fired). The only big win is
+    render scale, which changes the look -> your call (see X1).
+
+S4  SSAO in every level costs a full extra geometry pass                            MEDIUM (GPU), all levels
+    SSAO uses Source = Depth Normals, so URP draws every opaque object an extra time (the depth-normals prepass), then
+    SSAO (half res via MobilePerf312) + High blur. It is part of the look, so keep it. Listed so you know it's the
+    second biggest GPU cost after resolution. Blur Low / Source Depth would change the look slightly -> your call.
+
+S5  Path cubes are created and destroyed, never pooled                              MEDIUM (spikes + garbage)
+    DynamicPathGenerator.cs:1046-1049: Instantiate + name string + SetParent for every cube, and PathDepthShading adds
+    a visual child to each one. CullZonesBehind (1218-1245) destroys a whole zone (cubes, coins, gems, props) in one
+    frame. Fix, identical look: a cube pool (reuse cube + visual + collider, reset tint/scale/material/property block),
+    Instantiate(prefab, pos, rot, parent), no per-cube name in builds, spread zone culls over a few frames.
+    Risk medium: planks, decoys, coins, guards and the 3.15 fork mirror all hang things on cubes.
+
+S6  Phones probably run the "Ultra" quality level                                   check / insurance
+    QualitySettings has a per-platform default only for Switch 2, so iOS / Android likely fall back to the highest
+    level (Ultra): soft shadows High, 150 m shadow distance (one cascade), depth texture, MSAA 2x. MobilePerf312 changes
+    MSAA / shadow map size / SSAO resolution in the game scene only; the Journey menu runs raw Ultra with up to 4 live
+    diorama cameras that each have post-processing.
+    Identical-look fix: add a "Mobile" quality level that is an exact copy of Ultra, and make it the iOS + Android
+    default. Nothing changes now, but phone-only settings can be tuned later without touching the PC.
+
+
+==========================================================================================================
+PLATFORM / LOADING
+==========================================================================================================
+P1  Android build: scripting backend is not set for Android (= Mono) and Target Architectures = ARMv7 only.
+    Mono is much slower than IL2CPP, and Google Play rejects apps without ARM64. Set IL2CPP + ARM64.  MUST before
+    Android. No visual change.
+P2  accelerometerFrequency = 60 Hz but no script reads it -> Disabled. Free CPU/battery. Minutes.
+P3  Game -> menu is a synchronous SceneManager.LoadScene (PauseController.cs:307, RunnerHUD.cs:409), and the menu
+    builds all 19 level dioramas + 19 RenderTextures in one frame (MenuDioramaRig.Build). That freezes the screen
+    when you go back to the menu. Fix: LoadSceneAsync behind a fade, and build the dioramas lazily (only the
+    ones on screen). Identical look.
+P4  Every level world is built in Start() when 3.15 loads (19 controllers, including the benched Tsukiyo, which is
+    still in the 3.15 scene and builds its village + painting). Long activation frame + memory for worlds a run never
+    reaches. Fix: build a level's world one door ahead. Medium risk; do it after F1/F2/S1.
+P5  NPOT textures ship uncompressed (RGBA32): MoCast 12 MB, Idol_cut 5.5 + Clown 5.5 (those finale acts are cut but
+    still referenced), Oni_cut 4.1, Tengu_cut 2.8, TyScene 3.3 (benched level). GPU memory + bandwidth.
+    ASTC 4x4 looks nearly the same but is not bit-identical -> your call. Removing cut/benched references is free.
+P6  Smaller: AutoSave312 writes its file on the main thread at every restart (AutoDifficulty312.cs:69);
+    AutoSave312.Levels = 17 but there are more levels (12-02 E1, still open); DebugTimeScale still in the scene.
+
+
+==========================================================================================================
+YOUR CALL (would change pixels - only with a side-by-side on a phone)
+==========================================================================================================
+X1  Render scale 0.85-0.9 on phones (+ URP upscaling filter): ~20-30% less pixel work in every full-screen pass.
+    The biggest GPU lever, especially for Sketchbook.
+X2  Soft shadows High -> Medium, shadow distance 150 -> what the camera really sees (~60-80). A shorter distance
+    makes the near shadows sharper at the same map size.
+X3  SSAO blur High -> Low.
+X4  ASTC for the NPOT backdrops (P5).
+
+
+==========================================================================================================
+SUGGESTED ORDER
+==========================================================================================================
+ Quick, zero-risk (minutes):  F4 logs off, P2 accelerometer off, P1 Android IL2CPP + ARM64, S6 Mobile = Ultra copy.
+ Biggest wins:                F1 shader warm-up, S1 track instancing, F2 village merge (Sketchbook).
+ Then:                        S5 cube pool, P3 async menu + lazy dioramas, F3, P4.
+
+HOW TO CONFIRM (when the editor is free)
+ - Door hitch: TransitionHitchProbe.Begin(startCheckpoint, transitions, timeScale) (Assets/Scene312) starting on the
+   level before Sketchbook -> Logs/TransitionHitch.txt. Run it twice in one editor session: the 1st run includes
+   shader compiles, the 2nd shows the pure CPU cost.
+ - S1: Frame Debugger, count the cube draws that aren't SRP-batched.
+ - Real numbers: Development build on a mid phone + Profiler (CPU main/render thread, GPU time); Xcode GPU frame
+   capture for Sketchbook. Turn off Metal API Validation first.

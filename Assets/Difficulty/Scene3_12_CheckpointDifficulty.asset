@@ -121,7 +121,7 @@ MonoBehaviour:
   runnerRimMaterial: {fileID: 2100000, guid: f649a76f98e0dba4c80a625fcafb0d97, type: 2}
   runnerRimScale: 1.14
   showRealDeadline: 1
-  portalLegs: 280000005000000096000000e10000003101000072010000c70100002102000085020000
+  portalLegs: 28000000550000008e000000d9000000290100006a010000bf010000190200007d020000
   portalLegsRepeat: 60
   levels:
   - name: Start
@@ -161,7 +161,7 @@ MonoBehaviour:
   - name: Crimson
     intent: 'Rhythm. One classic boost, one runway. Finale: a staircase of short
       alternating legs.'
-    length: 40
+    length: 45
     speedStart: 20
     speedEnd: 24.5
     speedHoldLegs: 0
@@ -196,7 +196,7 @@ MonoBehaviour:
   - name: Toon
     intent: 'Speed. Long boosts unlocked. Finale: a long boost straight into a 2-roll
       exit.'
-    length: 70
+    length: 57
     speedStart: 23
     speedEnd: 27.5
     speedHoldLegs: 0
@@ -634,6 +634,19 @@ MonoBehaviour:
   firstLevelLegCap312: 30
   lateRunwaysFrom312: 11
   lateRunwaysMax312: 2
+  lateFromLevel312: 11
+  legReach312: 29.5
+  lateMinSpeed312: 21
+  lateLevels312:
+  - {x: 1, y: 0.9}
+  - {x: 0.95, y: 1}
+  - {x: 1, y: 0.95}
+  - {x: 1, y: 1}
+  - {x: 1, y: 0.92}
+  - {x: 0.95, y: 0.95}
+  - {x: 1, y: 0.9}
+  - {x: 0.95, y: 1}
+  - {x: 1.05, y: 0.88}
   finaleSlowMoCap: 14
   rotateFromLevel: 4
   rotateSectionLegs: {x: 4, y: 5}

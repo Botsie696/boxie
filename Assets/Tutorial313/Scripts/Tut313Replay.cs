@@ -2,9 +2,11 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// The main menu's "?" button: opens the tutorial scene (3.13 tutorial) for a short replay of the lessons. Tut313Buddy
-/// takes the request in its Awake: the lessons run whether or not the player finished them before, end after a few
-/// corners on a panel (MENU / PLAY), and the player's saved "tutorial done" flag is left as it was.
+/// The main menu's "?" button (HOW TO PLAY). With 3.15 as the game scene (GameLaunchRequest.PlayScene, 2026-12-04): level 1
+/// of the game, starting with the lessons (the starter bridge, the corners, "YOU'RE READY!") at the tutorial's easy pace and
+/// wider close-call window, then level 1 simply carries on - Tut313Buddy.AutoAdd takes the request when 3.15 loads. The
+/// player's saved "tutorial done" flag is left exactly as it was (never set, never cleared).
+/// Otherwise (3.12 build): the tutorial scene (3.13 tutorial) replays the lessons and goes back to the menu, as before.
 /// </summary>
 public static class Tut313Replay
 {
@@ -15,11 +17,12 @@ public static class Tut313Replay
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() { requested = false; }
 
-    /// <summary>Asks for a replay and loads the tutorial scene.</summary>
+    /// <summary>Asks for a replay and loads level 1 of 3.15 (or the 3.13 tutorial scene in a 3.12 build).</summary>
     public static void Open()
     {
         requested = true;
         TimeScaleMixer.ResetAll();   // never carry a frozen or slowed time into the tutorial
+        if (GameLaunchRequest.PlayScene == GameLaunchRequest.BranchTestScene) { GameLaunchRequest.LoadGame(1); return; }
         SceneManager.LoadSceneAsync(Scene);
     }
 

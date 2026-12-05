@@ -425,6 +425,33 @@ S.mode_side_loop = (() => {
   return loopify(lowpass(b, 5000), L, 'linear');
 })();
 
+// LAST DEATH PASSED (regular levels, LastDeathMarker) - the runner gets past the leg it died on last time: a rising whoosh
+// into a low punch and a bright A sus2 burst (A5 B5 E6 + an A6 sparkle) - "revenge", bigger than a close call, smaller than
+// a portal. ~1.1 s.
+S.last_death = (() => {
+  const b = buf(1.3);
+  add(b, noiseSweep(0.32, 500, 6000, 1.6, (t, k) => Math.pow(k, 1.6) * 0.5));
+  add(b, punch(0.5, 70, 90, 0.03, 0.12, 0.6, 0.35), 0.3, 0.55);
+  [NOTE.A5, NOTE.B5, NOTE.E6].forEach((f, i) => add(b, bell(f, 0.9, { a: 0.002, tau: 0.28, drop: 0.04 }), 0.3 + i * 0.018, 0.24));
+  add(b, fmBell(NOTE.A6, 0.7, { ratio: 3.5, index: 1.3, tau: 0.2, itau: 0.04 }), 0.34, 0.12);
+  return fadeEdges(trim(reverb(b, 0.22, 0.78, 0.6)), 0.5, 40);
+})();
+// LAST DEATH VOICE - "Not this time!": Windows' offline David voice (voice_not_this_time_source.wav, rendered by SAPI)
+// turned into an arcade announcer: 3 semitones down (resampled - deeper and a touch slower), a second copy 2 % higher 14 ms
+// later to thicken it, phone-speaker band (150 Hz - 6 kHz), warm saturation and a short room.
+S.last_death_voice = (() => {
+  const src = `${out}/../Tools~/voice_not_this_time_source.wav`;
+  if (!fs.existsSync(src)) return null;
+  const B = fs.readFileSync(src); let o = 12, data = null, rate = SR;
+  while (o + 8 <= B.length) { const id = B.toString('ascii', o, o + 4), n = B.readUInt32LE(o + 4); if (id === 'fmt ') rate = B.readUInt32LE(o + 12); if (id === 'data') { data = B.subarray(o + 8, o + 8 + n); break; } o += 8 + n + (n & 1); }
+  const x = new Float32Array(data.length >> 1); for (let i = 0; i < x.length; i++) x[i] = data.readInt16LE(i * 2) / 32768;
+  const shift = (r) => { const step = (rate / SR) * r, n = Math.floor(x.length / step), y = new Float32Array(n); for (let i = 0; i < n; i++) { const p = i * step, k = Math.floor(p), f = p - k; y[i] = (x[k] || 0) * (1 - f) + (x[k + 1] || 0) * f; } return y; };
+  const lo = Math.pow(2, -3 / 12), main = shift(lo), dbl = shift(lo * 1.02);
+  const b = buf(main.length / SR + 0.6);
+  add(b, main, 0.02, 1); add(b, dbl, 0.034, 0.45);
+  return fadeEdges(trim(reverb(softClip(lowpass(highpass(b, 150), 6000), 1.6), 0.14, 0.7, 0.35)), 2, 40);
+})();
+
 // ------------------------------------------------------------------ write
 function writeWav(path, b) {
   let pk = 0; for (const v of b) pk = Math.max(pk, Math.abs(v)); const g = Math.pow(10, -1 / 20) / (pk || 1);

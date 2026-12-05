@@ -5,11 +5,13 @@
 // To go live (when the user hands over the Firebase project):
 //   1. Firebase project bloop-ca080: config files in Assets/ServiceKeys/Firebase/iOS/GoogleService-Info.plist (in) and
 //      Assets/ServiceKeys/Firebase/Android/google-services.json (still to come). Map of every key: Assets/ServiceKeys/README.md.
-//   2. Import the Firebase Unity SDK packages FirebaseAnalytics.unitypackage + FirebaseCrashlytics.unitypackage (same version;
+//   2. Import the Firebase Unity SDK packages FirebaseAnalytics.unitypackage + FirebaseRemoteConfig.unitypackage (same version;
+//      Crashlytics SKIPPED 2026-12-04: its calls compile only with FIREBASE_CRASHLYTICS;
 //      External Dependency Manager comes with them - the Google Mobile Ads plugin uses it too). Android: Assets > External
 //      Dependency Manager > Android Resolver > Force Resolve.
-//   3. Player Settings > Scripting Define Symbols: add FIREBASE_SDK for iOS and Android, then set UseDebugAnalytics = false.
-//   4. Firebase console > Crashlytics: enable; first crash shows up after the app is restarted once.
+//   3. Player Settings > Scripting Define Symbols: add FIREBASE_SDK;FIREBASE_REMOTE_CONFIG for iOS and Android, then set
+//      UseDebugAnalytics = false. (Remote Config: RemoteConfig/README.md at the project root.)
+//   4. (Crashlytics skipped.)
 //   5. GA4 (Firebase > Analytics > Custom definitions): register the custom parameters listed in README.md.
 public static class TelemetryConfig
 {

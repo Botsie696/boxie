@@ -36,6 +36,8 @@ public class SpiceRouteCheckpointController : MonoBehaviour
     public bool alwaysSpice;
     [Tooltip("Portal whose runway out starts the level. 3.10: 9.")]
     public int spicePortal = 9;
+    // where the running set placed the level made at spicePortal (start-level A/B group B: one earlier; else the same)
+    int SpicePortalNow => CheckpointSet.PositionOfSlot(spicePortal + 1) - 1;
     [Tooltip("Legs per half when the whole run is the Spice Route (India, Arabia, India ...).")]
     [Min(4)] public int cycleLegs = 20;
 
@@ -281,14 +283,14 @@ public class SpiceRouteCheckpointController : MonoBehaviour
 
     // ------------------------------------------------------------------ halves
 
-    int LevelFirst => alwaysSpice || pathGen == null ? 0 : pathGen.CheckpointLeg(spicePortal);
+    int LevelFirst => alwaysSpice || pathGen == null ? 0 : pathGen.CheckpointLeg(SpicePortalNow);
 
     int HalfLen
     {
         get
         {
             if (alwaysSpice || pathGen == null) return Mathf.Max(4, cycleLegs);
-            int first = pathGen.CheckpointLeg(spicePortal), end = pathGen.CheckpointLeg(spicePortal + 1);
+            int first = pathGen.CheckpointLeg(SpicePortalNow), end = pathGen.CheckpointLeg(SpicePortalNow + 1);
             return Mathf.Max(4, (end - first) / 2);
         }
     }

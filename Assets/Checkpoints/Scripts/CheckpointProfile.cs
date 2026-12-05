@@ -56,6 +56,11 @@ public class CheckpointProfile : ScriptableObject
     [Tooltip("Nominal leg (score) of this checkpoint = (index - 1) x the set's legsBetweenPortals; written by Tools > Checkpoints. " +
              "The real leg can slip a few legs (a boost running, no room for the runway) - the save's snapshot holds the exact one.")]
     public int legIndex;
+    [Tooltip("0 = same as index. The position this level's look was MADE for, when the level has been moved in the order " +
+             "(3.12+: Jellyfish Grotto 4 <-> Verdant Spires 17, NeonLevelsBuilder.Swapped312). The per-position look tables " +
+             "(HUD theme, face form, depth cues, leg stage colours, corner props) read this slot via CheckpointSet.DesignSlot, so a " +
+             "moved level keeps its own details. Difficulty, music and the obstacle mix stay with the position (index).")]
+    [Min(0)] public int designSlot = 0;
 
     [Header("Atmosphere (palette, sky, ChasmFog, sun, ambient, post volume, accents)")]
     [Tooltip("The look this checkpoint's portal wipes the world into. Null = placeholder (the portal changes nothing). " +

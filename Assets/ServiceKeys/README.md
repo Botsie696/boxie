@@ -5,9 +5,9 @@ Remove Ads purchase). The go-live steps are in `Assets/Analytics/README.md` and 
 
 | What | iOS | Android | Status |
 |---|---|---|---|
-| **Firebase config file** (Analytics + Crashlytics) | `Firebase/iOS/GoogleService-Info.plist` | `Firebase/Android/google-services.json` | iOS added 2026-12-02 (project `bloop-ca080`) / Android still needed |
-| **AdMob App ID** (`ca-app-pub-...~...`) | `AdsConfig.IosAdMobAppId` (reference) + Google Mobile Ads Settings | `AdsConfig.AndroidAdMobAppId` (reference) + Google Mobile Ads Settings | needed |
-| **AdMob ad units** (`ca-app-pub-.../...`) | `AdsConfig.IosInterstitialId`, `IosRewardedId` | `AdsConfig.AndroidInterstitialId`, `AndroidRewardedId` | needed |
+| **Firebase config file** (Analytics + Crashlytics) | `Firebase/iOS/GoogleService-Info.plist` | `Firebase/Android/google-services.json` | iOS added 2026-12-02, Android added 2026-12-04 (project `bloop-ca080`) |
+| **AdMob App ID** (`ca-app-pub-...~...`) | `AdsConfig.IosAdMobAppId` (reference) + Google Mobile Ads Settings | `AdsConfig.AndroidAdMobAppId` (reference) + Google Mobile Ads Settings | ids stored 2026-12-04 (all 4 units + 2 app ids in AdsConfig) |
+| **AdMob ad units** (`ca-app-pub-.../...`) | `AdsConfig.IosInterstitialId`, `IosRewardedId` | `AdsConfig.AndroidInterstitialId`, `AndroidRewardedId` | ids stored 2026-12-04 (all 4 units + 2 app ids in AdsConfig) |
 | **Remove Ads product id** | `AdsConfig.RemoveAdsProductId` = `com.botsie.boxicle.removeads` (App Store Connect, non-consumable $1.99) | same id in Play Console | create in both stores |
 | App ids the files must match | bundle `com.botsie.boxicle` | package `com.Botsie.Boxicle` (exact case) | - |
 

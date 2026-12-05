@@ -129,6 +129,19 @@ public static class NeonLevelsBuilder
                   chTop = "4A2A80", chBot = "140C34", chGlow = "FF5AA8", sun = "FFC8A0", sunI = 1.05f, amSky = "8A7AD0", amEq = "FF9AA0", amGround = "2A2050", bg = "2C1A5A", door = "FF3CAC", plank = "F2DFC4",
                   bloomT = 0.82f, bloomI = 0.75f, sat = 16f, contrast = 14f,
                   shot = new MenuCameraPreset { motion = MenuShotMotion.HighOrbit, positionOffset = new Vector3(0f, 13f, -15f), angles = new Vector2(35f, -40f), fov = 42f, motionSpeed = 0.03f, motionAmplitude = 35f } },
+        // 17 = "Chicago" (ChicagoCheckpoint: the city as a comic-book panel - a baked 360 degree aerial panorama of the Loop,
+        // the river and the lake under a teal sky with inked clouds and airliners, boats crawling on the moving river, the
+        // elevated L railway as the legs - Tools > Neon Levels > Chicago > Build + wire 3.15). 3.15 ONLY, level 14 in place of
+        // Neo Edo (CheckpointSet_3_15); not in Lineup (3.12 keeps Neo Edo). ChicagoBuilder.LRailLegs re-hues the legs.
+        new Def { id = "Chicago", display = "Chicago", top = "E6DCC8", left = "6E9C7C", right = "2C5250", bottom = "1E2634", skyTop = "2C7680", skyMid = "56A4A0", skyBot = "9CCEBE",
+                  chTop = "56A4A0", chBot = "1E3A40", chGlow = "FFD27A", sun = "FFF2DC", sunI = 1.05f, amSky = "B8DCD4", amEq = "E8D8C0", amGround = "4A5A5A", bg = "56A4A0", door = "FFC83C", plank = "E6DCC8",
+                  bloomT = 0.95f, bloomI = 0.3f, sat = 6f, contrast = 10f,
+                  shot = new MenuCameraPreset { motion = MenuShotMotion.HighOrbit, positionOffset = new Vector3(0f, 13f, -15f), angles = new Vector2(35f, 60f), fov = 42f, motionSpeed = 0.03f, motionAmplitude = 35f } },
+        // 18 = Las Vegas Grand Prix (3.15 only, VegasBuilder): a live F1 night race on the Strip - asphalt decks, barrier walls
+        new Def { id = "Vegas", display = "Las Vegas", top = "3E404C", left = "E6EAF2", right = "2A3A6E", bottom = "161A2A", skyTop = "141A4E", skyMid = "2A3882", skyBot = "C462A8",
+                  chTop = "2A3882", chBot = "141A3A", chGlow = "FFD43C", sun = "FFD8C8", sunI = 0.95f, amSky = "8C94D8", amEq = "D898C4", amGround = "3A3058", bg = "2A3882", door = "FFD43C", plank = "3E404C",
+                  bloomT = 0.9f, bloomI = 0.5f, sat = 10f, contrast = 12f,
+                  shot = new MenuCameraPreset { motion = MenuShotMotion.HighOrbit, positionOffset = new Vector3(0f, 13f, -15f), angles = new Vector2(35f, 60f), fov = 42f, motionSpeed = 0.03f, motionAmplitude = 35f } },
     };
 
     [MenuItem("Tools/Neon Levels/Build Assets")]
@@ -182,7 +195,7 @@ public static class NeonLevelsBuilder
 
     /// <summary>Which designs keep their assets (look, materials, post, profile). Index = the design (Defs / the shader's level
     /// id - 1). Snow Neon (1) and Arcade 84 (3) were cut and deleted. Which of these are levels, and in what order, is Lineup.</summary>
-    public static readonly int[] Kept = { 0, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 };
+    public static readonly int[] Kept = { 0, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 };   // 17 Chicago, 18 Las Vegas: 3.15 levels (ChicagoBuilder, VegasBuilder), benched here
     static readonly int[] Cut = { 1, 3 };
 
     /// <summary>The 3.12 levels after the Spice Route, in order: level 11 = Lineup[0], 12 = Lineup[1], ... The last one is the
@@ -192,9 +205,9 @@ public static class NeonLevelsBuilder
     /// Benched 2026-11-28: Offworld (4); Neon Shore (2) - Tsukiyo took its place; Haunted (0) - cut by the user, 14 levels;
     /// Green Valley (5) - The Mooooo (9) took its place; Grimoire (6) - Apocalypse (10) took its place.
     /// Benched 2026-11-29: Tsukiyo (8) - Lantern Peaks (11) took its place as level 11.</summary>
-    public static readonly int[] Lineup = { 11, 9, 10, 7, 12, 13, 14, 15, 16 };   // Lantern Peaks, The Mooooo, Apocalypse, Neo Edo, Cyber City, Atlantis, Verdant Spires, New Friend, Ocean Drive
+    public static readonly int[] Lineup = { 11, 9, 10, 7, 12, 13, 14, 15, 16 };   // Lantern Peaks, The Mooooo, Apocalypse, Neo Edo, Cyber City, Atlantis, Verdant Spires, New Friend, Ocean Drive (Verdant Spires plays as level 4 - Swapped312)
 
-    /// <summary>The level a design plays as (11+), or -1 when it is benched.</summary>
+    /// <summary>The level slot a design was made for (11+), or -1 when it is benched. It plays at PositionOf (Swapped312 may move it).</summary>
     public static int LevelOf(int design) { int k = System.Array.IndexOf(Lineup, design); return k < 0 ? -1 : 11 + k; }
     public static int LastLevel => 10 + Lineup.Length;
 
@@ -217,6 +230,8 @@ public static class NeonLevelsBuilder
             case 14: return new Color(0.3f, 1.5f, 2.6f, 0.95f);    // Verdant Spires: gold deck -> electric blue
             case 15: return new Color(2.4f, 0.35f, 1.6f, 0.95f);   // New Friend: green deck -> hot magenta
             case 16: return new Color(0.15f, 1.9f, 2.3f, 0.95f);   // Ocean Drive: cream promenade + pink neon rims -> electric cyan
+            case 17: return new Color(0.3f, 1.35f, 2.7f, 0.95f);   // Chicago: pale deck, dark girders -> Chicago-flag sky blue (apart from the red obstacles)
+            case 18: return new Color(2.6f, 1.9f, 0.3f, 0.95f);    // Las Vegas: dark asphalt deck, blue / white kerbs -> gold
             default: return new Color(0.3f, 1.8f, 2.4f, 0.95f);    // anything newer: bright cyan until it gets its own
         }
     }
@@ -590,6 +605,49 @@ public static class NeonLevelsBuilder
 
     const string Difficulty312 = "Assets/Difficulty/Scene3_12_CheckpointDifficulty.asset";
 
+    /// <summary>Positions that trade places in 3.12+ (x <-> y). 2026-12-04: Jellyfish Grotto 4 <-> Verdant Spires 17 (the
+    /// user wanted Verdant early). Each moved level keeps its design slot (CheckpointProfile.designSlot = where it was made:
+    /// its own HUD theme, face form, depth cues, leg stage colours, corner props, via CheckpointSet.DesignSlot); difficulty,
+    /// music and the obstacle mix stay with the position (the user's call). Lineup and the scene tables stay as they are.
+    /// (Earlier the same day a Sketchbook 8 <-> Jellyfish Grotto 4 swap was tried and undone.)</summary>
+    static readonly Vector2Int[] Swapped312 = { new Vector2Int(4, 17) };
+
+    /// <summary>3.12 copies of the level 1-10 profiles that move (Swapped312): the 3.10 profile stays as it is for 3.10 /
+    /// 3.11; the copy (same displayName) takes the new index / legIndex / designSlot. To move another, copy its profile here.</summary>
+    static readonly string[] Moved312 = { "Assets/PixelCheckpoint/Profiles/CP04_Pixel_3_12.asset" };
+
+    /// <summary>The position (level number) slot `slot` plays at after Swapped312.</summary>
+    public static int SwappedPosition(int slot)
+    {
+        foreach (var s in Swapped312) { if (slot == s.x) return s.y; if (slot == s.y) return s.x; }
+        return slot;
+    }
+
+    /// <summary>The level number a design actually plays as (LevelOf after Swapped312), or -1 when it is benched.</summary>
+    public static int PositionOf(int design) { int s = LevelOf(design); return s < 0 ? -1 : SwappedPosition(s); }
+
+    /// <summary>The profile that plays at a moved position: 3.12's own for levels 11+, the Moved312 copy for 1-10.</summary>
+    static CheckpointProfile Own312(CheckpointProfile p, int slot)
+    {
+        if (p == null) return null;
+        if (slot > 10) return p;
+        foreach (string path in Moved312)
+        {
+            var mp = AssetDatabase.LoadAssetAtPath<CheckpointProfile>(path);
+            if (mp != null && mp.displayName == p.displayName) return mp;
+        }
+        Debug.LogError("[NeonLevels] level " + slot + " (" + p.displayName + ") moves but has no 3.12 copy in Moved312.");
+        return null;
+    }
+
+    static void Place(CheckpointProfile p, int position, int slot, int L)
+    {
+        p.index = position;
+        p.legIndex = (position - 1) * L;
+        p.designSlot = slot == position ? 0 : slot;
+        EditorUtility.SetDirty(p);
+    }
+
     [MenuItem("Tools/Neon Levels/Apply 3.12 Line-up (set, difficulty, cues, corners)")]
     public static void ApplyLineup()
     {
@@ -617,9 +675,7 @@ public static class NeonLevelsBuilder
         {
             var p = ProfileOf(Lineup[k]);
             if (p == null) { Debug.LogError("[NeonLevels] no profile for " + Defs[Lineup[k]].display + " - build it first."); return false; }
-            p.index = 11 + k;
-            p.legIndex = (p.index - 1) * L;
-            EditorUtility.SetDirty(p);
+            Place(p, 11 + k, 11 + k, L);
             list.Add(p);
             lines.Append(p.index).Append(' ').Append(p.displayName).Append("  ");
             if (p.look != null)
@@ -630,6 +686,19 @@ public static class NeonLevelsBuilder
                 EditorUtility.SetDirty(p.look);
             }
         }
+        // Swapped312: the two levels trade positions; each keeps its design slot (per-position look tables)
+        foreach (var s in Swapped312)
+        {
+            if (s.x < 1 || s.y < 1 || s.x > list.Count || s.y > list.Count || s.x == s.y) { Debug.LogError("[NeonLevels] bad swap " + s); return false; }
+            var pa = Own312(list[s.x - 1], s.x);
+            var pb = Own312(list[s.y - 1], s.y);
+            if (pa == null || pb == null) return false;
+            Place(pa, s.y, s.x, L);
+            Place(pb, s.x, s.y, L);
+            list[s.x - 1] = pb;
+            list[s.y - 1] = pa;
+            lines.Append(" swapped ").Append(pb.displayName).Append(" -> ").Append(s.x).Append(", ").Append(pa.displayName).Append(" -> ").Append(s.y);
+        }
         set.checkpoints = list;
         EditorUtility.SetDirty(set);
 
@@ -639,7 +708,7 @@ public static class NeonLevelsBuilder
             var d = new List<Vector2Int>(prof.sameDifficultyAs ?? new Vector2Int[0]);
             d.RemoveAll(v => v.x > 10);
             // the grand finale (Neo Edo) plays like level 10 - it may no longer be the last level (levels are appended after it)
-            d.Add(new Vector2Int(LevelOf(7) > 0 ? LevelOf(7) : LastLevel, 10));
+            d.Add(new Vector2Int(PositionOf(7) > 0 ? PositionOf(7) : LastLevel, 10));
             prof.sameDifficultyAs = d.ToArray();
             EditorUtility.SetDirty(prof);
         }
@@ -688,7 +757,7 @@ public static class NeonLevelsBuilder
         ApplyClearGuides();
 
         var fin = Object.FindFirstObjectByType<FinaleController>(FindObjectsInactive.Include);
-        if (fin != null && LevelOf(7) > 0) { fin.finalePortal = LevelOf(7) - 1; EditorUtility.SetDirty(fin); }
+        if (fin != null && PositionOf(7) > 0) { fin.finalePortal = PositionOf(7) - 1; EditorUtility.SetDirty(fin); }
     }
 
     // ------------------------------------------------------------------ scene 3.12

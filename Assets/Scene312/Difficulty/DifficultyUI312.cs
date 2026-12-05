@@ -204,12 +204,14 @@ public static class RatingText312
         float skill = d != null ? d.Skill : s.lastSkill;
         DifficultyMode312 mode = DifficultySettings312.Mode;
         if (level != null)
-            level.text = skill >= 0f ? "YOUR LEVEL  " + skill.ToString("0.0") + " / 10" : "YOUR LEVEL  ? / 10";
+            level.text = skill >= 0f
+                ? "YOUR LEVEL  " + skill.ToString("0.0") + " / 10"
+                : "YOUR LEVEL  ? / 10";
         if (stats == null) return;
         string head;
         if (d != null)
             head = d.AppliedMode == DifficultyMode312.Auto
-                ? "AUTO  |  this level at " + d.AppliedLevel.ToString("0.0")
+                ? "AUTO  |  this level at " + d.AppliedLevel.ToString("0.0") + " " + DifficultySettings312.BandName(d.AppliedLevel)
                 : DifficultySettings312.Name(d.AppliedMode) + "  |  " + d.AppliedLevel.ToString("0.0");
         else head = mode == DifficultyMode312.Auto ? "AUTO" : DifficultySettings312.Name(mode);
         if (d != null && mode != d.AppliedMode) head += "  >  " + DifficultySettings312.Name(mode) + " next";
@@ -310,6 +312,7 @@ public class DifficultyMenuUI312 : MonoBehaviour
         if (Time.unscaledTime > giveUpAt) { enabled = false; return; }
         if (menu == null) menu = FindFirstObjectByType<MainMenuController>();
         if (menu == null) return;
+        if (menu is JourneyMenuController) { enabled = false; return; }   // it has DIFFICULTY in its Settings instead
         Transform bar = Find(menu.transform, "BottomBar");
         if (bar == null) return;
 

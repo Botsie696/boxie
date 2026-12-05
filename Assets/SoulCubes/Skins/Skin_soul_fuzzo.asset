@@ -15,8 +15,8 @@ MonoBehaviour:
   id: soul_fuzzo
   displayName: Fuzzo
   tagline: Bites nothing. Hugs everything.
-  rarity: 1
-  price: 1100
+  rarity: 0
+  price: 1400
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: 9af45c34920c0bc49beae105834a4b08, type: 2}
   keepSceneLook: 0
@@ -27,7 +27,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 0.7, b: 0.4, a: 1}
   trailMid: {r: 0.95, g: 0.45, b: 0.25, a: 1}
   trailTail: {r: 0.95, g: 0.45, b: 0.25, a: 0}
-  attachedParticles: {fileID: 0}
+  attachedParticles: {fileID: 5916697044541428354, guid: d033159e88a00484093dae5875df6960, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0
   deathBurstPrefab: {fileID: 0}

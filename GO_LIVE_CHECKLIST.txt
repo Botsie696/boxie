@@ -1,0 +1,136 @@
+BLOOP - GO-LIVE CHECKLIST  (live checker + ads checker)
+=======================================================
+Created 2026-12-04. CURRENT MODE: DEBUG. Nothing on this list is done yet - do it only when the user says
+"let's make the game live" / "productionize".
+
+GOLDEN RULE: debug tools are NEVER deleted. They are hidden behind  Debug.isDebugBuild  so they still appear in
+Development builds (Build Settings > "Development Build" ticked) and in the Unity editor, and disappear in the
+store build. Want them back on a phone later? Make a Development build.
+
+
+0. RUN THE CHECKER FIRST (read-only, changes nothing)
+----------------------------------------------------
+    bash ".claude/skills/ads-release-check/check_release.sh"                 (project)
+    bash ".claude/skills/ads-release-check/check_release.sh" <build path>    (an Xcode export / .apk / .aab too)
+Store build = every line [OK]. Any [DEBUG] / [WARN] / [TODO] line = NOT ready.
+
+
+1. DEBUG-ONLY FEATURES (hide in the live build, keep for Development builds)
+---------------------------------------------------------------------------
+Status 2026-12-04:
+  [ ] Difficulty panel "UNLOCK ALL / ALL UNLOCKED" button   - NOT gated, players can see it NOW
+        Assets/Scene312/Difficulty/DifficultyUI312.cs (button "UnlockAll", ~line 135) -> wrap in Debug.isDebugBuild
+  [ ] Settings "RESET GAME" (journey menu)                  - NOT gated, players can see it NOW
+        Assets/JourneyMenu/Scripts/JourneyMenuController.cs (~line 1856 WideButton "RESET GAME") -> move under if (dbg)
+  [ ] Settings "UNLOCK ALL" (journey menu, under RESET GAME) - NOT gated, players can see it NOW (added 2026-12-04)
+        Assets/JourneyMenu/Scripts/JourneyMenuController.cs (WideButton "UNLOCK ALL" after RESET GAME) -> move under
+        if (dbg) with RESET GAME, and shrink the non-debug card (1420 -> ~1140)
+  [ ] Settings "RESET GAME" (old main menu)                 - NOT gated
+        Assets/Checkpoints/Menu/MainMenuController.cs (~line 575) -> wrap in Debug.isDebugBuild
+  [x] Settings DEBUG block: ALL LEVELS, DEV +1000, REPLAY UNLOCK            - already Debug.isDebugBuild
+  [x] Old menu: ALL SKINS, DEBUG - UNLOCK ALL, DEV RESET SAVE              - already Debug.isDebugBuild
+  [x] Remove Ads sheet DEBUG block (TEST REWARDED / TEST INTERSTITIAL / NO FILL / UN-BUY / SIM RUN END /
+      RESET ALL / ANALYTICS log viewer)                                    - already Debug.isDebugBuild
+  [x] Analytics local log file (telemetry_log.jsonl) + debug panel        - editor / Development builds only
+  [x] Pause-menu dev checks, camera snapshot tools                         - isDebugBuild || editor
+  [x] SaveSystem: no unlock hard-coded on
+  [ ] Final check: build the store version WITHOUT "Development Build" (NeonIosBuild uses BuildOptions.None = OK)
+      and look at Settings + the difficulty panel on the phone: no UNLOCK ALL, no RESET GAME, no DEBUG rows.
+  Note: UNLOCK ALL / ALL SKINS are saved per device (PlayerPrefs). A fresh install is clean; a test phone that had
+  them on keeps them until RESET - don't judge progression on that phone.
+  Note: RESET GAME also clears the Remove Ads purchase on that device; players get it back with RESTORE PURCHASES.
+
+
+2. ADS - PRODUCTION MODE (Google AdMob)          Assets/Monetization/Scripts/AdsConfig.cs
+------------------------------------------------
+IDs already stored 2026-12-04:
+  iOS     app ca-app-pub-9777377149112463~7653544440   interstitial /8106016767   rewarded /7134669694
+  Android app ca-app-pub-9777377149112463~1157465034   interstitial /7550261800   rewarded /6237180136
+  (iOS app-open /9321849332 and the banner unit exist in AdMob but are NOT used.)
+  [ ] User confirms both rewarded units show format "Rewarded" (not "Rewarded interstitial") in AdMob.
+  [x] Google Mobile Ads Unity plugin v11.7.0 imported 2026-12-05 + External Dependency Manager 2.1.1 (UPM).
+  [ ] Android build: Assets > External Dependency Manager > Android Resolver > Force Resolve (once, on the Android target).
+  [x] Assets > Google Mobile Ads > Settings: iOS + Android App IDs (above) + ATT sentence set 2026-12-05;
+      SKAdNetwork ids come from the plugin (GoogleMobileAdsSKAdNetworkItems.xml, written at iOS build).
+  [x] Scripting Define Symbols, iOS AND Android: GOOGLE_MOBILE_ADS (2026-12-05)
+  [x] Placements wired in 3.15 (2026-12-05; table: .claude/skills/ads-release-check/ad-placement-research.md §9):
+      revive by video, death x2 coins, shop free coins + 4 video characters, daily x2, restart
+      interstitial (tutorial + 5 runs + 5 min first; every 3 runs, >= 120 s), Remove Ads prompt, app-open. NO banners.
+  [ ] Test on a phone with UseGoogleTestUnits = true (Google test ads). NEVER tap real ads on your own phone.
+  [x] UseDebugAds = false (2026-12-05: phones run AdMob with Google TEST units; the editor keeps the fake cards)
+  [ ] AdsConfig.AndroidAppOpenId: create an Android app-open unit (test unit used meanwhile)
+  [ ] BEFORE real units: add your own phones to AdsConfig.TestDeviceIds (the id the SDK prints in the Xcode / logcat
+      console on the first ad request) - they keep getting test ads, so a tap on one never counts as invalid traffic
+  [ ] AdMob > Blocking controls: block Gambling, Dating (and anything off-brand); ads are capped at MaxAdContentRating PG
+      (AdsConfig.MaxAdRating) - keep it matching the App Store / Play age rating
+  [ ] UseGoogleTestUnits = false   <- ONLY for the store build
+  [ ] AdMob: link the app to its store listing after it is published; app-ads.txt on the developer website.
+
+
+3. REMOVE ADS PURCHASE ($1.99 non-consumable)    product id com.botsie.boxicle.removeads
+------------------------------------------------
+  [ ] App Store Connect: Paid Apps agreement + bank + tax done; In-App Purchase "Remove Ads" created, $1.99.
+  [ ] Play Console: in-app product com.botsie.boxicle.removeads, $1.99 (needs an uploaded build first).
+  [ ] Install Unity IAP (com.unity.purchasing 5.4+), Scripting Define Symbols iOS + Android: UNITY_IAP,
+      compile + fix UnityIapBackend.cs (written before the package was installed).
+  [ ] UseDebugStore = false
+  [ ] Sandbox test on device: buy; delete + reinstall (comes back on launch); RESTORE PURCHASES on a 2nd device.
+
+
+4. ANALYTICS + REMOTE CONFIG (Firebase Analytics + Remote Config - Crashlytics SKIPPED by user 2026-12-04)
+------------------------------------------------
+  [x] Firebase project bloop-ca080; GA4 property 567046339 linked
+  [x] Assets/ServiceKeys/Firebase/iOS/GoogleService-Info.plist   (com.botsie.boxicle)
+  [x] Assets/ServiceKeys/Firebase/Android/google-services.json   (com.Botsie.Boxicle)
+  [x] Crashlytics calls in FirebaseTelemetryBackend.cs are behind FIREBASE_CRASHLYTICS (leave it OFF)   (2026-12-05)
+  [ ] Import FirebaseAnalytics.unitypackage + FirebaseRemoteConfig.unitypackage, same version
+      (firebase.google.com/download/unity). NOT Crashlytics.
+  [ ] Scripting Define Symbols iOS + Android: FIREBASE_SDK;FIREBASE_REMOTE_CONFIG
+  [ ] Remote Config tool: service account key in RemoteConfig/secrets/, then  node RemoteConfig/rc.mjs auth  (all OK)
+      - see RemoteConfig/README.md "What the user needs to do"
+  [ ] node RemoteConfig/rc.mjs status  = nothing changed / only what you meant (players get it on launch)
+  [ ] Dev build on a phone: Remove Ads sheet > DEBUG > ANALYTICS shows "remote config ... (Firebase: fetched ...)"
+  [ ] Assets/Analytics/Scripts/TelemetryConfig.cs: UseDebugAnalytics = false
+  [ ] Check events arrive in Firebase > DebugView (iOS: -FIRDebugEnabled scheme argument; Android:
+      adb shell setprop debug.firebase.analytics.app com.Botsie.Boxicle)
+  [ ] GA4 > Admin > Custom definitions: register the parameters listed in Assets/Analytics/README.md
+      + the user property "ab" (node RemoteConfig/rc.mjs ga4-setup) BEFORE the first A/B test
+  [ ] Later: link AdMob to Firebase (AdMob > Settings > Linked services) for ad revenue.
+  [ ] START-LEVEL A/B (added 2026-12-05, Assets/StartLevelAB): ON in every 3.15 build - new installs 50/50:
+      A = level 1 Start first, B = Crimson's world first (same difficulty by position, 18 levels).
+      Players who played before the build are not in it. Write down the date the build goes live, then read it with
+      node RemoteConfig/rc.mjs ab report start --since <that date>   and   levels --ab start
+      Stop it for new players: node RemoteConfig/rc.mjs set start_bShare 0 (needs the Remote Config SDK build).
+      Dev build check: DEBUG > ANALYTICS shows the "start A/B" line and ab "start=A" or "start=B".
+
+
+5. PRIVACY / REGULATIONS  (user asked to be REMINDED about these)
+------------------------------------------------
+  [ ] Privacy policy URL (mentions AdMob ads, Firebase Analytics, advertising ID / IDFA)
+  [ ] AdMob > Privacy & messaging: GDPR message published (both apps) + IDFA explainer published (iOS)
+  [ ] Developer website with /app-ads.txt at the domain root
+  [ ] App Store: App Privacy questionnaire (identifiers, usage data, advertising data, tracking = yes with ads)
+  [ ] Play Console: Data safety form + "uses Advertising ID: yes"; content rating; target audience (not kids)
+
+
+6. STORE BUILD
+------------------------------------------------
+  [ ] Release build (Development Build OFF)
+  [ ] Version bump: bundleVersion (now 0.1), iOS build number (now 0), Android versionCode (now 1) -
+      each higher than the last upload
+  [ ] iOS: Xcode project now uses CocoaPods (Firebase + Google Mobile Ads) -> open Unity-iPhone.xcworkspace
+  [ ] iOS Info.plist in the export: ATT text, SKAdNetwork ids, GADApplicationIdentifier,
+      ITSAppUsesNonExemptEncryption = NO (already automatic)
+  [ ] Run the checker on the build folder (section 0) - every line OK
+  [ ] Install the store build on a phone: no debug buttons, ads real (don't tap them), purchase works in sandbox
+
+
+7. DAILY REMINDERS (3.15 local notifications, Assets/Daily315/DailyNotify315.cs)    added 2026-12-04
+------------------------------------------------
+  [ ] Android: Project Settings > Mobile Notifications > Android > add a WHITE small icon (transparent PNG,
+      id "icon_0") and set SmallIcon = "icon_0" in DailyNotify315.Send - without one Android shows a grey square
+  [ ] iOS: Project Settings > Mobile Notifications > iOS - keep "Request Authorization on App Launch" OFF
+      (the game asks later, after its own soft prompt)
+  [ ] Test on a phone: Settings > REMINDERS ON, leave the app (or call DailyNotify315.Instance.FireTest()) -
+      one reminder in 10 s; the OS dialog must only appear after "YES, REMIND ME" or REMINDERS ON
+  [ ] Privacy policy: mention local notifications (nothing leaves the device)

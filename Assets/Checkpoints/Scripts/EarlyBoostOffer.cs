@@ -370,12 +370,18 @@ public class EarlyBoostOffer : MonoBehaviour
 
     readonly Vector3[] corners = new Vector3[4];
 
+    CloseCallDiamondUI gemUI;
+
     Vector2 BadgePos()
     {
-        if (coinUI != null && coinUI.Pill != null)
+        // 12-05: beside the diamond pill (second row) when it shows - beside the coin pill a 4-digit coin count pushed
+        // the badge into the score pill in the middle; the diamond row has nothing to its left
+        if (gemUI == null && runner != null) gemUI = runner.GetComponent<CloseCallDiamondUI>();
+        RectTransform beside = gemUI != null && gemUI.Showing ? gemUI.Pill : coinUI != null ? coinUI.Pill : null;
+        if (beside != null)
         {
-            // just left of the coin pill, centred on its height (whatever its pivot)
-            coinUI.Pill.GetWorldCorners(corners);
+            // just left of the pill, centred on its height (whatever its pivot)
+            beside.GetWorldCorners(corners);
             Vector3 leftMid = (corners[0] + corners[1]) * 0.5f;
             Vector2 screen = RectTransformUtility.WorldToScreenPoint(null, leftMid);
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(root, screen, null, out Vector2 local))

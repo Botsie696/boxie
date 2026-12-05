@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_f1_viper
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: f1_viper
+  displayName: Viper
+  tagline: Low, loud and venomously quick.
+  rarity: 3
+  price: 85000
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: c24d1812a790b9441b4f4ad7d0f66454, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.43529412, g: 0.8784314, b: 0.11764706, a: 1}
+  characterPrefab: {fileID: 1446822579084014275, guid: 7b64a086a52bc8f4ea34d5c9e4eeb1f5, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 0.9490196, g: 1, b: 0.8392157, a: 1}
+  trailMid: {r: 0.43529412, g: 0.8784314, b: 0.11764706, a: 1}
+  trailTail: {r: 1, g: 0.17, b: 0.84, a: 0}
+  attachedParticles: {fileID: 7109003794550452768, guid: 332021e1a0b997f429a145dde1b181ed, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3700590478552783114, guid: 63d8a78c49282924499570e09059a8c1, type: 3}

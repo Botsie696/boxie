@@ -1,32 +1,48 @@
-// Monetization settings in one place. Everything here is DEBUG for now: fake test ads, fake store.
+// Monetization settings in one place.
 // Map of every key / id (Firebase, AdMob, store; iOS + Android): Assets/ServiceKeys/README.md.
-// To go live (later, when the user says "productionize"):
-//   1. Import the Google Mobile Ads Unity plugin, put the AdMob App IDs in Assets > Google Mobile Ads > Settings,
-//      set up consent messages (GDPR + iOS ATT/IDFA) in AdMob > Privacy & messaging.
-//   2. Fill the ad unit ids below, add GOOGLE_MOBILE_ADS to Scripting Define Symbols (iOS + Android),
-//      set UseGoogleTestUnits = false (only for store builds), set UseDebugAds = false.
-//   3. Install Unity IAP (com.unity.purchasing 5.4 or newer), create the "Remove Ads" non-consumable in App Store Connect /
-//      Play Console with RemoveAdsProductId, add UNITY_IAP to Scripting Define Symbols (iOS + Android), set UseDebugStore = false.
-//      UnityIapBackend.cs (buy, launch restore, RESTORE PURCHASES button) is already written behind UNITY_IAP.
+// Placement plan + research: .claude/skills/ads-release-check/ad-placement-research.md (wired in 3.15 on 2026-12-05).
+//
+// 2026-12-05 (user: "use all debug ads that admob gives now ... so I don't get flagged, even in Xcode"):
+//   the Google Mobile Ads plugin is in and phones show Google's own TEST ads (UseGoogleTestUnits) - real AdMob screens
+//   marked "Test Ad", no money, no invalid-traffic risk. The editor keeps our fake ad cards unless Tools > Ads >
+//   Use AdMob Placeholders In Editor is on. The store stays DEBUG (fake App Store sheet).
+// To earn money later ("productionize"): UseGoogleTestUnits = false for the store build only, publish the AdMob
+// consent messages (GDPR + IDFA), install Unity IAP + UNITY_IAP, UseDebugStore = false. See the ads-release-check skill.
 public static class AdsConfig
 {
     // ---- switches ----
-    public static readonly bool UseDebugAds = true;    // true: fake full-screen test ads (AdsDebugOverlay), no SDK, no network
+    public static readonly bool UseDebugAds = false;   // false: Google AdMob SDK (needs GOOGLE_MOBILE_ADS) on phones. true: our fake test cards everywhere
     public static readonly bool UseDebugStore = true;  // true: fake App Store sheet, purchase saved locally only
-
-    // ---- Google AdMob (filled later) ----
-    // App IDs (ca-app-pub-XXXX~YYYY) are used from Assets > Google Mobile Ads > Settings; kept here for reference only.
-    public const string IosAdMobAppId = "";
-    public const string AndroidAdMobAppId = "";
-    // Ad unit ids (ca-app-pub-XXXX/ZZZZ) from AdMob > Apps > Ad units
-    public const string IosInterstitialId = "";
-    public const string IosRewardedId = "";
-    public const string AndroidInterstitialId = "";
-    public const string AndroidRewardedId = "";
 
     // true: Google's public TEST ad units (safe on any device, never earn). Clicking real ads on your own phone counts
     // as invalid traffic and can get the AdMob account banned, so keep this on until store builds.
     public static readonly bool UseGoogleTestUnits = true;
+
+    /// <summary>Editor play mode uses the AdMob plugin's placeholder ads instead of our fake cards (Tools > Ads).</summary>
+    public static bool AdMobInEditor
+    {
+        get
+        {
+#if UNITY_EDITOR
+            return UnityEditor.EditorPrefs.GetBool("Bloop.Ads.AdMobInEditor", false);
+#else
+            return true;
+#endif
+        }
+    }
+
+    // ---- Google AdMob ----
+    // App IDs (ca-app-pub-XXXX~YYYY) are used from Assets > Google Mobile Ads > Settings; kept here for reference only.
+    public const string IosAdMobAppId = "ca-app-pub-9777377149112463~7653544440";
+    public const string AndroidAdMobAppId = "ca-app-pub-9777377149112463~1157465034";
+    // Ad unit ids (ca-app-pub-XXXX/ZZZZ) from AdMob > Apps > Ad units. Stored 2026-12-04; not used while UseGoogleTestUnits.
+    public const string IosInterstitialId = "ca-app-pub-9777377149112463/8106016767";
+    public const string IosRewardedId = "ca-app-pub-9777377149112463/7134669694";   // bloop_rewarded_ios - confirm format Rewarded
+    public const string AndroidInterstitialId = "ca-app-pub-9777377149112463/7550261800";
+    public const string AndroidRewardedId = "ca-app-pub-9777377149112463/6237180136";   // "bloop reward" - confirm it is format Rewarded
+    // App-open ad units (AppOpenAds: one ad on a cold start, between the splash and the menu). Android unit not created yet.
+    public const string IosAppOpenId = "ca-app-pub-9777377149112463/9321849332";
+    public const string AndroidAppOpenId = "";   // TODO: AdMob > Apps > Android app > Ad units > App open (test unit used meanwhile)
 
     public static void GetUnitIds(out string interstitial, out string rewarded)
     {
@@ -39,18 +55,93 @@ public static class AdsConfig
 #endif
     }
 
+    // Ad content no stronger than this (G / PG / T / MA). PG: a cartoon game for everyone - no gambling / dating / mature
+    // ads that would clash with the App Store age rating. T earns a little more if the age rating is 12+.
+    // Also worth doing once in AdMob > Blocking controls: block Gambling, Dating, Politics categories.
+#if GOOGLE_MOBILE_ADS
+    public static GoogleMobileAds.Api.MaxAdContentRating MaxAdRating => GoogleMobileAds.Api.MaxAdContentRating.PG;
+#endif
+
+    // Your own phones (AdMob hashed device ids). With real units these still get TEST ads, so tapping one never counts as
+    // invalid traffic. The id is printed in the Xcode / logcat console by the SDK on the first ad request
+    // ("... testDeviceIdentifiers = @[ @"xxxx" ]" / "setTestDeviceIds(Arrays.asList("xxxx"))"). Add it before UseGoogleTestUnits = false.
+    public static readonly string[] TestDeviceIds = { };
+
+    public static string GetAppOpenUnitId()
+    {
+#if UNITY_IOS
+        return UseGoogleTestUnits ? "ca-app-pub-3940256099942544/5575463023" : IosAppOpenId;
+#else
+        return UseGoogleTestUnits ? "ca-app-pub-3940256099942544/9257395921" : AndroidAppOpenId;
+#endif
+    }
+
+    // Remote Config (RemoteTuning, keys ads_*) can change every number below for players already playing; the values
+    // written here are the built-in ones (what a player gets with nothing set remotely).
+
+    // ---- app-open ad (AppOpenAds.cs): once on a cold start, after the BOSS GAMES splash, before the menu ----
+    // ON since 2026-12-05 (user: "some games have small pop up ads when the game launches"). Never on the first launch,
+    // never before the tutorial is done / 3 deaths, at most once per 30 min, never with Remove Ads.
+    public static readonly bool AppOpenEnabled = true;
+    public static bool AppOpenOn => RemoteTuning.Bool("ads_appOpenEnabled", AppOpenEnabled);
+    public static int AppOpenAfterDeaths => RemoteTuning.Int("ads_appOpenAfterDeaths", 3, 0, 100);
+    public static readonly bool AppOpenAfterTutorialRelaunch = true;
+    public static float AppOpenMinMinutesBetween => RemoteTuning.Float("ads_appOpenMinMinutesBetween", 30f, 5f, 1440f);
+    public const float AppOpenMaxWaitSeconds = 1.5f;
+
     // ---- Remove Ads purchase ----
     public const string RemoveAdsProductId = "com.botsie.boxicle.removeads";   // must match App Store Connect / Play Console
     public const string RemoveAdsFallbackPrice = "$1.99";                         // shown until the store returns the local price
 
-    // ---- interstitial pacing (keeps players around) ----
-    public const int InterstitialFirstAfterRuns = 3;        // no interstitial before the player has finished this many runs
-    public const int InterstitialEveryRuns = 2;             // then at most one every N finished runs...
-    public const float InterstitialMinSeconds = 75f;        // ...and never closer than this to the previous one
-    public const float InterstitialAfterRewardedSeconds = 45f;   // no interstitial soon after the player chose to watch a rewarded ad
+    // ---- interstitial pacing: the forced ad, so it is rare, late and never at a bad moment ----
+    // New players: NONE until the tutorial is done AND 5 finished runs AND 5 minutes of play (research: the first session
+    // decides whether a player stays; Unity's data favours the first interstitial a few levels in, not at the start).
+    // Install day: at most one every 4 runs and 3 minutes. From day 1: one every 3 runs and 2 minutes.
+    // A rewarded video the player chose earns 2 minutes without one. Caps 6 an hour, 20 a day. Never right after a level
+    // unlock celebration (shown at the next break instead). Only ever on TAP TO RESTART, under the restart tap.
+    public static int InterstitialFirstAfterRuns => RemoteTuning.Int("ads_interstitialFirstAfterRuns", 5, 0, 50);
+    public static float InterstitialFirstAfterMinutes => RemoteTuning.Float("ads_interstitialFirstAfterMinutes", 5f, 0f, 120f);
+    public static int InterstitialEveryRuns => RemoteTuning.Int("ads_interstitialEveryRuns", 3, 1, 20);
+    public static float InterstitialMinSeconds => RemoteTuning.Float("ads_interstitialMinSeconds", 120f, 30f, 900f);
+    public static int InterstitialDay0EveryRuns => RemoteTuning.Int("ads_interstitialDay0EveryRuns", 4, 1, 20);
+    public static float InterstitialDay0MinSeconds => RemoteTuning.Float("ads_interstitialDay0MinSeconds", 180f, 30f, 1800f);
+    public static float InterstitialAfterRewardedSeconds => RemoteTuning.Float("ads_interstitialAfterRewardedSeconds", 120f, 0f, 900f);
+    public static int InterstitialMaxPerHour => RemoteTuning.Int("ads_interstitialMaxPerHour", 6, 1, 60);
+    public static int InterstitialMaxPerDay => RemoteTuning.Int("ads_interstitialMaxPerDay", 20, 1, 200);
+    public static bool InterstitialOn => RemoteTuning.Bool("ads_interstitialOn", true);
+    /// <summary>A run shorter than this (seconds) does not count toward the run pacing (instant falls).</summary>
+    public const float RunCountsAfterSeconds = 8f;
 
-    // ---- debug fake ads ----
+    // ---- rewarded placements (the player chooses them: they ignore pacing and Remove Ads) ----
+    // REVIVE: the SECOND CHANCE card. Short of diamonds -> REVIVE FREE (video) only. Able to pay -> always both choices,
+    // REVIVE FREE (video) OR REVIVE (diamonds) - user 2026-12-05. No video loaded -> diamonds only, as before.
+    public static bool ReviveAdOn => RemoteTuning.Bool("ads_reviveAdOn", true);
+    // DOUBLE COINS: the death screen's "x2 COINS" button, every run that picked up at least this many coins
+    // (never when the diamond 2x COINS doubler ran - no double doubling).
+    public static bool DoubleCoinsOn => RemoteTuning.Bool("ads_doubleCoinsOn", true);
+    public static int DoubleCoinsMinCoins => RemoteTuning.Int("ads_doubleCoinsMinCoins", 15, 1, 10000);
+    // (the run-start BOOST / 2x COINS cards stay coins / diamonds only - no video there, user 2026-12-05)
+    // SHOP FREE COINS: the + on the shop's coin counter.
+    public static bool ShopCoinsOn => RemoteTuning.Bool("ads_shopCoinsOn", true);
+    public static int ShopCoinsAmount => RemoteTuning.Int("ads_shopCoinsAmount", 1000, 10, 100000);
+    public static int ShopCoinsPerDay => RemoteTuning.Int("ads_shopCoinsPerDay", 5, 0, 50);
+    public static float ShopCoinsCooldownMinutes => RemoteTuning.Float("ads_shopCoinsCooldownMinutes", 5f, 0f, 600f);
+    // VIDEO CHARACTERS: cheap starter characters unlocked by watching videos instead of coins (id, videos needed).
+    public static bool AdUnlockOn => RemoteTuning.Bool("ads_adUnlockOn", true);
+    public static readonly (string id, int videos)[] AdUnlockSkins =
+    {
+        ("soul_gloop", 2), ("soul_fuzzo", 2), ("soul_pip", 3), ("pixel", 3),
+    };
+    // DAILY: "x2" on today's daily-calendar reward, once a day.
+    public static bool DailyDoubleOn => RemoteTuning.Bool("ads_dailyDoubleOn", true);
+
+    // ---- Remove Ads soft prompt: right after an interstitial closes (the moment the pain is felt) ----
+    public static int RemoveAdsPromptAfterInterstitials => RemoteTuning.Int("ads_removeAdsPromptAfter", 5, 1, 100);
+    public static float RemoveAdsPromptEveryDays => RemoteTuning.Float("ads_removeAdsPromptEveryDays", 3f, 0.5f, 60f);
+
+    // ---- debug fake ads (editor, or UseDebugAds) ----
     public const float DebugInterstitialSeconds = 3f;       // close button appears after this
     public const float DebugRewardedSeconds = 5f;           // reward is earned after this
+    public const float DebugAppOpenSeconds = 1f;            // "Continue to app" appears after this
     public const float DebugLoadSeconds = 1.5f;             // fake load time after each show
 }

@@ -56,7 +56,7 @@ public static class SoulCubeBuilder
         if (catalog != null)
         {
             foreach (CubeSkin s in made)
-                if (s != null && !catalog.skins.Exists(x => x != null && x.id == s.id)) catalog.skins.Add(s);
+                if (s != null && !ShopLineup.IsBenched(s.id) && !catalog.skins.Exists(x => x != null && x.id == s.id)) catalog.skins.Add(s);
             EditorUtility.SetDirty(catalog);
         }
         else Debug.LogWarning("Soul Cubes: no SkinCatalog at " + CatalogPath + " - skins built but not added to the shop.");
@@ -186,7 +186,7 @@ public static class SoulCubeBuilder
         c.cloths = new[] { top, tail };
         Personality(c, eyeOpen: 1f, browTilt: -2f, smile: 0.65f, mouthWidth: 0.13f, blink: new Vector2(2f, 5f), blinkSec: 0.12f,
                     slowBlink: 0.05f, yawn: 0f, breathe: 0.02f, squash: 0.14f, cheek: 0.7f);
-        return Save(c, n, "soul_pip", "Pip", "Knit hat, big heart, never stops.", SkinRarity.Rare, 900,
+        return Save(c, n, "soul_pip", "Pip", "Knit hat, big heart, never stops.", SkinRarity.Common, 2400,
                     new Color(1f, 0.62f, 0.3f), new Color(1f, 0.78f, 0.38f), new Color(1f, 0.55f, 0.32f), body);
     }
 
@@ -261,7 +261,7 @@ public static class SoulCubeBuilder
         c.cloths = tails.ToArray();
         Personality(c, eyeOpen: 1.05f, browTilt: 0f, smile: 0.45f, mouthWidth: 0.09f, blink: new Vector2(2.5f, 6f), blinkSec: 0.15f,
                     slowBlink: 0.35f, yawn: 0f, breathe: 0.02f, squash: 0.16f, cheek: 0.8f);
-        return Save(c, n, "soul_momo", "Momo", "Purrs at every corner.", SkinRarity.Epic, 1800,
+        return Save(c, n, "soul_momo", "Momo", "Purrs at every corner.", SkinRarity.Rare, 5200,
                     new Color(1f, 0.62f, 0.7f), new Color(1f, 0.75f, 0.8f), new Color(0.95f, 0.5f, 0.62f), body);
     }
 
@@ -306,7 +306,7 @@ public static class SoulCubeBuilder
         c.cloths = new[] { tip };
         Personality(c, eyeOpen: 0.42f, browTilt: -6f, smile: 0.25f, mouthWidth: 0.1f, blink: new Vector2(3f, 7f), blinkSec: 0.3f,
                     slowBlink: 0.3f, yawn: 7f, breathe: 0.028f, squash: 0.12f, cheek: 0.65f);
-        return Save(c, n, "soul_nori", "Nori", "Five more minutes... then runs.", SkinRarity.Epic, 2400,
+        return Save(c, n, "soul_nori", "Nori", "Five more minutes... then runs.", SkinRarity.Rare, 7500,
                     new Color(0.62f, 0.68f, 1f), new Color(0.78f, 0.8f, 1f), new Color(0.55f, 0.6f, 0.95f), body);
     }
 
@@ -455,7 +455,7 @@ public static class SoulCubeBuilder
         skin.trailHead = trailHead;
         skin.trailMid = trailMid;
         skin.trailTail = new Color(trailMid.r, trailMid.g, trailMid.b, 0f);
-        skin.attachedParticles = null;
+        skin.attachedParticles = CharacterAuras.Build.CharacterAuraBuilder.Find(skin.id);   // its aura (Tools > Characters > Auras), if built
         skin.rollSfx = null;
         skin.landingSquash = 0f;   // the character squashes itself
         skin.deathBurstPrefab = null;

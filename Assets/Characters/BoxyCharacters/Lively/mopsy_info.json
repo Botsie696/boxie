@@ -1,0 +1,27 @@
+{
+  "name": "Mopsy",
+  "fbx": "mopsy.fbx",
+  "tris": 7220,
+  "verts": 3700,
+  "bones": 80,
+  "hair_chains": 24,
+  "eye_bones": [
+    "Eye"
+  ],
+  "swivel": "EyeSwivel",
+  "lid_bones": [
+    "Lid_Lower",
+    "Lid_Upper"
+  ],
+  "eye_look_max_deg": {
+    "side": 14,
+    "up": 10,
+    "down": 12
+  },
+  "textures": {
+    "albedo": "Textures/Mopsy_BaseColor.png",
+    "mask": "Textures/Mopsy_Mask.png"
+  },
+  "design": "a shaggy mint mop-yeti with little horns; its fringe blows about and the heart-eyed peeper rolls round to find you.",
+  "notes": "Body around the 1x1x1 runner cube, centred, faces Unity +Z. EyeSwivel carries eyeball + lids and is turned toward the camera by LivelyEye; Hair_NN_1..3 = wind (CubeCharacterControl) + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend, .claude/skills/blender-character-tuner/scripts/lively_*.py"
+}
