@@ -520,7 +520,11 @@ public partial class CameraParentRotator : MonoBehaviour
         {
             // Nothing framed yet: look at the runner on the default angle so frame one is still
             // a valid isometric shot.
-            baseYaw = isoYawOffset;
+            // 3.15 camera review fix: a restart / level start snaps here before the opening zone is sealed. If that
+            // zone already carries a forced yaw (the start door's runway, or the tutorial's pinned view), it is the
+            // only yaw the zone can end up with, so open on it. The default angle here made the camera open at 45
+            // and then spin 180 degrees to the door's 225 on the second leg of every start / restart.
+            baseYaw = zone != null && zone.forcedYaw >= 0f ? zone.forcedYaw : isoYawOffset;
             baseOrtho = Mathf.Max(MinFrameSize(), 1f);
             baseFocus = player != null ? player.transform.position : Vector3.zero;
             baseBoom = boomDistance;

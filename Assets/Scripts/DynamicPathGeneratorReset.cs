@@ -71,7 +71,7 @@ public partial class DynamicPathGenerator
 
         Vector3 from = transform.position;
         Vector3 to = pathHome + Vector3.down * voidDrop;
-        for (float t = 0f; t < sinkSeconds; t += Time.deltaTime)
+        for (float t = 0f; t < sinkSeconds; t += Mathf.Min(Time.deltaTime, 1f / 30f))
         {
             float k = t / sinkSeconds;
             transform.position = Vector3.LerpUnclamped(from, to, k * k);
@@ -102,7 +102,9 @@ public partial class DynamicPathGenerator
     {
         Vector3 from = pathHome + Vector3.down * voidDrop;
         transform.position = from;
-        for (float t = 0f; t < riseSeconds; t += Time.deltaTime)
+        // Started on the long frame that laid the path: steps capped at a 30 fps frame, so the rise is never half done
+        // by its first drawn frame (2026-12-06, the restart stutter on phones).
+        for (float t = 0f; t < riseSeconds; t += Mathf.Min(Time.deltaTime, 1f / 30f))
         {
             float k = 1f - t / riseSeconds;
             transform.position = Vector3.LerpUnclamped(pathHome, from, k * k * k); // ease out

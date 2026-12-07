@@ -90,6 +90,8 @@ public partial class DynamicPathGenerator
         public Light light;
         public float height;             // full-grown height in world units
         public MeshRenderer tile;
+        public Vector3 up = Vector3.up;  // the way the prop stands (down: hanging under a drop, tutorial only)
+        public bool noTile;              // stands without the flat tile under it
     }
 
     const int CornerPropPoolWarm = 2;
@@ -122,8 +124,9 @@ public partial class DynamicPathGenerator
     {
         if ((!spawnCornerProps && !cornerFillOtherTurns) || incoming == null || incoming.cubes.Count == 0) return;
         // TUTORIAL ADDITION: the lesson corners stay clear - a prop there hides the runner and the ghost on the
-        // face it has to be on, right where the player has to look.
-        if (TutorialLegOf(incoming) >= 0) return;
+        // face it has to be on, right where the player has to look. 3.15 (2026-12-06): small ones instead
+        // (TutorialCornerProps, DynamicPathGeneratorTutorial.cs) - a plant ahead says "wall, turn".
+        if (TutorialCornerProps(incoming, nextDir)) return;
 
         int zone = GateZoneIndex;
         if (zone != cornerPropZone) { cornerPropZone = zone; cornerPropLeg = 0; cornerSpecialGap = -1; cornerSpecialCount = 0; }
@@ -310,6 +313,8 @@ public partial class DynamicPathGenerator
         p.cube = null;
         p.prefab = null;
         p.host = null;
+        p.up = Vector3.up;
+        p.noTile = false;
         spareCornerProps.Push(p);
 
         int last = cornerProps.Count - 1;
@@ -515,7 +520,7 @@ public partial class DynamicPathGenerator
                 p.tile.transform.localScale = new Vector3(fs, fs, fs);
                 continue;
             }
-            Vector3 top = p.position + Vector3.up * (cubeSize * 0.5f * thick);
+            Vector3 top = p.position + p.up * (cubeSize * 0.5f * thick);
 
             if (p.instance == null)
             {
@@ -540,14 +545,14 @@ public partial class DynamicPathGenerator
                 toCam.y = 0f;
                 toCam = toCam.sqrMagnitude > 0.0001f ? toCam.normalized : Vector3.back;
                 float hNow = p.height * thick;
-                p.light.transform.position = top + Vector3.up * (hNow * 0.5f) + toCam * (cornerPropLightForward * cubeSize);
+                p.light.transform.position = top + p.up * (hNow * 0.5f) + toCam * (cornerPropLightForward * cubeSize);
                 p.light.color = cornerPropLightColor;
                 p.light.intensity = cornerPropLightIntensity * alpha;
                 p.light.range = hNow * cornerPropLightRange + 2f * cubeSize;
             }
             else if (p.light != null) { p.light.enabled = false; cornerPropLightPool.Push(p.light); p.light = null; }
 
-            if (!cornerPropTile)
+            if (!cornerPropTile || p.noTile)
             {
                 if (p.tile != null) { p.tile.enabled = false; cornerTilePool.Push(p.tile); p.tile = null; }
                 continue;
@@ -561,7 +566,7 @@ public partial class DynamicPathGenerator
             p.tile.SetPropertyBlock(cornerTileBlock);
             float size = cubeSize * p.tileSize * thick / parentScale;
             Transform q = p.tile.transform;
-            q.SetPositionAndRotation(top + Vector3.up * (cubeSize * 0.002f), p.tileRotation);
+            q.SetPositionAndRotation(top + p.up * (cubeSize * 0.002f), p.tileRotation);
             q.localScale = new Vector3(size, 1f, size);
         }
     }

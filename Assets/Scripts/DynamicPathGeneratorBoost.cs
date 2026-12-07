@@ -183,6 +183,7 @@ public partial class DynamicPathGenerator
         lengths[count - 1] = Mathf.Max(middle,
             Mathf.RoundToInt(ordinaryLen * Mathf.Max(1f, boostLastLegLengthMultiplier) * endLegScale));
         ShapeBoost311(lengths, middle);   // 3.11 boost modes: B3 broken rhythm, B4 exit (no-op elsewhere)
+        CapBoost315(lengths);             // 3.15 camera-K levels: shorter double-tap legs (no-op elsewhere)
 
         // Up/down only where the odds in force let the path climb or dive at all.
         bool upOk = upWeight > 0, downOk = downWeight > 0;

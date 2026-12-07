@@ -96,9 +96,11 @@ public partial class ShopController
         {
             watching = false;
             if (skinAd != null) skinAd.Busy = false;
-            if (!open) return;
-            if (!earned) { Ads.Offer("skin_" + sk.id, "closed_early"); RefreshPrimary(); return; }
+            if (!earned) { Ads.Offer("skin_" + sk.id, "closed_early"); if (open) RefreshPrimary(); return; }
+            // a video watched to the end always counts (the last one grants the character), even if the shop was closed
+            // meanwhile - only the celebration needs the shop open
             bool complete = AdRewards.AddVideo(sk.id);
+            if (!open) return;
             if (complete) StartCoroutine(VideoReveal(sk));
             else
             {

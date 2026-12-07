@@ -107,12 +107,21 @@ if [ -n "$BUILD" ]; then
     [ "$dev" = "1" ] && dbg "Xcode export is a DEVELOPMENT build (debug panels + DEBUG ads block visible)" || ok "Xcode export is a release build (UNITY_DEVELOPER_BUILD 0)"
     P="$BUILD/Info.plist"
     info "Info.plist version $(grep -A1 CFBundleShortVersionString "$P" | tail -1 | sed -E 's/.*<string>(.*)<\/string>.*/\1/') build $(grep -A1 '<key>CFBundleVersion' "$P" | tail -1 | sed -E 's/.*<string>(.*)<\/string>.*/\1/') name $(grep -A1 CFBundleDisplayName "$P" | tail -1 | sed -E 's/.*<string>(.*)<\/string>.*/\1/')"
-    grep -q NSUserTrackingUsageDescription "$P" && ok "ATT text (NSUserTrackingUsageDescription) present" || { [ "$da" = "false" ] && wrn "no NSUserTrackingUsageDescription - ATT prompt will fail review" || todo "no ATT text yet (Google Mobile Ads Settings > User Tracking Usage Description)"; }
+    # 2026-12-07 user: NO tracking request (AdsConfig.AskForTracking = false) - the key must be ABSENT (App Review rejects the text without the alert)
+    att=$(grep -m1 "AskForTracking = " "$A/Monetization/Scripts/AdsConfig.cs" | sed -E "s/.*= (true|false).*/\1/")
+    if [ "$att" = "false" ]; then grep -q NSUserTrackingUsageDescription "$P" && wrn "NSUserTrackingUsageDescription in Info.plist but AskForTracking = false - App Review rejects it (IosInfoPlistPostBuild should strip it)" || ok "no tracking request (AskForTracking = false, no NSUserTrackingUsageDescription) - AdMob IDFA explainer must be unpublished";
+    else grep -q NSUserTrackingUsageDescription "$P" && ok "ATT text (NSUserTrackingUsageDescription) present" || { [ "$da" = "false" ] && wrn "no NSUserTrackingUsageDescription - ATT prompt will fail review" || todo "no ATT text yet (Google Mobile Ads Settings > User Tracking Usage Description)"; }; fi
     sk=$(grep -c SKAdNetworkIdentifier "$P")
     [ "$sk" -gt 0 ] && ok "SKAdNetworkItems: $sk ids" || { [ "$da" = "false" ] && wrn "no SKAdNetworkItems in Info.plist (iOS ad revenue drops a lot)" || todo "no SKAdNetwork ids yet"; }
     grep -q GADApplicationIdentifier "$P" && ok "AdMob GADApplicationIdentifier present" || { [ "$da" = "false" ] && wrn "no GADApplicationIdentifier - AdMob SDK crashes at launch" || todo "no AdMob app id yet"; }
-    [ -d "$BUILD/Pods" ] || [ -f "$BUILD/Podfile" ] && info "Podfile present: run 'pod install' on the Mac and open the .xcworkspace" || true
-    grep -rqs "Google-Mobile-Ads-SDK" "$BUILD/Podfile" && ok "Podfile pulls Google-Mobile-Ads-SDK" || { [ "$da" = "false" ] && wrn "Podfile without Google-Mobile-Ads-SDK" || true; }
+    # EDM can hand the Google SDKs to Xcode as Swift packages (SPM) instead of CocoaPods: then the Podfile is empty on purpose
+    PBX="$BUILD/Unity-iPhone.xcodeproj/project.pbxproj"
+    if grep -qs "swift-package-manager-google-mobile-ads" "$PBX"; then
+      ok "Google Mobile Ads SDK comes as a Swift package ($(grep -o 'minimumVersion = [0-9.]*' "$PBX" | head -1 | sed 's/minimumVersion = //')): open Unity-iPhone.xcodeproj, Xcode fetches it - no pod install"
+    else
+      [ -d "$BUILD/Pods" ] || [ -f "$BUILD/Podfile" ] && info "Podfile present: run 'pod install' on the Mac and open the .xcworkspace" || true
+      grep -rqs "Google-Mobile-Ads-SDK" "$BUILD/Podfile" && ok "Podfile pulls Google-Mobile-Ads-SDK" || { [ "$da" = "false" ] && wrn "Google Mobile Ads SDK in neither the Podfile nor a Swift package" || true; }
+    fi
   elif [ -f "$BUILD" ] && echo "$BUILD" | grep -qiE '\.(apk|aab)$'; then
     tmp=$(mktemp -d); unzip -q -o "$BUILD" 'AndroidManifest.xml' 'base/manifest/*' 'assets/bin/Data/boot.config' 'base/assets/bin/Data/boot.config' -d "$tmp" 2>/dev/null
     bc=$(find "$tmp" -name boot.config | head -1)

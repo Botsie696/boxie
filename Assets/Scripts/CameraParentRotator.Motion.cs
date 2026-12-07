@@ -263,6 +263,7 @@ public partial class CameraParentRotator
     bool RailRotationBlocked(DynamicPathGenerator.PathZone zone, CameraFeelProfile P)
     {
         if (SuppressYawChanges) return true;   // LookTransition cinematic in flight (off everywhere else)
+        if (KBoostTurnMayStart315) return false;   // 3.15 mode K: its turn before a zig-zag boost (inert elsewhere)
         if (pathGen.PlayerOnZigZagBoost || player.PowerAuto || pathGen.PowerZoom > 1.001f) return zone == null || zone.forcedYaw < 0f;
         return YawChangeBlocked(zone, P);
     }

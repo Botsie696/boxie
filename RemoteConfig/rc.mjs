@@ -47,7 +47,7 @@ for (let i = 0; i < argv.length; i++) {
     const eq = a.indexOf('=');
     const k = eq > 0 ? a.slice(2, eq) : a.slice(2);
     if (eq > 0) flags[k] = a.slice(eq + 1);
-    else if (i + 1 < argv.length && !argv[i + 1].startsWith('--') && ['note', 'split', 'days', 'keep', 'key', 'a', 'since'].includes(k)) flags[k] = argv[++i];
+    else if (i + 1 < argv.length && !argv[i + 1].startsWith('--') && ['note', 'split', 'days', 'keep', 'key', 'a', 'since', 'ab'].includes(k)) flags[k] = argv[++i];
     else flags[k] = true;
   } else pos.push(a);
 }
@@ -334,8 +334,8 @@ function testParts(name) {
 async function cmdAbStart() {
   const name = pos[2];
   if (!name) die('usage: ab start <name> <key>=<value> [...] [--a key=value ...] [--split 50] [--new-users] [--note "..."] [--dry]');
-  if (name === 'start') die('"start" is the start-level A/B built into the app (new installs, level 1 vs level 2): no template test needed.\n' +
-    'Change its share of new players with: set start_bShare <0-100>. Read it with: ab report start --since <release date>.');
+  if (name === 'start') die('"start" is the start-level A/B/C built into the app (new installs: A = Start first, B = Crimson first, C = Overgrown Ruins first): no template test needed.\n' +
+    'Change the shares of new players with: set start_bShare <0-100> / set start_cShare <0-100> (A gets the rest). Read it with: ab report start --since <release date>.');
   const { seed, condB, condA, label } = testParts(name);
   const bVals = pos.slice(3).map(s => s.split('='));
   if (!bVals.length || bVals.some(x => x.length !== 2)) die('give the B values as key=value');
@@ -499,13 +499,14 @@ async function cmdAbReport() {
   row('tutorial finished', x => pct(E(x, 'tutorial_complete'), x.fresh));
   row('rage quits / 100 runs', x => per(100 * E(x, 'quit_after_death', 'count'), E(x, 'run_end', 'count')));
   console.log('\n(Day N = came back on exactly that day. Approximate: a player whose first launch was offline joins a group one session late.)');
-  if (G.A && G.B) {
-    const n1 = G.A.fresh, n2 = G.B.fresh;
-    const p1 = n1 ? E(G.A, 'retention_d1') / n1 : 0, p2 = n2 ? E(G.B, 'retention_d1') / n2 : 0;
+  // every other group against A (the start test has three: B = Crimson first, C = Overgrown Ruins first)
+  for (const other of names.filter(n => n !== 'A' && G.A)) {
+    const n1 = G.A.fresh, n2 = G[other].fresh;
+    const p1 = n1 ? E(G.A, 'retention_d1') / n1 : 0, p2 = n2 ? E(G[other], 'retention_d1') / n2 : 0;
     const z = z2(p1, n1, p2, n2);
-    console.log(`\nDay-1 return, B vs A: ${((p2 - p1) * 100).toFixed(1)} points, z = ${z.toFixed(2)} ` +
+    console.log(`\nDay-1 return, ${other} vs A: ${((p2 - p1) * 100).toFixed(1)} points, z = ${z.toFixed(2)} ` +
       (Math.min(n1, n2) < 200 ? '(too few new players to call it: wait for ~200+ per group)'
-        : Math.abs(z) >= 1.96 ? `-> ${z > 0 ? 'B' : 'A'} is better (95% sure)` : '-> no clear winner yet'));
+        : Math.abs(z) >= 1.96 ? `-> ${z > 0 ? other : 'A'} is better (95% sure)` : '-> no clear winner yet'));
   }
   // where each group's players got to and stopped, level by level (with the world each group played there)
   await levelFunnel(dateRanges, name, grp => G[grp]?.fresh || 0);
@@ -517,22 +518,50 @@ const GA4_DIMS = [
   { parameterName: 'ab', displayName: 'AB test group', scope: 'USER', description: 'Remote Config / app A/B groups (RemoteTuning), e.g. lvl1=B,start=A' },
   { parameterName: 'level', displayName: 'Level', scope: 'EVENT', description: 'Level position (1 = the first level) on level and run events' },
   { parameterName: 'world', displayName: 'World', scope: 'EVENT', description: 'The world played at that level (Start, Crimson, ...); start-level A/B group B plays Crimson as level 1' },
+  // `players` report (2026-12-05)
+  { parameterName: 'highest_level', displayName: 'Highest level', scope: 'USER', description: 'The level the player is on (furthest reached)' },
+  { parameterName: 'playtime_bucket', displayName: 'Playtime bucket', scope: 'USER', description: 'Total play time so far (0-5m ... 50h+)' },
+  { parameterName: 'tester', displayName: 'Tester', scope: 'USER', description: 'yes = used debug unlocks on this install (left out of reports)' },
+  { parameterName: 'build', displayName: 'Build', scope: 'USER', description: 'debug / release (debug builds are left out of reports)' },
+  { parameterName: 'minutes_bucket', displayName: 'Minutes bucket', scope: 'EVENT', description: 'level_first_clear: total play time when the level was first cleared (0-2m ... 20h+)' },
+  { parameterName: 'minutes', displayName: 'Playtime milestone', scope: 'EVENT', description: 'playtime_milestone: total play time passed this many minutes' },
+  // level 1 / 2 progress + difficulty (2026-12-05)
+  { parameterName: 'difficulty', displayName: 'Difficulty', scope: 'EVENT', description: 'Difficulty mode picked (Auto / Easy / Medium / Hard / Ultra) on level and run events' },
+  { parameterName: 'pct_bucket', displayName: 'Level percent bucket', scope: 'EVENT', description: 'level_end on a death: how far through the level, in 10% steps (0-9 ... 90-99)' },
+];
+// GA4 custom metrics (numbers GA4 sums) for the `players` report.
+const GA4_METRICS = [
+  { parameterName: 'minutes_played', displayName: 'Minutes played', scope: 'EVENT', measurementUnit: 'STANDARD', description: 'Total play time (minutes) when the event was sent' },
+  { parameterName: 'days_since_install', displayName: 'Days since install', scope: 'EVENT', measurementUnit: 'STANDARD', description: 'Days since install when the event was sent' },
+  { parameterName: 'attempts', displayName: 'Attempts', scope: 'EVENT', measurementUnit: 'STANDARD', description: 'level_first_clear: tries it took' },
+  // level 1 / 2 progress + difficulty (2026-12-05)
+  { parameterName: 'pct', displayName: 'Progress step percent', scope: 'EVENT', measurementUnit: 'STANDARD', description: 'level_progress: the % step reached for the first time (10/25/50/75/90)' },
+  { parameterName: 'level_pct', displayName: 'Level percent', scope: 'EVENT', measurementUnit: 'STANDARD', description: 'How far through the level the run got (death screen %), -1 = last world' },
+  { parameterName: 'best_pct', displayName: 'Best level percent', scope: 'EVENT', measurementUnit: 'STANDARD', description: 'level_end on a death: furthest % ever reached in that level' },
+  { parameterName: 'best_pct_before', displayName: 'Best percent before clear', scope: 'EVENT', measurementUnit: 'STANDARD', description: 'level_first_clear: furthest % reached before the clearing run' },
+  { parameterName: 'attempt', displayName: 'Attempt', scope: 'EVENT', measurementUnit: 'STANDARD', description: 'level_start / level_end / level_progress: which try at the level this is' },
+  { parameterName: 'level_minutes', displayName: 'Level minutes', scope: 'EVENT', measurementUnit: 'STANDARD', description: 'Minutes spent inside that level, all attempts summed' },
+  { parameterName: 'difficulty_level', displayName: 'Difficulty level', scope: 'EVENT', measurementUnit: 'STANDARD', description: 'Difficulty actually applied (0-10, Auto moves it)' },
+  { parameterName: 'deaths_on_level', displayName: 'Deaths on level', scope: 'EVENT', measurementUnit: 'STANDARD', description: 'Deaths on that level so far' },
 ];
 
 async function cmdGa4Setup() {
   const a = await auth();
   let failed = 0;
-  for (const d of GA4_DIMS) {
-    const r = await api('POST', `https://analyticsadmin.googleapis.com/v1beta/properties/${GA4_PROPERTY}/customDimensions`, d);
-    if (r.ok) console.log(`GA4: ${d.scope.toLowerCase()} dimension "${d.parameterName}" registered. Reports count data from now on.`);
+  const reg = async (kind, d) => {
+    const r = await api('POST', `https://analyticsadmin.googleapis.com/v1beta/properties/${GA4_PROPERTY}/${kind === 'metric' ? 'customMetrics' : 'customDimensions'}`, d);
+    if (r.ok) console.log(`GA4: ${d.scope.toLowerCase()} ${kind} "${d.parameterName}" registered. Reports count data from now on.`);
     else if (/already exists|ALREADY_EXISTS/i.test(r.text)) console.log(`GA4: "${d.parameterName}" is already registered.`);
     else {
       failed++;
-      console.log(`GA4 could not register "${d.parameterName}" (HTTP ${r.status}: ${(r.json?.error?.message || '').split('\n')[0]}).`);
+      console.log(`GA4 could not register ${kind} "${d.parameterName}" (HTTP ${r.status}: ${(r.json?.error?.message || '').split('\n')[0]}).`);
     }
-  }
-  if (failed) console.log(`Do it by hand once (1 minute each): Firebase console > Analytics > Custom definitions > Create custom dimension:\n` +
-    GA4_DIMS.map(d => `  name "${d.displayName}", scope ${d.scope === 'USER' ? 'User, user property' : 'Event, event parameter'} "${d.parameterName}"`).join('\n') +
+  };
+  for (const d of GA4_DIMS) await reg('dimension', d);
+  for (const m of GA4_METRICS) await reg('metric', m);
+  if (failed) console.log(`Do it by hand once (1 minute each): Firebase console > Analytics > Custom definitions > Create custom dimension / metric:\n` +
+    GA4_DIMS.map(d => `  dimension "${d.displayName}", scope ${d.scope === 'USER' ? 'User, user property' : 'Event, event parameter'} "${d.parameterName}"`).join('\n') + '\n' +
+    GA4_METRICS.map(m => `  metric "${m.displayName}", scope Event, event parameter "${m.parameterName}", unit Standard`).join('\n') +
     `\nOr give ${a.email} the Editor role in GA4 and rerun.`);
 }
 
@@ -541,7 +570,7 @@ async function ga4Soft(body, what) {
   const r = await api('POST', `https://analyticsdata.googleapis.com/v1beta/properties/${GA4_PROPERTY}:runReport`, body);
   if (r.ok) return r.json?.rows || [];
   const msg = (r.json?.error?.message || r.text || '').split('\n')[0];
-  console.log(`\n(${what}: not available - ${/customEvent:|customUser:/.test(msg) ? 'GA4 does not know the "level" / "world" dimensions yet: run ga4-setup' : msg})`);
+  console.log(`\n(${what}: not available - ${/customEvent:|customUser:/.test(msg) ? 'GA4 does not know a dimension / metric this report reads yet: run ga4-setup (GA4 counts it from the day it is registered)' : msg})`);
   return null;
 }
 
@@ -587,6 +616,139 @@ async function cmdLevels() {
   const since = flags.since || '28daysAgo';
   console.log(`Levels since ${since} (GA4 property ${GA4_PROPERTY}; ~1 day behind). Level = position, world = what was played there.`);
   await levelFunnel([{ startDate: since, endDate: 'today' }], flags.ab ? String(flags.ab) : null, null);
+}
+
+// --- players: where players are, how long it took them to get there, the average player vs the top players ---
+// GA4 has no per-player rows (no names, no accounts): "top players" = the top 10% / 1% of the spread. A per-player list
+// would need the free GA4 -> BigQuery export.
+const MINUTES_BUCKETS = ['0-2m', '2-5m', '5-10m', '10-15m', '15-20m', '20-30m', '30-45m', '45-60m', '1-1.5h', '1.5-2h', '2-3h', '3-5h', '5-10h', '10-20h', '20h+'];
+const PLAYTIME_BUCKETS = ['0-5m', '5-15m', '15-30m', '30-60m', '1-2h', '2-5h', '5-10h', '10-20h', '20-50h', '50h+'];
+const MILESTONES = [5, 15, 30, 60, 120, 300, 600, 1200, 3000, 6000];   // TelemetryConfig.PlaytimeMinutes
+const fmtMin = m => m < 60 ? `${Math.round(m)}m` : Number.isInteger(m / 60) ? `${m / 60}h` : `${(m / 60).toFixed(m < 600 ? 1 : 0)}h`;
+
+// The bucket where share p (0..1) of the counts is reached, buckets taken in `order`.
+function bucketAt(counts, order, p) {
+  const total = order.reduce((s, b) => s + (counts?.[b] || 0), 0);
+  if (!total) return '-';
+  let cum = 0;
+  for (const b of order) { cum += counts[b] || 0; if (cum >= p * total - 1e-9) return b; }
+  return order[order.length - 1];
+}
+
+// Leaves testers (debug unlocks used) and debug builds out unless --testers.
+function realOnly(expr) {
+  const and = expr ? [expr] : [];
+  if (!flags.testers) and.push(
+    { notExpression: { filter: { fieldName: 'customUser:tester', stringFilter: { value: 'yes' } } } },
+    { notExpression: { filter: { fieldName: 'customUser:build', stringFilter: { value: 'debug' } } } });
+  return and.length === 0 ? undefined : and.length === 1 ? and[0] : { andGroup: { expressions: and } };
+}
+const eventsIn = names => ({ filter: { fieldName: 'eventName', inListFilter: { values: names } } });
+const groupOf = (abValue, split) => !split ? 'all' : (abValue.split(',').map(s => s.split('=')).find(([n]) => n === split) || [])[1] || null;
+
+async function cmdPlayers() {
+  const since = flags.since || '28daysAgo';
+  const recent = Math.max(1, Number(flags.days || 7));
+  const split = flags.ab ? String(flags.ab) : null;
+  const range = [{ startDate: since, endDate: 'today' }];
+  const abDim = split ? [{ name: 'customUser:ab' }] : [];
+  console.log(`Players since ${since}${split ? `, by A/B test "${split}"` : ''}${flags.testers ? ', testers included' : ' (testers + debug builds left out)'}. GA4 is ~1 day behind.`);
+
+  // 1. each level: players who started it / cleared it for the first time (each counted once per player)
+  const prog = await ga4Soft({ dateRanges: range, dimensions: [...abDim, { name: 'eventName' }, { name: 'customEvent:level' }, { name: 'customEvent:world' }],
+    metrics: [{ name: 'totalUsers' }], limit: 10000, dimensionFilter: realOnly(eventsIn(['level_start', 'level_first_clear'])) }, 'where players are');
+  if (!prog) return;
+  // 2. how long the first clear took: the spread (minutes_bucket) + averages
+  const time = await ga4Soft({ dateRanges: range, dimensions: [...abDim, { name: 'customEvent:level' }, { name: 'customEvent:minutes_bucket' }],
+    metrics: [{ name: 'eventCount' }, { name: 'customEvent:minutes_played' }, { name: 'customEvent:days_since_install' }, { name: 'customEvent:attempts' }],
+    limit: 10000, dimensionFilter: realOnly(eventsIn(['level_first_clear'])) }, 'time to clear each level');
+  // 3. total play time: players past each playtime milestone (once per player)
+  const play = await ga4Soft({ dateRanges: range, dimensions: [...abDim, { name: 'customEvent:minutes' }], metrics: [{ name: 'totalUsers' }],
+    limit: 1000, dimensionFilter: realOnly(eventsIn(['playtime_milestone'])) }, 'total play time');
+  // 4. playing lately: active players by the level they are on + their total play time (user properties)
+  const now = await ga4Soft({ dateRanges: [{ startDate: `${recent}daysAgo`, endDate: 'today' }],
+    dimensions: [...abDim, { name: 'customUser:highest_level' }, { name: 'customUser:playtime_bucket' }], metrics: [{ name: 'activeUsers' }],
+    limit: 10000, dimensionFilter: realOnly(null) }, `playing in the last ${recent} days`);
+
+  const G = {};
+  const g = k => (G[k] ??= { started: {}, cleared: {}, worlds: {}, time: {}, play: {}, now: {}, nowPlay: {} });
+  const add = (o, k, v) => { o[k] = (o[k] || 0) + v; };
+  const split1 = r => { const d = r.dimensionValues.map(x => x.value); return split ? [groupOf(d[0], split), d.slice(1)] : ['all', d]; };
+  for (const r of prog) {
+    const [grp, [ev, lvl, world]] = split1(r); const L = Number(lvl);
+    if (!grp || !(L >= 1)) continue;
+    const x = g(grp), u = Number(r.metricValues[0].value);
+    if (ev === 'level_start') { add(x.started, L, u); if (world && world !== '(not set)') add(x.worlds[L] ??= {}, world, u); }
+    else add(x.cleared, L, u);
+  }
+  for (const r of time || []) {
+    const [grp, [lvl, bucket]] = split1(r); const L = Number(lvl);
+    if (!grp || !(L >= 1)) continue;
+    const m = r.metricValues.map(v => Number(v.value)), t = (g(grp).time[L] ??= { n: 0, min: 0, days: 0, tries: 0, b: {} });
+    t.n += m[0]; t.min += m[1]; t.days += m[2]; t.tries += m[3]; add(t.b, bucket, m[0]);
+  }
+  for (const r of play || []) {
+    const [grp, [mins]] = split1(r);
+    if (grp && Number(mins) > 0) add(g(grp).play, Number(mins), Number(r.metricValues[0].value));
+  }
+  for (const r of now || []) {
+    const [grp, [lvl, bucket]] = split1(r); const L = Number(lvl);
+    if (!grp || !(L >= 1)) continue;
+    const u = Number(r.metricValues[0].value), x = g(grp);
+    add(x.now, L, u); add(x.nowPlay[L] ??= {}, bucket, u);
+  }
+
+  const groups = Object.keys(G).filter(k => Object.keys(G[k].started).length || Object.keys(G[k].cleared).length).sort();
+  if (!groups.length) {
+    console.log('\nNo player data yet. It starts with the live build that has the Firebase SDK (GO_LIVE_CHECKLIST section 4);\n' +
+      'GA4 counts each dimension from the day ga4-setup registered it.');
+    return;
+  }
+  const pct = (a, b) => b ? `${Math.round(100 * a / b)}%` : '-';
+  for (const grp of groups) {
+    const x = G[grp];
+    const maxL = Math.max(1, ...Object.keys(x.started).map(Number), ...Object.keys(x.cleared).map(n => Number(n) + 1));
+    const reached = {};   // players who got to level L (L 1 = everyone; L > 1 = first clears of L - 1), never rising
+    for (let L = 1; L <= maxL; L++) reached[L] = L === 1 ? Math.max(x.started[1] || 0, x.cleared[1] || 0) : x.cleared[L - 1] || 0;
+    for (let L = 1; L <= maxL; L++) if (L > 1) reached[L] = Math.min(reached[L], reached[L - 1]);
+    const total = reached[1];
+    if (!total) continue;
+    const here = L => Math.max(0, reached[L] - (reached[L + 1] || 0));
+    let avg = 0, cum = 0, median = 1;
+    for (let L = 1; L <= maxL; L++) avg += L * here(L);
+    for (let L = 1; L <= maxL; L++) { cum += here(L); if (cum >= total / 2) { median = L; break; } }
+    const topLevel = p => { let best = 1; for (let L = 1; L <= maxL; L++) if (reached[L] >= p * total) best = L; return best; };
+    const best = Math.max(...Object.keys(reached).filter(L => reached[L] > 0).map(Number));
+    const playAt = p => { let m = 0; for (const t of MILESTONES) if ((x.play[t] || 0) >= p * total) m = t; return m ? `${fmtMin(m)}+ played` : 'under 5m played'; };
+    const world = L => Object.entries(x.worlds[L] || {}).sort((a, b) => b[1] - a[1]).map(([w]) => w).join('/') || '?';
+
+    console.log(`\n=== ${split ? `GROUP ${grp}` : 'ALL PLAYERS'}: ${total} players ===`);
+    console.log(`  AVERAGE PLAYER  on level ${median} (median; average ${(avg / total).toFixed(1)}), ${playAt(0.5)} (median)`);
+    console.log(`  TOP 10%         level ${topLevel(0.1)} or further, ${playAt(0.1)}`);
+    console.log(`  TOP 1%          level ${topLevel(0.01)} or further, ${playAt(0.01)}`);
+    console.log(`  FURTHEST        level ${best}`);
+    if (Object.keys(x.play).length)
+      console.log('  PLAY TIME       ' + MILESTONES.filter(t => x.play[t]).map(t => `${fmtMin(t)}+ ${pct(x.play[t], total)}`).join('  '));
+
+    console.log(`\n  WHERE PLAYERS ARE (the furthest level each player has got to)`);
+    console.log(`  level  world              reached   on it now  share ${`played last ${recent}d`.padStart(17)}  their total play (median)`);
+    for (let L = 1; L <= maxL; L++) {
+      if (!reached[L]) continue;
+      console.log(`  ${String(L).padStart(5)}  ${world(L).slice(0, 17).padEnd(17)} ${String(reached[L]).padStart(8)} ${String(here(L)).padStart(11)} ${pct(here(L), total).padStart(6)} ${String(x.now[L] || 0).padStart(17)}  ${bucketAt(x.nowPlay[L], PLAYTIME_BUCKETS, 0.5)}`);
+    }
+
+    const tl = Object.keys(x.time).map(Number).sort((a, b) => a - b);
+    if (tl.length) {
+      console.log(`\n  HOW LONG IT TOOK TO CLEAR EACH LEVEL (total play time at the first clear)`);
+      console.log('  level  world              cleared  fastest 10%  typical  slowest 10%  average  avg days  avg tries');
+      for (const L of tl) {
+        const t = x.time[L]; if (!t.n) continue;
+        console.log(`  ${String(L).padStart(5)}  ${world(L).slice(0, 17).padEnd(17)} ${String(t.n).padStart(8)} ${bucketAt(t.b, MINUTES_BUCKETS, 0.1).padStart(12)} ${bucketAt(t.b, MINUTES_BUCKETS, 0.5).padStart(8)} ${bucketAt(t.b, MINUTES_BUCKETS, 0.9).padStart(12)} ${fmtMin(t.min / t.n).padStart(8)} ${(t.days / t.n).toFixed(1).padStart(9)} ${(t.tries / t.n).toFixed(1).padStart(10)}`);
+      }
+    }
+  }
+  console.log(`\n(reached = got to that level; on it now = furthest level is this one; played last ${recent}d = active players on it` +
+    ` (--days N); typical = median. No names: GA4 has no per-player rows - a per-player top list needs the GA4 BigQuery export.)`);
 }
 
 async function cmdHistory() {
@@ -637,7 +799,9 @@ function help() {
   ab report <name> [--since YYYY-MM-DD]  compare groups (GA4: returns, minutes, runs, levels, rage quits)
   ab end <name> --keep A|B               stop; B = give everyone the B values
   levels [--since YYYY-MM-DD] [--ab name] each level: players, first clears, quits after a death, the world played
-  ga4-setup                              register the GA4 dimensions the reports read (ab, level, world; once)
+  players [--since YYYY-MM-DD] [--ab name] [--days 7] [--testers]
+                                         where players are, how long each level took, average vs top 10% / 1% players
+  ga4-setup                              register the GA4 dimensions + metrics the reports read (safe to rerun)
   history [n]                            published versions
   rollback <version>                     put an older version live again
   local set|reset|show|clear ...         editor test values (RemoteConfig/local_override.json, no Firebase)
@@ -649,7 +813,7 @@ function help() {
 const cmd = pos[0];
 const run = {
   auth: cmdAuth, keys: cmdKeys, status: cmdStatus, set: cmdSet, reset: cmdReset, history: cmdHistory, rollback: cmdRollback,
-  'ga4-setup': cmdGa4Setup, local: cmdLocal, levels: cmdLevels,
+  'ga4-setup': cmdGa4Setup, local: cmdLocal, levels: cmdLevels, players: cmdPlayers,
   ab: () => ({ start: cmdAbStart, end: cmdAbEnd, list: cmdAbList, report: cmdAbReport }[pos[1]] || (() => die('ab start | list | report | end')))(),
 }[cmd];
 if (!run) help();

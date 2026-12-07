@@ -79,6 +79,10 @@ public static class GameLaunchRequest
         // Tut313Replay) is level 1 here too; only a 3.12 build still replays in the 3.13 scene.
         string scene = PlayScene;
         if (scene == GameScene && !endless && checkpoint <= 1 && !TutorialManager.Completed && Application.CanStreamedLevelBeLoaded(Tut313Replay.Scene)) scene = Tut313Replay.Scene;
+        // 2026-12-06: the menu has been loading this scene's assets in the background (GameAssetPreload); the scene load
+        // queues behind that, so finish it sooner (Normal: still smooth under the menu's iris; the menu raises it after).
+        GameAssetPreload.Hurry(ThreadPriority.Normal);
+        ShaderWarmup.Warm(checkpoint);   // the level about to be played (worker threads; a no-op if already warmed)
         AsyncOperation op = SceneManager.LoadSceneAsync(scene);
         if (op != null) op.allowSceneActivation = allowActivation;
         return op;

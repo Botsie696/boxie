@@ -24,6 +24,11 @@ public static class IosInfoPlistPostBuild
         plist.ReadFromFile(plistPath);
         plist.root.SetBoolean("ITSAppUsesNonExemptEncryption", false);
         plist.root.SetBoolean("FirebaseAutomaticScreenReportingEnabled", false);
+        // 2026-12-07 user: no tracking request at all (AdsConfig.AskForTracking). Apple rejects an app that carries the
+        // tracking usage text but never shows the alert, so the key goes, whatever the Google settings say (this runs after
+        // the Google Mobile Ads plist step).
+        if (!AdsConfig.AskForTracking && plist.root.values.Remove("NSUserTrackingUsageDescription"))
+            Debug.Log("[IosInfoPlist] NSUserTrackingUsageDescription removed (AdsConfig.AskForTracking = false)");
         plist.WriteToFile(plistPath);
         Debug.Log("[IosInfoPlist] ITSAppUsesNonExemptEncryption = NO, FirebaseAutomaticScreenReportingEnabled = NO");
     }

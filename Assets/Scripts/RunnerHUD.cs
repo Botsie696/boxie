@@ -236,7 +236,7 @@ public partial class RunnerHUD : MonoBehaviour
         overlayT += Time.unscaledDeltaTime;
         float f = Mathf.Clamp01(overlayT / FadeIn);
         overlayGroup.alpha = f;
-        vignette.color = new Color(0.03f, 0.06f, 0.18f, 0.55f * f);
+        vignette.color = new Color(0.03f, 0.06f, 0.18f, DeathDim() * f);   // deeper on bright levels (RunnerHUD.Retry312)
         float pulse = 0.5f + 0.5f * Mathf.Sin(overlayT * 4f);
 
         // Score glides in from the left, coins from the right, to where they rest.

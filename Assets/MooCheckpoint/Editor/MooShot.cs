@@ -154,9 +154,10 @@ public static class MooShot
         Shader.SetGlobalVector("_NlEye", new Vector4(-5f, -5f, 0f, 0f));
         Shader.SetGlobalVector("_MoSlab", Vector4.zero);
         Shader.SetGlobalVector("_MoPan", new Vector4(pan, 0f, 0f, 0f));
-        Shader.SetGlobalVector("_MoGazeA", new Vector4(1088f, 1476f, 580f, 1978f));   // monkey -> cow, mallard -> duckling
-        Shader.SetGlobalVector("_MoGazeB", new Vector4(932f, 505f, 430f, 1055f));     // cow -> monkey, duckling -> mallard
+        Shader.SetGlobalVector("_MoGazeA", new Vector4(1088f, 1476f, 580f, 1978f));   // panda -> cow, mallard -> duckling
+        Shader.SetGlobalVector("_MoGazeB", new Vector4(1030f, 602f, 430f, 1055f));    // cow -> panda, duckling -> mallard
         Shader.SetGlobalVector("_MoBlink", Vector4.zero);
+        Shader.SetGlobalVector("_MoGazeC", new Vector4(370f, 312f, 0f, 0f));          // the chimp looks at you
         Vector3 rr = right, ff = fwd;
         Vector3 l = (-rr * 0.55f + Vector3.up * 0.85f - ff * 0.45f).normalized;
         Shader.SetGlobalVector("_MoLight", new Vector4(l.x, l.y, l.z, 0.35f));

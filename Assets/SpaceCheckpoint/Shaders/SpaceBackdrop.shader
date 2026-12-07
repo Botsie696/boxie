@@ -34,6 +34,7 @@ Shader "SpaceCheckpoint/Backdrop"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
+            #define PIX_NOISE_LUT   // adaptive quality: cheaper noise on a struggling phone (PixelCommon.hlsl, NoiseLut.cs)
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Assets/SpaceCheckpoint/Shaders/SpaceCommon.hlsl"
 

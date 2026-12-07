@@ -40,8 +40,15 @@ public static class MooBuilder
 
     const string Src = Root + "/Textures/Source/MooRef.png";
     public const string CastTex = Root + "/Textures/MoCast.png";
+    // 2026-12-05 (user: the upside-down monster could scare kids): the monster is erased from the cast and a happy panda
+    // (the user's art) hangs in its place on its own layer, and a chimp putting on lipstick (the user has the painter's
+    // permission) fills the empty farm right after each cast group's tree. Both were cut out and prepared outside Unity
+    // (Textures/Source/MooPanda_cut.png, MooChimp_cut.png -> panda turned upside down at 1.35x into cast px, eyeballs
+    // repainted plain for the shader's irises, see Textures/Source/panda_chimp_art.mjs.txt); MooBackdrop draws them.
+    public const string PandaTex = Root + "/Textures/MoPanda.png";
+    public const string ChimpTex = Root + "/Textures/MoChimp.png";
 
-    /// <summary>The reference picture (monkey, mallard, cow, duckling on a dark grungy ground) cut out: the ground is
+    /// <summary>The reference picture (monster, mallard, cow, duckling on a dark grungy ground) cut out, the monster dropped: the ground is
     /// flood-filled from the picture's edges through SMOOTH, colourless, mid-dark pixels (the painted fur, patches, hatching
     /// and ink are busy or darker, so the fill stops at them), ink specks left in the ground are dropped, the edge is
     /// softened and the colours bled outward (no dark fringe when filtered). Result: MoCast.png, same size, alpha = cast.</summary>
@@ -123,6 +130,11 @@ public static class MooBuilder
             }
             if (!big) foreach (int i in comp) bg[i] = 1;
         }
+        // the upside-down monster is not wanted any more (MoPanda.png hangs there instead): everything above y 790, the beard
+        // below it right of x 690 (not the cow's horn), and its last hair strand by the mallard's whiskers
+        for (int y = 0; y < Mathf.Min(H, 1150); y++)
+            for (int x = 0; x < W; x++)
+                if (y < 790 || (x >= 690 && !(x >= 1225 && y >= 1020)) || (y < 874 && x >= 636)) bg[y * W + x] = 1;
         // soft alpha (3 x 3), interiors stay solid
         var a = new float[N];
         for (int y = 0; y < H; y++)
@@ -185,6 +197,25 @@ public static class MooBuilder
         Debug.Log("[Moo] cast picture cut out -> " + CastTex + " (" + W + "x" + H + ")");
     }
 
+    /// <summary>The panda / chimp pictures: sRGB, alpha as transparency, mips, clamped, no power-of-two scaling.</summary>
+    static void PictureImport(string path)
+    {
+        var ti = AssetImporter.GetAtPath(path) as TextureImporter;
+        if (ti == null) { Debug.LogError("[Moo] picture missing: " + path); return; }
+        if (ti.alphaIsTransparency && ti.wrapMode == TextureWrapMode.Clamp && ti.npotScale == TextureImporterNPOTScale.None) return;
+        ti.textureType = TextureImporterType.Default;
+        ti.sRGBTexture = true;
+        ti.alphaSource = TextureImporterAlphaSource.FromInput;
+        ti.alphaIsTransparency = true;
+        ti.mipmapEnabled = true;
+        ti.npotScale = TextureImporterNPOTScale.None;
+        ti.wrapMode = TextureWrapMode.Clamp;
+        ti.filterMode = FilterMode.Trilinear;
+        ti.maxTextureSize = 2048;
+        ti.textureCompression = TextureImporterCompression.CompressedHQ;
+        ti.SaveAndReimport();
+    }
+
     [MenuItem("Tools/Neon Levels/Build The Mooooo")]
     public static void Build()
     {
@@ -205,6 +236,9 @@ public static class MooBuilder
         var bd = Mat("M_Mo_Backdrop", "MooCheckpoint/Backdrop");
         bd.renderQueue = 2503;
         bd.SetTexture("_CastTex", AssetDatabase.LoadAssetAtPath<Texture2D>(CastTex));
+        foreach (string t in new[] { PandaTex, ChimpTex }) PictureImport(t);
+        bd.SetTexture("_PandaTex", AssetDatabase.LoadAssetAtPath<Texture2D>(PandaTex));
+        bd.SetTexture("_ChimpTex", AssetDatabase.LoadAssetAtPath<Texture2D>(ChimpTex));
         bd.SetColor("_SkyTop", H("8ED2F0"));
         bd.SetColor("_SkyMid", H("D2ECF5"));
         bd.SetColor("_SkyBottom", H("FFF4DA"));

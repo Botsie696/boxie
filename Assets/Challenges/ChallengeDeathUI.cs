@@ -307,7 +307,8 @@ public class ChallengeDeathUI : MonoBehaviour
         subT.enableAutoSizing = true; subT.fontSizeMin = 22f; subT.fontSizeMax = 32f;
         var rew = ChUI.Text(card.rectTransform, "Reward", fTitle, 40f, Color.white);
         ChUI.Place(rew.rectTransform, new Vector2(0f, -56f), new Vector2(780f, 54f));
-        rew.text = "<color=#8CE6FF>+" + ChUI.N(gems) + " <size=80%>DIAMONDS</size></color>    <color=#FFCC45>+" + ChUI.N(coins) + " <size=80%>COINS</size></color>";
+        rew.text = (gems > 0 ? "<color=#8CE6FF>+" + ChUI.N(gems) + " <size=80%>DIAMONDS</size></color>    " : "")   // door challenges: coins only
+                 + "<color=#FFCC45>+" + ChUI.N(coins) + " <size=80%>COINS</size></color>";
 
         float t0 = 0f; bool flew = false;
         const float inT = 0.45f, hold = 1.5f, outT = 0.3f;
@@ -325,8 +326,8 @@ public class ChallengeDeathUI : MonoBehaviour
             {
                 flew = true;
                 Burst(ribbon.rectTransform, accent);
-                Fly(rew.rectTransform, ChUI.Gem, gemPill, 6, gems, true, -140f);
-                Fly(rew.rectTransform, MenuIcons.Coin, coinPill, 8, coins, false, 140f);
+                if (gems > 0) Fly(rew.rectTransform, ChUI.Gem, gemPill, 6, gems, true, -140f);
+                Fly(rew.rectTransform, MenuIcons.Coin, coinPill, 8, coins, false, gems > 0 ? 140f : 0f);
             }
             yield return null;
         }

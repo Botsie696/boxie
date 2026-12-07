@@ -91,6 +91,7 @@ public static class AppOpenAds
         bool earned = deaths >= AdsConfig.AppOpenAfterDeaths || (AdsConfig.AppOpenAfterTutorialRelaunch && tutorialDone);
         double minutes = MinutesSinceLast();
         if (Ads.Removed) why = "ads removed";
+        else if (AdsConfig.FastTestPacingOff) { why = null; return true; }   // phone test builds: every cold start to the menu
         else if (stats == null) why = "no player stats yet";
         else if (stats.launches < 2) why = "first launch after install";
         else if (!earned) why = "not earned yet (" + deaths + "/" + AdsConfig.AppOpenAfterDeaths + " deaths, tutorial " + (tutorialDone ? "done" : "not done") + ")";
@@ -124,6 +125,6 @@ public static class AppOpenAds
 
     static void Log(string msg)
     {
-        if (Application.isEditor || Debug.isDebugBuild) Debug.Log("[Ads] app-open: " + msg);
+        if (Application.isEditor || Debug.isDebugBuild || AdsConfig.FastTestAds) Ads.Log("app-open: " + msg);
     }
 }

@@ -19,7 +19,11 @@ public class AudioCapture : MonoBehaviour
 
     public static void Begin(float seconds)
     {
-        var l = FindFirstObjectByType<AudioListener>();
+        // the listener that is actually hearing (a splash's own listener sits disabled once the game's camera has one)
+        AudioListener l = null;
+        foreach (var c in FindObjectsByType<AudioListener>(FindObjectsSortMode.None))
+            if (c.isActiveAndEnabled) { l = c; break; }
+        if (l == null) l = FindFirstObjectByType<AudioListener>();
         if (l == null) { Debug.LogWarning("[AudioCapture] no listener"); return; }
         active = l.GetComponent<AudioCapture>() ?? l.gameObject.AddComponent<AudioCapture>();
         active.rate = AudioSettings.outputSampleRate;

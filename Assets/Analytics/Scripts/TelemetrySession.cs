@@ -226,6 +226,13 @@ public class TelemetrySession : MonoBehaviour
         Telemetry.SetUserProperty("payer", Stats.purchases > 0 ? "yes" : "no");
     }
 
+    /// <summary>Minutes played in the steps the "players" report reads (level_first_clear minutes_bucket: how long it
+    /// took to get there). Few values on purpose, so GA4 keeps every row.</summary>
+    public static string MinutesBucket(double min) =>
+        min < 2 ? "0-2m" : min < 5 ? "2-5m" : min < 10 ? "5-10m" : min < 15 ? "10-15m" : min < 20 ? "15-20m" : min < 30 ? "20-30m" :
+        min < 45 ? "30-45m" : min < 60 ? "45-60m" : min < 90 ? "1-1.5h" : min < 120 ? "1.5-2h" : min < 180 ? "2-3h" :
+        min < 300 ? "3-5h" : min < 600 ? "5-10h" : min < 1200 ? "10-20h" : "20h+";
+
     static string PlaytimeBucket(double min) =>
         min < 5 ? "0-5m" : min < 15 ? "5-15m" : min < 30 ? "15-30m" : min < 60 ? "30-60m" : min < 120 ? "1-2h" :
         min < 300 ? "2-5h" : min < 600 ? "5-10h" : min < 1200 ? "10-20h" : min < 3000 ? "20-50h" : "50h+";

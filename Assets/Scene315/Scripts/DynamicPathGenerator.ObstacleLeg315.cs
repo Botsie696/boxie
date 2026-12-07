@@ -26,6 +26,8 @@ public partial class DynamicPathGenerator
     [Range(1, 6)] public int verticalObstacleEndlessEvery315 = 2;
     [Tooltip("Seconds of clear run after the last station of an obstacle leg that continues into a second one (chain): the chase camera turns over to the next leg in it, before the corner.")]
     [Range(0f, 3f)] public float chainPreTurnTail315 = 1.6f;
+    [Tooltip("The second leg of an obstacle chain is a random share of the first leg's length in this range (the user 2026-12-05: 40-60 %), with as many stations as fit in it - one at least, so a very short first leg can make it a little longer.")]
+    public Vector2 chainSecondShare315 = new Vector2(0.4f, 0.6f);
 
     [Header("3.15 Vertical obstacle leg spacing + edges")]
     [Tooltip("Station gaps on a climbing / diving obstacle leg x this (at least). 1 = as on a flat leg.")]
@@ -163,6 +165,36 @@ public partial class DynamicPathGenerator
         chainPreRolled315 = int.MinValue;
         if (Mathf.Abs(seg.direction.y) > 0.9f) obstacleChainNext = false;   // (never: a vertical leg is not pre-rolled)
         return true;
+    }
+
+    /// <summary>
+    /// 3.15 (TakeObstacleLeg, the second leg of a chain): a random chainSecondShare315 of the first leg's length, its
+    /// stations cut to what fits (RunwaySeconds311, as the level spec counts them; one at least). want / floor are the
+    /// length to try and the shortest the clear-track search may fall back to.
+    /// </summary>
+    void ChainSecondLength315(ref int want, ref int floor, float v, float half)
+    {
+        if (!Obstacle315 || chainSecondShare315.y <= 0f || allSegments.Count == 0) return;
+        Segment first = allSegments[allSegments.Count - 1];
+        if (first == null || first.portalRole != 3 || first.cubes.Count < 4) return;
+        float a = Mathf.Clamp01(Mathf.Min(chainSecondShare315.x, chainSecondShare315.y)), b = Mathf.Clamp01(Mathf.Max(chainSecondShare315.x, chainSecondShare315.y));
+        float share = Mathf.Lerp(a, b, (float)obstacleLegRng.NextDouble());
+        int target = Mathf.RoundToInt(first.cubes.Count * share), least = Mathf.RoundToInt(first.cubes.Count * a);
+        int one, before = runwayStationsNext;
+        if (L311 != null && TB)
+        {
+            float lead = Mathf.Max(obstacleLegLeadSeconds, half);
+            float tail = RunwayTail312(segmentSerial, Mathf.Max(obstacleLegTailSeconds, obstacleLegGlideOutSeconds + half));
+            int st = Mathf.Max(1, runwayStationsNext);
+            while (st > 1 && SecondsToCubes(RunwaySeconds311(st, lead, tail), v) > target) st--;
+            runwayStationsNext = st;
+            one = SecondsToCubes(RunwaySeconds311(1, lead, tail), v);
+        }
+        else one = SecondsToCubes(Mathf.Max(obstacleLegLeadSeconds, half) + obstacleLegTailSeconds + 0.6f, v);
+        want = Mathf.Max(target, one);
+        floor = Mathf.Min(want, Mathf.Max(least, one));
+        if (logObstacleLegs)
+            Debug.Log($"[ObstacleLeg315] chain leg {segmentSerial}: {want} cubes = {100f * want / first.cubes.Count:0}% of leg {first.serial} ({first.cubes.Count}; rolled {share * 100f:0}%), stations {before} -> {runwayStationsNext}");
     }
 
     /// <summary>The clear tail of a runway at this serial, raised to chainPreTurnTail315 when it continues into a chain (3.15).</summary>

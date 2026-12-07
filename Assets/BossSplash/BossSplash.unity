@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &171297391
+--- !u!1 &1862171865
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,8 +127,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 171297393}
-  - component: {fileID: 171297392}
+  - component: {fileID: 1862171867}
+  - component: {fileID: 1862171866}
   m_Layer: 0
   m_Name: BossSplash
   m_TagString: Untagged
@@ -136,13 +136,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &171297392
+--- !u!114 &1862171866
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 171297391}
+  m_GameObject: {fileID: 1862171865}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bbd3728c213dd6a4c9d5909f26eec835, type: 3}
@@ -209,18 +209,34 @@ MonoBehaviour:
   heroScale: 1.3
   totemTilt: 38
   totemSink: 0.32
-  wordHeight: 1.8
+  wordHeight: 2.7
   wordAt: {x: 0, y: 0.9, z: -6.4}
-  wordSpacing: 40
+  wordSpacing: 8
   volume: 0.6
-  ambientSnakes: 9
---- !u!4 &171297393
+  ambientSnakes: 0
+  wordColors:
+  - {r: 0.24705882, g: 0.8392157, b: 1, a: 1}
+  - {r: 1, g: 0.78431374, b: 0.2, a: 1}
+  - {r: 1, g: 0.3529412, b: 0.6509804, a: 1}
+  - {r: 0.43137255, g: 0.9098039, b: 0.29803923, a: 1}
+  - {r: 1, g: 0.5411765, b: 0.22745098, a: 1}
+  wordTopLight: 0.2
+  wordShadow: {r: 0.07, g: 0.03, b: 0.16, a: 0.9}
+  wordOutline: 0
+  wordBold: 0.12
+  wordBob: 0.04
+  hearts: 3
+  heartColor: {r: 1, g: 0.4745098, b: 0.72156864, a: 1}
+  heartIris: 1
+  irisRim: {r: 1, g: 0.7137255, b: 0.85490197, a: 1}
+  sparkleCount: 16
+--- !u!4 &1862171867
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 171297391}
+  m_GameObject: {fileID: 1862171865}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -233,4 +249,4 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 171297393}
+  - {fileID: 1862171867}

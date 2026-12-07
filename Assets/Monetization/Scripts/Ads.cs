@@ -40,9 +40,21 @@ public static class Ads
     static float lastInterstitialAt = -9999f, lastRewardedAt = -9999f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() { backend = null; IsShowing = false; lastInterstitialAt = lastRewardedAt = -9999f; }
+    static void ResetStatics() { backend = null; IsShowing = false; lastInterstitialAt = lastRewardedAt = -9999f; AppOpenShownThisSession = false; }
+
+    /// <summary>The app-open ad showed in this app process (lifts the session-start interstitial block).</summary>
+    public static bool AppOpenShownThisSession { get; private set; }
 
     static long Now => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
+    /// <summary>An [Ads] line. Release phone builds drop Debug.Log (BuildLogGate), so while FastTestAds it is also printed
+    /// straight to stdout: it shows in the Xcode console (filter "[Ads]") / logcat.</summary>
+    public static void Log(string msg)
+    {
+        msg = "[Ads] " + msg;
+        Debug.Log(msg);
+        if (AdsConfig.FastTestAds && !Debug.isDebugBuild) Console.WriteLine(msg);
+    }
 
     /// <summary>Interstitials ever shown on this install (the Remove Ads prompt waits for a few).</summary>
     public static int InterstitialsTotal => PlayerPrefs.GetInt(InterTotalKey, 0);
@@ -70,7 +82,7 @@ public static class Ads
         if (Removed == removed) return;
         PlayerPrefs.SetInt(RemovedKey, removed ? 1 : 0);
         PlayerPrefs.Save();
-        Debug.Log("[Ads] Remove Ads = " + removed);
+        Ads.Log("Remove Ads = " + removed);
         RemovedChanged?.Invoke();
     }
 
@@ -97,7 +109,8 @@ public static class Ads
         if (backend == null) backend = new DebugAdsBackend();
         backend.Init();
         Store.Init();
-        Debug.Log("[Ads] backend " + BackendName + (Removed ? " (ads removed)" : ""));
+        Log("backend " + BackendName + (Removed ? " (ads removed - no interstitial / app-open; rewarded still on)" : "")
+            + (AdsConfig.FastTestAds ? " - FAST TEST ADS (Google test units, " + (AdsConfig.TestAdsRealPacing ? "store pacing" : "no pacing") + ")" : ""));
     }
 
     // ---- rewarded: the player asked for it, so it ignores Remove Ads and pacing ----
@@ -108,7 +121,7 @@ public static class Ads
         Init();
         if (!RewardedReady)
         {
-            Debug.Log("[Ads] rewarded '" + placement + "' not ready");
+            Ads.Log("rewarded '" + placement + "' not ready");
             Telemetry.Event("ad_rewarded", ("placement", placement), ("result", "not_ready"), ("backend", BackendName));
             done?.Invoke(false);
             return;
@@ -123,7 +136,7 @@ public static class Ads
             Mute(false);
             lastRewardedAt = Time.realtimeSinceStartup;
             PlayerPrefs.SetString(LastRewardedKey, Now.ToString());
-            Debug.Log("[Ads] rewarded '" + placement + "' " + (earned ? "EARNED" : "closed early"));
+            Ads.Log("rewarded '" + placement + "' " + (earned ? "EARNED" : "closed early"));
             if (earned && TelemetrySession.Stats != null) TelemetrySession.Stats.adsRewardedWatched++;
             Telemetry.Event("ad_rewarded", ("placement", placement), ("result", earned ? "earned" : "skipped"),
                 ("seconds", Math.Round(Time.realtimeSinceStartup - shownAt, 1)), ("backend", BackendName),
@@ -171,11 +184,13 @@ public static class Ads
         int sinceRewarded = Math.Min(SinceUnix(lastRew), (int)Math.Min(int.MaxValue, Time.realtimeSinceStartup - lastRewardedAt));
         int every = day0 ? AdsConfig.InterstitialDay0EveryRuns : AdsConfig.InterstitialEveryRuns;
         float gap = day0 ? AdsConfig.InterstitialDay0MinSeconds : AdsConfig.InterstitialMinSeconds;
-        bool paced = !DebugPacingOff;
+        bool paced = !DebugPacingOff && !AdsConfig.FastTestPacingOff;
         if (Removed) why = "ads removed";
         else if (IsShowing) why = "an ad is showing";
         else if (!AdsConfig.InterstitialOn) why = "interstitials off (remote)";
-        else if (paced && !TutorialManager.Completed) why = "tutorial not done";
+        else if (!DebugPacingOff && !TutorialManager.Completed) why = "tutorial not done";
+        else if (paced && !AppOpenShownThisSession && Time.realtimeSinceStartup < AdsConfig.InterstitialSessionGraceMinutes * 60f)
+            why = "session start: the first ad of a session is the quick app-open one, not an interstitial";
         else if (paced && runs < AdsConfig.InterstitialFirstAfterRuns) why = "honeymoon: only " + runs + " runs so far";
         else if (paced && minutes < AdsConfig.InterstitialFirstAfterMinutes) why = "honeymoon: only " + minutes.ToString("0.0") + " min played";
         else if (paced && last > 0 && runs - PlayerPrefs.GetInt(RunsAtLastKey, 0) < every) why = "too few runs since the last (" + every + " needed)";
@@ -193,7 +208,7 @@ public static class Ads
     {
         if (!InterstitialAllowed(out string why))
         {
-            Debug.Log("[Ads] interstitial '" + placement + "' skipped: " + why);
+            Ads.Log("interstitial '" + placement + "' skipped: " + why);
             Telemetry.Breadcrumb("interstitial " + placement + " skipped: " + why);
             closed?.Invoke();
             return false;
@@ -249,6 +264,7 @@ public static class Ads
             Mute(false);
             lastInterstitialAt = Time.realtimeSinceStartup;   // counts as the last forced ad: no interstitial straight after it
             PlayerPrefs.SetString(LastAppOpenKey, Now.ToString());
+            AppOpenShownThisSession = true;
             Telemetry.Breadcrumb("app-open " + placement + " closed after " + Math.Round(Time.realtimeSinceStartup - shownAt, 1) + " s");
             closed?.Invoke();
         });

@@ -71,6 +71,10 @@ public class TurnFaceArrows : MonoBehaviour
     /// tutorial guide (lessons and level 1); 0 = off, 1 = full.
     /// </summary>
     [System.NonSerialized] public float flowAmount;
+    /// <summary>3.15 lessons (Tut313Buddy, user 2026-12-06): no set at the corner end of the runner's leg - enlarged and
+    /// all lit (flowing or holding) it read as one big arrow beside the leg. The set on the next leg (the chevrons
+    /// continuing round the corner) stays. False everywhere else: drawn as before.</summary>
+    [System.NonSerialized] public bool tutorialNoCornerSet;
     /// <summary>How enhanced the next corner is right now (0..1).</summary>
     public float TutorialEnhance { get; private set; }
     static readonly TutorialChevronBoost DefaultBoost = new TutorialChevronBoost();
@@ -148,6 +152,7 @@ public class TurnFaceArrows : MonoBehaviour
             h.enh = ci == 0 ? enhNext : 0f;   // TUTORIAL ADDITION: only the next corner (0 outside the tutorial)
             h.placed = false;
             if (tutorialMode && tutorialCurrentOnly && ci > 0) { h.go.SetActive(false); continue; }
+            if (tutorialNoCornerSet && !h.next) { h.go.SetActive(false); continue; }
             if (corners == null || ci >= corners.Count || !Place(h, corners[ci], cs)) { h.go.SetActive(false); continue; }
             h.placed = true;
             if (flowAmount > 0.001f) Flow(h, cs);

@@ -240,7 +240,8 @@ Shader "PixelCheckpoint/FlatFaceBlockPixel"
             // iOS: this pass holds every level's leg design in one fragment. The default Metal path (FXC + HLSLcc)
             // timed out on it in the iOS build (Compiler timed out, 0x80000008), so the device got no leg shader and
             // drew no legs. DXC compiles it for Metal; DX11 in the editor is unaffected.
-            #pragma use_dxc metal
+            // Vulkan (Android) too: its default compiler took ~260 s per variant (2026-12-05). GLES3 stays on HLSLcc.
+            #pragma use_dxc metal vulkan
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             // ChasmFog's backdrop colour and fog layers (all zero / off when the scene has no ChasmFog).

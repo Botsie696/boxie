@@ -29,6 +29,12 @@ using UnityEngine.UI;
 /// screen-size texture that a top overlay canvas shows - so the menu can render underneath and show through the iris.
 /// This object (and all of it) survives the scene switch and destroys itself when the iris is fully open.
 /// Tools > Boss Splash: Build Scene (scene + build list + launch screen), Play Splash, Tune Mode (editor: loops, no menu).
+///
+/// The cute pass (12-05, same timing): candy blocks (rounded bevel, a gloss dot, a jelly wobble as they land), GAMES in
+/// the menu's Sniglet (like MORE WORLDS SOON) with one colour per letter, dropping in and bobbing; three hearts float up
+/// as the Totem pops out; the iris opens as a heart. Lighter too: settled blocks cost nothing per frame, blocks and glows
+/// are GPU-instanced, no ambient board snakes. The classic version: SceneBackups/BossSplash_Classic_2026-12-05
+/// (Tools > Boss Splash > Versions).
 /// </summary>
 [DisallowMultipleComponent]
 [DefaultExecutionOrder(-500)]
@@ -104,11 +110,35 @@ public class BossSplash : MonoBehaviour
     [Tooltip("The big Totem's centre height, as a share of its size (lower = deeper in the pit).")]
     public float totemSink = 0.32f;
     [Tooltip("GAMES: cap height (world units), centre (rig-local).")]
-    public float wordHeight = 1.8f;
+    public float wordHeight = 2.7f;
     public Vector3 wordAt = new Vector3(0f, 0.9f, -6.4f);
-    public float wordSpacing = 40f;
+    public float wordSpacing = 8f;
     [Range(0f, 1f)] public float volume = 0.6f;
-    [Range(0, 16)] public int ambientSnakes = 9;
+    [Range(0, 16)] public int ambientSnakes = 0;
+
+    [Header("Cute")]
+    [Tooltip("GAMES, one colour per letter (each top lightens a little, like candy).")]
+    public Color[] wordColors = { Hex(0x3FD6FF), Hex(0xFFC833), Hex(0xFF5AA6), Hex(0x6EE84C), Hex(0xFF8A3A) };
+    [Range(0f, 0.6f)] public float wordTopLight = 0.2f;
+    [Tooltip("The drop shadow under GAMES (like the menu's titles).")]
+    public Color wordShadow = new Color(0.07f, 0.03f, 0.16f, 0.9f);
+    [Range(0f, 0.3f)] public float wordOutline = 0.0f;
+    [Range(0f, 0.4f)] public float wordBold = 0.12f;
+    [Tooltip("Letters bob gently once they have landed (share of the cap height).")]
+    [Range(0f, 0.1f)] public float wordBob = 0.04f;
+    [Range(0, 5)] public int hearts = 3;
+    public Color heartColor = Hex(0xFF79B8);
+    [Tooltip("The iris opens as a heart (off = a circle).")]
+    public bool heartIris = true;
+    public Color irisRim = Hex(0xFFB6DA);
+    [Range(0, 32)] public int sparkleCount = 16;
+
+    [Header("Hand-off (music + first run)")]
+    [Tooltip("A closing note sounds this long after the iris starts to open, and the music's first beat is scheduled on the same sample (GameAudio): the splash lands on the song instead of the song starting somewhere under it.")]
+    [Range(0.25f, 0.8f)] public float landDelay = 0.30f;
+    [Tooltip("The closing note's marimba notes (A4 = 0, B4 = 1, D5 = 2, E5 = 3, F#5 = 4, A5 = 5 ... A6 = 10). B4 + F#5: the theme intro opens on B minor.")]
+    public int[] landNotes = { 1, 4 };
+    [Range(0f, 1f)] public float landVolume = 0.55f;
 
     // ------------------------------------------------------------------ the choreography (grid cells)
 
@@ -141,6 +171,15 @@ public class BossSplash : MonoBehaviour
         public MeshRenderer r;
         public float tSpawn;
         public Vector3 at;
+        public bool settled;   // landed, wobble and flash over: nothing to update until the show is rewound
+    }
+
+    class Heart
+    {
+        public Transform t;
+        public MeshRenderer r;
+        public Vector3 from;
+        public float t0, size, rise, phase;
     }
 
     class Actor
@@ -218,6 +257,8 @@ public class BossSplash : MonoBehaviour
     static readonly int RadiusId = Shader.PropertyToID("_Radius");
     static readonly int ZoomId = Shader.PropertyToID("_Zoom");
     static readonly int AspectId = Shader.PropertyToID("_Aspect");
+    const float JellyTime = 0.3f;   // a block's wobble after it lands
+    const float HeartLife = 0.95f;
 
     Transform rig;
     Camera cam, clearCam;
@@ -225,7 +266,7 @@ public class BossSplash : MonoBehaviour
     int rtW, rtH;
     bool customSize;
     RawImage screen;
-    Material blockMat, groundMat, ribbonMat, discMat, ringMat, starMat, lineMat, irisMat;
+    Material blockMat, groundMat, ribbonMat, discMat, ringMat, starMat, heartMat, irisMat, wordMat;
     readonly List<Material> owned = new List<Material>();
     MaterialPropertyBlock mpb;
     Mesh cubeMesh, quadMesh;
@@ -239,6 +280,7 @@ public class BossSplash : MonoBehaviour
     readonly List<Bit> bits = new List<Bit>();
     readonly List<Sparkle> sparkles = new List<Sparkle>();
     readonly List<Wanderer> wanderers = new List<Wanderer>();
+    readonly List<Heart> heartList = new List<Heart>();
     readonly List<Note> notes = new List<Note>();
     readonly List<GameObject> warm = new List<GameObject>();
     readonly Vector4[] pools = new Vector4[5];
@@ -250,8 +292,7 @@ public class BossSplash : MonoBehaviour
     Vector3[] wordBase;
     Color32[] wordCols;
     float wordHalfW;
-    Transform[] wordLines;
-    MeshRenderer[] wordLineR;
+    bool wordStill;   // every letter landed and the bob off: the glyph mesh is left alone
     MeshRenderer wordGlowR;
 
     Vector3 holeCentre;
@@ -266,6 +307,13 @@ public class BossSplash : MonoBehaviour
     AsyncOperation op;
     bool activated, menuLoaded, tune, broken;
     int menuFrame;
+    // 2026-12-06 (phone: "splash to menu stutters or gets stuck for like a second"): the menu's first frames are its heavy
+    // ones (activation leftovers, first-use shaders, first canvas builds). The held logo covers them; the iris opens once
+    // the menu runs calm frames (SettleFrames under SettleDt), or after SettleMax at most, so it never opens on a hitch.
+    const int SettleFrames = 3;
+    const float SettleDt = 1f / 30f, SettleMax = 0.9f;
+    int calmFrames;
+    float menuAt;
     float revealK;
     ThreadPriority oldPriority;
     System.Random rng;
@@ -284,6 +332,9 @@ public class BossSplash : MonoBehaviour
         transform.SetParent(null);
         DontDestroyOnLoad(gameObject);
         SplashGate.Holding = true;
+        SplashGate.IntoGame = false;
+        SplashGate.HasFocus = false;
+        SplashGate.LandDsp = 0;
         wokeAt = Time.realtimeSinceStartup;
         Application.targetFrameRate = 60;
         Time.timeScale = 1f;   // the saved TimeManager says 0 (the menu always set 1); hair, cloth and ribbons run on scaled time
@@ -318,6 +369,7 @@ public class BossSplash : MonoBehaviour
         // game, and after "YOU'RE READY!" level 1 carries on (Tut313Buddy.firstRunToMenu off). Everyone else: the journey menu.
         if (FirstRunToGame)
         {
+            SplashGate.IntoGame = true;   // SplashMatchCut: the game opens on a close-up of the runner where the Totem's eye was
             op = GameLaunchRequest.LoadGame(1, broken);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             Debug.Log("[BossSplash] first run: straight into level 1 (tutorial), the menu comes after it");
@@ -339,6 +391,8 @@ public class BossSplash : MonoBehaviour
         if (broken) { Destroy(gameObject); return; }
         menuLoaded = true;
         menuFrame = Time.frameCount;
+        menuAt = Time.realtimeSinceStartup;
+        calmFrames = 0;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         Debug.Log("[BossSplash] menu " + s.name + " in at " + Since.ToString("0.00") + " s (show T " + T.ToString("0.00") + ")");
 #endif
@@ -388,11 +442,17 @@ public class BossSplash : MonoBehaviour
             {
                 if (!activated && op != null && op.progress >= 0.9f) { op.allowSceneActivation = true; activated = true; }
                 // an app-open ad (if this launch earned one) shows over the held last frame; the iris opens once it is closed
-                if (menuLoaded && Time.frameCount >= menuFrame + 2 && T >= holdAt + minHold && !AppOpenAds.HoldsSplash()) BeginReveal();
+                if (menuLoaded && Time.frameCount > menuFrame + 1)
+                    calmFrames = Time.unscaledDeltaTime <= SettleDt ? calmFrames + 1 : 0;
+                bool settled = calmFrames >= SettleFrames || (menuLoaded && Time.realtimeSinceStartup - menuAt >= SettleMax);
+                // 12-07: a new player's first game also waits for FirstSightWarmup (the tutorial's shaders compiled under the logo)
+                if (menuLoaded && Time.frameCount >= menuFrame + 2 && settled && T >= holdAt + minHold && !AppOpenAds.HoldsSplash()
+                    && !FirstSightWarmup.Busy) BeginReveal();
             }
         }
 
         Animate(T, dt);
+        if (phase == Phase.Hold && !tune) PublishFocus();   // the game (loading under the logo) frames its runner on the eye
         if (phase == Phase.Reveal) UpdateReveal(dt);
     }
 
@@ -429,10 +489,76 @@ public class BossSplash : MonoBehaviour
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         Debug.Log("[BossSplash] reveal at " + Since.ToString("0.00") + " s (show T " + T.ToString("0.00") + ")");
 #endif
+        PublishFocus();
+        irisMat.SetVector(CenterId, new Vector4(SplashGate.Focus.x, SplashGate.Focus.y, 0f, 0f));
+        // The closing note, and the music's first beat on the very same sample (GameAudio reads LandDsp)
+        SplashGate.LandDsp = AudioSettings.dspTime + Mathf.Max(0.25f, landDelay);
+        PlayLanding(SplashGate.LandDsp);
+    }
+
+    // Where the iris opens (the Totem's eye, viewport 0..1) and how tall the Totem stands on screen (share of the height).
+    void PublishFocus()
+    {
         Actor totem = actors[1];
         Vector3 eye = totem.visual.TransformPoint(new Vector3(0f, 0f, 0.56f));
         Vector3 vp = cam.WorldToViewportPoint(eye);
-        irisMat.SetVector(CenterId, new Vector4(Mathf.Clamp01(vp.x), Mathf.Clamp01(vp.y), 0f, 0f));
+        SplashGate.Focus = new Vector2(Mathf.Clamp01(vp.x), Mathf.Clamp01(vp.y));
+        SplashGate.FocusHeight = ScreenHeightOf(totem.visual, ref totemRends, cam);
+        SplashGate.HasFocus = true;
+    }
+
+    Renderer[] totemRends;
+
+    /// <summary>The on-screen height (share of the screen height) of the meshes under `root`, as `c` draws them. Also used
+    /// by SplashMatchCut for the runner, so both sides measure the same way.</summary>
+    public static float ScreenHeightOf(Transform root, ref Renderer[] cache, Camera c)
+    {
+        if (root == null || c == null) return 0f;
+        if (cache == null) cache = root.GetComponentsInChildren<Renderer>(true);
+        bool any = false;
+        Bounds b = default;
+        foreach (Renderer r in cache)
+        {
+            if (r == null || !r.enabled || !r.gameObject.activeInHierarchy || !(r is MeshRenderer || r is SkinnedMeshRenderer)) continue;
+            if (!any) { b = r.bounds; any = true; }
+            else b.Encapsulate(r.bounds);
+        }
+        if (!any) return 0f;
+        float lo = float.MaxValue, hi = float.MinValue;
+        for (int i = 0; i < 8; i++)
+        {
+            Vector3 p = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f));
+            float y = c.WorldToViewportPoint(p).y;
+            lo = Mathf.Min(lo, y);
+            hi = Mathf.Max(hi, y);
+        }
+        return Mathf.Max(0f, hi - lo);
+    }
+
+    // The closing note on its own object: the splash is gone 0.4 s after the iris starts, the note rings on past that.
+    void PlayLanding(double dsp)
+    {
+        if (!sfxOn || landNotes == null || marimba == null || landVolume <= 0f) return;
+        GameObject go = null;
+        float longest = 0f;
+        foreach (int n in landNotes)
+        {
+            if (n < 0 || n >= marimba.Length || marimba[n] == null) continue;
+            if (go == null)
+            {
+                go = new GameObject("BossSplash Landing");
+                DontDestroyOnLoad(go);
+            }
+            var src = go.AddComponent<AudioSource>();
+            src.playOnAwake = false;
+            src.spatialBlend = 0f;
+            src.priority = 32;
+            src.clip = marimba[n];
+            src.volume = Mathf.Clamp01(landVolume * volume * sfxVolume);
+            src.PlayScheduled(dsp);
+            longest = Mathf.Max(longest, marimba[n].length);
+        }
+        if (go != null) Destroy(go, (float)(dsp - AudioSettings.dspTime) + longest + 0.25f);
     }
 
     void UpdateReveal(float dt)
@@ -448,7 +574,9 @@ public class BossSplash : MonoBehaviour
             maxR = Mathf.Max(maxR, new Vector2((corner.x - c.x) * aspect, corner.y - c.y).magnitude);
         }
         float k = revealK;
-        irisMat.SetFloat(RadiusId, (maxR + 0.06f) * Mathf.Pow(k, 1.9f));   // a pupil first, then it rushes open
+        // a heart's narrowest reach from its centre is ~0.71 of its "radius" (half height): grow it that much more
+        float cover = heartIris ? 1.45f : 1f;
+        irisMat.SetFloat(RadiusId, (maxR + 0.06f) * cover * Mathf.Pow(k, 1.9f));   // a pupil first, then it rushes open
         irisMat.SetFloat(ZoomId, 1f + 0.45f * k * k);
         if (revealK >= 1f)
         {
@@ -529,6 +657,7 @@ public class BossSplash : MonoBehaviour
         BuildBits();
         BuildWord();
         BuildSparkles();
+        BuildHearts();
         BuildWanderers();
         BuildAudio();
         BuildWarmup();
@@ -542,7 +671,7 @@ public class BossSplash : MonoBehaviour
 
     Material GlowMat(int shape, string name)
     {
-        var m = Own(new Material(glowShader) { name = "BossSplash " + name });
+        var m = Own(new Material(glowShader) { name = "BossSplash " + name, enableInstancing = true });
         m.SetFloat("_Shape", shape);
         return m;
     }
@@ -553,7 +682,8 @@ public class BossSplash : MonoBehaviour
         if (groundShader == null) groundShader = Shader.Find("BossSplash/Ground");
         if (glowShader == null) glowShader = Shader.Find("BossSplash/Glow");
         if (irisShader == null) irisShader = Shader.Find("BossSplash/Iris");
-        blockMat = Own(new Material(blockShader) { name = "BossSplash Block" });
+        // instanced: every block and confetti cube (all one mesh, colour per block) draws in a handful of calls
+        blockMat = Own(new Material(blockShader) { name = "BossSplash Block", enableInstancing = true });
         blockMat.SetColor("_Shade", shadeTint);
         groundMat = Own(new Material(groundShader) { name = "BossSplash Ground" });
         groundMat.SetColor("_Near", boardNear);
@@ -566,9 +696,10 @@ public class BossSplash : MonoBehaviour
         ringMat = GlowMat(1, "Ring");
         ribbonMat = GlowMat(2, "Ribbon");
         starMat = GlowMat(3, "Star");
-        lineMat = GlowMat(4, "Line");
+        heartMat = GlowMat(5, "Heart");
         irisMat = Own(new Material(irisShader) { name = "BossSplash Iris" });
-        irisMat.SetColor("_RimColor", rimColor);
+        irisMat.SetColor("_RimColor", irisRim);
+        irisMat.SetFloat("_Shape", heartIris ? 1f : 0f);
         irisMat.SetColor("_MistTop", mist);
         irisMat.SetFloat(RadiusId, 0f);
         irisMat.SetFloat(ZoomId, 1f);
@@ -875,12 +1006,26 @@ public class BossSplash : MonoBehaviour
         word = wg.AddComponent<TextMeshPro>();
         wordT = word.transform;
         word.font = font;
+        // the menu's chunky Sniglet with a soft drop shadow (OUTLINE_ON + UNDERLAY_ON together: the variant TMP's own
+        // Resources drop-shadow materials ship, so it is never stripped from a build)
+        wordMat = Own(new Material(font.material) { name = "BossSplash GAMES" });
+        wordMat.EnableKeyword("OUTLINE_ON");
+        wordMat.EnableKeyword("UNDERLAY_ON");
+        wordMat.SetFloat("_FaceDilate", wordBold);
+        wordMat.SetFloat("_OutlineWidth", wordOutline);
+        wordMat.SetColor("_OutlineColor", new Color(1f, 0.97f, 0.92f, 1f));
+        wordMat.SetColor("_UnderlayColor", wordShadow);
+        wordMat.SetFloat("_UnderlayOffsetX", 0.15f);
+        wordMat.SetFloat("_UnderlayOffsetY", -0.75f);
+        wordMat.SetFloat("_UnderlayDilate", wordBold);
+        wordMat.SetFloat("_UnderlaySoftness", 0.12f);
+        word.fontSharedMaterial = wordMat;
         word.text = "GAMES";
         word.fontSize = 10f;
         word.characterSpacing = wordSpacing;
         word.alignment = TextAlignmentOptions.Center;
         word.textWrappingMode = TextWrappingModes.NoWrap;
-        word.color = wordColor;
+        word.color = Color.white;
         word.rectTransform.sizeDelta = new Vector2(60f, 10f);
         word.ForceMeshUpdate();
         float capH = Mathf.Max(0.01f, word.textBounds.size.y);
@@ -890,27 +1035,33 @@ public class BossSplash : MonoBehaviour
         wordT.localPosition = wordAt;
         wordT.localRotation = Quaternion.Euler(pitch, 0f, 0f);   // faces the camera
 
-        // a soft gold glow behind it and a line either side that draws outward
+        // a soft glow behind it
         GameObject glow = Quad("Glow", discMat, wordT, out wordGlowR);
         glow.transform.localPosition = new Vector3(0f, 0f, 0.05f);
-        glow.transform.localScale = new Vector3(wordHalfW * 3.2f, wordHeight * 3.2f, 1f);
-        wordLines = new Transform[2];
-        wordLineR = new MeshRenderer[2];
-        for (int i = 0; i < 2; i++)
-        {
-            GameObject l = Quad("Line", lineMat, wordT, out wordLineR[i]);
-            wordLines[i] = l.transform;
-        }
+        glow.transform.localScale = new Vector3(wordHalfW * 3.0f, wordHeight * 3.0f, 1f);
 
-        // cache the glyphs for the pop-in
+        // cache the glyphs for the pop-in; each letter its own candy colour, its top a little lighter
         TMP_MeshInfo mi = word.textInfo.meshInfo[0];
         wordBase = (Vector3[])mi.vertices.Clone();
         wordCols = (Color32[])mi.colors32.Clone();
+        TMP_TextInfo info = word.textInfo;
+        for (int c = 0, n = 0; c < info.characterCount; c++)
+        {
+            TMP_CharacterInfo ch = info.characterInfo[c];
+            if (!ch.isVisible) continue;
+            Color col = wordColors != null && wordColors.Length > 0 ? wordColors[n++ % wordColors.Length] : wordColor;
+            Color32 bottom = col, top = Color.Lerp(col, Color.white, wordTopLight);
+            int vi = ch.vertexIndex;   // TMP quads: 0 bottom-left, 1 top-left, 2 top-right, 3 bottom-right
+            wordCols[vi] = bottom;
+            wordCols[vi + 1] = top;
+            wordCols[vi + 2] = top;
+            wordCols[vi + 3] = bottom;
+        }
     }
 
     void BuildSparkles()
     {
-        for (int i = 0; i < 26; i++)
+        for (int i = 0; i < sparkleCount; i++)
         {
             GameObject go = Quad("Sparkle", starMat, rig, out MeshRenderer r);
             go.transform.localPosition = new Vector3(Rand(-12.8f, 12.8f), Rand(0.9f, 3.8f), Rand(-3.8f, 4.6f));
@@ -928,6 +1079,29 @@ public class BossSplash : MonoBehaviour
     }
 
     float Rand(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+
+    // a few hearts float up from the Totem as it pops out of the O (left, right, middle)
+    static readonly float[] HeartX = { -1.7f, 1.85f, 0.15f, -0.9f, 1.0f };
+    static readonly float[] HeartSize = { 1.9f, 1.6f, 1.3f, 1.1f, 1.1f };
+
+    void BuildHearts()
+    {
+        for (int i = 0; i < hearts; i++)
+        {
+            GameObject go = Quad("Heart", heartMat, rig, out MeshRenderer r);
+            r.enabled = false;
+            heartList.Add(new Heart
+            {
+                t = go.transform,
+                r = r,
+                from = holeCentre + new Vector3(HeartX[i], totemScale * (totemSink + 0.7f), 0.8f),
+                t0 = popT0 + 0.1f + 0.09f * i,
+                size = HeartSize[i],
+                rise = 4.2f + 0.6f * i,
+                phase = i * 2.1f,
+            });
+        }
+    }
 
     // little light-snakes wandering the far board, turning at right angles (the snake game, out in the dark)
     void BuildWanderers()
@@ -996,7 +1170,7 @@ public class BossSplash : MonoBehaviour
     // the first frames draw one of everything out of sight (under the board), so no shader is compiled mid-show
     void BuildWarmup()
     {
-        foreach (Material m in new[] { discMat, ringMat, ribbonMat, starMat, lineMat })
+        foreach (Material m in new[] { discMat, ringMat, ribbonMat, starMat, heartMat })
         {
             GameObject q = Quad("Warm", m, rig, out _);
             q.transform.localPosition = new Vector3(0f, -2f, 0f);
@@ -1044,6 +1218,7 @@ public class BossSplash : MonoBehaviour
         AnimateBits(t);
         AnimateWord(t);
         AnimateSparkles(t);
+        AnimateHearts(t);
         AnimateWanderers(warming ? 0f : dt);
         PlayNotes();
     }
@@ -1183,12 +1358,34 @@ public class BossSplash : MonoBehaviour
             float k = (t - c.tSpawn) / riseTime;
             bool on = !warming && k > 0f;
             if (c.r.enabled != on) c.r.enabled = on;
-            if (!on) continue;
-            float e = k >= 1f ? 1f : EaseOutBack(k, 2.2f);
-            c.t.localPosition = new Vector3(c.at.x, Mathf.LerpUnclamped(-0.7f, 0.5f, e), c.at.z);
-            c.t.localScale = Vector3.one * Mathf.LerpUnclamped(0.55f, 1f, e);
+            if (!on) { c.settled = false; continue; }
             float flash = Mathf.Clamp01(1f - k) * 0.8f;
             if (t > a.tStroke1) flash = Mathf.Max(flash, 0.42f * Mathf.Exp(-(t - a.tStroke1) * 9f));   // the letter is done
+            float landed = t - c.tSpawn - riseTime;
+            bool still = landed >= JellyTime && flash < 0.004f;
+            if (still && c.settled) continue;   // at rest: no transform or property-block work at all
+            c.settled = still;
+            if (still) flash = 0f;
+
+            float e = k >= 1f ? 1f : EaseOutBack(k, 2.2f);
+            float s = Mathf.LerpUnclamped(0.55f, 1f, e), sy = s, sxz = s, y;
+            if (k < 1f)
+            {
+                float st = 0.22f * Mathf.Sin(k * Mathf.PI);   // stretched as it shoots up
+                sy *= 1f + st;
+                sxz *= 1f - 0.4f * st;
+                y = Mathf.LerpUnclamped(-0.7f, 0.5f, e);
+            }
+            else
+            {
+                // a jelly wobble as it lands, squashing onto the board
+                float q = still ? 0f : 0.17f * Mathf.Exp(-landed * 15f) * Mathf.Cos(landed * 34f) * (1f - landed / JellyTime);
+                sy = 1f - q;
+                sxz = 1f + 0.5f * q;
+                y = 0.5f * sy;
+            }
+            c.t.localPosition = new Vector3(c.at.x, y, c.at.z);
+            c.t.localScale = new Vector3(sxz, sy, sxz);
             mpb.Clear();
             mpb.SetColor(ColorId, a.color);
             mpb.SetFloat(FlashId, flash);
@@ -1262,19 +1459,51 @@ public class BossSplash : MonoBehaviour
         if (info == null || info.meshInfo.Length == 0) return;
         TMP_MeshInfo mi = info.meshInfo[0];
         if (mi.vertices == null || mi.vertices.Length < wordBase.Length) return;
+
+        // nothing moves (all landed, no bob): leave the mesh alone
+        float allIn = wordStart + Mathf.Max(0, info.characterCount - 1) * wordStagger + wordPop;
+        bool still = wordBob <= 0f && t >= allIn;
+        if (still && wordStill) return;
+        wordStill = still;
+
+        const float Land = 0.42f;   // share of the pop spent falling
+        float H = wordHeight;
         for (int c = 0; c < info.characterCount; c++)
         {
             TMP_CharacterInfo ch = info.characterInfo[c];
             if (!ch.isVisible) continue;
             float k = Mathf.Clamp01((t - wordStart - c * wordStagger) / wordPop);
-            float e = EaseOutBack(k, 2.6f);
-            byte alpha = (byte)(255f * Mathf.Clamp01(k * 2.5f));
+            // each letter drops in from above (stretching as it falls), plops down with a squash, wobbles and settles
+            float yOff, sx, sy;
+            if (k < Land)
+            {
+                float u = k / Land;
+                yOff = (1f - u * u) * 0.85f * H;
+                sy = 1f + 0.2f * u;
+                sx = 1f - 0.1f * u;
+            }
+            else
+            {
+                float v = (k - Land) / (1f - Land);
+                float q = 0.3f * Mathf.Exp(-v * 3.5f) * Mathf.Cos(v * Mathf.PI * 3f) * (1f - v);
+                yOff = 0f;
+                sy = 1f - q;
+                sx = 1f + 0.55f * q;
+            }
+            float grow = Mathf.Lerp(0.35f, 1f, Smooth01(k / 0.3f));
+            sx *= grow;
+            sy *= grow;
+            // then a gentle wave through the word
+            float bobIn = Smooth01((t - wordStart - c * wordStagger - wordPop) / 0.3f);
+            yOff += wordBob * H * bobIn * Mathf.Sin((t - wordStart) * 5.2f - c * 0.95f);
+
+            byte alpha = (byte)(255f * Mathf.Clamp01(k * 4f));
             int vi = ch.vertexIndex;
-            Vector3 mid = (wordBase[vi] + wordBase[vi + 2]) * 0.5f;
+            Vector3 foot = (wordBase[vi] + wordBase[vi + 3]) * 0.5f;   // squash from the baseline
             for (int j = 0; j < 4; j++)
             {
-                Vector3 p = wordBase[vi + j];
-                mi.vertices[vi + j] = mid + (p - mid) * Mathf.LerpUnclamped(0.2f, 1f, e) + new Vector3(0f, (1f - e) * -0.45f * wordHeight, 0f);
+                Vector3 p = wordBase[vi + j] - foot;
+                mi.vertices[vi + j] = foot + new Vector3(p.x * sx, p.y * sy + yOff, p.z);
                 Color32 col = wordCols[vi + j];
                 col.a = alpha;
                 mi.colors32[vi + j] = col;
@@ -1282,25 +1511,12 @@ public class BossSplash : MonoBehaviour
         }
         word.UpdateVertexData(TMP_VertexDataUpdateFlags.Vertices | TMP_VertexDataUpdateFlags.Colors32);
 
-        // the lines either side draw outward to the logo's edges, the glow swells behind
-        float lk = EaseOut((t - wordStart - 0.12f) / 0.4f);
-        float reach = Mathf.Max(0.2f, 11.2f - wordHalfW - 0.9f);
-        for (int i = 0; i < 2; i++)
-        {
-            float side = i == 0 ? -1f : 1f;
-            float len = reach * lk;
-            wordLines[i].localPosition = new Vector3(side * (wordHalfW + 0.9f + len * 0.5f), 0f, 0f);
-            wordLines[i].localScale = new Vector3(Mathf.Max(0.001f, len), 0.22f, 1f);
-            bool on = frame > 2 && lk > 0.001f;
-            if (wordLineR[i].enabled != on) wordLineR[i].enabled = on;
-            mpb.Clear();
-            mpb.SetColor(ColorId, new Color(rimColor.r, rimColor.g, rimColor.b, 0.9f * lk));
-            wordLineR[i].SetPropertyBlock(mpb);
-        }
         float gk = Smooth01((t - wordStart) / 0.4f);
-        wordGlowR.enabled = frame > 2 && gk > 0.001f;
+        bool glowOn = frame > 2 && gk > 0.001f;
+        if (wordGlowR.enabled != glowOn) wordGlowR.enabled = glowOn;
+        if (!glowOn || gk >= 1f && still) return;
         mpb.Clear();
-        mpb.SetColor(ColorId, new Color(rimColor.r, rimColor.g * 0.85f, rimColor.b, 0.11f * gk));
+        mpb.SetColor(ColorId, new Color(0.78f, 0.66f, 1f, 0.09f * gk));   // a soft lilac haze behind the letters
         wordGlowR.SetPropertyBlock(mpb);
     }
 
@@ -1321,6 +1537,43 @@ public class BossSplash : MonoBehaviour
             mpb.Clear();
             mpb.SetColor(ColorId, c);
             s.r.SetPropertyBlock(mpb);
+        }
+    }
+
+    void AnimateHearts(float t)
+    {
+        if (heartList.Count == 0) return;
+        Quaternion face = cam.transform.rotation;
+        foreach (Heart h in heartList)
+        {
+            float k = (t - h.t0) / HeartLife;
+            // 12-07 (phone: "small stutter when the heart pops up"): each heart draws once, invisible, on the first frame,
+            // so the phone prepares its draw (per-object colour, not the instanced path the other glows take) before the show.
+            if (frame == 1)
+            {
+                if (!h.r.enabled) h.r.enabled = true;
+                h.t.localPosition = h.from;
+                h.t.localScale = Vector3.one * (h.size * 0.01f);
+                mpb.Clear();
+                mpb.SetColor(ColorId, new Color(heartColor.r, heartColor.g, heartColor.b, 0f));
+                h.r.SetPropertyBlock(mpb);
+                continue;
+            }
+            bool on = frame > 2 && k > 0f && k < 1f;
+            if (h.r.enabled != on) h.r.enabled = on;
+            if (!on) continue;
+            float sway = Mathf.Sin(k * Mathf.PI * 2.2f + h.phase);
+            // up and a little away (both read as "up" on screen from this high camera)
+            float up = h.rise * EaseOut(k);
+            h.t.localPosition = h.from + new Vector3(0.35f * sway, up, 0.6f * up);
+            h.t.rotation = face * Quaternion.Euler(0f, 0f, -12f * sway);
+            float pop = EaseOutBack(Mathf.Clamp01(k / 0.22f), 3f);
+            h.t.localScale = Vector3.one * (h.size * pop * (1f - 0.15f * k));
+            Color c = heartColor;
+            c.a = 1f - Smooth01((k - 0.55f) / 0.45f);
+            mpb.Clear();
+            mpb.SetColor(ColorId, c);
+            h.r.SetPropertyBlock(mpb);
         }
     }
 
@@ -1439,7 +1692,16 @@ public class BossSplash : MonoBehaviour
 public static class SplashGate
 {
     public static bool Holding;
+    /// <summary>This splash opens into the game (a new player's first start: the tutorial), not the menu.</summary>
+    public static bool IntoGame;
+    /// <summary>Set once the logo is finished: where on screen the iris opens (the Totem's eye, viewport 0..1) and how tall
+    /// the Totem stands there (share of the screen height). SplashMatchCut frames the game's runner on it.</summary>
+    public static bool HasFocus;
+    public static Vector2 Focus;
+    public static float FocusHeight;
+    /// <summary>The dsp time the splash's closing note sounds (0 = none): GameAudio puts the music's first beat on it.</summary>
+    public static double LandDsp;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() { Holding = false; }
+    static void ResetStatics() { Holding = false; IntoGame = false; HasFocus = false; Focus = default; FocusHeight = 0f; LandDsp = 0; }
 }

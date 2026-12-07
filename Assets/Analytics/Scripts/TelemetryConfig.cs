@@ -32,6 +32,8 @@ public static class TelemetryConfig
     public static readonly int[] StreakDays = { 2, 3, 5, 7, 14, 30 };                                       // streak_reached
     public static readonly int[] RunCounts = { 1, 5, 10, 25, 50, 100, 250, 500, 1000 };                     // runs_milestone
     public static readonly int[] DeathStreaks = { 5, 10, 20, 40 };                                          // death_streak (same level, no clear)
+    public static readonly int[] ProgressFunnelLevels = { 1, 2 };                                           // level_progress: early levels watched closely
+    public static readonly int[] ProgressFunnelPercents = { 10, 25, 50, 75, 90 };                           // ...first time the runner gets this % through it
 
     // ---- signals ----
     public const float QuitAfterDeathSeconds = 20f;   // app left this soon after a death, with no new run = quit_after_death (rage quit)

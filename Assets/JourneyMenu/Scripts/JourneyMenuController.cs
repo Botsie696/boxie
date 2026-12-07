@@ -26,8 +26,9 @@ using UnityEngine.UI;
 ///              "LEVEL 6" ribbon (what it plays); SHOP (the equipped character) and NO ADS on the left, CHALLENGES and
 ///              SETTINGS on the right (ENDLESS is built but hidden: showEndlessButton). DIFFICULTY is in Settings. Top bar:
 ///              BLOOP (with eyes), best score, stars, coins, diamonds, "?" (how to play), % explored.
-///   Endless    from level 2 on (a new player's map asks one thing: PLAY): your level has an "∞ ENDLESS" pill under its
-///              name, cleared levels a small ∞ chip; a one-time tip explains it the first time it shows. Stars too.
+///   Endless    once the player reaches level 5 (EndlessGate), and only on completed levels - never on the level you are
+///              on: the last level completed has an "∞ ENDLESS" pill under its name, the other completed levels a small
+///              ∞ chip; a one-time tip explains it the first time it shows. Stars too.
 ///   Card       hold a level (a ring fills round it as you hold): a card rises with its live world, name, state and
 ///              endless best; PLAY / ENDLESS, or for a locked level what opens it and how close you are. Tap = play.
 ///   Moments    a new level since the last visit: the pin walks the dots to it, the lock shatters, the fog rolls back, the
@@ -139,6 +140,7 @@ public class JourneyMenuController : MainMenuController
         public float areaPress;
         public bool flingAtDown;
         public Material bandMat;
+        public Rect artUv;   // the postcard's crop for a 1080-wide band (landscape widens it: ApplyMapWidth)
         // replay goals (JourneyStars) above the node; the next level's reward chip
         public Image[] stars;
         public int starsShown;
@@ -262,13 +264,20 @@ public class JourneyMenuController : MainMenuController
     TextMeshProUGUI toastText;
     float toastT = -1f;
 
-    // 12-05 final menu pass. Endless (and its stars) shows from level 2 on: a brand-new player sees one thing, PLAY. When
-    // it first shows, a one-time tip points at your level's ENDLESS pill. PLAY carries a "LEVEL 6" ribbon (what it plays).
+    // 12-05 final menu pass. Endless (and its stars) shows once the player reaches level 5, on completed levels only
+    // (EndlessGate): a new player's map asks one thing, PLAY. When it first shows, a one-time tip points at the ENDLESS pill
+    // of the level just completed. PLAY carries a "LEVEL 6" ribbon (what it plays).
     bool endlessOpen;
     RectTransform tipRt, tipPointer;
     CanvasGroup tipGroup;
     // the map keeps its place when the view changes size (a phone's safe area arriving late, a Game view resize, captures)
     float viewHSeen = -1f, insetSeenB = -1f, insetSeenT = -1f, focusMapY;
+    // big screens held sideways (ScreenFit): the map keeps its 1080-wide column in the middle (levels, trail, labels) and
+    // the ground, world art, fog and tap areas run out to the screen sides; mapW = the map's full width now
+    float mapW = W, mapWSeen = -1f;
+    Image[] sideShades;
+    RectTransform settingsCard;
+    float settingsCardH;
 
     bool busy, going;
     float coinsShown, shownGems, coinsPunch, gemPunch, t0;
@@ -289,7 +298,7 @@ public class JourneyMenuController : MainMenuController
         frontier = Mathf.Clamp(SaveSystem.RealHighestCheckpoint, 1, count);
         openTo = Mathf.Clamp(SaveSystem.HighestCheckpoint, 1, count);
         shownFrontier = frontier;
-        endlessOpen = frontier >= 2 || openTo >= 2 || AnyEndlessBest();
+        endlessOpen = EndlessGate.OpenAt(frontier);
 
         if (rig != null)
         {
@@ -358,13 +367,6 @@ public class JourneyMenuController : MainMenuController
         ChallengeSystem.Commit();
     }
 
-    bool AnyEndlessBest()
-    {
-        for (int l = 1; l <= count; l++)
-            if (PlayerPrefs.GetInt(EndlessRun.BestKey(GameLaunchRequest.GameScene, l), 0) > 0) return true;
-        return false;
-    }
-
     /// <summary>Something covers the map (a sheet, a popup, the shop, a launch, the visit's story).</summary>
     bool Overlaid() => busy || going || Suspended || (sheet != null && sheet.gameObject.activeSelf)
                        || (settingsRt != null && settingsRt.gameObject.activeSelf) || ChallengesPopup.IsOpen
@@ -391,13 +393,16 @@ public class JourneyMenuController : MainMenuController
                 if (Daily315.Unlocked && !DailyHub315.IsOpen) DailyHub315.Open(titleFont, bodyFont, null, GoFor);
                 return;
             case ChallengeKind.EndlessScoreOnLevel:
-                int el = Mathf.Clamp(c.param, 1, count);
-                Go(IsOpen(nodes[el - 1]) ? el : lv, true, nodes[(IsOpen(nodes[el - 1]) ? el : lv) - 1]);
-                return;
             case ChallengeKind.EndlessScore: case ChallengeKind.EndlessCoins: case ChallengeKind.EndlessRuns:
             case ChallengeKind.EndlessScoreLevels: case ChallengeKind.StarsTotal:
-                Go(lv, true, nodes[lv - 1]);
+            {
+                // Endless only on a completed level (EndlessGate): the task's own level if completed, else the last one
+                int el = kind == ChallengeKind.EndlessScoreOnLevel ? Mathf.Clamp(c.param, 1, count) : 0;
+                if (el < 1 || !EndlessAllowed(nodes[el - 1])) el = Mathf.Clamp(frontier - 1, 1, count);
+                if (EndlessAllowed(nodes[el - 1])) Go(el, true, nodes[el - 1]);
+                else Go(lv, false, nodes[lv - 1]);   // not open yet (tasks hold no Endless then): just play
                 return;
+            }
             case ChallengeKind.ClearLevel:
                 int cl = Mathf.Clamp(c.param, 1, count);
                 if (IsOpen(nodes[cl - 1])) lv = cl;
@@ -546,9 +551,11 @@ public class JourneyMenuController : MainMenuController
         mapView.SetSiblingIndex(1);
         mapView.gameObject.AddComponent<RectMask2D>();
         // a soft dark frame at the screen sides (above the map, under every control): the worlds feel framed, the eye stays centre
+        sideShades = new Image[2];
         for (int side = 0; side < 2; side++)
         {
             Image shade = NewImage(rootRt, side == 0 ? "ShadeLeft" : "ShadeRight", JourneyIcons.SideFade, new Color(mapInk.r, mapInk.g, mapInk.b, 0.6f));
+            sideShades[side] = shade;
             shade.raycastTarget = false;
             RectTransform sr = shade.rectTransform;
             sr.anchorMin = new Vector2(side, 0f); sr.anchorMax = new Vector2(side, 1f);
@@ -593,13 +600,13 @@ public class JourneyMenuController : MainMenuController
         PlanRoute();
 
         // ---- ground ----
-        RectTransform regRt = Layer("Ground");
+        RectTransform regRt = Layer("Ground", true);
         regions = regRt.gameObject.AddComponent<JourneyRegionsGraphic>();
         regions.raycastTarget = false;
         FillRegions();
 
         // ---- world art: each level's own look (a softened postcard of its start) as its band of the map ----
-        artLayer = Layer("WorldArt");
+        artLayer = Layer("WorldArt", true);
         BuildArt();
 
         // ---- decor: a few twinkles (a slower layer: depth) ----
@@ -623,7 +630,7 @@ public class JourneyMenuController : MainMenuController
         trailSpark.enabled = false;
 
         // ---- each level's whole band is its button (under the nodes, which keep their own) ----
-        hitLayer = Layer("Areas");
+        hitLayer = Layer("Areas", true);
         BuildAreas();
 
         moteLayer = Layer("Motes");
@@ -631,7 +638,7 @@ public class JourneyMenuController : MainMenuController
         farLabelLayer = Layer("FarLabels");
 
         // ---- fog of war ----
-        RectTransform fogRt = Layer("Fog");
+        RectTransform fogRt = Layer("Fog", true);
         fog = fogRt.gameObject.AddComponent<RawImage>();
         fog.raycastTarget = false;
         fog.uvRect = new Rect(0f, 1f, 1f, -1f);   // the shader measures from the top: the clouds lie below the explored map
@@ -678,6 +685,7 @@ public class JourneyMenuController : MainMenuController
             Image area = NewImage(hitLayer, "Area " + n.index, null, new Color(0f, 0f, 0f, 0f));
             n.hit = area.rectTransform;
             Place(n.hit, Vector2.zero, new Vector2(W * 0.5f, (top + bottom) * 0.5f), new Vector2(W, top - bottom), new Vector2(0.5f, 0.5f));
+            StretchX(n.hit);   // the whole band, side to side
             WireInput(area.gameObject.AddComponent<JourneyNodeInput>(), n, true);
         }
     }
@@ -749,12 +757,60 @@ public class JourneyMenuController : MainMenuController
         flagRt.gameObject.SetActive(false);
     }
 
-    RectTransform Layer(string name)
+    // A map layer: the 1080-wide column in the middle of the map (local x 0..W, as on a phone), or the map's full width
+    // (full: ground, world art, fog, tap areas - they reach the screen sides in landscape). On a portrait screen both are
+    // the same 1080.
+    RectTransform Layer(string name, bool full = false)
     {
         RectTransform r = NewRect(mapContent, name);
         Stretch(r);
         r.pivot = Vector2.zero;
+        if (!full)
+        {
+            r.anchorMin = new Vector2(0.5f, 0f);
+            r.anchorMax = new Vector2(0.5f, 1f);
+            r.sizeDelta = new Vector2(W, 0f);
+            r.anchoredPosition = new Vector2(-W * 0.5f, 0f);
+        }
         return r;
+    }
+
+    static void StretchX(RectTransform r)
+    {
+        r.anchorMin = new Vector2(0f, r.anchorMin.y);
+        r.anchorMax = new Vector2(1f, r.anchorMax.y);
+        r.sizeDelta = new Vector2(0f, r.sizeDelta.y);
+        r.anchoredPosition = new Vector2(0f, r.anchoredPosition.y);
+    }
+
+    /// <summary>The map's width changed (landscape on a big screen, a rotation): the full-width layers follow it. The
+    /// world art keeps its scale and runs on past the postcard's sides mirrored; the dark side frames widen so the eye
+    /// stays on the column. At 1080 (every portrait screen) this changes nothing.</summary>
+    void ApplyMapWidth(float w)
+    {
+        mapW = Mathf.Max(W, w);
+        float k = mapW / W, x0 = (mapW - W) * 0.5f;
+        for (int i = 0; i < count; i++)
+        {
+            Node n = nodes[i];
+            if (n.art == null) continue;
+            Rect u = n.artUv;
+            Rect wide = new Rect(u.center.x - u.width * k * 0.5f, u.y, u.width * k, u.height);
+            if (k > 1.001f && n.art.texture != null && n.art.texture.wrapModeU != TextureWrapMode.Mirror) n.art.texture.wrapModeU = TextureWrapMode.Mirror;
+            n.art.uvRect = wide;
+            if (n.bandMat != null)
+            {
+                n.bandMat.SetVector("_UVRect", new Vector4(wide.x, wide.y, wide.width, wide.height));
+                Vector4 g2 = n.bandMat.GetVector("_Geo2");
+                n.bandMat.SetVector("_Geo2", new Vector4(g2.x, g2.y, mapW, g2.w));
+            }
+        }
+        if (fogMat != null) fogMat.SetVector("_Size", new Vector4(mapW, contentH, 0f, 0f));
+        if (regions != null) { regions.xOffset = x0; regions.SetVerticesDirty(); }
+        if (mapWSeen > 0f) FitSettingsCard();
+        if (sideShades != null)
+            foreach (Image sh in sideShades)
+                if (sh != null) sh.rectTransform.sizeDelta = new Vector2(k > 1.001f ? Mathf.Max(190f, x0 + 150f) : 190f, 0f);
     }
 
     AtmosphereLook LookFor(int i)
@@ -833,11 +889,13 @@ public class JourneyMenuController : MainMenuController
             n.art.raycastTarget = false;
             n.art.texture = tex;
             Place(n.art.rectTransform, Vector2.zero, new Vector2(W * 0.5f, (top + bottom) * 0.5f), new Vector2(W, h), new Vector2(0.5f, 0.5f));
+            StretchX(n.art.rectTransform);   // the full map width (1080 on a portrait screen)
             float boxA = W / h, texA = (float)tex.width / Mathf.Max(1, tex.height);
             Rect uv;
             if (texA > boxA) { float w = boxA / texA; uv = new Rect(0.5f - w * 0.5f, 0f, w, 1f); }
             else { float v = texA / boxA; uv = new Rect(0f, 0.5f - v * 0.5f, 1f, v); }
             n.art.uvRect = uv;
+            n.artUv = uv;
             if (sh != null)
             {
                 n.bandMat = new Material(sh) { name = "JourneyBand " + n.index };
@@ -1250,7 +1308,7 @@ public class JourneyMenuController : MainMenuController
     // still under the name, until it is clear.
     void PlacePill(bool flag)
     {
-        Node n = NodeOf(shownFrontier);
+        Node n = NodeOf(shownFrontier - 1);
         if (n == null || n.endlessPill == null) return;
         float shift = 0f;
         if (flag && PillShown(n))
@@ -1276,7 +1334,7 @@ public class JourneyMenuController : MainMenuController
 
     void PlayEndless(Node n)
     {
-        if (going || !IsOpen(n)) return;   // during the visit's story too: Go skips it, like PLAY
+        if (going || !EndlessAllowed(n)) return;   // during the visit's story too: Go skips it, like PLAY
         if (mapScroll != null && mapScroll.velocity.sqrMagnitude > 260f * 260f) return;   // a tap that stops a fling only stops it
         EndlessTipDone();
         Go(n.index, true, n);
@@ -1593,8 +1651,10 @@ public class JourneyMenuController : MainMenuController
         navBar.anchorMin = Vector2.zero;
         navBar.anchorMax = new Vector2(1f, 0f);
         navBar.pivot = new Vector2(0.5f, 0f);
-        navBar.offsetMin = new Vector2(NavInset, NavLift);
-        navBar.offsetMax = new Vector2(-NavInset, NavLift + NavH);
+        // a phone-wide bar in the middle (the same on every portrait screen; a landscape screen keeps it thumb-sized)
+        navBar.anchorMin = navBar.anchorMax = new Vector2(0.5f, 0f);
+        navBar.sizeDelta = new Vector2(W - 2f * NavInset, NavH);
+        navBar.anchoredPosition = new Vector2(0f, NavLift);
         Vector2 mid = new Vector2(0.5f, 0.5f), bottomMid = new Vector2(0.5f, 0f);
         float bumpD = PlayD + 2f * BumpPad, playY = NavH * 0.5f + PlayRise;   // bar space: y up from the bar's bottom
         Color barCol = new Color(0.07f, 0.09f, 0.18f, 1f), rimCol = new Color(1f, 1f, 1f, 0.1f);
@@ -1760,7 +1820,7 @@ public class JourneyMenuController : MainMenuController
         Image ei = NewImage(endIcon, "Icon", MenuIcons.Infinity, Color.white);
         Place(ei.rectTransform, mid, Vector2.zero, new Vector2(58f, 58f), mid);
         ei.raycastTarget = false;
-        endBtn.onClick.AddListener(() => Go(frontier, true, NodeOf(frontier)));
+        endBtn.onClick.AddListener(() => { Node e = NodeOf(frontier - 1); if (EndlessAllowed(e)) Go(e.index, true, e); });
         endlessDockRt.gameObject.SetActive(showEndlessButton && !settingsInNavBar);
 
         // PLAY: the one gold thing - the latest level, one tap. A disc with a darker gold rim, lit from above, in the bump
@@ -1872,7 +1932,7 @@ public class JourneyMenuController : MainMenuController
 
     void RefreshDock()
     {
-        int eb = PlayerPrefs.GetInt(EndlessRun.BestKey(GameLaunchRequest.GameScene, frontier), 0);
+        int eb = PlayerPrefs.GetInt(EndlessRun.BestKey(GameLaunchRequest.GameScene, Mathf.Max(1, frontier - 1)), 0);
         if (eb > 0) endlessCap.SetText("BEST {0}", eb); else endlessCap.text = "ENDLESS";
     }
 
@@ -2162,7 +2222,7 @@ public class JourneyMenuController : MainMenuController
         cardEndlessLabel = NewText(cardEndlessRt, "Label", bodyFont, 22f, Color.white, TextAlignmentOptions.Center);
         Place(cardEndlessLabel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -36f), new Vector2(300f, 30f), new Vector2(0.5f, 0.5f));
         cardEndlessLabel.characterSpacing = 5f;
-        ce.onClick.AddListener(() => { if (cardNode != null && IsOpen(cardNode)) { EndlessTipDone(); Go(cardNode.index, true, cardNode); } });
+        ce.onClick.AddListener(() => { if (EndlessAllowed(cardNode)) { EndlessTipDone(); Go(cardNode.index, true, cardNode); } });
 
         sheetGroup.alpha = 0f;
         sheet.gameObject.SetActive(false);
@@ -2183,14 +2243,13 @@ public class JourneyMenuController : MainMenuController
         bool dbg = Debug.isDebugBuild;
         RectTransform sheetRt = NewRect(settingsRt, "Card");
         bool rem = Scene315.InBuild;   // + REMINDERS (rows a little closer)
-        float cardH = (dbg ? 1660f : 1470f) + (rem ? 86f : 0f);
+        float cardH = (dbg ? 1660f : 1470f) + (rem ? 86f : 0f) + PrivacyFootH;   // + the small privacy pills at the foot
         Place(sheetRt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, cardH), new Vector2(0.5f, 0.5f));
         if (rem)
         {
-            // short screens (iPad): the card scales down to fit the safe area
-            float sc = Mathf.Pow(2f, Mathf.Lerp(Mathf.Log(Screen.width / 1080f, 2f), Mathf.Log(Screen.height / 1920f, 2f), 0.5f));
-            float fit = Mathf.Clamp((Screen.safeArea.height / Mathf.Max(0.01f, sc) - 60f) / cardH, 0.7f, 1f);
-            sheetRt.localScale = new Vector3(fit, fit, 1f);
+            settingsCard = sheetRt;
+            settingsCardH = cardH;
+            FitSettingsCard();
         }
         Image cb = sheetRt.gameObject.AddComponent<Image>();
         cb.sprite = MenuIcons.Pill; cb.type = Image.Type.Sliced; cb.pixelsPerUnitMultiplier = 32f / 36f;
@@ -2254,8 +2313,43 @@ public class JourneyMenuController : MainMenuController
             var rl = NewText(rRt, "L", bodyFont, 28f, Color.white, TextAlignmentOptions.Center); Stretch(rl.rectTransform); rl.text = "REPLAY UNLOCK";
             r.onClick.AddListener(DebugReplayUnlock);
         }
+        PrivacyRow(sheetRt);
         BuildResetConfirm();
         settingsRt.gameObject.SetActive(false);
+    }
+
+    // PRIVACY (2026-12-05): two small, quiet pills at the card's foot - not a daily thing. PRIVACY POLICY always opens the
+    // policy page; PRIVACY OPTIONS (Google's consent form again) only for players who need it (EEA / UK - PrivacyLinks),
+    // re-checked each time Settings opens because Google's consent check answers a moment after launch.
+    const float PrivacyFootH = 80f;
+    RectTransform privacyPolicyRt, privacyOptionsRt;
+
+    void PrivacyRow(RectTransform sheetRt)
+    {
+        Color fill = new Color(1f, 1f, 1f, 0.07f), ink = new Color(1f, 1f, 1f, 0.62f);
+        Button p = NewButton(sheetRt, "PrivacyPolicy", MenuIcons.Pill, fill, out privacyPolicyRt);
+        p.image.pixelsPerUnitMultiplier = 32f / 31f;   // round ends at this small height
+        var pl = NewText(privacyPolicyRt, "L", bodyFont, 21f, ink, TextAlignmentOptions.Center); Stretch(pl.rectTransform);
+        pl.text = "PRIVACY POLICY"; pl.characterSpacing = 4f; pl.raycastTarget = false;
+        p.onClick.AddListener(() => { MenuFeedback.Selection(); GameAudio.Play(Sfx.UiTap); PrivacyLinks.OpenPolicy(); });
+
+        Button o = NewButton(sheetRt, "PrivacyOptions", MenuIcons.Pill, fill, out privacyOptionsRt);
+        o.image.pixelsPerUnitMultiplier = 32f / 31f;
+        var ol = NewText(privacyOptionsRt, "L", bodyFont, 21f, ink, TextAlignmentOptions.Center); Stretch(ol.rectTransform);
+        ol.text = "PRIVACY OPTIONS"; ol.characterSpacing = 4f; ol.raycastTarget = false;
+        o.onClick.AddListener(() => { MenuFeedback.Selection(); GameAudio.Play(Sfx.UiTap); PrivacyLinks.ShowOptions(); });
+        LayoutPrivacyRow();
+    }
+
+    // one pill centred, or two side by side when the options apply to this player
+    void LayoutPrivacyRow()
+    {
+        if (privacyPolicyRt == null) return;
+        bool opts = PrivacyLinks.OptionsRequired;
+        privacyOptionsRt.gameObject.SetActive(opts);
+        Vector2 size = new Vector2(290f, 66f);
+        Place(privacyPolicyRt, new Vector2(0.5f, 0f), new Vector2(opts ? -155f : 0f, 44f), size, new Vector2(0.5f, 0f));
+        Place(privacyOptionsRt, new Vector2(0.5f, 0f), new Vector2(155f, 44f), size, new Vector2(0.5f, 0f));
     }
 
     // REMINDERS (3.15): ON / OFF for the daily reward reminder. ON asks the OS (the player chose it, so that is the right
@@ -2331,7 +2425,8 @@ public class JourneyMenuController : MainMenuController
     {
         if (diffValue == null) return;
         DifficultyMode312 m = DifficultySettings312.Mode;
-        float skill = m == DifficultyMode312.Auto ? AutoSave312.Load().lastSkill : -1f;
+        // Auto's number stays hidden with the rest of the skill readout (RatingText312.Show): "AUTO" alone
+        float skill = m == DifficultyMode312.Auto && RatingText312.Show ? AutoSave312.Load().lastSkill : -1f;
         diffValue.text = skill >= 0f ? "AUTO " + skill.ToString("0.0") : DifficultySettings312.Name(m);
     }
 
@@ -2362,6 +2457,16 @@ public class JourneyMenuController : MainMenuController
         Show();
         ba.onClick.AddListener(() => { setA(true); Show(); MenuFeedback.Selection(); GameAudio.Play(Sfx.UiTap); });
         bb.onClick.AddListener(() => { setA(false); Show(); MenuFeedback.Selection(); GameAudio.Play(Sfx.UiBack); });
+    }
+
+    // short screens (iPad): the settings card scales down to fit the safe area (again after a rotation)
+    void FitSettingsCard()
+    {
+        if (settingsCard == null) return;
+        float sc = ScreenFit.Wide ? Screen.height / 1920f   // landscape: the canvas matches the height (ScreenFit)
+                 : Mathf.Pow(2f, Mathf.Lerp(Mathf.Log(Screen.width / 1080f, 2f), Mathf.Log(Screen.height / 1920f, 2f), 0.5f));
+        float fit = Mathf.Clamp((Screen.safeArea.height / Mathf.Max(0.01f, sc) - 60f) / settingsCardH, 0.7f, 1f);
+        settingsCard.localScale = new Vector3(fit, fit, 1f);
     }
 
     void BuildResetConfirm()
@@ -2406,6 +2511,7 @@ public class JourneyMenuController : MainMenuController
         settingsRt.SetAsLastSibling();
         if (show) RefreshDifficultyRow();   // a run's pause menu can change it
         if (show) reminderRefresh?.Invoke();  // the phone's settings may have changed while away
+        if (show) LayoutPrivacyRow();         // Google's consent check may have answered since the menu was built
         if (!show) resetSheet.gameObject.SetActive(false);
     }
 
@@ -2417,13 +2523,22 @@ public class JourneyMenuController : MainMenuController
         resetSheet.SetAsLastSibling();
     }
 
-    void Reload() => SceneManager.LoadScene(gameObject.scene.name);
+    void Reload() => LoadNow(gameObject.scene.name);
 
     /// <summary>After RESET the game starts over like a fresh launch: the BOSS GAMES splash (when it is in the build), then this map.</summary>
     void RestartFromSplash()
     {
-        if (Application.CanStreamedLevelBeLoaded(BossSplash.SceneName)) SceneManager.LoadScene(BossSplash.SceneName);
+        if (Application.CanStreamedLevelBeLoaded(BossSplash.SceneName)) LoadNow(BossSplash.SceneName);
         else Reload();
+    }
+
+    // 12-06: a synchronous load waits for the whole background asset preload (GameAssetPreload) when one is still under
+    // way - a long frozen frame. Then the load goes behind MenuLoader's black (the preload finishes there at high
+    // priority) and the map stops updating meanwhile. Otherwise the same synchronous load as before.
+    void LoadNow(string scene)
+    {
+        if (GameAssetPreload.Running && MenuLoader.Load(scene, null)) { enabled = false; return; }
+        SceneManager.LoadScene(scene);
     }
 
     // ---- test hooks (public, no reflection: the editor's RunCommand cannot use reflection) ----
@@ -2644,8 +2759,9 @@ public class JourneyMenuController : MainMenuController
         n.mystery.gameObject.SetActive(n.state == State.Locked);
         n.arc.gameObject.SetActive(n.state == State.Next);
         n.arcTrack.gameObject.SetActive(n.state == State.Next);
-        // replay goals (stars, endless) from level 2 on: a new player's first map asks one thing - PLAY
-        bool goals = endlessOpen && (n.state == State.Cleared || n.state == State.Open || n.state == State.Current);
+        // replay goals (stars, endless) on completed levels once endless is open (EndlessGate): a new player's map asks
+        // one thing - PLAY
+        bool goals = EndlessAllowed(n);
         for (int s = 0; s < n.stars.Length; s++)
         {
             n.stars[s].gameObject.SetActive(goals);
@@ -2653,8 +2769,8 @@ public class JourneyMenuController : MainMenuController
         }
         if (n.endless != null)
         {
-            // your level says ENDLESS in words (the pill under its name); the others keep the small chip
-            n.endless.gameObject.SetActive(goals && n.state != State.Current);
+            // the level just completed says ENDLESS in words (the pill under its name); the others keep the small chip
+            n.endless.gameObject.SetActive(goals && !PillShown(n));
             n.endlessLeft = !n.labelLeft;   // the side away from the name
             n.endlessHome = new Vector2((n.endlessLeft ? -1f : 1f) * (nodeSize * 0.5f + 22f), -nodeSize * 0.5f + 2f);
         }
@@ -2742,7 +2858,10 @@ public class JourneyMenuController : MainMenuController
         return n.labelLeft ? Rect.MinMaxRect(a.x - 340f, a.y - low, a.x, a.y + 52f) : Rect.MinMaxRect(a.x, a.y - low, a.x + 340f, a.y + 52f);
     }
 
-    bool PillShown(Node n) => n.endlessPill != null && endlessOpen && n.state == State.Current;
+    bool PillShown(Node n) => n.endlessPill != null && EndlessAllowed(n) && n.index == shownFrontier - 1;
+
+    /// <summary>Endless on this level: open (level 5 reached) and the level itself completed (EndlessGate).</summary>
+    bool EndlessAllowed(Node n) => n != null && endlessOpen && n.state == State.Cleared;
 
     /// <summary>"BEST 62%" with a smaller BEST: how far the best run got into a level (runs always start at its start).</summary>
     static string BestPct(int pct) => "<size=72%>BEST</size> " + pct + "%";
@@ -3173,7 +3292,7 @@ public class JourneyMenuController : MainMenuController
             case State.Cleared:
             case State.Open:
                 Chip(n.state == State.Open ? "OPEN" : "CLEARED", good, ink);
-                cardInfo.text = "You have been through this world. " + StarGoal(n, eb);
+                cardInfo.text = "You have been through this world. " + (EndlessAllowed(n) ? StarGoal(n, eb) : "Play it again any time.");
                 break;
             case State.Current:
                 Chip("YOU ARE HERE", Color.white, ink);
@@ -3184,7 +3303,7 @@ public class JourneyMenuController : MainMenuController
                                   + (SaveSystem.LevelUnlockReward > 0 ? " and win <b>+" + ChUI.N(SaveSystem.LevelUnlockReward) + "</b> coins." : ".");
                     bar = true; pct = shownProgress;
                 }
-                else cardInfo.text = "The last world. How far can you go? " + StarGoal(n, eb);
+                else cardInfo.text = "The last world. How far can you go?";
                 break;
             case State.Next:
             {
@@ -3201,7 +3320,7 @@ public class JourneyMenuController : MainMenuController
                 cardInfo.text = steps == 2 ? "Beyond the next world. Keep going to chart it." : steps + " worlds away. Nobody knows what is out there.";
                 break;
         }
-        bool goals = open && endlessOpen;
+        bool goals = EndlessAllowed(n);
         int got = JourneyStars.For(checkpoints, n.index, eb);
         for (int s = 0; s < cardStars.Length; s++)
         {
@@ -3220,8 +3339,8 @@ public class JourneyMenuController : MainMenuController
             cardPct.text = p100 > 0 ? BestPct(p100) : "<size=62%>NO BEST YET</size>";
         }
 
-        cardEndlessRt.gameObject.SetActive(open && endlessOpen);
-        cardPlayRt.sizeDelta = new Vector2(open && endlessOpen ? 600f : W - 36f - 72f, 140f);
+        cardEndlessRt.gameObject.SetActive(goals);
+        cardPlayRt.sizeDelta = new Vector2(goals ? 600f : W - 36f - 72f, 140f);
         if (open)
         {
             cardPlayLabel.text = n.state == State.Current ? "PLAY" : "PLAY AGAIN";
@@ -3247,7 +3366,8 @@ public class JourneyMenuController : MainMenuController
 
     // ------------------------------------------------------------------ the endless tip (once)
 
-    // When endless first shows (level 2 reached), a small bubble under your level's ENDLESS pill says what it is - once.
+    // When endless first shows (level 5 reached), a small bubble under the ENDLESS pill of the level just
+    // completed says what it is - once.
     // It takes no touch: any tap anywhere (PLAY included, which still plays) puts it away; it also goes by itself. Shown at
     // most twice (a tap in its first moments may skip it); never again once it has been read or endless has been played.
     const float TipLife = 7f, TipRead = 2.5f, TipW = 560f, TipH = 156f;
@@ -3312,7 +3432,7 @@ public class JourneyMenuController : MainMenuController
     void UpdateEndlessTip(float dt)
     {
         if (tipRt == null) return;
-        Node cur = NodeOf(frontier);
+        Node cur = NodeOf(frontier - 1);   // the pill is on the level just completed
         bool can = cur != null && PillShown(cur) && cur.endlessPill.gameObject.activeInHierarchy && cur.appear >= 1f && !Overlaid();
         if (!tipOn && tipK <= 0f)
         {
@@ -3390,6 +3510,13 @@ public class JourneyMenuController : MainMenuController
     }
 
     // ------------------------------------------------------------------ launch
+
+    /// <summary>Dev / probes (LaunchHitchProbe): launch level N from its map node, exactly as a tap on it would.</summary>
+    public void DebugGo(int level)
+    {
+        level = Mathf.Clamp(level, 1, count);
+        Go(level, false, nodes != null && level - 1 < nodes.Length ? nodes[level - 1] : null);
+    }
 
     void Go(int level, bool endless, Node n)
     {
@@ -3474,6 +3601,10 @@ public class JourneyMenuController : MainMenuController
         }
         iris.position = centre;
         iris.sizeDelta = new Vector2(diag, diag);
+        // 12-06: the level's picture now holds the screen: whatever is left of the background asset preload
+        // (GameAssetPreload, ahead of the scene in the loading queue) and the scene's own load may take big main-thread
+        // slices (put back when the game scene is loaded).
+        GameAssetPreload.Hurry(GameAssetPreload.Running ? ThreadPriority.High : ThreadPriority.Normal, true);
 
         // 12-05 (iOS: "sometimes a white screen wait going to a level"): the cream flash used to stay up, full, while the
         // game scene loaded and through its long activation frame - a slow load on a phone showed a white screen. Now the
@@ -3484,22 +3615,22 @@ public class JourneyMenuController : MainMenuController
             if (n != null) rig.Request(n.index, 1, true);
             yield return null;
         }
-        const float FlashUp = 0.1f, FlashDown = 0.14f;
-        for (float t = 0f; t < FlashUp; t += Mathf.Min(Time.unscaledDeltaTime, 1f / 30f))
+        // 12-07 (iPhone: "still stuck on the level's picture for a brief second"): the activation frame (scene integration,
+        // the Single load's forced GC, every level controller's Start: ~1 s in the editor) froze on the world view, and a
+        // frozen picture reads as a stuck app. Now the view dives into its world and goes black (0.2 s), the long frame
+        // happens on black, and SceneCurtain fades the game in once it runs smoothly - as game -> menu does (MenuLoader).
+        const float Dive = 0.2f;
+        for (float t = 0f; t < Dive; t += Mathf.Min(Time.unscaledDeltaTime, 1f / 30f))
         {
-            flashImg.color = new Color(1f, 0.95f, 0.82f, Smooth(t / FlashUp));
+            float k = Smooth(t / Dive);
+            wr.localScale = Vector3.one * (1f + 0.08f * k);
+            flashImg.color = new Color(0f, 0f, 0f, k);
             if (n != null) rig.Request(n.index, 1, true);
             yield return null;
         }
-        for (float t = 0f; t < FlashDown; t += Mathf.Min(Time.unscaledDeltaTime, 1f / 30f))
-        {
-            flashImg.color = new Color(1f, 0.95f, 0.82f, 1f - Smooth(t / FlashDown));
-            if (n != null) rig.Request(n.index, 1, true);
-            yield return null;
-        }
-        flashImg.color = new Color(1f, 0.95f, 0.82f, 0f);
-        if (n != null) rig.Request(n.index, 1, true);
-        yield return null;   // the level's world on screen before the long activation frame
+        flashImg.color = Color.black;
+        SceneCurtain.HoldBlack();
+        yield return null;   // one fully black frame on screen before the long activation frame
         if (op != null) op.allowSceneActivation = true;
     }
 
@@ -3514,6 +3645,8 @@ public class JourneyMenuController : MainMenuController
         if (rig != null) rig.ClearRequests();
         if (Suspended || nodes == null) return;   // the shop covers the map
 
+        float mw = mapContent.rect.width;
+        if (Mathf.Abs(mw - mapWSeen) > 0.5f) { mapWSeen = mw; ApplyMapWidth(mw); }
         float c = mapContent.anchoredPosition.y, viewH = mapView.rect.height;
         // the view changed size (safe area arriving late, a resize): keep the same place of the map at the focus height
         Insets(out float insetB, out float insetT);
@@ -3594,7 +3727,7 @@ public class JourneyMenuController : MainMenuController
             bool clear = goal != null && goal.state == State.Next;
             if (clear) clearAt = clearK <= 0.001f ? goal.pos : Vector2.MoveTowards(clearAt, goal.pos, dt * 600f);
             clearK = Mathf.MoveTowards(clearK, clear ? 1f : 0f, dt * 1.2f);
-            fogMat.SetVector("_Spot", new Vector4(clearAt.x, contentH - clearAt.y, nextNodeSize * 1.6f, nextClearing * Smooth(clearK)));
+            fogMat.SetVector("_Spot", new Vector4(clearAt.x + (mapW - W) * 0.5f, contentH - clearAt.y, nextNodeSize * 1.6f, nextClearing * Smooth(clearK)));
         }
 
         // PLAY breathes while nothing else moves (an invitation, not a nag), its glow with it; every few seconds a glint

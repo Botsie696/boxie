@@ -325,6 +325,11 @@ public partial class GameAudio : MonoBehaviour   // + GameAudio.Modes.cs: boost 
         return Mathf.Max(1, lv);
     }
 
+    /// <summary>theme_intro.wav's first hit, seconds into the file (measured 12-05: silent until 0.2096 s, then a B minor chord).</summary>
+    const double IntroFirstBeatSeconds = 0.2096;
+    bool landedStart;   // the last StartLevel was scheduled on the splash's closing note
+    double usedLandDsp;
+
     /// <summary>Starts `level`'s track on the free deck and hands over to it (or starts it alone when nothing plays).</summary>
     void StartLevel(int level)
     {
@@ -338,10 +343,18 @@ public partial class GameAudio : MonoBehaviour   // + GameAudio.Modes.cs: boost 
         next.level = level;
         next.sweep = next.sweepTarget = 22000f;
 
-        // the theme's intro: once per session, only for the menu starting from silence
-        bool useIntro = first && level == 0 && !introUsed && bank.musicIntro != null && clip == bank.musicLoop;
+        // Opened by the BOSS GAMES splash (a cold start): the song's first beat is scheduled on the splash's closing note
+        // (SplashGate.LandDsp), so the splash lands on the music instead of the music starting somewhere under it.
+        double land = first && SplashGate.LandDsp != usedLandDsp ? SplashGate.LandDsp : 0;
+        if (land > 0) usedLandDsp = land;   // each closing note is used once
+        bool landing = land > AudioSettings.dspTime + 0.02;
+        landedStart = landing;
+        // the theme's intro: once per session, for the menu starting from silence - and for a new player's first run,
+        // which the splash opens straight into (level 1's track is the same theme loop the intro leads into)
+        bool useIntro = first && (level == 0 || landing) && !introUsed && bank.musicIntro != null && clip == bank.musicLoop;
         next.loop.clip = clip;
         double t0 = AudioSettings.dspTime + 0.08;
+        if (landing) t0 = System.Math.Max(AudioSettings.dspTime + 0.02, land - (useIntro ? IntroFirstBeatSeconds : 0.0));
         if (useIntro)
         {
             introUsed = true;
@@ -394,12 +407,19 @@ public partial class GameAudio : MonoBehaviour   // + GameAudio.Modes.cs: boost 
         else if (dead) { target *= bank.musicDead; cut = bank.deadCutoffHz; }
         if (modeCut < cut) cut = modeCut;   // slow motion muffles it too
         target *= 1f - CurrentDuck();
+        // A cold start: nothing starts under the BOSS GAMES splash - the music comes in as it opens, on its closing note.
+        if (SplashGate.Holding && (cur == null || !cur.playing)) target = 0f;
 
         // which level's track: switch once the wanted level has held for a moment (no flicker during a restart)
         if (target > 0.0001f)
         {
             int want = DesiredLevel();
-            if (cur == null || !cur.playing) { StartLevel(want); musicLevel = 0f; pendingLevel = want; pendingSince = Time.unscaledTime; }
+            if (cur == null || !cur.playing)
+            {
+                StartLevel(want);
+                musicLevel = landedStart ? target : 0f;   // landing on the splash's note: in at full level, on the beat
+                pendingLevel = want; pendingSince = Time.unscaledTime;
+            }
             else if (want != cur.level && !(runner != null && runner.IsRebuilding))
             {
                 if (want != pendingLevel) { pendingLevel = want; pendingSince = Time.unscaledTime; }
@@ -428,6 +448,20 @@ public partial class GameAudio : MonoBehaviour   // + GameAudio.Modes.cs: boost 
         float ls = Mathf.Log(d.sweep), lt = Mathf.Log(d.sweepTarget);
         d.sweep = Mathf.Exp(ls + (lt - ls) * (1f - Mathf.Exp(-dt / 0.35f)));
         if (d != cur && d.gain <= 0.0001f) { d.Stop(); return; }
+        // Seam guard: the loop is scheduled for the intro's end on the dsp clock. If that clock jumps (an app-open ad or an
+        // audio interruption while the intro waits - seen in the editor with the debug ad up for 2 min), both start at
+        // once and play over each other. The loop never belongs alongside the intro's middle: put it back on its end.
+        // (isPlaying is already true for a source that is only scheduled: one that is really running has moved on from 0.)
+        if (d.intro.isPlaying && d.loop.isPlaying && d.intro.clip != null && d.loop.clip != null &&
+            d.loop.timeSamples > d.loop.clip.frequency / 4 && d.intro.time < d.intro.clip.length - 0.3f)
+        {
+            d.loop.Stop();
+            d.loop.timeSamples = 0;
+            d.loop.PlayScheduled(AudioSettings.dspTime + (d.intro.clip.length - d.intro.time) / Mathf.Max(0.01f, d.intro.pitch));
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            Debug.Log("[GameAudio] intro/loop overlap (dsp clock jump) - loop moved back to the intro's end");
+#endif
+        }
         // equal-power-ish fade: sin curve on the gain
         float v = musicLevel * Mathf.Sin(d.gain * Mathf.PI * 0.5f);
         d.intro.volume = v;

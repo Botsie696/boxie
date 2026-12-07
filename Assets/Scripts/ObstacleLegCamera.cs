@@ -62,6 +62,16 @@ public class ObstacleLegCamera : MonoBehaviour
     [Tooltip("Seconds it fades out once the runner is on the second leg after the obstacle leg.")]
     [Range(0.1f, 2f)] public float exitRelease = 0.8f;
 
+    [Header("3.15 entry pre-glide (modes M / K)")]
+    [Tooltip("3.15: the glide into an obstacle leg's chase shot starts BEFORE the corner onto it (the user 2026-12-05: merge earlier, it was hard to judge what is coming), so the shot has settled before the first station. Chained legs keep their own pre-turn.")]
+    public bool entryPreGlide315 = true;
+    [Tooltip("Share of the glide done by the corner (0.45: the shot is ~40% of the way into the chase as the runner turns).")]
+    [Range(0f, 0.6f)] public float entryPreShare315 = 0.45f;
+    [Tooltip("The rest of the glide, on the leg, takes this share of the old glide-in distance: the chase shot settles sooner.")]
+    [Range(0.3f, 1f)] public float entryOnLegScale315 = 0.6f;
+    [Tooltip("The glide never starts more than this many seconds before the corner.")]
+    [Range(0.2f, 1.5f)] public float entryMaxSeconds315 = 0.7f;
+
     CameraParentRotator rig;
     CubeRailRunner runner;
     LookTransitionDirector director;
@@ -107,14 +117,14 @@ public class ObstacleLegCamera : MonoBehaviour
         Weight = 0f;
         exitWorldShift = Vector3.zero;
         if (pathGen == null || runner == null || r.boomCamera == null) return;
-        if (director != null && director.CameraCinematicActive) { exitObs = null; return; }
-        if (runner.IsGameOver || runner.IsRebuilding) { seg = null; exitObs = null; preFor = null; preShownU = 0f; return; }
+        if (director != null && director.CameraCinematicActive) { exitObs = null; entryFor = null; entryOn = false; return; }
+        if (runner.IsGameOver || runner.IsRebuilding) { seg = null; exitObs = null; preFor = null; preShownU = 0f; entryFor = null; entryOn = false; return; }
 
         DynamicPathGenerator.Segment s = pathGen.PlayerSegment;
         // a vertical (climbing / diving, 3.15) obstacle leg has no heading to chase along: the normal shot follows it
         bool onObstacle = pathGen.PlayerOnChaseObstacleLeg;
         CameraModeMProfile M = r.ModeMActive ? r.ModeMProfile : null;   // mode M (3.14): calmer glides, see below
-        float w = 0f;
+        float w = 0f, wEntry = 0f;
         bool preNow = false;
         if (onObstacle)
         {
@@ -124,7 +134,8 @@ public class ObstacleLegCamera : MonoBehaviour
             {
                 // mode M, a chained obstacle leg straight after one the chase still covered: turn the chase shot over
                 // to the new leg in one move (no glide back out and in again around the turn)
-                bool chain = M != null && M.chainChase && lastObs != null && lastObs != s && lastObsW > 0.9f
+                bool entry = entryFor == s && M != null;   // 3.15: the glide in already started before the corner (EntryTick)
+                bool chain = !entry && M != null && M.chainChase && lastObs != null && lastObs != s && lastObsW > 0.9f
                              && Time.time - lastObsTime < 0.5f && pathGen.SegmentAfter(lastObs) == s;
                 // 3.15 pre-turn: the turn over already ran (most or all of it) before the corner - carry on from what was shown
                 bool pre = chain && preFor == s && preShownU > 0f;
@@ -135,7 +146,9 @@ public class ObstacleLegCamera : MonoBehaviour
                     chainFromAnchor = lastObs.startPosition + lastObs.direction * anchorAlong;
                 }
                 seg = s; anchorAlong = along; anchorVel = 0f;
-                if (pre) PickChase(r, s, preShownYaw); else PickChase(r, s);
+                if (entry) { }   // keep the pick made before the corner (the shot is already part way to it)
+                else if (pre) PickChase(r, s, preShownYaw); else PickChase(r, s);
+                entryOn = entry; entryFor = null;
                 chainT = chain ? 0f : -1f; chainLeg = chain;
                 chainDur = M != null ? M.chainTurnSeconds : 1f;
                 if (pre) chainDur = Mathf.Max(M.chainPreTurnArriveSeconds, chainDur * (1f - preShownU));   // only what is left
@@ -154,6 +167,7 @@ public class ObstacleLegCamera : MonoBehaviour
                 glideIn = Mathf.Max(glideIn, Mathf.Min(Mathf.Max(1f, M.chaseGlideInMaxScale) * glideIn, Mathf.Abs(pickSwing) * 1.875f / M.chaseMaxYawRate * cpsIn));
             }
             float wIn = M != null && M.smoothGlideIn ? Smoother(d / glideIn) : EaseOut(d / glideIn);
+            if (entryOn) wIn = Smoother((entryD0 - entryDLast + Mathf.Max(0f, along + pathGen.cubeSize)) / (entryD0 + entryG));   // 3.15: the same S-curve, carried on from before the corner
             if (M != null)
             {
                 // a longer glide back (glideOutSeconds), never into the last reserveBeforeCorner seconds before the exit corner
@@ -174,9 +188,20 @@ public class ObstacleLegCamera : MonoBehaviour
             lastObs = s; lastObsW = w; lastObsTime = Time.time;
             preNow = M != null && chainT < 0f && PreTurnTick(r, s, M, along, d);
         }
-        else { seg = null; chainT = -1f; chainLeg = false; preFor = null; preShownU = 0f; }
+        else
+        {
+            seg = null; chainT = -1f; chainLeg = false; preFor = null; preShownU = 0f; entryOn = false;
+            wEntry = EntryTick(r, M);
+        }
 
         if (exitObs != null) ExitFraming(r, s, M);
+        if (wEntry > 0.0001f && entryFor != null)
+        {
+            // 3.15: still on the leg before - the shot glides toward the obstacle leg's chase shot, the corner kept in frame
+            Weight = wEntry;
+            WritePose(r, entryFor, wEntry);
+            return;
+        }
         if (w <= 0.0001f) return;
         Weight = w;
         if (preNow)
@@ -275,6 +300,58 @@ public class ObstacleLegCamera : MonoBehaviour
         float gaze = P != null ? P.gazeZone : fallbackGazeZone;
         preShownX = Mathf.Clamp(x - 0.5f * xc * Smoother(2f * u), -gaze, gaze);
         return true;
+    }
+
+    // 3.15 entry pre-glide (modes M / K): on the leg before a first (not chained) chase obstacle leg, the glide into its
+    // chase shot starts entryD0 before the corner and carries on over entryG on the leg, one S-curve: the share of it done
+    // by the corner is entryPreShare315, and the on-leg part is entryOnLegScale315 of the old glide in, so the shot has
+    // settled well before the first station. The anchor is the corner cube until the runner turns onto the leg (the
+    // runner's place projected on the leg's line does not move while it runs toward the corner).
+    DynamicPathGenerator.Segment entryFor;     // the obstacle leg the glide in started for (null = none)
+    float entryD0, entryG;                     // world units before the corner it started / on the leg it takes
+    float entryDLast;                          // the runner's last distance to the corner cube before it turned (it turns a little early)
+    bool entryOn;                              // the leg the runner is on had its glide in started before the corner
+
+    float EntryTick(CameraParentRotator r, CameraModeMProfile M)
+    {
+        DynamicPathGenerator.Segment cur = pathGen.PlayerSegment;
+        DynamicPathGenerator.Segment next = entryPreGlide315 && M != null && Is315 && cur != null && cur.cubes.Count > 0 && Mathf.Abs(cur.direction.y) < 0.5f
+            ? pathGen.SegmentAfter(cur) : null;
+        if (next == null || next.obstacleChain312 || !DynamicPathGenerator.IsChaseObstacleLeg(next)) { entryFor = null; return 0f; }
+        float v = Mathf.Max(1f, runner.CurrentMoveSpeed), cs = pathGen.cubeSize;
+        Vector3 pivot = next.startPosition - next.direction * cs;   // the corner cube the runner turns on
+        float D = Vector3.Dot(pivot - runner.transform.position, cur.direction);
+        if (entryFor != next)
+        {
+            float G = EntryGlideCubes(next, M, v, r.transform.eulerAngles.y) * cs * entryOnLegScale315;
+            float share = Mathf.Clamp(entryPreShare315, 0f, 0.9f);
+            float d0 = Mathf.Min(G * share / Mathf.Max(0.05f, 1f - share), entryMaxSeconds315 * v);
+            if (d0 < 0.5f * cs || D > d0 || D < 0f) return 0f;
+            entryFor = next; entryD0 = Mathf.Max(0.01f, D); entryG = Mathf.Max(0.5f * cs, G); entryOn = false; entryDLast = entryD0;
+            PickChase(r, next);
+            LastPick += $" | entry glide from {D / v:0.00}s before the corner";
+        }
+        anchorAlong = Vector3.Dot(runner.transform.position - next.startPosition, next.direction);
+        // progress = route travelled since it started: up to the corner cube, then past it along the leg (the runner is
+        // counted on the leg only from its first cube - one cube after the turn - and the on-leg formula measures the same)
+        float past = Mathf.Max(0f, Vector3.Dot(runner.transform.position - pivot, next.direction));
+        entryDLast = Mathf.Clamp(D, 0f, entryDLast);   // never back up; what is left when it turns stays left (the on-leg part carries it)
+        return Smoother((entryD0 - entryDLast + past) / (entryD0 + entryG));
+    }
+
+    // The glide in a leg would get on landing (cubes), as OnCameraOverride works it out: the generator's, longer for a big swing.
+    float EntryGlideCubes(DynamicPathGenerator.Segment s, CameraModeMProfile M, float v, float liveYaw)
+    {
+        float glideIn = Mathf.Max(0.5f, s.obstacleGlideInCubes);
+        if (M.chaseMaxYawRate > 1f)
+        {
+            Vector3 dir = s.direction; dir.y = 0f;
+            float heading = dir.sqrMagnitude > 1e-4f ? Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg : liveYaw;
+            float swing = Mathf.Min(Mathf.Abs(Mathf.DeltaAngle(liveYaw, heading + chaseYawOffset)), Mathf.Abs(Mathf.DeltaAngle(liveYaw, heading - chaseYawOffset)));
+            float cps = v / Mathf.Max(0.01f, pathGen.cubeSize);
+            glideIn = Mathf.Max(glideIn, Mathf.Min(Mathf.Max(1f, M.chaseGlideInMaxScale) * glideIn, swing * 1.875f / M.chaseMaxYawRate * cps));
+        }
+        return glideIn;
     }
 
     // mode M chained legs: the chase shot of the leg before, eased over to the new one (chainT < 0 = off)

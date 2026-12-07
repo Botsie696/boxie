@@ -328,7 +328,9 @@ public class ChallengesPopup : MonoBehaviour
 
         ChallengeSystem.PendingPopupRewards(out int pd, out int pc);
         targetGems = SaveSystem.Diamonds; targetCoins = SaveSystem.Coins;
-        shownGems = targetGems - pd; shownCoins = targetCoins - pc;
+        // the rewards were banked when earned: wallet minus them is where the count-up starts - never below 0 (diamonds
+        // spent since, on a revive or in the shop, made it start at "-10")
+        shownGems = Mathf.Max(0, targetGems - pd); shownCoins = Mathf.Max(0, targetCoins - pc);
         UpdateWallet(true);
 
         BuildList(showing, showingFinished && s.bonusPendingPopup ? false : AllDone(showing));
@@ -554,13 +556,17 @@ public class ChallengesPopup : MonoBehaviour
         c.gemRt = gi.rectTransform;
         ChUI.Place(c.gemRt, new Vector2(1f, 0.5f), new Vector2(-c.gemNum.preferredWidth - 8f, 23f), new Vector2(gemSize, gemSize), new Vector2(1f, 0.5f));
 
-        c.coinNum = ChUI.Text(c.rewardRt, "CoinNum", fTitle, 28f, ChUI.Gold, TextAlignmentOptions.Right);
-        ChUI.Place(c.coinNum.rectTransform, new Vector2(1f, 0.5f), new Vector2(0f, -22f), new Vector2(150f, 40f), new Vector2(1f, 0.5f));
+        // a coins-only reward (the door challenges, ChallengeSystem.PaysDiamonds): no "+0" diamonds, the coins centred
+        bool noGems = gems <= 0;
+        if (noGems) { c.gemNum.gameObject.SetActive(false); gi.gameObject.SetActive(false); }
+        float coinY = noGems ? 0f : -22f;
+        c.coinNum = ChUI.Text(c.rewardRt, "CoinNum", fTitle, noGems ? 34f : 28f, ChUI.Gold, TextAlignmentOptions.Right);
+        ChUI.Place(c.coinNum.rectTransform, new Vector2(1f, 0.5f), new Vector2(0f, coinY), new Vector2(150f, 40f), new Vector2(1f, 0.5f));
         c.coinNum.text = "+" + ChUI.N(coins);
         c.coinNum.ForceMeshUpdate();
         var ci = ChUI.Img(c.rewardRt, "Coin", MenuIcons.Coin, Color.white);
         c.coinRt = ci.rectTransform;
-        ChUI.Place(c.coinRt, new Vector2(1f, 0.5f), new Vector2(-c.coinNum.preferredWidth - 8f, -22f), new Vector2(gemSize * 0.82f, gemSize * 0.82f), new Vector2(1f, 0.5f));
+        ChUI.Place(c.coinRt, new Vector2(1f, 0.5f), new Vector2(-c.coinNum.preferredWidth - 8f, coinY), new Vector2(gemSize * 0.82f, gemSize * 0.82f), new Vector2(1f, 0.5f));
     }
 
     Card BuildBonusCard(List<ChallengeState> l, bool done)
@@ -746,9 +752,10 @@ public class ChallengesPopup : MonoBehaviour
             if (!flew && t > 0.35f)
             {
                 flew = true;
-                Fly(c.gemRt, ChUI.Gem, gemPill, 6, c.c.rewardDiamonds, true);
+                if (c.c.rewardDiamonds > 0) Fly(c.gemRt, ChUI.Gem, gemPill, 6, c.c.rewardDiamonds, true);
                 Fly(c.coinRt, MenuIcons.Coin, coinPill, 7, c.c.rewardCoins, false);
-                FloatText(c.rewardRt, "+" + ChUI.N(c.c.rewardDiamonds), ChUI.Cyan);
+                if (c.c.rewardDiamonds > 0) FloatText(c.rewardRt, "+" + ChUI.N(c.c.rewardDiamonds), ChUI.Cyan);
+                else FloatText(c.rewardRt, "+" + ChUI.N(c.c.rewardCoins), ChUI.Gold);
             }
             yield return null;
         }

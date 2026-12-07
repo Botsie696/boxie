@@ -1,23 +1,31 @@
 // "The Mooooo" (3.12, design 10): the backdrop - a BRIGHT cartoon farm panorama with the user's reference cast in it,
 // animated like the grand finale's posters (the picture is warped, nothing is redrawn over it):
-//   cast      MoCast.png (the reference cut out of its dark ground by MooBuilder): the upside-down monkey hanging from a
-//             branch, the grumpy mallard, the cow in the daisy crown, the yellow duckling - their EYES look at each other
-//             and at the runner (pupils slide inside the eyeballs, MooController picks who looks at whom), they blink,
-//             the monkey swings on the branch and its hair drifts, heads bob, the cow's ear tag swings
+//   cast      MoCast.png (the reference cut out of its dark ground by MooBuilder, its scary upside-down monster erased):
+//             the grumpy mallard, the cow in the daisy crown, the yellow duckling, and BEHIND them on its own layer
+//             (MoPanda.png, 2026-12-05, the user's art) a happy panda hanging upside down from the branch - their EYES look
+//             at each other and at the runner (pupils slide inside the eyeballs, the panda's irises are drawn here,
+//             MooController picks who looks at whom), they blink, the panda swings, its fur drifts and it laughs now and
+//             then, heads bob, the cow's ear tag swings
+//   chimp     right after each cast group's tree (where the strip used to be empty farm): MoChimp.png, a chimp in a red bow
+//             putting on lipstick - her eyes look about (the runner, you, her lipstick, the panda), she blinks, strokes
+//             the lipstick along her lip, puckers and blows a kiss (two hearts float up), her head tilts, her bow wiggles
 //   framing   hay bales hide the mallard's cropped neck, a big tree hides the cow's cropped body and lends the branch the
-//             monkey hangs from, grass and daisies hide the picture's bottom edge
+//             panda hangs from, a row of blossoming bushes hides the chimp's picture's bottom, grass and daisies hide the
+//             bottom edge
 //   farm      a light sky (sun, puffy clouds, a pale day moon a cow jumps over now and then), rolling hills with a barn,
 //             a windmill, a fence and little grazing cows - all in depth layers
 //   panorama  the whole strip slides as the camera turns and travels (MooController _MoPan), each layer at its own rate,
 //             and repeats: the cast comes round again further along
 // A calm grade keeps it a step behind the track: a little less colour and contrast everywhere, more round the runner,
 // pulled toward a soft mid tone so both the white legs and their dark ink outlines stay clear of the picture.
-// Driven by MooController (_MoPan, _MoGazeA/B, _MoBlink) and NeonLevelsController (_NlLook, _NlBackdrop, _NlEye).
+// Driven by MooController (_MoPan, _MoGazeA/B/C, _MoBlink) and NeonLevelsController (_NlLook, _NlBackdrop, _NlEye).
 Shader "MooCheckpoint/Backdrop"
 {
     Properties
     {
         _CastTex ("Cast picture (rgba, alpha = cast)", 2D) = "black" {}
+        _PandaTex ("Upside-down panda (rgba, behind the cast)", 2D) = "black" {}
+        _ChimpTex ("Chimp picture (rgba)", 2D) = "black" {}
         _SkyTop ("Sky top", Color) = (0.56, 0.83, 0.94, 1)
         _SkyMid ("Sky middle", Color) = (0.8, 0.92, 0.96, 1)
         _SkyBottom ("Sky at the horizon", Color) = (1, 0.96, 0.85, 1)
@@ -46,18 +54,30 @@ Shader "MooCheckpoint/Backdrop"
 
             TEXTURE2D(_CastTex);
             SAMPLER(sampler_CastTex);
+            TEXTURE2D(_PandaTex);
+            SAMPLER(sampler_PandaTex);
+            TEXTURE2D(_ChimpTex);
+            SAMPLER(sampler_ChimpTex);
             CBUFFER_START(UnityPerMaterial)
                 half4 _SkyTop, _SkyMid, _SkyBottom, _HillFar, _HillNear;
                 float4 _Calm;
             CBUFFER_END
 
             float4 _MoPan;     // x the strip's pan (screen-height units), y climb drift, z breathe, w unused
-            float4 _MoGazeA;   // where the monkey (xy) and the mallard (zw) look, picture px (y down)
+            float4 _MoGazeA;   // where the panda (xy) and the mallard (zw) look, picture px (y down)
             float4 _MoGazeB;   // where the cow (xy) and the duckling (zw) look
-            float4 _MoBlink;   // lids 0..1: monkey, mallard, cow, duckling
+            float4 _MoBlink;   // lids 0..1: panda, mallard, cow, duckling
+            float4 _MoGazeC;   // where the chimp looks (xy, chimp picture px, y down), z her lids 0..1
 
             static const float2 kPic = float2(1536.0, 2730.0);
-            static const float kCell = 1.2;   // the strip repeats every kCell (screen heights)
+            static const float4 kPanda = float4(512.0, -64.0, 1024.0, 1088.0);   // the panda layer's rect in cast px (x, y, w, h)
+            static const float2 kChimp = float2(735.0, 1022.0);
+            static const float kChimpH = 0.56;   // the chimp picture's height (x _Calm.w), narrower than a phone screen
+            static const float kChimpBottom = 0.05;
+            static const float kChimpX = 0.72;   // her centre, right of the cast group's tree (screen heights)
+            static const float kCell = 1.2;      // the sky's sun / moon / clouds repeat every kCell (screen heights)
+            static const float kGroup = 1.5;     // the strip: a cast group, then the chimp, repeating every kGroup - no
+                                                 // phone-wide stretch of it is without a character
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
@@ -107,6 +127,55 @@ Shader "MooCheckpoint/Backdrop"
                 return float4(c.rgb, c.a * inside * smoothstep(0.0, 26.0, e));
             }
 
+            // the panda layer, in cast px; above its top edge the body just runs on (clamped), off the top of the screen
+            float4 PandaAt(float2 px)
+            {
+                float2 uv = float2((px.x - kPanda.x) / kPanda.z, 1.0 - (px.y - kPanda.y) / kPanda.w);
+                float4 c = SAMPLE_TEXTURE2D(_PandaTex, sampler_PandaTex, uv);
+                return float4(c.rgb, c.a * step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y));
+            }
+
+            float4 ChimpAt(float2 px)
+            {
+                float2 uv = float2(px.x / kChimp.x, 1.0 - px.y / kChimp.y);
+                float4 c = SAMPLE_TEXTURE2D(_ChimpTex, sampler_ChimpTex, uv);
+                // the painting crops her bow and hair spikes at its top edge: fade them out over the top 70 px
+                return float4(c.rgb, c.a * step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * smoothstep(0.0, 70.0, px.y));
+            }
+
+            // a painted eye whose eyeball was repainted plain (MoPanda / MoChimp): the iris (radius rI, irisIn at the centre
+            // to irisOut at the rim) with its pupil and glints is drawn where the eye looks, clipped by the eyeball's rim
+            half3 Iris(half3 c, float2 px, float2 B, float2 Rb, float rI, float2 target, half3 irisIn, half3 irisOut, float apx)
+            {
+                float el = length((px - B) / Rb);
+                if (el > 1.05) return c;
+                float2 d = target - B;
+                float l = length(d);
+                float2 want = B + d / max(l, 1e-3) * saturate(l / 260.0) * max(Rb - rI * 1.05, 0.0);
+                float2 q = px - want;
+                float r = length(q);
+                half inEye = (half)(1.0 - smoothstep(0.93, 1.0, el));
+                half3 ic = lerp(irisIn, irisOut, (half)smoothstep(rI * 0.3, rI, r));
+                ic *= (half)(0.92 + 0.08 * sin(atan2(q.y, q.x) * 13.0));
+                c = lerp(c, ic, SrFill(r - rI, apx) * inEye);
+                c = lerp(c, irisOut * 0.45h, SrLine(r - rI, 1.0, apx) * inEye);
+                c = lerp(c, half3(0.03h, 0.025h, 0.03h), SrFill(r - rI * 0.46, apx) * inEye);
+                c = lerp(c, half3(0.97h, 0.97h, 0.95h), SrFill(length(q - float2(-0.34, -0.36) * rI) - rI * 0.2, apx) * inEye);
+                c = lerp(c, half3(0.97h, 0.97h, 0.95h), SrFill(length(q - float2(0.3, 0.32) * rI) - rI * 0.09, apx) * inEye * 0.8h);
+                return c;
+            }
+
+            // a heart, y up, about one unit tall, centred
+            float HeartSdf(float2 q)
+            {
+                q.y += 0.5;
+                q.x = abs(q.x);
+                if (q.y + q.x > 1.0) return length(q - float2(0.25, 0.75)) - 0.35355;
+                float2 a = q - float2(0.0, 1.0);
+                float2 b = q - 0.5 * max(q.x + q.y, 0.0);
+                return sqrt(min(dot(a, a), dot(b, b))) * sign(q.x - q.y);
+            }
+
             // big googly eyes: the painted pupil is filled from the white round it, and a crisp pupil (with a glint) is drawn
             // where the eye looks - no smear however far it travels
             half3 Googly(half3 c, float2 px, float2 P0, float rP, float2 B, float2 Rb, float2 target, half3 pupilCol, float apx)
@@ -129,7 +198,7 @@ Shader "MooCheckpoint/Backdrop"
             }
 
             // a lid sweeping over the eye in the character's own skin colour, with an ink edge (side +1: from below in the
-            // picture - the upside-down monkey)
+            // picture - the upside-down panda)
             half3 Lid(half3 c, float2 px, float2 B, float2 Rb, float side, half blink, half3 skin)
             {
                 if (blink < 0.01h) return c;
@@ -264,54 +333,115 @@ Shader "MooCheckpoint/Backdrop"
             {
                 float S = _Calm.w;                                   // picture height in screen heights
                 float Wi = S * kPic.x / kPic.y;
-                float gx = X - (floor(X / kCell + 0.5) * kCell);     // relative to the nearest group centre
+                float gx = X - (floor(X / kGroup + 0.5) * kGroup);   // relative to the nearest cast group's centre
                 if (abs(gx) > Wi * 0.5 + 0.02) return half4(0, 0, 0, 0);
                 float top = 1.02 + _MoPan.y * 0.01;
                 float2 px = float2((gx / Wi + 0.5) * kPic.x, (top - p.y) / S * kPic.y);
-                // the monkey swings on its branch (pivot well above the picture), its hair drifting
-                float wM = smoothstep(1180.0, 1000.0, px.y) * (1.0 - EllW(px, float2(420, 1060), float2(290, 230), 0.5)) * (1.0 - EllW(px, float2(1080, 1170), float2(380, 140), 0.5));
-                px = RotAbout(px, float2(930, -700), -0.03 * Osc(t, 0.55, 0.0) * wM);
-                float hair = wM * (1.0 - EllW(px, float2(930, 520), float2(330, 290), 0.6));
-                px += (float2(SrNoise2(px * 0.004 + float2(t * 0.12, 0.0)), SrNoise2(px * 0.004 + float2(3.1, t * 0.1))) - 0.5) * 14.0 * hair;
+                float apx = max(fwidth(px.y), 0.5) * 0.8;
+                // the panda (its own layer, behind the others) swings on its branch (pivot well above the picture), its fur
+                // drifts, and every few seconds it has a good laugh (the open mouth bounces)
+                float2 pp = RotAbout(px, float2(1000, -700), -0.032 * Osc(t, 0.55, 0.0));
+                float fur = 1.0 - EllW(pp, float2(1010, 470), float2(430, 410), 0.6);
+                pp += (float2(SrNoise2(pp * 0.004 + float2(t * 0.12, 0.0)), SrNoise2(pp * 0.004 + float2(3.1, t * 0.1))) - 0.5) * 12.0 * fur;
+                float lp = frac(t / 6.5);
+                float laugh = smoothstep(0.0, 0.05, lp) * smoothstep(0.24, 0.16, lp) * (0.5 + 0.5 * sin(t * 15.0));
+                float2 mo = float2(1000, 250);
+                pp = mo + (pp - mo) * (1.0 - 0.07 * laugh * EllW(pp, mo, float2(250, 210), 0.35));
+                float4 pc = PandaAt(pp);
+                half3 pcol = (half3)pc.rgb;
+                half3 pIn = NlHex(204, 150, 72), pOut = NlHex(104, 64, 30), lidP = NlHex(52, 50, 58);
+                pcol = Iris(pcol, pp, float2(1166.5, 580.3), float2(40.5, 44.6), 21.0, _MoGazeA.xy, pIn, pOut, apx);
+                pcol = Iris(pcol, pp, float2(893.4, 623.2), float2(52.7, 42.5), 22.0, _MoGazeA.xy, pIn, pOut, apx);
+                pcol = Lid(pcol, pp, float2(1166.5, 580.3), float2(40.5, 44.6), 1.0, (half)_MoBlink.x, lidP);
+                pcol = Lid(pcol, pp, float2(893.4, 623.2), float2(52.7, 42.5), 1.0, (half)_MoBlink.x, lidP);
                 // heads: the mallard bobs, the cow sways, its ear tag swings, the duckling bobs
                 px = RotAbout(px, float2(120, 1560), -0.028 * Osc(t, 0.7, 1.1) * EllW(px, float2(370, 1080), float2(360, 300), 0.55));
                 px = RotAbout(px, float2(1500, 2500), -0.02 * Osc(t, 0.5, 2.0) * EllW(px, float2(1060, 1560), float2(560, 600), 0.6));
                 px = RotAbout(px, float2(763, 1590), -0.13 * Osc(t, 1.3, 0.4) * EllW(px, float2(766, 1665), float2(72, 98), 0.7));
                 px = RotAbout(px, float2(520, 2800), -0.022 * Osc(t, 0.8, 0.3) * EllW(px, float2(540, 2080), float2(520, 500), 0.6));
-                // eyes: the mallard's irises slide inside its eyeballs (small moves, warped); the googly eyes of the monkey,
-                // the cow and the duckling get a crisp pupil drawn where they look
+                // eyes: the mallard's irises slide inside its eyeballs (small moves, warped); the googly eyes of the cow and
+                // the duckling get a crisp pupil drawn where they look
                 px = Pupil(px, float2(333, 1048), 28.0, float2(318, 1056), float2(60, 40), _MoGazeA.zw);
                 px = Pupil(px, float2(524, 1058), 33.0, float2(545, 1060), float2(60, 66), _MoGazeA.zw);
                 float4 cc = Cast(px);
                 half3 c = (half3)cc.rgb;
-                float apx = max(fwidth(px.y), 0.5) * 0.8;
                 half3 black = half3(0.012h, 0.01h, 0.012h);
-                c = Googly(c, px, float2(825, 512), 11.0, float2(825, 512), float2(58, 58), _MoGazeA.xy, black, apx);
-                c = Googly(c, px, float2(1037, 498), 11.0, float2(1040, 498), float2(57, 57), _MoGazeA.xy, black, apx);
                 c = Googly(c, px, float2(937, 1528), 13.0, float2(937, 1528), float2(72, 70), _MoGazeB.xy, black, apx);
                 c = Googly(c, px, float2(1240, 1427), 13.0, float2(1238, 1426), float2(78, 78), _MoGazeB.xy, black, apx);
                 c = Googly(c, px, float2(364, 1924), 12.0, float2(430, 1930), float2(112, 110), _MoGazeB.zw, black, apx);
                 c = Googly(c, px, float2(687, 2041), 11.0, float2(730, 2027), float2(93, 93), _MoGazeB.zw, black, apx);
-                half3 lidM = NlHex(214, 206, 192), lidD = NlHex(40, 112, 98), lidC = NlHex(236, 232, 222), lidK = NlHex(248, 208, 72);
-                c = Lid(c, px, float2(825, 512), float2(64, 64), 1.0, (half)_MoBlink.x, lidM);
-                c = Lid(c, px, float2(1040, 498), float2(63, 63), 1.0, (half)_MoBlink.x, lidM);
+                half3 lidD = NlHex(40, 112, 98), lidC = NlHex(236, 232, 222), lidK = NlHex(248, 208, 72);
                 c = Lid(c, px, float2(545, 1060), float2(62, 68), -1.0, (half)_MoBlink.y, lidD);
                 c = Lid(c, px, float2(318, 1056), float2(62, 42), -1.0, (half)_MoBlink.y, lidD);
                 c = Lid(c, px, float2(937, 1528), float2(76, 74), -1.0, (half)_MoBlink.z, lidC);
                 c = Lid(c, px, float2(1238, 1426), float2(82, 82), -1.0, (half)_MoBlink.z, lidC);
                 c = Lid(c, px, float2(430, 1930), float2(118, 116), -1.0, (half)_MoBlink.w, lidK);
                 c = Lid(c, px, float2(730, 2027), float2(98, 98), -1.0, (half)_MoBlink.w, lidK);
-                return half4(c * (half)cc.a, (half)cc.a);   // (sampler is sRGB-aware: the texture is imported as sRGB)
+                // the cast over the panda (sampler is sRGB-aware: the textures are imported as sRGB)
+                half ca = (half)cc.a, pa = (half)pc.a * (1.0h - ca);
+                return half4(c * ca + pcol * pa, ca + pa);
             }
 
-            // props in front of the cast: hay bales (left), the tree with the monkey's branch (right), grass (bottom)
+            // the chimp, right after each cast group's tree: tilts her head, wiggles her bow, strokes her lipstick along her
+            // lip, puckers and blows a kiss (cycle of 9 s); her eyes follow MooController (_MoGazeC)
+            half4 ChimpLayer(float2 p, float X, float t)
+            {
+                float Hc = kChimpH * _Calm.w;
+                float Wc = Hc * kChimp.x / kChimp.y;
+                float gx = X - kChimpX - floor((X - kChimpX) / kGroup + 0.5) * kGroup;
+                if (abs(gx) > Wc * 0.5 + 0.02) return half4(0, 0, 0, 0);
+                float top = kChimpBottom + Hc + _MoPan.y * 0.01;
+                float2 px0 = float2((gx / Wc + 0.5) * kChimp.x, (top - p.y) / Hc * kChimp.y);
+                float2 px = px0;
+                float apx = max(fwidth(px.y), 0.5) * 0.8;
+                float cyc = fmod(t, 9.0);
+                px = RotAbout(px, float2(372, 840), 0.03 * Osc(t, 0.45, 0.7) * EllW(px, float2(372, 400), float2(380, 440), 0.55));
+                px = RotAbout(px, float2(168, 150), 0.1 * Osc(t, 1.25, 0.2) * EllW(px, float2(150, 140), float2(165, 140), 0.45));
+                float stroke = smoothstep(0.2, 0.7, cyc) * smoothstep(4.3, 3.8, cyc);
+                px = RotAbout(px, float2(300, 980), (0.07 * sin(t * 3.6) * stroke + 0.015 * Osc(t, 0.5, 1.3)) * EllW(px, float2(305, 720), float2(135, 215), 0.5));
+                float kiss = smoothstep(4.7, 5.1, cyc) * smoothstep(6.3, 5.8, cyc);
+                float2 mo = float2(385, 505);
+                px = mo + (px - mo) * (1.0 + 0.14 * kiss * EllW(px, mo, float2(125, 85), 0.35));
+                float fur = 1.0 - EllW(px, float2(372, 420), float2(250, 300), 0.55);
+                px += (float2(SrNoise2(px * 0.006 + float2(t * 0.15, 0.0)), SrNoise2(px * 0.006 + float2(5.3, t * 0.12))) - 0.5) * 9.0 * fur;
+                float4 cc = ChimpAt(px);
+                half3 c = (half3)cc.rgb;
+                half a = (half)cc.a;
+                half3 irIn = NlHex(214, 122, 52), irOut = NlHex(112, 46, 24), lidX = NlHex(150, 86, 66);
+                c = Iris(c, px, float2(303.5, 301.7), float2(34.0, 32.5), 19.0, _MoGazeC.xy, irIn, irOut, apx);
+                c = Iris(c, px, float2(435.5, 299.0), float2(39.5, 38.0), 21.0, _MoGazeC.xy, irIn, irOut, apx);
+                c = Lid(c, px, float2(303.5, 301.7), float2(34.0, 32.5), -1.0, (half)_MoGazeC.z, lidX);
+                c = Lid(c, px, float2(435.5, 299.0), float2(39.5, 38.0), -1.0, (half)_MoGazeC.z, lidX);
+                half4 o = half4(c * a, a);
+                // the kiss: two little hearts float up from her lips, wobbling, and fade
+                [unroll] for (int k = 0; k < 2; k++)
+                {
+                    float hk = (cyc - 5.6 - k * 0.45) / 2.6;
+                    if (hk <= 0.0 || hk >= 1.0) continue;
+                    float2 hc = float2(440.0 + 250.0 * hk + 20.0 * sin(hk * 9.0 + k * 2.0) - k * 40.0, 500.0 - 400.0 * hk + k * 40.0);
+                    float hs = (k == 0 ? 66.0 : 48.0) * (0.45 + 0.55 * smoothstep(0.0, 0.25, hk));
+                    float2 hq = (px0 - hc) / hs;
+                    hq.y = -hq.y;
+                    hq = SrRot(hq, 0.25 * sin(hk * 7.0 + k));
+                    float hd = HeartSdf(hq) * hs;
+                    half fill = SrFill(hd, apx * 1.2) * (half)(smoothstep(0.0, 0.08, hk) * smoothstep(1.0, 0.7, hk));
+                    half3 col = lerp(NlHex(242, 72, 112), NlHex(255, 150, 176), (half)saturate(hq.y * 0.6 + 0.3));
+                    col = lerp(Ink(), col, SrFill(hd + 2.5, apx));
+                    col = lerp(col, half3(1.0h, 1.0h, 1.0h), SrFill((length(hq - float2(-0.2, 0.22)) - 0.1) * hs, apx) * 0.85h);
+                    o = half4(col * fill + o.rgb * (1.0h - fill), fill + o.a * (1.0h - fill));
+                }
+                return o;
+            }
+
+            // props in front of the cast: hay bales (left), the tree with the panda's branch (right), bushes in front of the
+            // chimp, grass (bottom)
             half4 Over(half4 o, half3 col, half a) { return half4(col * a + o.rgb * (1.0h - a), max(o.a, a) + o.a * 0.0h); }
 
             half4 Framing(float2 p, float X, float t, float aa)
             {
                 float S = _Calm.w;
                 float Wi = S * kPic.x / kPic.y;
-                float gx = X - (floor(X / kCell + 0.5) * kCell);
+                float gx = X - (floor(X / kGroup + 0.5) * kGroup);
                 half4 o = half4(0, 0, 0, 0);
                 half3 ink = Ink();
                 // hay bales: two round bales seen end-on, a spiral of straw, an ink rim
@@ -330,7 +460,7 @@ Shader "MooCheckpoint/Backdrop"
                         o = Over(o, lerp(ink, hay, SrFill(d + 0.004, aa)), SrFill(d, aa));
                     }
                 }
-                // the tree: a trunk right of the picture, a branch over the top to the monkey, a round canopy
+                // the tree: a trunk right of the picture, a branch over the top to the panda, a round canopy
                 float tx = Wi * 0.5 + 0.05;
                 float2 tq = float2(gx - tx, p.y);
                 float trunk = SrBox(tq - float2(0.0, 0.45), float2(0.075 - 0.02 * saturate(p.y), 0.55));
@@ -351,6 +481,27 @@ Shader "MooCheckpoint/Backdrop"
                     half3 leaf = lerp(NlHex(92, 164, 78), NlHex(134, 204, 100), (half)smoothstep(0.42, 0.58, lf));
                     leaf *= (half)lerp(0.85, 1.05, saturate(0.5 + (p.y - 1.0) * 4.0));
                     o = Over(o, lerp(ink, leaf, SrFill(canopy + 0.004, aa)), SrFill(canopy, aa));
+                }
+                // the chimp's bushes: a row of round shrubs with pink blossoms hides where her picture ends
+                float gc = X - kChimpX - floor((X - kChimpX) / kGroup + 0.5) * kGroup;
+                if (abs(gc) < 0.32)
+                {
+                    float bush = length(float2(gc + 0.18, p.y - 0.05)) - 0.1;
+                    bush = min(bush, length(float2(gc + 0.06, p.y - 0.07)) - 0.1);
+                    bush = min(bush, length(float2(gc - 0.07, p.y - 0.065)) - 0.1);
+                    bush = min(bush, length(float2(gc - 0.19, p.y - 0.04)) - 0.09);
+                    if (bush < 0.01)
+                    {
+                        float2 lq = float2(gc, p.y) * 120.0;
+                        float lf = SrNoise2(lq + float2(t * 0.5, 0.0)) * 0.6 + SrNoise2(lq * 2.1 + 3.0) * 0.4;
+                        half3 leaf = lerp(NlHex(76, 146, 70), NlHex(118, 190, 92), (half)smoothstep(0.42, 0.6, lf));
+                        leaf *= (half)lerp(0.8, 1.05, saturate(p.y / 0.2));
+                        float2 bg = float2(gc, p.y) / 0.035;
+                        float2 bq = (frac(bg) - 0.5) * 0.035;
+                        half bl = SrFill(length(bq) - 0.006, aa) * (PixHash2(floor(bg) + 11.0) > 0.78 ? 1.0h : 0.0h) * SrFill(bush + 0.012, aa);
+                        leaf = lerp(leaf, NlHex(255, 176, 200), bl);
+                        o = Over(o, lerp(ink, leaf, SrFill(bush + 0.004, aa)), SrFill(bush, aa));
+                    }
                 }
                 // grass along the bottom, with daisies, across the whole strip
                 float blades = 0.045 + 0.012 * abs(frac(X / 0.012) * 2.0 - 1.0) + 0.01 * sin(X * 40.0 + t * 0.8);
@@ -384,6 +535,8 @@ Shader "MooCheckpoint/Backdrop"
                 c = Hills(c, p, X, t, aa);
                 half4 cast = CastLayer(p, X, t);
                 c = c * (1.0h - cast.a) + cast.rgb;
+                half4 chimp = ChimpLayer(p, X, t);
+                c = c * (1.0h - chimp.a) + chimp.rgb;
                 half4 fr = Framing(p, X, t, aa);
                 c = c * (1.0h - fr.a) + fr.rgb;
 

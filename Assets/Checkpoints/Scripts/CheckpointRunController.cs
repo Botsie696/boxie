@@ -127,6 +127,8 @@ public class CheckpointRunController : MonoBehaviour
         if (GetComponent<ChallengeDeathUI>() == null) gameObject.AddComponent<ChallengeDeathUI>();
         // NEW LEVEL UNLOCKED: a brief padlock-burst celebration on the game-over screen when this run unlocked a level.
         if (GetComponent<LevelUnlockedUI>() == null) gameObject.AddComponent<LevelUnlockedUI>();
+        // 3.15: the first new level ever reached (level 2) gets an arrival title in its transition instead of "CHECKPOINT 2".
+        if (Scene315.Active && GetComponent<FirstArrival315>() == null) gameObject.AddComponent<FirstArrival315>();
         // Endless runs mark the level's best on the track (gate + burst + themed popup).
         if (EndlessRun.Active && GetComponent<EndlessHighScore>() == null)
             gameObject.AddComponent<EndlessHighScore>().Init(checkpoints != null ? checkpoints.Get(startCheckpoint) : null);

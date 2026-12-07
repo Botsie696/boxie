@@ -18,6 +18,7 @@ public class JourneyRegionsGraphic : MaskableGraphic
 
     public Row[] rows = new Row[0];
     public int rowCount;
+    public float xOffset;   // where the 1080 column starts in a wider (landscape) map: the bright middle follows the path there
 
     protected override void OnPopulateMesh(VertexHelper vh)
     {
@@ -29,7 +30,7 @@ public class JourneyRegionsGraphic : MaskableGraphic
         {
             Row r = rows[i];
             v.position = new Vector3(0f, r.y); v.color = r.left; vh.AddVert(v);
-            v.position = new Vector3(Mathf.Clamp(r.midX, 1f, w - 1f), r.y); v.color = r.mid; vh.AddVert(v);
+            v.position = new Vector3(Mathf.Clamp(r.midX + xOffset, 1f, w - 1f), r.y); v.color = r.mid; vh.AddVert(v);
             v.position = new Vector3(w, r.y); v.color = r.right; vh.AddVert(v);
             if (i > 0)
             {

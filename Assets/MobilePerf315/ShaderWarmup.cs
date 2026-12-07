@@ -26,6 +26,11 @@ using UnityEngine.SceneManagement;
 ///   Documents/ShaderWarmup/Level_NN.graphicsstate when you leave the game scene or the app goes to the background
 ///   (and sends it to the editor too when the Profiler is attached). Fetch the files with Xcode > Window > Devices and
 ///   Simulators > the app > Download Container, then Tools > Shader Warmup > Import Recorded Collections.
+/// SELF-LEARNING (2026-12-06): every device build (not only Development) records the levels it plays into the app's own
+///   Documents/ShaderWarmup, for RecordSecondsPerLevel of play per level (then tracing stops for good on that level), and
+///   Warm uses that file as well as the shipped one. So a level's first-ever visit on a phone may still compile; every
+///   later launch finds it warm. Also warmed: the menu's likely level on every menu visit, and the level a menu tap
+///   launches (started at the tap, while the iris opens and the scene loads).
 /// </summary>
 public static class ShaderWarmup
 {
@@ -51,7 +56,7 @@ public static class ShaderWarmup
     static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         if (mode != LoadSceneMode.Single) return;
-        if (scene.name == BossSplash.SceneName)
+        if (scene.name == BossSplash.SceneName || scene.name == GameLaunchRequest.MenuScene)   // the menu: after a run too (once per launch per level)
         {
             int level = LikelyLevel();
             Warm(level);
@@ -74,13 +79,33 @@ public static class ShaderWarmup
         return Mathf.Max(1, SaveSystem.RealHighestCheckpoint);
     }
 
-    /// <summary>Starts warming one level's collection (once per launch). False if there is none for this device's API.</summary>
+    /// <summary>Starts warming one level's collections (once per launch): the one shipped in Resources and the one this
+    /// phone has learned (ShaderWarmupRecorder). False if there is neither for this device's API.</summary>
     public static bool Warm(int level)
     {
         PruneFinished();
         if (level < 1 || warmed.Contains(level)) return false;
         warmed.Add(level);
-        var c = Resources.Load<GraphicsStateCollection>(ResourceFolder + "/" + FileName(level));
+        bool any = Start(Resources.Load<GraphicsStateCollection>(ResourceFolder + "/" + FileName(level)));
+        if (!Application.isEditor)
+        {
+            try
+            {
+                string p = ShaderWarmupRecorder.PathFor(level);
+                if (File.Exists(p))
+                {
+                    var learned = new GraphicsStateCollection();
+                    learned.LoadFromFile(p);
+                    any |= Start(learned);
+                }
+            }
+            catch (System.Exception e) { Debug.LogWarning("[ShaderWarmup] learned collection of level " + level + ": " + e.Message); }
+        }
+        return any;
+    }
+
+    static bool Start(GraphicsStateCollection c)
+    {
         if (c == null) return false;
         if (c.graphicsDeviceType != SystemInfo.graphicsDeviceType || c.runtimePlatform != Application.platform) return false;
         if (c.totalGraphicsStateCount <= 0) return false;
@@ -111,17 +136,25 @@ public class ShaderWarmupGameStart : MonoBehaviour
 }
 
 /// <summary>
-/// Development builds on a device only: records each level's shader variants + render setups into
-/// persistentDataPath/ShaderWarmup/Level_NN.graphicsstate (merged with what earlier sessions recorded). A door crossing
-/// switches to the next level's collection; a restart switches back to the start level. Saved (and sent to the editor
-/// when connected) when the game scene goes away and when the app is paused. Never runs in release builds or the editor.
+/// Device builds (never the editor): records each level's shader variants + render setups into
+/// persistentDataPath/ShaderWarmup/Level_NN.graphicsstate (merged with what earlier sessions recorded) - ShaderWarmup.Warm
+/// warms from it on later launches. A door crossing switches to the next level's collection; a restart switches back to
+/// the start level. Outside Development builds each level is traced for RecordSecondsPerLevel of play in all (counted
+/// across launches), then never again, so a player pays the small tracing cost only for a few minutes per level. Saved
+/// (and sent to the editor when a Development build is connected) when the game scene goes away and when the app is paused.
 /// </summary>
 public class ShaderWarmupRecorder : MonoBehaviour
 {
-    public static bool Enabled => Debug.isDebugBuild && !Application.isEditor;
+    public static bool Enabled => !Application.isEditor && RecordSecondsPerLevel > 0f;
+    /// <summary>Play seconds each level is traced for on a phone, in all; 0 = no recording (warm-up from shipped files only).
+    /// Development builds trace without the cap (collections to ship).</summary>
+    public static float RecordSecondsPerLevel = 240f;
 
     static string Folder => Path.Combine(Application.persistentDataPath, ShaderWarmup.ResourceFolder);
-    static string PathFor(int level) => Path.Combine(Folder, ShaderWarmup.FileName(level) + ".graphicsstate");
+    public static string PathFor(int level) => Path.Combine(Folder, ShaderWarmup.FileName(level) + ".graphicsstate");
+    static string SecondsKey(int level) => "ShaderWarmup.Traced." + ShaderWarmup.FileName(level);
+    static bool Capped(int level) => !Debug.isDebugBuild && PlayerPrefs.GetFloat(SecondsKey(level), 0f) >= RecordSecondsPerLevel;
+    float tracedSeconds;
 
     readonly Dictionary<int, GraphicsStateCollection> byLevel = new Dictionary<int, GraphicsStateCollection>();
     GraphicsStateCollection tracing;
@@ -144,7 +177,10 @@ public class ShaderWarmupRecorder : MonoBehaviour
     {
         if (to == level && tracing != null) return;
         if (tracing != null) tracing.EndTrace();
+        FlushSeconds();
         level = to;
+        tracing = null;
+        if (Capped(to)) return;   // this level has been traced enough on this phone
         if (!byLevel.TryGetValue(to, out tracing))
         {
             tracing = new GraphicsStateCollection();
@@ -155,16 +191,35 @@ public class ShaderWarmupRecorder : MonoBehaviour
         tracing.BeginTrace();
     }
 
+    void Update()
+    {
+        if (tracing == null) return;
+        tracedSeconds += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+        if (tracedSeconds < 5f) return;
+        FlushSeconds();
+        if (Capped(level)) { tracing.EndTrace(); tracing = null; }   // stays in byLevel: saved with the rest
+    }
+
+    void FlushSeconds()
+    {
+        if (tracedSeconds <= 0f || level < 1) return;
+        string k = SecondsKey(level);
+        PlayerPrefs.SetFloat(k, PlayerPrefs.GetFloat(k, 0f) + tracedSeconds);
+        tracedSeconds = 0f;
+    }
+
     void SaveAll()
     {
+        FlushSeconds();
         if (byLevel.Count == 0) return;
         if (tracing != null) tracing.EndTrace();
         Directory.CreateDirectory(Folder);
-        bool editor = UnityEngine.Networking.PlayerConnection.PlayerConnection.instance.isConnected;
+        bool editor = Debug.isDebugBuild && UnityEngine.Networking.PlayerConnection.PlayerConnection.instance.isConnected;
         foreach (var kv in byLevel)
         {
             if (kv.Value.totalGraphicsStateCount <= 0) continue;
-            kv.Value.SaveToFile(PathFor(kv.Key));
+            try { kv.Value.SaveToFile(PathFor(kv.Key)); }
+            catch (System.Exception e) { Debug.LogWarning("[ShaderWarmup] save level " + kv.Key + ": " + e.Message); continue; }
             if (editor) kv.Value.SendToEditor(ShaderWarmup.FileName(kv.Key));
             Debug.Log("[ShaderWarmup] saved level " + kv.Key + ": " + kv.Value.variantCount + " variants, "
                       + kv.Value.totalGraphicsStateCount + " states");

@@ -179,6 +179,24 @@ public class CubeRailRunner : MonoBehaviour
         forwardSpeed = target;
     }
 
+    /// <summary>
+    /// The leg just reached was laid a little short of its time floor (DynamicPathGenerator.ValidateLeg): it is crossed at
+    /// `factor` of its speed, so the player still gets the time a human needs. The next leg's SetLegSpeed eases back up.
+    /// </summary>
+    public void ScaleLegSpeed(float factor)
+    {
+        if (factor >= 0.999f || factor <= 0f) return;
+        if (speedEaseT >= 0f)
+        {
+            float t = speedEaseTarget * factor;
+            if (t > speedEaseFrom) { speedEaseTarget = t; forwardSpeed = Mathf.Min(forwardSpeed, t); return; }   // still easing up, to less
+            speedEaseT = -1f;
+            forwardSpeed = t;
+            return;
+        }
+        forwardSpeed *= factor;
+    }
+
     // ---- DifficultyProfile (fair input, exact corners, close-call rescue). Everything here is inert while
     // profile is null, which it is in every scene whose DynamicPathGenerator has no profile assigned. ----
     private DifficultyProfile profile;
@@ -389,6 +407,8 @@ public class CubeRailRunner : MonoBehaviour
 
     private float startForwardSpeed;
     private const float CameraRewindSeconds = 0.4f;
+    /// <summary>A restart animation step: this frame's time, at most a 30 fps frame (a long frame never skips the glide).</summary>
+    static float RestartStep() => Mathf.Min(Time.deltaTime, 1f / 30f);
 
     /// <summary>Soft restart, no scene reload: the old path sinks, a new one rises, the runner and camera go back to the start.</summary>
     public void Restart()
@@ -457,14 +477,17 @@ public class CubeRailRunner : MonoBehaviour
             ct.SetPositionAndRotation(fromPos, fromRot);
             cam.orthographicSize = fromSize;
 
-            for (float t = 0f; t < CameraRewindSeconds; t += Time.deltaTime)
+            // 2026-12-06 (phone: "sometimes at restart the screen stutters"): the frame that lays the new path is long, and
+            // the next frame's deltaTime used to push this ease-out most of the way at once - the camera jumped home. Steps
+            // are capped at a 30 fps frame so the glide always starts from the frozen shot and runs its whole curve.
+            for (float t = 0f; t < CameraRewindSeconds; t += RestartStep())
             {
                 float k = 1f - t / CameraRewindSeconds;
                 float e = 1f - k * k * k; // ease out
                 ct.SetPositionAndRotation(Vector3.LerpUnclamped(fromPos, toPos, e), Quaternion.SlerpUnclamped(fromRot, toRot, e));
                 cam.orthographicSize = Mathf.LerpUnclamped(fromSize, toSize, e);
                 yield return null;
-                rewound += Time.deltaTime;
+                rewound += RestartStep();
             }
             ct.SetPositionAndRotation(toPos, toRot);
             cam.orthographicSize = toSize;
@@ -1329,10 +1352,14 @@ public class CubeRailRunner : MonoBehaviour
             {
                 // An OLDER leg still standing (not culled yet) in the way: a crash, never a landing - landing on it
                 // would carry the runner back along the track it already ran and the run would never end.
+                // Same for a leg FURTHER AHEAD than the next one (a missed turn flying into a leg 2+ legs on that happens
+                // to be in front): landing there skipped the legs between, and PathDepthShading only draws the legs near
+                // the runner's real place in the route, so the run went on along a leg nobody could see.
                 if (pathGen == null) pathGen = FindFirstObjectByType<DynamicPathGenerator>();
-                if (runState == RunState.Playing && !suppressGameOver && !PowerAuto && pathGen != null && pathGen.IsBehindPlayer(hit.transform))
+                int legsAway = pathGen != null ? pathGen.LegsFromPlayer(hit.transform) : int.MinValue;
+                if (runState == RunState.Playing && !suppressGameOver && !PowerAuto && legsAway != int.MinValue && (legsAway < 0 || legsAway > 1))
                 {
-                    flyCause = "oldleg";
+                    flyCause = legsAway < 0 ? "oldleg" : "farleg";
                     isFlying = true;
                     fallLatched = true;
                     GameOver(wallMomentum: transform.forward * forwardSpeed);
@@ -1446,6 +1473,24 @@ public class CubeRailRunner : MonoBehaviour
         cornerOut = forkOut;
         cornerInner = forkInner;
         forkOk = false;
+        forkUsedFor = currentCube;
+    }
+    private Transform forkUsedFor;   // the approach leg's cube the other branch was chosen on
+
+    /// <summary>
+    /// 3.15 camera (CameraParentRotator.Fork315.cs): at a waiting fork's corner, the branch the runner is lined up for -
+    /// 1 = the other branch (on its turn face, or chosen), 0 = the main branch (on its turn face), -1 = not known yet /
+    /// no fork corner on this leg / a tap still queued (the face it ends on is read once it has played). Read-only.
+    /// </summary>
+    public int ForkIntent315
+    {
+        get
+        {
+            if (currentCube == null || missPending || cornerFor != currentCube || !cornerOk) return -1;
+            if (forkUsedFor != null && forkUsedFor == currentCube) return 1;
+            if (!forkOk || inputQueue.Count > 0) return -1;
+            return currentSideIndex == forkInner ? 1 : currentSideIndex == cornerInner ? 0 : -1;
+        }
     }
     // ---- end 3.15 ----
 

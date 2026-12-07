@@ -53,10 +53,12 @@ Analytics linked 2026-12-04: GA4 property 567046339 (2 app streams).
 |---|---|---|
 | Do players come back? | Firebase Retention (cohorts) / `retention_d1`, `retention_d7`, `retention_d30` counts vs installs | D1 35-45%, D7 12-20%, D30 4-8% |
 | How long do they play? | `session_finish.duration_s` (take MAX per `session_number`), Firebase engagement time | 6-12 min per session, 2-4 sessions a day |
+| Where are players, how long did each level take, average vs top players? | `node RemoteConfig/rc.mjs players --since <live date> [--ab start]` (first clears + `minutes_bucket`, `playtime_milestone`, user props `highest_level` / `playtime_bucket`) | - |
 | How many hours in total? | user property `playtime_bucket`, `playtime_milestone` (5 min ... 100 h) | - |
 | Habit / "addiction" | `day_return`, `streak_reached`, `run_start.quick_restart` share, `run_in_session`, `session_milestone` | quick restarts > 60% of runs |
 | Where do new players drop? | Explore > Funnel: `ftue_01` ... `ftue_12` | ftue_04 (first run) > 90% of installs |
 | Is a level too hard? | `level_first_clear.attempts` / `deaths_on_level` by level; `run_end` level + `leg_index` (death map) | smooth rise, no wall |
+| How far do players get in level 1 / 2, how many tries to clear, at what difficulty? | Explore > Funnel: `level_progress` (level 1, pct 10 > 25 > 50 > 75 > 90) > `level_first_clear` (level 1), same for level 2; deaths: `level_end` success 0 by `pct_bucket` + `difficulty`; tries: `level_first_clear.attempts` / `level_minutes` by `difficulty` | most of level 1 within 3 tries |
 | Frustration / churn risk | `quit_after_death` per death, `death_streak`, `quit_mid_run` | quit_after_death < 10% of deaths |
 | Economy | `earn_virtual_currency` vs `spend_virtual_currency`, `skin_unlock` (minutes played at first buy) | first skin within the first 1-2 sessions |
 | Money | `ad_rewarded`, `ad_interstitial`, `remove_ads_*`, Firebase `in_app_purchase` (automatic on real stores), AdMob link (`ad_impression`) | - |
@@ -98,9 +100,10 @@ Booleans are sent as numbers 1 / 0 so they can be summed. Firebase adds its own 
 | Event | When | Parameters |
 |---|---|---|
 | `run_start` | a run begins (tutorial excluded) | level, from_checkpoint, run_number, run_in_session, since_death_s, quick_restart, deaths_in_row, skin, difficulty, scene |
-| `run_end` | death / restart / left the scene | reason, level, start_level, levels_cleared, score, legs, leg_index, seconds, coins, close_calls, rescues, corners, was_flying, new_best, deaths_in_row, deaths_on_level, run_number, fps_avg, hitches, skin, difficulty |
-| `level_start` / `level_end` | each level in a run (Firebase standard) | level_name, level, attempt / success, seconds, score, run_seconds |
-| `level_first_clear` | a level cleared for the first time | level, attempts, deaths_on_level, seconds, minutes_played, days_since_install, skin |
+| `run_end` | death / restart / left the scene | reason, level, start_level, levels_cleared, score, legs, leg_index, seconds, coins, close_calls, rescues, corners, was_flying, new_best, deaths_in_row, deaths_on_level, run_number, fps_avg, hitches, skin, difficulty, difficulty_level, level_pct |
+| `level_start` / `level_end` | each level in a run (Firebase standard) | level_name, level, attempt, difficulty, difficulty_level, stuck_relief, breather / success, seconds, score, run_seconds, attempt, difficulty, difficulty_level, stuck_relief; on a clear also auto_grade (DOMINANT / EASY / OK / STRUGGLE / REVIVED / none); on a death also level_pct, pct_bucket (`30-39`), best_pct, deaths_on_level. difficulty_level = the D that level attempt was played at (Difficulty312.PlayedLevelAt), stuck_relief = D it was eased by for repeated deaths there |
+| `level_progress` | first time (per install) a run gets 10 / 25 / 50 / 75 / 90 % through level 1 or 2 (`TelemetryConfig.ProgressFunnelLevels`) | level, pct, attempt, deaths_on_level, level_minutes, minutes_played, difficulty, difficulty_level, skin |
+| `level_first_clear` | a level cleared for the first time | level, attempts, deaths_on_level, seconds, minutes_played, minutes_bucket, days_since_install, skin, level_minutes (all attempts summed), best_pct_before, difficulty, difficulty_level |
 | `level_up` | a new level unlocked on the map | level, character, minutes_played, days_since_install |
 | `post_score` | new personal best | score, level, character |
 | `runs_milestone` | 1, 5, 10, 25, 50, 100... runs | runs, minutes_played, days_since_install |
@@ -143,8 +146,8 @@ skins_owned, ads_removed, ab (Remote Config A/B group, e.g. `lvl1=B`, `none`; Re
 event above is also a breadcrumb line (the last steps before the crash).
 
 **Register in GA4 custom definitions** (event-scoped dimensions): level, reason, skin, difficulty, placement, result,
-source, item_name, screen, kind, mode. Metrics: score, seconds, coins, duration_s, attempts, deaths_on_level, fps_avg,
-value, minutes_played. User-scoped: all the user properties above.
+source, item_name, screen, kind, mode, pct_bucket. Metrics: score, seconds, coins, duration_s, attempts, deaths_on_level, fps_avg,
+value, minutes_played, pct, level_pct, best_pct, best_pct_before, attempt, level_minutes, difficulty_level. User-scoped: all the user properties above.
 
 ## Permissions
 

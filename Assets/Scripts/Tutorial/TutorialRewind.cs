@@ -109,6 +109,20 @@ public class TutorialRewind : MonoBehaviour
     }
 
     /// <summary>
+    /// The game time the runner landed on `cube` (the oldest frame of the newest unbroken run on it), or -1. The rail
+    /// runner's currentCube is the leg's landing cube for the whole leg, so this is when the leg began (12-07).
+    /// </summary>
+    public float LandedTime(Transform cube)
+    {
+        if (cube == null || count == 0) return -1f;
+        int i = 0;
+        while (i < count && At(i).cube != cube) i++;
+        if (i >= count) return -1f;
+        while (i < count - 1 && At(i + 1).cube == cube) i++;
+        return At(i).time;
+    }
+
+    /// <summary>
     /// Plays the history back to the newest frame at or before `gameTime` (or the oldest kept, if the history is
     /// shorter) over `seconds` real seconds, then calls onDone. False if there is no history.
     /// </summary>

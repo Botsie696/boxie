@@ -27,6 +27,14 @@ Material:
         m_Texture: {fileID: 2800000, guid: ccae2798bb1fedb4db4f9a74b126844e, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _ChimpTex:
+        m_Texture: {fileID: 2800000, guid: 92c31cb392714f86a1e7756568671fa4, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _PandaTex:
+        m_Texture: {fileID: 2800000, guid: efcc1290864546348a001eb1ad31d153, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats: []
     m_Colors:

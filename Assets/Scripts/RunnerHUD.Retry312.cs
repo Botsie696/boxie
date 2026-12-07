@@ -230,10 +230,103 @@ public partial class RunnerHUD
         jRoot.gameObject.SetActive(false);
     }
 
+    // ---- legibility on bright levels (2026-12-05, user: "fix death screen on bright levels") ----
+    // The words here are white / gold over RunnerHUD's dark-blue dim (vignette, 55%). The UI blends in LINEAR colour, so
+    // 55% takes a white sky only to ~70% grey: on light levels (Blossom Vale's pale sky, the misty bottoms) TAP TO
+    // RESTART, NEW BEST and the captions nearly vanished. When the panel comes up, the frame behind it is measured once
+    // (a GPU copy shrunk to 20 x 43 px, read back without a stall) and the dim deepens just enough to bring the bright
+    // band behind the words to ~45% grey (white text ~4.5:1, gold ~3:1); dark levels stay at 55%, their look unchanged.
+    const float DimBase = 0.55f, DimMax = 0.8f;
+    const float DimGoalLinear = 0.17f;    // linear luminance of ~45% sRGB grey
+    const float NavyLinear = 0.006f;      // the dim colour (0.03, 0.06, 0.18) in linear luminance
+    float dimTarget = DimBase, dimShown = DimBase;
+    Coroutine dimProbe;
+
+    /// <summary>The dim's strength now; RunnerHUD.UpdateGameOver multiplies it by the panel's fade-in.</summary>
+    float DeathDim()
+    {
+        if (retryRoot == null) return DimBase;   // the older death-screen layout: as it always was
+        dimShown = Mathf.MoveTowards(dimShown, dimTarget, Time.unscaledDeltaTime * 0.8f);
+        return dimShown;
+    }
+
+    void MeasureBackdrop()
+    {
+        dimTarget = dimShown = DimBase;
+        if (dimProbe != null) StopCoroutine(dimProbe);
+        dimProbe = StartCoroutine(ProbeBackdrop());
+    }
+
+    System.Collections.IEnumerator ProbeBackdrop()
+    {
+        yield return new WaitForEndOfFrame();   // the frame as drawn (the panel itself is still ~transparent)
+        dimProbe = null;
+        int w = Screen.width, h = Screen.height;
+        if (w < 64 || h < 64) yield break;
+        RenderTexture full = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32);
+        ScreenCapture.CaptureScreenshotIntoRenderTexture(full);
+        // shrink in quarters (each bilinear pass averages its area) to 1/64 of the screen
+        RenderTexture a = RenderTexture.GetTemporary(Mathf.Max(1, w / 4), Mathf.Max(1, h / 4), 0, RenderTextureFormat.ARGB32);
+        RenderTexture b = RenderTexture.GetTemporary(Mathf.Max(1, w / 16), Mathf.Max(1, h / 16), 0, RenderTextureFormat.ARGB32);
+        RenderTexture c = RenderTexture.GetTemporary(Mathf.Max(1, w / 64), Mathf.Max(1, h / 64), 0, RenderTextureFormat.ARGB32);
+        Graphics.Blit(full, a);
+        Graphics.Blit(a, b);
+        Graphics.Blit(b, c);
+        RenderTexture.ReleaseTemporary(full);
+        RenderTexture.ReleaseTemporary(a);
+        RenderTexture.ReleaseTemporary(b);
+        int cw = c.width, ch = c.height;
+        if (SystemInfo.supportsAsyncGPUReadback)
+        {
+            UnityEngine.Rendering.AsyncGPUReadback.Request(c, 0, TextureFormat.RGBA32, req =>
+            {
+                if (!req.hasError && gameOverPanel != null && gameOverPanel.activeSelf)
+                    SetDimFor(req.GetData<Color32>().ToArray(), cw, ch);
+                RenderTexture.ReleaseTemporary(c);
+            });
+        }
+        else
+        {
+            // no async read on this GPU: one tiny synchronous read (20 x 43 px, once per death)
+            var prev = RenderTexture.active;
+            RenderTexture.active = c;
+            var tex = new Texture2D(cw, ch, TextureFormat.RGBA32, false);
+            tex.ReadPixels(new Rect(0, 0, cw, ch), 0, 0, false);
+            RenderTexture.active = prev;
+            SetDimFor(tex.GetPixels32(), cw, ch);
+            Destroy(tex);
+            RenderTexture.ReleaseTemporary(c);
+        }
+    }
+
+    // The band the words sit in (15% - 85% of the height, the level line down to TAP TO RESTART - the same either way up,
+    // as some GPUs read back flipped - and 80% of the width): its bright end (80th percentile, so a bright sky or misty
+    // floor behind the words counts, a dark tree does not) sets the dim.
+    void SetDimFor(Color32[] px, int w, int h)
+    {
+        if (px == null || px.Length < w * h || w < 1 || h < 1) return;
+        var lum = new System.Collections.Generic.List<float>(w * h);
+        int y0 = Mathf.FloorToInt(h * 0.15f), y1 = h - y0;
+        for (int y = y0; y < y1; y++)
+            for (int x = w / 10; x < w - w / 10; x++)
+            {
+                Color32 p = px[y * w + x];
+                lum.Add(0.2126f * Mathf.GammaToLinearSpace(p.r / 255f) + 0.7152f * Mathf.GammaToLinearSpace(p.g / 255f)
+                        + 0.0722f * Mathf.GammaToLinearSpace(p.b / 255f));
+            }
+        if (lum.Count == 0) return;
+        lum.Sort();
+        float bright = lum[Mathf.Clamp(Mathf.RoundToInt(lum.Count * 0.8f), 0, lum.Count - 1)];
+        // (1 - a) * bright + a * navy = goal
+        float need = bright > DimGoalLinear ? (bright - DimGoalLinear) / Mathf.Max(0.01f, bright - NavyLinear) : 0f;
+        dimTarget = Mathf.Clamp(need, DimBase, DimMax);
+    }
+
     // The game-over panel has just come up (RunnerHUD.UpdateGameOver): fill in this run.
     void RetryPanelShown(int prevBest, bool newBest)
     {
         if (rScore == null) return;
+        MeasureBackdrop();
         retryNewBest = newBest;
         shownScoreR = -1;
         rScore.text = "0";

@@ -449,6 +449,10 @@ public class LookTransitionDirector : MonoBehaviour
     /// Only doors reached during a run play the transition into the next level.</summary>
     [System.NonSerialized] public bool silentNextCrossing;
 
+    /// <summary>Asked at each non-silent transition with its entry and timing (from the door): true = the caller shows its
+    /// own title for this door and the small label is skipped. 3.15: FirstArrival315 (the first new level ever).</summary>
+    [System.NonSerialized] public System.Func<CheckpointLookSequence.Entry, CheckpointLookSequence.Timing, bool> ArrivalOverride;
+
     void OnDoorCrossed(int portal)
     {
         CheckpointLookSequence.Entry e = sequence.Find(portal);
@@ -542,7 +546,9 @@ public class LookTransitionDirector : MonoBehaviour
         cinematic = !silent && e.cameraCinematic && rig != null && rig.boomCamera != null && runner != null;
         if (cinematic) BeginCamera();
         if (silent) return;
-        ShowLabel(e.LabelText);
+        // 3.15 first arrival (FirstArrival315): a door it claims gets its title instead of the small label.
+        if (ArrivalOverride != null && ArrivalOverride(e, T)) HideLabel();
+        else ShowLabel(e.LabelText);
 
         if (logTimeline)
             Debug.Log("[LookTransition] portal " + e.portal + " -> '" + next.sourceScene + "' at " + Time.time.ToString("F2")

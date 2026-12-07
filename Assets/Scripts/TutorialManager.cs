@@ -166,6 +166,10 @@ public class TutorialManager : MonoBehaviour
     /// <summary>0 = off. Otherwise the tap prompt (and the "no tap" hands-off) comes up once the runner has landed and is
     /// this many cubes into the leg (2026-12-04: as soon as they are on the leg). The slow motion still waits for the lead.</summary>
     [System.NonSerialized] public float promptAfterCubes;
+    /// <summary>0 = off. Otherwise the early prompt rules above (promptAfterCubes / promptAtLegFraction) wait until the corner
+    /// is within this many cubes - about where it comes on screen - so on a long early leg the player first rolls freely and
+    /// the prompt comes with the corner in view (2026-12-06, longer first legs). Shorter legs are unchanged.</summary>
+    [System.NonSerialized] public float promptWithinCubes;
     /// <summary>The lesson speed goes up by this share of itself on each leg (0.04 = +4 % a leg), eased in over
     /// legSpeedEaseSeconds of game time. 0 = one speed for all lessons.</summary>
     [System.NonSerialized] public float legSpeedStep;
@@ -179,6 +183,12 @@ public class TutorialManager : MonoBehaviour
     /// <summary>A miss rewinds to the start of the leg (its first cube), not just before the corner, so the whole leg
     /// - its early prompt included - is played again. Set by Tut313Buddy.</summary>
     [System.NonSerialized] public bool rewindWholeLeg;
+    /// <summary>2026-12-07 user ("if you miss the legs like the 3rd or 4th leg, it restarts all the way from the start of
+    /// the leg, and the camera is somewhere else - maybe do half way"): the whole-leg rewind lands about halfway along
+    /// the part of the leg run before the miss (this share of it), ...</summary>
+    [System.NonSerialized] public float rewindLegShare = 0.5f;
+    /// <summary>... but never closer than this many cubes to where it missed, so there is time to see the corner coming.</summary>
+    [System.NonSerialized] public int rewindMinCubes = 6;
     void CountTap(int dir) { if (!failing) tapsThisCorner++; }
     Filter filter = Filter.Open;
     int promptSide, targetFace, tapsWanted, tapsAccepted;
@@ -1039,6 +1049,7 @@ public class TutorialManager : MonoBehaviour
         // The starter bridge (3.15): its corner comes into view at the end of the long straight - prompted once it is near.
         if (bridgeL0 && gen.TutorialBridgeGrown && seg == gen.TutorialSegment(0)) return left <= bridgeCornerPromptCubes;
         float done = seg.cubes.Count - 1 - left;
+        if (promptWithinCubes > 0f && left > promptWithinCubes) return false;   // a long leg: the corner is not in view yet
         if (promptAfterCubes > 0f && done >= promptAfterCubes) return true;
         return promptAtLegFraction > 0f && left <= seg.cubes.Count * (1f - promptAtLegFraction);
     }
@@ -1471,6 +1482,18 @@ public class TutorialManager : MonoBehaviour
         bool wholeLeg = rewindWholeLeg && !bridgeLeg;
         float bridgeBack = (bridgeCornerPromptCubes + 3f) * gen.cubeSize / Mathf.Max(0.01f, tutorialSpeed);
         float to = wholeLeg ? failCornerTime - 60f : failCornerTime - (bridgeLeg ? bridgeBack : st.rewindToBeforeCorner);
+        if (wholeLeg)
+        {
+            // 12-07 (user: "restarts all the way from the start of the leg"): back about halfway along what was run of
+            // the leg instead - still at least rewindMinCubes of runway before the corner, never before the landing.
+            float landT = rewind.LandedTime(failCube);
+            if (landT >= 0f && landT < failCornerTime)
+            {
+                float runway = rewindMinCubes * gen.cubeSize / Mathf.Max(0.01f, tutorialSpeed);
+                to = Mathf.Max(landT, Mathf.Min(Mathf.Lerp(landT, failCornerTime, rewindLegShare), failCornerTime - runway));
+                Log("[Tutorial] rewind to " + (to - landT).ToString("F1") + " s into the leg (ran " + (failCornerTime - landT).ToString("F1") + " s)");
+            }
+        }
         float secs = wholeLeg || bridgeLeg ? Mathf.Max(st.rewindSeconds, 1f) : st.rewindSeconds;   // a longer way back: a touch longer to play
         if (!rewind.Begin(to, secs, OnRewound, failCube, wholeLeg ? 60f : bridgeLeg ? bridgeBack + 1f : -1f))
         {
@@ -1491,6 +1514,10 @@ public class TutorialManager : MonoBehaviour
         lastAcceptedTime = -10f;
         lastRewoundTime = Time.time;
         lastLogLeg = gen.TutorialLegOf(gen.PlayerSegment);
+        // 12-07: the rig still held its after-the-miss state (focus / turn toward the corner), so the camera eased off
+        // somewhere else. Carry its shot back with the runner, as the 3.12 revive does; TutorialRewind's short blend
+        // then eases from the rewound frame onto it.
+        if (rig != null) rig.PrepareForRevive();
         Log("[Tutorial] rewound to leg " + lastLogLeg + " side=" + runner.currentSideIndex + " (coins back: " + restored + ")");
     }
 

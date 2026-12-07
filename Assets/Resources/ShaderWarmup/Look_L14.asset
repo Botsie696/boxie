@@ -1,0 +1,1243 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5716e847686c8e34898269b0ea6b1958, type: 3}
+  m_Name: Look_L14
+  m_EditorClassIdentifier: Assembly-CSharp::FirstSightList
+  artLevel: 14
+  recorded: 2026-12-06 19:55, level 14, group -, 29 set-ups
+  specs:
+  - shader: {fileID: 4800000, guid: f54a64c16a80f124683ecf165ba967c4, type: 3}
+    shaderName: PixelCheckpoint/FlatFaceBlockPixel
+    keywords:
+    - _EMISSION
+    floatNames:
+    - _SideSoftness
+    - _TopSharpness
+    - _ShadowStrength
+    - _EdgeWidth
+    - _EdgeStrength
+    - _EdgeAllAxes
+    - _SeamWidth
+    - _SeamStrength
+    - _TileTop
+    - _TileSide
+    - _TileInset
+    - _TileGroove
+    - _GrainStrength
+    - _GrainScale
+    - _GrainDarkBias
+    - _FogStart
+    - _FogEnd
+    - _FogMax
+    - _ScreenFogHeight
+    - _ScreenFogStrength
+    - _FogColorFromChasm
+    - _ChasmFogMix
+    - _PointLightStrength
+    - _PointLightWrap
+    - _GlowBase
+    - _GlowGain
+    - _RunnerGlowStrength
+    - _RunnerGlowEdge
+    - _RunnerGlowDim
+    - _StencilRef
+    - _StencilComp
+    - _LTRole
+    - _ZoneGone
+    - _Surface
+    - _Blend
+    - _AlphaClip
+    - _SrcBlend
+    - _DstBlend
+    - _SrcBlendAlpha
+    - _DstBlendAlpha
+    - _ZWrite
+    - _Cull
+    floatValues:
+    - 0.02
+    - 8
+    - 0.6
+    - 0.025
+    - 0
+    - 0
+    - 0.016
+    - 1
+    - 0
+    - 0
+    - 0.13
+    - 0.035
+    - 0.035
+    - 14
+    - 0.5
+    - 2
+    - 20
+    - 0.95
+    - 0.32
+    - 0.75
+    - 0
+    - 0
+    - 1.6
+    - 0.35
+    - 0.55
+    - 0.65
+    - 0
+    - 1
+    - 0.25
+    - 0
+    - 8
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 1
+    - 0
+    - 1
+    - 0
+    - 1
+    - 2
+    intNames: []
+    intValues: 
+    passesOff: []
+    renderQueue: 2000
+    layout: 0000000000000000030000000000000001000000000000000300000000000000020000000000000004000000000000000400000000000000020000000000000005000000000000000200000000000000
+    castShadows: 1
+    firstSeen: 0.032928467
+    note: M_PC3_Block (LookTransition) (Path Lit) @ PathVisual
+  - shader: {fileID: 4800000, guid: 1707a2c12b2cff4418dfe0dbae006f25, type: 3}
+    shaderName: TrialMonument/PortalBlock
+    keywords: []
+    floatNames:
+    - _Fade
+    floatValues:
+    - 1
+    intNames: []
+    intValues: 
+    passesOff: []
+    renderQueue: 2000
+    layout: 0000000000000000030000000000000003000000000000000400000000000000
+    castShadows: 0
+    firstSeen: 0.032928467
+    note: PortalTowerStone (runtime) @ StairsPos
+  - shader: {fileID: 4800000, guid: 1707a2c12b2cff4418dfe0dbae006f25, type: 3}
+    shaderName: TrialMonument/PortalBlock
+    keywords: []
+    floatNames:
+    - _Fade
+    floatValues:
+    - 1
+    intNames: []
+    intValues: 
+    passesOff: []
+    renderQueue: 2000
+    layout: 00000000000000000300000000000000010000000000000003000000000000000300000000000000040000000000000004000000000000000200000000000000
+    castShadows: 0
+    firstSeen: 0.032928467
+    note: PortalRunwayTiles (runtime) @ RunwayTiles
+  - shader: {fileID: 4800000, guid: f54a64c16a80f124683ecf165ba967c4, type: 3}
+    shaderName: PixelCheckpoint/FlatFaceBlockPixel
+    keywords:
+    - _EMISSION
+    - _SURFACE_TYPE_TRANSPARENT
+    floatNames:
+    - _SideSoftness
+    - _TopSharpness
+    - _ShadowStrength
+    - _EdgeWidth
+    - _EdgeStrength
+    - _EdgeAllAxes
+    - _SeamWidth
+    - _SeamStrength
+    - _TileTop
+    - _TileSide
+    - _TileInset
+    - _TileGroove
+    - _GrainStrength
+    - _GrainScale
+    - _GrainDarkBias
+    - _FogStart
+    - _FogEnd
+    - _FogMax
+    - _ScreenFogHeight
+    - _ScreenFogStrength
+    - _FogColorFromChasm
+    - _ChasmFogMix
+    - _PointLightStrength
+    - _PointLightWrap
+    - _GlowBase
+    - _GlowGain
+    - _RunnerGlowStrength
+    - _RunnerGlowEdge
+    - _RunnerGlowDim
+    - _StencilRef
+    - _StencilComp
+    - _LTRole
+    - _ZoneGone
+    - _Surface
+    - _Blend
+    - _AlphaClip
+    - _SrcBlend
+    - _DstBlend
+    - _SrcBlendAlpha
+    - _DstBlendAlpha
+    - _ZWrite
+    - _Cull
+    floatValues:
+    - 0.02
+    - 8
+    - 0.6
+    - 0.025
+    - 0
+    - 0
+    - 0.016
+    - 1
+    - 0
+    - 0
+    - 0.13
+    - 0.035
+    - 0.035
+    - 14
+    - 0.5
+    - 2
+    - 20
+    - 0.95
+    - 0.32
+    - 0.75
+    - 0
+    - 0
+    - 1.6
+    - 0.35
+    - 0.55
+    - 0.65
+    - 0
+    - 1
+    - 0.25
+    - 0
+    - 8
+    - 1
+    - 0
+    - 1
+    - 0
+    - 0
+    - 5
+    - 10
+    - 1
+    - 10
+    - 0
+    - 2
+    intNames: []
+    intValues: 
+    passesOff: []
+    renderQueue: 3000
+    layout: 0000000000000000030000000000000001000000000000000300000000000000020000000000000004000000000000000400000000000000020000000000000005000000000000000200000000000000
+    castShadows: 1
+    firstSeen: 0.032928467
+    note: M_PC3_Block_Fade (LookTransition) (Ghost) @ PathVisual
+  - shader: {fileID: 4800000, guid: f54a64c16a80f124683ecf165ba967c4, type: 3}
+    shaderName: PixelCheckpoint/FlatFaceBlockPixel
+    keywords:
+    - _EMISSION
+    floatNames:
+    - _SideSoftness
+    - _TopSharpness
+    - _ShadowStrength
+    - _EdgeWidth
+    - _EdgeStrength
+    - _EdgeAllAxes
+    - _SeamWidth
+    - _SeamStrength
+    - _TileTop
+    - _TileSide
+    - _TileInset
+    - _TileGroove
+    - _GrainStrength
+    - _GrainScale
+    - _GrainDarkBias
+    - _FogStart
+    - _FogEnd
+    - _FogMax
+    - _ScreenFogHeight
+    - _ScreenFogStrength
+    - _FogColorFromChasm
+    - _ChasmFogMix
+    - _PointLightStrength
+    - _PointLightWrap
+    - _GlowBase
+    - _GlowGain
+    - _RunnerGlowStrength
+    - _RunnerGlowEdge
+    - _RunnerGlowDim
+    - _StencilRef
+    - _StencilComp
+    - _LTRole
+    - _ZoneGone
+    - _Surface
+    - _Blend
+    - _AlphaClip
+    - _SrcBlend
+    - _DstBlend
+    - _SrcBlendAlpha
+    - _DstBlendAlpha
+    - _ZWrite
+    - _Cull
+    floatValues:
+    - 0.02
+    - 8
+    - 0.6
+    - 0.025
+    - 0
+    - 0
+    - 0.016
+    - 1
+    - 0
+    - 0
+    - 0.13
+    - 0.035
+    - 0.035
+    - 14
+    - 0.5
+    - 2
+    - 20
+    - 0.95
+    - 0.32
+    - 0.75
+    - 0
+    - 0
+    - 1.6
+    - 0.35
+    - 0.55
+    - 0.65
+    - 0
+    - 1
+    - 0.25
+    - 0
+    - 8
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 1
+    - 0
+    - 1
+    - 0
+    - 1
+    - 2
+    intNames: []
+    intValues: 
+    passesOff: []
+    renderQueue: 2000
+    layout: 00000000000000000300000000000000010000000000000003000000000000000200000000000000040000000000000004000000000000000200000000000000
+    castShadows: 0
+    firstSeen: 0.032928467
+    note: M_PC3_Block (LookTransition) (Path Lit) @ CornerTile
+  - shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+    shaderName: Universal Render Pipeline/Lit
+    keywords:
+    - _EMISSION
+    floatNames:
+    - _WorkflowMode
+    - _Cutoff
+    - _Smoothness
+    - _SmoothnessTextureChannel
+    - _Metallic
+    - _SpecularHighlights
+    - _EnvironmentReflections
+    - _BumpScale
+    - _Parallax
+    - _OcclusionStrength
+    - _DetailAlbedoMapScale
+    - _DetailNormalMapScale
+    - _ClearCoatMask
+    - _ClearCoatSmoothness
+    - _Surface
+    - _Blend
+    - _Cull
+    - _AlphaClip
+    - _SrcBlend
+    - _DstBlend
+    - _SrcBlendAlpha
+    - _DstBlendAlpha
+    - _ZWrite
+    - _BlendModePreserveSpecular
+    - _AlphaToMask
+    - _AddPrecomputedVelocity
+    - _XRMotionVectorsPass
+    - _ReceiveShadows
+    - _QueueOffset
+    - _GlossMapScale
+    - _Glossiness
+    - _GlossyReflections
+    floatValues:
+    - 1
+    - 0.5
+    - 0.625
+    - 0
+    - 0
+    - 1
+    - 1
+    - 1
+    - 0.02
+    - 1
+    - 1
+    - 1
+    - 0
+    - 0
+    - 0
+    - 0
+    - 2
+    - 0
+    - 1
+    - 0
+    - 1
+    - 0
+    - 1
+    - 1
+    - 0
+    - 0
+    - 1
+    - 1
+    - 0
+    - 1
+    - 0.625
+    - 1
+    intNames: []
+    intValues: 
+    passesOff:
+    - MotionVectors
+    renderQueue: 2000
+    layout: 00000000000000000300000000000000010000000000000003000000000000000200000000000000040000000000000004000000000000000200000000000000
+    castShadows: 0
+    firstSeen: 0.032928467
+    note: Coin_Gold (Coin) @ Coin
+  - shader: {fileID: 4800000, guid: f54a64c16a80f124683ecf165ba967c4, type: 3}
+    shaderName: PixelCheckpoint/FlatFaceBlockPixel
+    keywords: []
+    floatNames:
+    - _SideSoftness
+    - _TopSharpness
+    - _ShadowStrength
+    - _EdgeWidth
+    - _EdgeStrength
+    - _EdgeAllAxes
+    - _SeamWidth
+    - _SeamStrength
+    - _TileTop
+    - _TileSide
+    - _TileInset
+    - _TileGroove
+    - _GrainStrength
+    - _GrainScale
+    - _GrainDarkBias
+    - _FogStart
+    - _FogEnd
+    - _FogMax
+    - _ScreenFogHeight
+    - _ScreenFogStrength
+    - _FogColorFromChasm
+    - _ChasmFogMix
+    - _PointLightStrength
+    - _PointLightWrap
+    - _GlowBase
+    - _GlowGain
+    - _RunnerGlowStrength
+    - _RunnerGlowEdge
+    - _RunnerGlowDim
+    - _StencilRef
+    - _StencilComp
+    - _LTRole
+    - _ZoneGone
+    - _Surface
+    - _Blend
+    - _AlphaClip
+    - _SrcBlend
+    - _DstBlend
+    - _SrcBlendAlpha
+    - _DstBlendAlpha
+    - _ZWrite
+    - _Cull
+    floatValues:
+    - 0.02
+    - 8
+    - 0.3
+    - 0.025
+    - 0
+    - 0
+    - 0.016
+    - 0
+    - 0
+    - 0
+    - 0.13
+    - 0.035
+    - 0
+    - 14
+    - 0.5
+    - 2
+    - 20
+    - 0
+    - 0.32
+    - 0
+    - 0
+    - 0
+    - 0.3
+    - 0.35
+    - 0.55
+    - 0
+    - 0
+    - 1
+    - 0.25
+    - 0
+    - 8
+    - 2
+    - 0
+    - 0
+    - 0
+    - 0
+    - 1
+    - 0
+    - 1
+    - 0
+    - 1
+    - 2
+    intNames: []
+    intValues: 
+    passesOff: []
+    renderQueue: 2000
+    layout: 0000000000000000030000000000000001000000000000000300000000000000020000000000000004000000000000000400000000000000020000000000000005000000000000000200000000000000
+    castShadows: 1
+    firstSeen: 0.032928467
+    note: M_PC3_Player (LookTransition) @ Cube
+  - shader: {fileID: 4800000, guid: 19bb61d75a3297341bd5634536f14620, type: 3}
+    shaderName: TrialMonument/PortalVoid
+    keywords: []
+    floatNames:
+    - _HalfWidth
+    - _BottomY
+    - _SpringY
+    - _Open
+    - _Intensity
+    - _RimWidth
+    - _Tear
+    - _SwirlSpeed
+    - _Rect
+    - _TopY
+    floatValues:
+    - 0.68
+    - 0
+    - 1.7
+    - 1
+    - 0.85
+    - 0.1
+    - 0.02
+    - 0.5
+    - 0
+    - 4.6
+    intNames: []
+    intValues: 
+    passesOff: []
+    renderQueue: 2001
+    layout: 0000000000000000030000000000000004000000000000000200000000000000
+    castShadows: 0
+    firstSeen: 0.032928467
+    note: PortalDoorVoid (runtime) @ Void
+  - shader: {fileID: 4800000, guid: 98c2e615d94da0d4dafcfc16104791d1, type: 3}
+    shaderName: ApocalypseCheckpoint/Prop
+    keywords: []
+    floatNames:
+    - _Slab
+    - _Veil
+    - _Mute
+    - _Cull
+    floatValues:
+    - 1
+    - 0.2
+    - 0.1
+    - 2
+    intNames: []
+    intValues: 
+    passesOff: []
+    renderQueue: 2040
+    layout: 0000000000000000030000000000000001000000000000000300000000000000030000000000000004000000000000000400000000000000020000000000000005000000000000000200000000000000
+    castShadows: 0
+    firstSeen: 0.032928467
+    note: M_Ap_City @ ApCity
+  - shader: {fileID: 4800000, guid: 73a533027103b464db9be1601023576d, type: 3}
+    shaderName: NeonCheckpoints/Runner
+    keywords: []
+    floatNames:
+    - _BlockIndex
+    - _Brightness
+    - _TopShade
+    - _LitShade
+    - _ShadeShade
+    - _BottomShade
+    - _TopSharpness
+    - _LineWidth
+    - _EdgeBand
+    - _EyeRadius
+    - _RivetRadius
+    - _CircleShadow
+    - _CircleShadowWidth
+    - _CircleShadowDrop
+    - _EdgeDarken
+    - _GlowWhite
+    floatValues:
+    - 1
+    - 1.05
+    - 1
+    - 0.86
+    - 0.7
+    - 0.42
+    - 8
+    - 0.08
+    - 0.09
+    - 0.34
+    - 0.24
+    - 0.55
+    - 0.07
+    - 0.04
+    - 0.45
+    - 0.3
+    intNames: []
+    intValues: 
+    passesOff: []
+    renderQueue: 2000
+    layout: 0000000000000000030000000000000001000000000000000300000000000000020000000000000004000000000000000400000000000000020000000000000005000000000000000200000000000000
+    castShadows: 1
+    firstSeen: 0.032928467
+    note: M_Neon_Runner @ PlayerTotem
+  - shader: {fileID: 10753, guid: 0000000000000000f000000000000000, type: 0}
+    shaderName: Sprites/Default
+    keywords: []
+    floatNames:
+    - PixelSnap
+    - _EnableExternalAlpha
+    floatValues:
+    - 0
+    - 0
+    intNames: []
+    intValues: 
+    passesOff: []
+    renderQueue: 3000
+    layout: 0000000000000000030000000000000003000000000000000400000000000000
+    castShadows: 0
+    firstSeen: 0.032928467
+    note: PortalDoorFlat (runtime) @ Haze
+  - shader: {fileID: 4800000, guid: 899942089a76dbc48be152472167a848, type: 3}
+    shaderName: PixelCheckpoint/TrailFX Face Ribbon Pixel
+    keywords: []
+    floatNames:
+    - _CoreWidth
+    - _CoreLength
+    - _GlowFalloff
+    - _Intensity
+    - _Opacity
+    - _TailPower
+    - _FlowScale
+    - _FlowSpeed
+    - _FlowStrength
+    - _Flash
+    - _CameraPull
+    - _GroundedBase
+    - _GroundShade
+    floatValues:
+    - 0.14
+    - 0.25
+    - 2.2
+    - 1
+    - 0.55
+    - 1.2
+    - 0.8
+    - 1.6
+    - 0.55
+    - 0
+    - 0.02
+    - 1
+    - 0.45
+    intNames: []
+    intValues: 
+    passesOff: []
+    renderQueue: 3160
+    layout: 00000000000000000300000000000000030000000000000004000000000000000400000000000000020000000000000005000000000000000200000000000000
+    castShadows: 0
+    firstSeen: 0.032928467
+    note: M_Level0_FaceTrail_Grounded (FaceHuggingTrail) @ FaceHuggingTrail
+  - shader: {fileID: 4800000, guid: 0d0263eb5b6e95843b52c5f0f239201c, type: 3}
+    shaderName: DepthCues37/RunnerCape
+    keywords: []
+    floatNames:
+    - _HemWidth
+    - _TopShade
+    - _LitShade
+    - _ShadeShade
+    - _BottomShade
+    - _ShoulderShade
+    - _Brightness
+    floatValues:
+    - 0.1
+    - 1
+    - 0.72
+    - 0.5
+    - 0.34
+    - 0.35
+    - 1
+    intNames: []
+    intValues: 
+    passesOff: []
+    renderQueue: 2000
+    layout: 000000000000000003000000000000000100000000000000030000000000000004000000000000000200000000000000
+    castShadows: 0
+    firstSeen: 0.032928467
+    note: M_RunnerCape_37 @ Cape
+  - shader: {fileID: 4800000, guid: 89ef54853a7970d4c9929292d27c5b92, type: 3}
+    shaderName: DepthCues37/TotemPlayer
+    keywords: []
+    floatNames:
+    - _BlockIndex
+    - _Brightness
+    - _TopShade
+    - _LitShade
+    - _ShadeShade
+    - _BottomShade
+    - _TopSharpness
+    - _LineWidth
+    - _EdgeBand
+    - _EyeRadius
+    - _RivetRadius
+    - _CircleShadow
+    - _CircleShadowWidth
+    - _CircleShadowDrop
+    - _EdgeDarken
+    - _GlowWhite
+    floatValues:
+    - 0
+    - 1
+    - 1
+    - 0.8
+    - 0.62
+    - 0.2
+    - 8
+    - 0.08
+    - 0.09
+    - 0.34
+    - 0.24
+    - 0.55
+    - 0.07
+    - 0.04
+    - 0.35
+    - 0
+    intNames: []
+    intValues: 
+    passesOff: []
+    renderQueue: 2000
+    layout: 0000000000000000030000000000000001000000000000000300000000000000020000000000000004000000000000000400000000000000020000000000000005000000000000000200000000000000
+    castShadows: 0
+    firstSeen: 0.032928467
+    note: M_PlayerTotem_Pupil_37 @ Pupil
+  - shader: {fileID: 4800000, guid: b6a817106afc30b4e904326b518640ab, type: 3}
+    shaderName: ChicagoCheckpoint/Backdrop
+    keywords: []
+    floatNames: []
+    floatValues: []
+    intNames: []
+    intValues: 
+    passesOff: []
+    renderQueue: 2503
+    layout: 0000000000000000030000000000000004000000000000000200000000000000
+    castShadows: 0
+    firstSeen: 0.032928467
+    note: M_Ch_Backdrop @ ChicagoBackdrop
+  - shader: {fileID: 4800000, guid: 05481653dda3e9743b7400e4f2a18523, type: 3}
+    shaderName: TrialMonument/PortalShaft
+    keywords: []
+    floatNames:
+    - _Fade
+    - _Falloff
+    - _Cover
+    floatValues:
+    - 1.3
+    - 1.1
+    - 0.55
+    intNames: []
+    intValues: 
+    passesOff: []
+    renderQueue: 3005
+    layout: 0000000000000000030000000000000004000000000000000200000000000000
+    castShadows: 0
+    firstSeen: 0.032928467
+    note: PortalDoorShafts (runtime) @ Rays
+  - shader: {fileID: 4800000, guid: e0094f048278cf14eaf1e7121ad75e11, type: 3}
+    shaderName: ApocalypseCheckpoint/Backdrop
+    keywords: []
+    floatNames: []
+    floatValues: []
+    intNames: []
+    intValues: 
+    passesOff: []
+    renderQueue: 2503
+    layout: 0000000000000000030000000000000004000000000000000200000000000000
+    castShadows: 0
+    firstSeen: 0.032928467
+    note: M_Ap_Backdrop @ ApocalypseBackdrop
+  - shader: {fileID: 4800000, guid: 4da75173cbe2b9549b433b1eeb8329ff, type: 3}
+    shaderName: NeonCheckpoints/Backdrop
+    keywords: []
+    floatNames: []
+    floatValues: []
+    intNames: []
+    intValues: 
+    passesOff: []
+    renderQueue: 2503
+    layout: 0000000000000000030000000000000004000000000000000200000000000000
+    castShadows: 0
+    firstSeen: 0.032928467
+    note: M_Neon_Backdrop @ NeonBackdrop
+  - shader: {fileID: 4800000, guid: ee8182c45f17024469238f7427d80dde, type: 3}
+    shaderName: Boxie/ObstacleThemeCorner315
+    keywords: []
+    floatNames:
+    - _Brightness
+    - _GlowBoost
+    - _ShadeSide
+    - _ShadeDown
+    - _TopLift
+    - _Surface
+    - _Blend
+    - _SrcBlend
+    - _DstBlend
+    - _SrcBlendAlpha
+    - _DstBlendAlpha
+    - _ZWrite
+    floatValues:
+    - 1
+    - 1.8
+    - 0.8
+    - 0.6
+    - 1.08
+    - 0
+    - 0
+    - 1
+    - 0
+    - 1
+    - 0
+    - 1
+    intNames: []
+    intValues: 
+    passesOff: []
+    renderQueue: 2000
+    layout: 00000000000000000300000000000000010000000000000003000000000000000300000000000000040000000000000004000000000000000200000000000000
+    castShadows: 0
+    firstSeen: 0.032928467
+    note: CornerObstacle315_WaterTank @ CornerObstacle_WaterTank
+  - shader: {fileID: 4800000, guid: 650dd9526735d5b46b79224bc6e94025, type: 3}
+    shaderName: Universal Render Pipeline/Unlit
+    keywords: []
+    floatNames:
+    - _Cutoff
+    - _Surface
+    - _Blend
+    - _Cull
+    - _AlphaClip
+    - _BlendOp
+    - _SrcBlend
+    - _DstBlend
+    - _SrcBlendAlpha
+    - _DstBlendAlpha
+    - _ZWrite
+    - _AlphaToMask
+    - _AddPrecomputedVelocity
+    - _XRMotionVectorsPass
+    - _QueueOffset
+    - _SampleGI
+    floatValues:
+    - 0.5
+    - 0
+    - 0
+    - 1
+    - 0
+    - 0
+    - 1
+    - 0
+    - 1
+    - 0
+    - 1
+    - 0
+    - 0
+    - 1
+    - 0
+    - 0
+    intNames: []
+    intValues: 
+    passesOff:
+    - MotionVectors
+    renderQueue: 2000
+    layout: 0000000000000000030000000000000001000000000000000300000000000000020000000000000004000000000000000400000000000000020000000000000005000000000000000200000000000000
+    castShadows: 0
+    firstSeen: 0.032928467
+    note: RunnerRim @ RunnerRim
+  - shader: {fileID: 4800000, guid: f54a64c16a80f124683ecf165ba967c4, type: 3}
+    shaderName: PixelCheckpoint/FlatFaceBlockPixel
+    keywords:
+    - _EMISSION
+    - _SURFACE_TYPE_TRANSPARENT
+    floatNames:
+    - _SideSoftness
+    - _TopSharpness
+    - _ShadowStrength
+    - _EdgeWidth
+    - _EdgeStrength
+    - _EdgeAllAxes
+    - _SeamWidth
+    - _SeamStrength
+    - _TileTop
+    - _TileSide
+    - _TileInset
+    - _TileGroove
+    - _GrainStrength
+    - _GrainScale
+    - _GrainDarkBias
+    - _FogStart
+    - _FogEnd
+    - _FogMax
+    - _ScreenFogHeight
+    - _ScreenFogStrength
+    - _FogColorFromChasm
+    - _ChasmFogMix
+    - _PointLightStrength
+    - _PointLightWrap
+    - _GlowBase
+    - _GlowGain
+    - _RunnerGlowStrength
+    - _RunnerGlowEdge
+    - _RunnerGlowDim
+    - _StencilRef
+    - _StencilComp
+    - _LTRole
+    - _ZoneGone
+    - _Surface
+    - _Blend
+    - _AlphaClip
+    - _SrcBlend
+    - _DstBlend
+    - _SrcBlendAlpha
+    - _DstBlendAlpha
+    - _ZWrite
+    - _Cull
+    floatValues:
+    - 0.02
+    - 8
+    - 0.6
+    - 0.025
+    - 0
+    - 0
+    - 0.016
+    - 1
+    - 0
+    - 0
+    - 0.13
+    - 0.035
+    - 0.035
+    - 14
+    - 0.5
+    - 2
+    - 20
+    - 0.95
+    - 0.32
+    - 0.75
+    - 0
+    - 0
+    - 1.6
+    - 0.35
+    - 0.55
+    - 0.65
+    - 0
+    - 1
+    - 0.25
+    - 0
+    - 8
+    - 1
+    - 0
+    - 1
+    - 0
+    - 0
+    - 5
+    - 10
+    - 1
+    - 10
+    - 0
+    - 2
+    intNames: []
+    intValues: 
+    passesOff: []
+    renderQueue: 3000
+    layout: 00000000000000000300000000000000010000000000000003000000000000000200000000000000040000000000000004000000000000000200000000000000
+    castShadows: 0
+    firstSeen: 0.11911011
+    note: M_PC3_Block_Fade (LookTransition) (Ghost) @ CornerTile
+  - shader: {fileID: 4800000, guid: ee8182c45f17024469238f7427d80dde, type: 3}
+    shaderName: Boxie/ObstacleThemeCorner315
+    keywords:
+    - _SURFACE_TYPE_TRANSPARENT
+    floatNames:
+    - _Brightness
+    - _GlowBoost
+    - _ShadeSide
+    - _ShadeDown
+    - _TopLift
+    - _Surface
+    - _Blend
+    - _SrcBlend
+    - _DstBlend
+    - _SrcBlendAlpha
+    - _DstBlendAlpha
+    - _ZWrite
+    floatValues:
+    - 1
+    - 1.8
+    - 0.8
+    - 0.6
+    - 1.08
+    - 1
+    - 0
+    - 5
+    - 10
+    - 1
+    - 10
+    - 1
+    intNames: []
+    intValues: 
+    passesOff: []
+    renderQueue: 3000
+    layout: 00000000000000000300000000000000010000000000000003000000000000000300000000000000040000000000000004000000000000000200000000000000
+    castShadows: 0
+    firstSeen: 0.11911011
+    note: CornerObstacle315_WaterTank_FadeRuntime @ CornerObstacle_WaterTank
+  - shader: {fileID: 4800000, guid: 98c2e615d94da0d4dafcfc16104791d1, type: 3}
+    shaderName: ApocalypseCheckpoint/Prop
+    keywords: []
+    floatNames:
+    - _Slab
+    - _Veil
+    - _Mute
+    - _Cull
+    floatValues:
+    - 0
+    - 0
+    - 0
+    - 2
+    intNames: []
+    intValues: 
+    passesOff: []
+    renderQueue: 2060
+    layout: 0000000000000000030000000000000001000000000000000300000000000000030000000000000004000000000000000400000000000000020000000000000005000000000000000200000000000000
+    castShadows: 0
+    firstSeen: 3.2214966
+    note: M_Ap_Vine @ ApVine
+  - shader: {fileID: 4800000, guid: 28a3239ce7e8ee9498e1f0967ac20079, type: 3}
+    shaderName: Runner/ChevronGlow
+    keywords: []
+    floatNames:
+    - _Intensity
+    - _ZTest
+    floatValues:
+    - 2.4
+    - 4
+    intNames: []
+    intValues: 
+    passesOff: []
+    renderQueue: 3200
+    layout: 000000000000000003000000000000000300000000000000040000000000000004000000000000000200000000000000
+    castShadows: 0
+    firstSeen: 3.9725952
+    note: TurnFaceArrows @ TurnFaceArrows 0
+  - shader: {fileID: 4800000, guid: a78c3feaa6b52014bb87b872db328e45, type: 3}
+    shaderName: Custom/CoinBlob
+    keywords: []
+    floatNames: []
+    floatValues: []
+    intNames: []
+    intValues: 
+    passesOff: []
+    renderQueue: 3005
+    layout: 0000000000000000030000000000000004000000000000000200000000000000
+    castShadows: 0
+    firstSeen: 4.475586
+    note: CoinBlob (runtime) @ CoinBlob
+  - shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+    shaderName: Universal Render Pipeline/Lit
+    keywords:
+    - _EMISSION
+    - _SURFACE_TYPE_TRANSPARENT
+    floatNames:
+    - _WorkflowMode
+    - _Cutoff
+    - _Smoothness
+    - _SmoothnessTextureChannel
+    - _Metallic
+    - _SpecularHighlights
+    - _EnvironmentReflections
+    - _BumpScale
+    - _Parallax
+    - _OcclusionStrength
+    - _DetailAlbedoMapScale
+    - _DetailNormalMapScale
+    - _ClearCoatMask
+    - _ClearCoatSmoothness
+    - _Surface
+    - _Blend
+    - _Cull
+    - _AlphaClip
+    - _SrcBlend
+    - _DstBlend
+    - _SrcBlendAlpha
+    - _DstBlendAlpha
+    - _ZWrite
+    - _BlendModePreserveSpecular
+    - _AlphaToMask
+    - _AddPrecomputedVelocity
+    - _XRMotionVectorsPass
+    - _ReceiveShadows
+    - _QueueOffset
+    - _GlossMapScale
+    - _Glossiness
+    - _GlossyReflections
+    floatValues:
+    - 1
+    - 0.5
+    - 0.625
+    - 0
+    - 0
+    - 1
+    - 1
+    - 1
+    - 0.02
+    - 1
+    - 1
+    - 1
+    - 0
+    - 0
+    - 1
+    - 0
+    - 2
+    - 0
+    - 5
+    - 10
+    - 1
+    - 10
+    - 1
+    - 1
+    - 0
+    - 0
+    - 1
+    - 1
+    - 0
+    - 1
+    - 0.625
+    - 1
+    intNames: []
+    intValues: 
+    passesOff:
+    - MotionVectors
+    renderQueue: 3000
+    layout: 00000000000000000300000000000000010000000000000003000000000000000200000000000000040000000000000004000000000000000200000000000000
+    castShadows: 0
+    firstSeen: 4.475586
+    note: Coin_Gold (Coin) (Fade) @ Coin
+  - shader: {fileID: 4800000, guid: 6bd2319d2e4acd54184d7b91e1296275, type: 3}
+    shaderName: ChicagoCheckpoint/Prop
+    keywords: []
+    floatNames:
+    - _Mode
+    - _InkPx
+    - _Veil
+    - _Haze
+    - _Sway
+    - _FaceScale
+    - _Surface
+    - _Blend
+    - _SrcBlend
+    - _DstBlend
+    - _SrcBlendAlpha
+    - _DstBlendAlpha
+    - _ZWrite
+    floatValues:
+    - 0
+    - 1.5
+    - 0.3
+    - 0.85
+    - 1
+    - 4
+    - 0
+    - 0
+    - 1
+    - 0
+    - 1
+    - 0
+    - 1
+    intNames: []
+    intValues: 
+    passesOff: []
+    renderQueue: 2040
+    layout: 00000000000000000300000000000000010000000000000003000000000000000300000000000000040000000000000004000000000000000200000000000000050000000000000002000000000000000600000000000000020000000000000007000000000000000200000000000000
+    castShadows: 0
+    firstSeen: 17.820251
+    note: M_Ch_Prop (Rock Tint) @ ChBrick2(Clone)
+  - shader: {fileID: 4800000, guid: a8662931f4fbac340826658e36b9929d, type: 3}
+    shaderName: Boxie/ObstacleTheme312
+    keywords: []
+    floatNames:
+    - _Brightness
+    - _GlowBoost
+    - _ShadeSide
+    - _ShadeDown
+    - _TopLift
+    floatValues:
+    - 1
+    - 1.8
+    - 0.8
+    - 0.6
+    - 1.08
+    intNames: []
+    intValues: 
+    passesOff: []
+    renderQueue: 2000
+    layout: 00000000000000000300000000000000010000000000000003000000000000000300000000000000040000000000000004000000000000000200000000000000
+    castShadows: 0
+    firstSeen: 24.439758
+    note: ObstacleTheme312 @ ThemeBody
+  - shader: {fileID: 4800000, guid: 29194554548ba47449ec10ef8566c17d, type: 3}
+    shaderName: CyberCheckpoint/TvTree
+    keywords: []
+    floatNames:
+    - _Surface
+    - _Blend
+    - _SrcBlend
+    - _DstBlend
+    - _SrcBlendAlpha
+    - _DstBlendAlpha
+    - _ZWrite
+    floatValues:
+    - 0
+    - 0
+    - 1
+    - 0
+    - 1
+    - 0
+    - 1
+    intNames: []
+    intValues: 
+    passesOff: []
+    renderQueue: 2000
+    layout: 00000000000000000300000000000000010000000000000003000000000000000300000000000000040000000000000004000000000000000200000000000000
+    castShadows: 0
+    firstSeen: 43.94861
+    note: M_Cy_TvTree @ CyTvTree0

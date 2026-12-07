@@ -1,0 +1,172 @@
+CAMERA MODE K - RESEARCH, WHAT WAS BUILT, RESULTS  (3.15, 2026-12-05)
+==========================================================================================
+Mode K = mode M plus gentle "long-leg help", only where a leg needs it. It is the 3.15 default camera.
+Mode M's own code and profile were not changed (one exception, the stutter fix, see section 5).
+Measured with the bot (CamProbe314Run, 55-60 s per job, scene MainScene prop camera 3.15), Easy to Ultra.
+
+------------------------------------------------------------------------------------------
+1. THE QUESTION: CAN WE STAY WITH M, OR DO WE NEED K?  WHERE IS IT UNFAIR?
+------------------------------------------------------------------------------------------
+Fairness measure used: "readable at landing" = when the runner lands on a leg, its corner AND the first 3
+cubes of the next leg are already on screen (inside 3%..97% width, 6%..88% height). Also "lost" = seconds
+of the leg the player could NOT see its corner.
+
+Mode M, before K (baseline):
+  level 2 (Hard)            81% readable at landing   (the "really good" reference)
+  level 10 Spice Route      84% Hard, 71% Ultra       (the "perfect" one)
+  levels 12-18, normal legs 63-88%, about 70% on average; worst 63-66% (Ultra, Moo/Chicago/Vegas)
+  levels 12-18, BOOSTS      7-94% - very uneven: 18 Hard 7%, 16 Ultra 45%, 14 Easy 10%
+  level 6 Easy (boosts)     20%
+
+Reaction time (seconds the corner is on screen before the runner reaches it, normal legs):
+  levels 2 / 10:   mean 1.4-1.8 s
+  levels 12-18:    mean 1.3-2.1 s, but 17-47% of corners under 0.8 s on Hard/Ultra
+  boosts (fast mode, 1.4x, ~35-cube legs at 39-44 u/s): mean 0.55-1.0 s - the worst case in the game
+
+Why: the portrait screen is narrow. M shows a leg that runs across the screen about 21 world units ahead
+(p10 17, p90 27). Legs longer than that show their corner mid-leg. Late corners on levels 12-18 happen
+mostly at zoom 30-33.5, UNDER the 34 cap, because M only gives its full long-leg zoom to 34-cube legs while
+these levels lay 25-30. M already keeps the runner near its box edge (0.25-0.40 of half the screen).
+
+So: plain M is fine below the Spice Route (and on Medium-Ultra up to it). K is needed on levels 11+ and in
+fast mode, and on Easy from Blossom Vale.
+
+------------------------------------------------------------------------------------------
+2. THUMBS AND "IS THE PLAYER SEEN IN CORNERS"
+------------------------------------------------------------------------------------------
+- At 0.5 s before every corner: 0% of corners, 0% of next-leg starts and 0% of runners were under a thumb
+  (bottom band, or the lower outer sides) - on every level and difficulty measured.
+- The runner sits at ~50% screen height (p10 45%), 5-8% off centre sideways.
+- When a corner was NOT readable it was ALWAYS cut off at the SIDE of the screen, never top or bottom.
+  So lowering the runner (part of suggestion 4) would not help: the room that matters is sideways.
+  K uses that instead (the runner may sit a little further back on the trailing side).
+
+------------------------------------------------------------------------------------------
+3. WHAT K DOES (Scene315/Scripts/CameraParentRotator.ModeK315.cs, tuning Resources/CameraModeK_3_15)
+------------------------------------------------------------------------------------------
+"Need" (0..1): how far the warning a corner gets in M (min(leg length, 22 u) / speed) falls under 1.15 s,
+looked at 1.6 s ahead (predicted, rises over 0.9 s, falls over 2.2 s). Slow legs and short legs = 0 = plain M.
+Every helper is scaled by need:
+  a) zoom ramp     M's long-leg zoom extra reaches its full size on 27-cube legs instead of 34
+                   (a cap, not a push: the zoom only uses it when the frame needs it).
+  b) runner box    the runner may sit up to 0.07 half-screens further back on the trailing side; the frame
+                   slides toward a corner that still does not fit, only as far as that box allows
+                   (your suggestion 4, sideways). Safety clamp and safety net use the same box.
+  c) fast mode     on zig-zag boosts (eased in 0.8 s before the boost): box +0.12 more, zoom may pass the
+                   34 cap by up to 2. Also fixed: M planned the boost frame with the boosted size while the
+                   pose clamped it at the cap (so near the cap it thought it had room it did not show).
+  d) rare zoom     outside boosts the zoom passes the cap (by up to 1.5) only at full need AND 34.5+ u/s,
+                   at 0.55 ortho units per second (slow, predicted) - your suggestion 6, "rare".
+  e) long-leg lean (suggestion 5) - built, but OFF (leanMax 0). Every corner is a 90 degree turn, so a lean
+                   that helps one leg hurts the next one; it would have to sway every leg. Measured ~1 degree
+                   average and no gain. The zoom ramp + box do the same job without the sway.
+  f) leg cap       (suggestion 1) ordinary rolled legs are capped at 40 world units (41 cubes) from level 11,
+                   and on EASY from level 6. Speed is untouched (the game stays as fast); MinLegSeconds still
+                   wins; twist / glide / half-turn legs, door runways, obstacle legs and boosts keep their
+                   designed lengths. Legs stay long (25-39 cubes typical) - fast but fair.
+Not done (as you asked): rest legs, any direction bias (directions stay random), suggestions 2 and 3.
+Where K is on: levels 11+ on every difficulty; levels 6-10 on EASY only; never below Blossom Vale.
+Level 2 and the Spice Route on Medium-Ultra run plain M, identical to before.
+
+------------------------------------------------------------------------------------------
+4. RESULTS (bot, same levels, M before -> K)
+------------------------------------------------------------------------------------------
+"readable at landing" (corner + next leg on screen as the runner lands) and seconds of warning, per level:
+
+                         NORMAL LEGS                         BOOSTS (fast mode)
+  level / difficulty     M -> K readable   lost s (M -> K)   M -> K readable   warning s (M -> K)
+  12 Moo, Ultra          69% -> 86%        0.14 -> 0.04      91% -> 91%        1.87 -> 1.89
+  14 Chicago, Hard       77% -> 77%        0.06 -> 0.05      64% -> 69%        1.22 -> 1.23
+  14 Chicago, Ultra      66% -> 84% *      0.07 -> 0.04      55% -> 55% *      0.82 -> 1.02
+  16 Atlantis, Hard      65% -> 89%        0.09 -> 0.02      55% -> 75%        0.97 -> 1.01
+  16 Atlantis, Ultra     81% -> 78% *      0.03 -> 0.05      45% -> 91% *      0.86 -> 1.39
+  18 Vegas, Hard         79% -> 81%        0.08 -> 0.05       7% -> 92%        0.74 -> 1.30
+  6 Blossom Vale, Easy   70% -> 64%        0.06 -> 0.14      20% -> (none in run)
+  8 Sketchbook, Easy     46% -> 45%        0.26 -> 0.26      60% -> 86%        1.28 -> 1.98
+  (* = a run disturbed by another session in the editor; re-checked in the final batch below.)
+  Reference, unchanged (plain M): level 2 Hard 81%, Spice Route Hard 80-84%.
+
+Read it like this:
+- Late levels, normal legs: from ~70% to ~85% of corners readable at landing - about where level 2 and the
+  Spice Route are. The time a corner is unseen after landing roughly halves.
+- Fast mode on late levels: the big win - from 7-64% to 69-92%; warning on the worst boosts from ~0.75 s to ~1.3 s.
+- Easy, levels 6-8: the legs there are LONG (29-37 cubes, up to 56) but slow, so corners already show ~2 s
+  ahead (fewer than 4% under 0.8 s). K cannot make a 37-cube leg fit the portrait screen without a big zoom,
+  so normal legs stay about as they were; boosts on Easy improve a lot. Making Easy legs fit would mean much
+  shorter Easy legs - not done (Easy should not get busier).
+- The look: sideways screen speed of the runner and zoom reversals stay at mode M's values (p95 0.42-0.79 vs
+  0.45-0.81 per second; reversals equal or fewer). Zoom goes past 34 only on boosts (to 36) and on the fastest
+  legs; the chase shot on an obstacle leg can then start up to ~6% wider than in M.
+- Legs: no ordinary leg over 39 cubes on levels 11+ (the 40 u cap); typical 25-30.
+
+FINAL BATCH (all fixes in, editor to myself; rare zoom now 34.5 u/s, K's room closed before obstacle legs):
+  10 Spice Route, Hard (plain M)   88% readable at landing (unchanged mode; the stutter fix is the only change)
+  12 Moo, Hard (K)                 normal 79% (M 73%)   boosts 91%
+  14 Chicago, Ultra (K)            normal 84% (M 66%)   boosts  9% (M 55%) - see "fast mode limit" below
+  16 Atlantis, Ultra (K)           normal 79% (M 81%)   boosts 73% (M 45%)
+  8 Sketchbook, Easy (K)           normal 38-45% (M 46%; ~2 s warning anyway)   boosts 14-86% (M 60%)
+  Stutter fix: 10 lead jumps glided in the batch (6 were fork commits to the other branch); no flips left.
+  Obstacle entry: the glide in now peaks ~77 deg/s through the corner (before the continuity fixes: one-frame
+  steps of 2-5 degrees, 174-405 deg/s spikes).
+
+FAST MODE LIMIT - DONE 12-05 (you chose a mixture of a + b):
+  Boost sections scored either ~75-92% or ~10%: zig-zags whose overall direction ran ACROSS the portrait screen
+  (36-cube legs at ~43 u/s are wider than the screen) could not show the next corner.
+  a) Shorter double-tap legs (DynamicPathGenerator.CameraK315.cs, CapBoost315): on the K levels (11+, Easy from 6)
+     the MIDDLE legs of a boost are capped at 30 cubes, never under 0.68 s a double tap at the boost's fastest speed
+     (Hard ~30 cubes / 0.74 s, Ultra 31-33 cubes / 0.69 s; before 35-36 / ~0.8 s). Speed stays 1.4x. The run-in and
+     exit legs keep their lengths. Those capped legs get 0.68 s as their fairness floor (BoostCapFloor315) - the first
+     test showed the floor check otherwise slowing the runner to ~88-90% on every capped leg (fast mode slower, and a
+     speed step each leg).
+  b) Turn before the zig-zag (CameraParentRotator.ModeK315.cs, KBoostTurnTick; CameraModeKProfile "3b"): before a
+     left/right boost whose zig-zag would run across or down the screen, camera K plans one ordinary SmoothStep turn
+     (1.9 s for 90 degrees, peak ~71 deg/s, mode D's pace) to end 0.7 s before the first double-tap corner, so the
+     zig-zag climbs straight up the screen (both legs on the diagonals, every corner beside the runner). The yaw is held
+     through the boost, then mode M's own yaw comes back. No turn if already aligned, if it would come too late (under
+     75% of the turn fits), across a door, during a fork shot, or for up/down staircases (they already climb).
+     Hooks: one line each in DesiredYaw (Modes.cs) and RailRotationBlocked (Motion.cs), inert unless K starts a turn.
+  Result (bot, 90 s each, K + a + b):  boosts readable at landing
+     14 Chicago Ultra   86%  (M 55%, K before 9-55%)
+     16 Atlantis Ultra  82%  (M 45%, K before 73%)
+     18 Vegas Hard      88%  (M 7%,  K before 92%)  - one turn (to 315, 2.55 s ahead), peak 65 deg/s, smooth
+     8 Sketchbook Easy  71%  (M 60%, K before 14-86%)
+  Motion: camera yaw on boosts 0 deg/s except that planned turn; no new spikes (the ~105 deg/s peaks are the existing
+  obstacle chase glides). Directions stay random.
+
+------------------------------------------------------------------------------------------
+5. THE CAMERA "STUTTER / SUDDEN MOMENT" (fixed in M and K)
+------------------------------------------------------------------------------------------
+Cause: a 3.15 fork. When the runner takes the OTHER branch, the route ahead swaps to it in one frame. The
+camera's rail lead point (where it looks ahead) jumped ~17 world units to the other side in a single frame
+(lead -0.5 -> +0.5 of half the screen), and the focus then swung across in ~0.3 s - the sudden moment.
+Measured 0-2 a minute on levels 10/12/14 (more forks taken the other way = more of them); it always showed at
+a corner where the upcoming turns changed at that exact frame (e.g. VRV -> LLV).
+Fix: RailLeadGlide315 (Scene315/Scripts/CameraParentRotator.Fork315.cs, one hook line in mode M's tick,
+3.15 only): any jump of the lead point bigger than a corner can make in one frame keeps showing the old lead
+and eases the difference out over ~0.45 s (no speed jump at either end). Inspector: railLeadGlideSeconds315.
+Frame hitches of 36-72 ms (8-12 a minute, about half at leg changes) were also seen - in the EDITOR. They line
+up with laying a new leg (Instantiate of ~30 cubes + dressing); likely editor overhead. Worth one check on an
+iPhone (Xcode Instruments / IosFrameGuard) before calling it a device problem.
+
+------------------------------------------------------------------------------------------
+6. OBSTACLE LEGS (your later request)
+------------------------------------------------------------------------------------------
+- Merge earlier: the glide into an obstacle leg's chase shot now starts up to 0.7 s BEFORE the corner onto
+  it (~45% done as the runner turns) and finishes in 0.6x the old distance on the leg, so the shot has settled
+  well before the first station (before: it started on the leg and took ~0.9 s - about when the first station
+  arrived). ObstacleLegCamera: entryPreGlide315 / entryPreShare315 / entryOnLegScale315 / entryMaxSeconds315.
+  Chained legs keep their own pre-turn.
+- Two obstacle legs together: the second is now a random 40-60% of the first's length (chainSecondShare315),
+  with as many stations as fit (at least one). Measured: 249 cubes after a 425-cube first leg (59%).
+
+------------------------------------------------------------------------------------------
+7. FILES
+------------------------------------------------------------------------------------------
+New:   Scene315/Scripts/CameraModeKProfile.cs, CameraParentRotator.ModeK315.cs, DynamicPathGenerator.CameraK315.cs,
+       Scene315/Resources/CameraModeK_3_15.asset
+3.15 partials: CameraParentRotator.Fork315.cs (K hooks + lead glide), DynamicPathGenerator.ObstacleLeg315.cs (chain)
+Shared files, small 3.15-gated hooks: CameraParentRotator.Rail.cs (K dispatch, RailNet box), .Modes.cs (cap room,
+       J key), .ModeM.cs (one line: lead glide), DynamicPathGenerator.TimeBudget.cs (leg cap),
+       DynamicPathGeneratorObstacleLeg.cs (chain length call), ObstacleLegCamera.cs (entry pre-glide)
+Probe: Scene314/Scripts/CamProbe314.cs + Editor/CamProbe314Run.cs ("12K:U" = level 12, mode K, Ultra).
+Toggle in the editor: J key = K on/off (plain M).

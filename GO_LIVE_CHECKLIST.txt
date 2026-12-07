@@ -96,7 +96,11 @@ IDs already stored 2026-12-04:
   [ ] GA4 > Admin > Custom definitions: register the parameters listed in Assets/Analytics/README.md
       + the user property "ab" (node RemoteConfig/rc.mjs ga4-setup) BEFORE the first A/B test
   [ ] Later: link AdMob to Firebase (AdMob > Settings > Linked services) for ad revenue.
-  [ ] START-LEVEL A/B (added 2026-12-05, Assets/StartLevelAB): ON in every 3.15 build - new installs 50/50:
+  [x] PLAYERS REPORT (2026-12-05): ga4-setup registered highest_level, playtime_bucket, tester, build (user),
+      minutes_bucket, minutes (event) + metrics minutes_played, days_since_install, attempts. After launch:
+      node RemoteConfig/rc.mjs players --since <live date> [--ab start]  = where players are, time per level,
+      average vs top 10% / 1%. level_first_clear now also sends minutes_bucket (TelemetrySession.MinutesBucket).
+  [ ] START-LEVEL A/B (added 2026-12-05, Assets/StartLevelAB): ON in every 3.15 build - new installs 70% A / 30% B (start_bShare 30):
       A = level 1 Start first, B = Crimson's world first (same difficulty by position, 18 levels).
       Players who played before the build are not in it. Write down the date the build goes live, then read it with
       node RemoteConfig/rc.mjs ab report start --since <that date>   and   levels --ab start
@@ -106,11 +110,28 @@ IDs already stored 2026-12-04:
 
 5. PRIVACY / REGULATIONS  (user asked to be REMINDED about these)
 ------------------------------------------------
-  [ ] Privacy policy URL (mentions AdMob ads, Firebase Analytics, advertising ID / IDFA)
+  [x] Privacy policy URL  https://botsie696.github.io/privacy.html  (online 2026-12-05; covers AdMob, Firebase
+      Analytics, advertising ID / IDFA, purchases, children, GDPR/CCPA, contact) -> App Store Connect + Play Console
+  [x] Support URL         https://botsie696.github.io/support.html  (App Store Connect Support URL)
+  [ ] Privacy policy text fixes (user edits the site), found 2026-12-05 comparing it with the game:
+      - section 5 says Remove Ads "removes AdMob ads" - the game keeps the optional reward videos (and AdMob still
+        loads for them): say "removes ads between runs; reward videos you choose to watch stay"
+      - mention daily reminders = local notifications, scheduled on the phone, nothing sent (section 7 below)
+      - mention Firebase Remote Config / A/B tests (game settings + test group, Firebase installation ID)
   [ ] AdMob > Privacy & messaging: GDPR message published (both apps) + IDFA explainer published (iOS)
-  [ ] Developer website with /app-ads.txt at the domain root
+  [x] app-ads.txt  https://botsie696.github.io/app-ads.txt  = "google.com, pub-9777377149112463, DIRECT,
+      f08c47fec0942fa0" (matches the AdMob app ids). Store listings' developer WEBSITE must be exactly
+      https://botsie696.github.io (the domain root) or AdMob can't find it.
   [ ] App Store: App Privacy questionnaire (identifiers, usage data, advertising data, tracking = yes with ads)
   [ ] Play Console: Data safety form + "uses Advertising ID: yes"; content rating; target audience (not kids)
+  [x] IN THE APP (2026-12-05): two small pills at the foot of the journey menu Settings card -
+      PRIVACY POLICY (opens https://botsie696.github.io/privacy.html) for everyone; PRIVACY OPTIONS (Google UMP
+      ShowPrivacyOptionsForm) only when PrivacyOptionsRequirementStatus == Required (EEA / UK), re-checked each time
+      Settings opens. Code: Assets/Monetization/Scripts/PrivacyLinks.cs + JourneyMenuController PrivacyRow.
+      Editor layout checked both ways (PlayerPrefs Debug.PrivacyOptionsPreview = 1 shows the 2nd pill in the editor).
+  [ ] Phone check: an EU test (AdMob test device + UMP debug geography EEA, or a VPN) shows PRIVACY OPTIONS and the
+      Google form opens; a US/other phone shows only PRIVACY POLICY. The pills sit at the card bottom, so they follow
+      when the card shrinks after RESET GAME / UNLOCK ALL are gated (section 1).
 
 
 6. STORE BUILD
@@ -134,3 +155,51 @@ IDs already stored 2026-12-04:
   [ ] Test on a phone: Settings > REMINDERS ON, leave the app (or call DailyNotify315.Instance.FireTest()) -
       one reminder in 10 s; the OS dialog must only appear after "YES, REMIND ME" or REMINDERS ON
   [ ] Privacy policy: mention local notifications (nothing leaves the device)
+
+
+8. APP SIZE   (added 2026-12-05; A-C DONE 2026-12-05 for Xcode 3_21 at the user's request - see RESULT below)
+------------------------------------------------
+Goal: download under 200 MB on BOTH stores with NO quality change (no texture / audio / model downgrades).
+Baseline 2026-12-05 (iOS export Builds/iOS_Xcode_3_20, 4 scenes): game data 266 MB on the phone = 149 MB compressed;
+estimated download ~180-200 MB per store (code + AdMob/Firebase add ~30-50 MB). Limits: Google Play base module max
+200 MB compressed (over it -> Player Settings > Split Application Binary = install-time asset pack, same quality);
+Apple: over 200 MB the iPhone asks before downloading on mobile data (a prompt, not a block).
+  [x] A. Take "MainScene prop camera 3.13 tutorial" OUT of the build list (keep the scene file - never delete it):
+         Assets/Scene315/Editor/BuildScenes315.cs - remove the 3.13 tutorial line from the scene list (+ menu name),
+         then Tools > Build Scenes > Use 3.15 Set, and check ProjectSettings/EditorBuildSettings.asset = 3 scenes
+         (BossSplash, JourneyMenu, 3.15). It drags in the 3.12 level set (Neo Edo art incl. the cut Idol/Clown acts,
+         benched Tsukiyo): ~10-25 MB.
+         Code read 2026-12-05: with 3.15 in the build the 3.13 scene is never loaded - the menu "?" and Settings
+         HOW TO PLAY (Tut313Replay.Open) load 3.15 LEVEL 1 with the lessons (starter bridge, corners, YOU'RE READY)
+         and the game simply carries on in level 1; a new player (splash / RESET GAME) does the same. Only a 3.12 build
+         used the 3.13 scene (GameLaunchRequest.LoadGame, Tut313Replay.Open fallback).
+         Check after (phone): "?" -> level 1 lessons -> YOU'RE READY -> level 1 continues, no menu in between;
+         HOW TO PLAY the same; fresh install / RESET GAME -> splash -> lessons in level 1 (A/B group B: Crimson world).
+  [x] B. Shader variant stripping (user's item 2): strip only variants that are never used - no look change.
+         Shaders are 46 MB in the build; ChasmFogHouseLit 20.6 MB + PixelRockLit 13.9 MB = most of it. ~10-20 MB.
+         Check after: every 3.15 level look + menu + splash on the phone looks the same as before.
+         DONE 3_21 (settings only, no shader edited): (1) quality levels Very Low..Very High excluded for iPhone
+         (ProjectSettings/QualitySettings.asset; the iPhone always ran Ultra = m_CurrentQuality 5, no per-platform
+         default, no code changes quality) so URP stops keeping their variants (per-vertex extra lights etc.);
+         (2) Ultra.asset Light Cookies off (no game light uses a cookie). Undo: remove "iPhone" from those 5 levels'
+         Excluded platforms / tick Light Cookies on Ultra. Android: same 5 levels excluded 2026-12-05 (test APK).
+         Leg shader on Android: DXC for Vulkan (use_dxc metal vulkan); GLES3 has no DXC and HLSLcc takes ~260 s per
+         variant - decide at go-live: Vulkan-only Android, or check GLES3 builds for "Compiler timed out".
+         Not done: per-shader keyword trimming of PixelRockLit (11 MB) - needs a look-by-look check, not worth the risk.
+  [x] C. Unused Resources folders (user's item 3): everything in a Resources folder ships even if unused. Candidates:
+         ClothDynamics/Resources + ClothDynamics/Plugins/GPUSkinning/Resources (~7 MB in the build),
+         TextMesh Pro/Examples & Extras/Resources, MagicaCloth2 "Example (Can be deleted)"/.../Resources.
+         First confirm splash / JourneyMenu / 3.15 (and characters) don't use them; then move them out of Resources.
+         ~5-10 MB.
+         DONE 3_21: renamed (NOT deleted, GUIDs kept) to Resources_NotInBuild: ClothDynamics/Resources,
+         ClothDynamics/Plugins/GPUSkinning/Resources, ClothDynamics/Plugins/VertexPaint/Resources,
+         ClothDynamics/Mesh2Sdf/Resources, TextMesh Pro/Examples & Extras/Resources. MagicaCloth2 left alone (Fran prefab
+         uses the plugin). ClothDynamics editor tools that write to "ClothDynamics/Resources/" by path would need the
+         folder back - undo = rename the folder back to Resources in the Project window.
+  RESULT 3_21 (2026-12-05): Shaders 46.1 -> 25.9 MB (ChasmFogHouseLit 20.3 -> 7.3 MB), game data 267 -> 225 MB, zip
+         407 -> 363 MB. Asset list vs 3_20: only the 3.13 scene's things (3.12 set, Neo Edo finale, New Friend, Neko
+         debug character), the 5 lower URP assets, unused TMP shaders and the plugin Resources left; TMP's runtime
+         shaders (Mobile Distance Field, Sprite) still in. Phone check still to do (A + B checks above).
+  [ ] D. NOT chosen (leave as is): LZ4HC data compression (on-phone size only), any character / audio / texture cut.
+  [ ] E. Measure after the upload: App Store Connect > TestFlight > build > App Store File Sizes; Play Console >
+         App bundle explorer. Expected download ~150-170 MB each.

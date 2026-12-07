@@ -70,7 +70,8 @@ public class LevelUnlockedUI : MonoBehaviour
             if (now > celebrated && !EndlessRun.Active)
             {
                 int max = ctl != null ? ctl.MaxCheckpoint : now;
-                rewardCoins = SaveSystem.LevelUnlockReward * Mathf.Max(1, now - celebrated);
+                // the same count SaveSystem.RecordCheckpoint pays (a debug UNLOCK ALL jump pays one level, not every one skipped)
+                rewardCoins = SaveSystem.LevelUnlockReward * (SaveSystem.UnlockAllDebug ? 1 : Mathf.Max(1, now - celebrated));
                 celebrated = now;
                 seq = StartCoroutine(Celebrate(Mathf.Min(now, max)));
             }

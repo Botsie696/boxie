@@ -71,6 +71,7 @@ public class MenuLoader : MonoBehaviour
 
     IEnumerator Run(string scene, System.Action beforeActivation)
     {
+        GameAssetPreload.Hurry(ThreadPriority.High);   // a background preload ahead in the queue finishes under the black
         AsyncOperation op = SceneManager.LoadSceneAsync(scene);
         if (op == null)
         {

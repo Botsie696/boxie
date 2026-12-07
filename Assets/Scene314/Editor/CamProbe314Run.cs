@@ -13,13 +13,14 @@ public static class CamProbe314Run
 {
     public static bool Busy { get; private set; }
 
-    struct Job { public int level; public bool modeM; public float secs; }
+    struct Job { public int level; public bool modeM; public char mode; public int diff; public float secs; public string Name => level + mode.ToString() + (diff > 0 ? "_" + "AEMHU"[diff] : ""); }
     static readonly Queue<Job> jobs = new Queue<Job>();
     static Job cur;
     static CamProbe314 probe;
     static int state, startCp, restarts;
     static double tState, tJob;
     static string outFile;
+    static System.Text.StringBuilder cornerCsv = new System.Text.StringBuilder();   // every job's corners (CamProbe314.CornerCsv), written as <file>_corners.csv
 
     public static void Run(string spec, float seconds, string file)
     {
@@ -29,11 +30,16 @@ public static class CamProbe314Run
         {
             string t = part.Trim();
             if (t.Length < 2) continue;
-            jobs.Enqueue(new Job { level = int.Parse(t.Substring(0, t.Length - 1)), modeM = char.ToUpperInvariant(t[t.Length - 1]) == 'M', secs = seconds });
+            // "12M", "12K:H" (mode D / M / K, optional difficulty E / M / H / U set before the job)
+            int colon = t.IndexOf(':'); string lm = colon > 0 ? t.Substring(0, colon) : t;
+            char md = char.ToUpperInvariant(lm[lm.Length - 1]);
+            int df = colon > 0 ? "AEMHU".IndexOf(char.ToUpperInvariant(t[colon + 1])) : 0;
+            jobs.Enqueue(new Job { level = int.Parse(lm.Substring(0, lm.Length - 1)), modeM = md != 'D', mode = md, diff = Mathf.Max(0, df), secs = seconds });
         }
         outFile = file;
         Directory.CreateDirectory(Path.GetDirectoryName(file));
         File.WriteAllText(outFile, "CamProbe314 " + System.DateTime.Now + "  jobs " + spec + "\n");
+        cornerCsv = new System.Text.StringBuilder();
         Busy = true; state = 0;
         EditorApplication.update -= Tick; EditorApplication.update += Tick;
         if (!AutoPlayHotkey.IsOn) AutoPlayHotkey.Toggle();
@@ -57,8 +63,9 @@ public static class CamProbe314Run
     static void WriteCsv()
     {
         if (probe == null || probe.Csv == null || outFile == null) return;
-        string p = Path.Combine(Path.GetDirectoryName(outFile), Path.GetFileNameWithoutExtension(outFile) + "_" + cur.level + (cur.modeM ? "M" : "D") + ".csv");
+        string p = Path.Combine(Path.GetDirectoryName(outFile), Path.GetFileNameWithoutExtension(outFile) + "_" + cur.Name + ".csv");
         File.WriteAllText(p, probe.Csv.ToString());
+        File.WriteAllText(Path.Combine(Path.GetDirectoryName(outFile), Path.GetFileNameWithoutExtension(outFile) + "_corners.csv"), cornerCsv.ToString());
     }
 
     static void Done(string why)
@@ -89,7 +96,7 @@ public static class CamProbe314Run
         if (Time.timeScale < 0.9f && state == 1) tState = now;   // countdown still easing in
         if (state != 0 && now - tJob > cur.secs * 5 + 90)
         {
-            if (probe != null) { probe.recording = false; File.AppendAllText(outFile, probe.Summary("level " + cur.level + " mode " + (cur.modeM ? "M" : "D") + " (TIMED OUT, restarts " + restarts + ")")); }
+            if (probe != null) { probe.recording = false; File.AppendAllText(outFile, probe.Summary("job " + cur.Name + " (TIMED OUT, restarts " + restarts + ")")); }
             state = 0;
             return;
         }
@@ -98,11 +105,14 @@ public static class CamProbe314Run
             case 0:
                 if (jobs.Count == 0) { Done("all done"); return; }
                 cur = jobs.Dequeue(); restarts = 0; tJob = now;
+                if (cur.diff > 0) DifficultySettings312.Mode = (DifficultyMode312)cur.diff;
                 rig.SetModeM(cur.modeM);
+                rig.SendMessage("SetModeK315", cur.mode == 'K', SendMessageOptions.DontRequireReceiver);   // 3.15 mode K (no receiver = M)
                 if (cur.modeM && rig.ModeMProfile == null) File.AppendAllText(outFile, "!! no CameraModeMProfile on the rig - M runs as D\n");
                 if (probe != null) Object.Destroy(probe);
                 probe = rig.gameObject.AddComponent<CamProbe314>();
                 probe.Csv = new System.Text.StringBuilder();
+                probe.CornerCsv = cornerCsv; probe.Tag = cur.Name;
                 NeonShot.Go(cur.level);
                 state = 1; tState = now;
                 break;
@@ -121,7 +131,7 @@ public static class CamProbe314Run
                 if (probe.LiveSeconds >= cur.secs || now - tJob > cur.secs * 5 + 90)
                 {
                     probe.recording = false;
-                    string label = "level " + cur.level + " mode " + (cur.modeM ? "M" : "D") + " (restarts " + restarts + ")";
+                    string label = "job " + cur.Name + " (restarts " + restarts + ")";
                     File.AppendAllText(outFile, probe.Summary(label));
                     WriteCsv();
                     state = 0;

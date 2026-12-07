@@ -106,13 +106,17 @@ public class SkillProfile311 : MonoBehaviour
     void OnTap(int dir)
     {
         float now = Time.time;
-        if (firstTap < 0f) { firstTap = now; if (!SwipeRun) Model.NoteReaction(now - legLanded); }
+        if (firstTap < 0f) { firstTap = now; if (!SwipeRun && !TutorialLegs) Model.NoteReaction(now - legLanded); }
         lastTap = now;
     }
 
     // Swipe controls: the per-leg skill rating learns from TAP play only (a swipe is recognised later, so its reactions and
     // margins would drag the tap rating down). Auto learns the swipe player's level separately (AutoDifficulty312.swipeAdjust).
     bool SwipeRun => runner != null && runner.SwipeControls;
+
+    // 3.15: the tutorial lessons (slow motion, guided taps, rewinds on a miss) are not the player's real play - their legs
+    // never move the rating (the 3.15 run counts from the hand-over: Difficulty312).
+    static bool TutorialLegs => TutorialManager.Running && Scene315.Active;
 
     void OnRescued(CubeRailRunner.RescueInfo info) { rescued = true; Model.S.rescues++; Model.S.closeCalls++; dirty = true; }
     void OnShield(bool obstacle) { shielded = true; Model.S.shieldSaves++; dirty = true; }
@@ -184,7 +188,7 @@ public class SkillProfile311 : MonoBehaviour
     void EndLeg(DynamicPathGenerator.Segment s, float result)
     {
         if (s.portalRole == 2 || s.cubes.Count == 0) return;   // the runway out of a door asks nothing
-        bool learn = !SwipeRun;   // swipe legs are reported (LegDone) but never move the tap rating
+        bool learn = !SwipeRun && !TutorialLegs;   // swipe legs are reported (LegDone) but never move the tap rating
         if (learn && s.taps > 0 && lastTap > 0f)
         {
             // margin: the corner deadline minus the last tap (seconds; < 0 = late)

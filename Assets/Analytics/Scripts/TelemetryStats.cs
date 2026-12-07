@@ -24,6 +24,8 @@ public class TelemetryStats
     public int runs, deaths, deathsInARow, levelsCleared, highestLevelCleared, bestScore;
     public List<int> deathsPerLevel = new List<int>();
     public List<int> attemptsPerLevel = new List<int>();
+    public List<int> bestPctPerLevel = new List<int>();    // furthest % ever reached inside each level before clearing it
+    public List<int> secondsPerLevel = new List<int>();    // play seconds spent inside each level, all attempts summed
     public int skinsBought, adsRewardedWatched, adsInterstitialShown, purchases;
     public long coinsSpent;
     public List<string> once = new List<string>();   // one-shot keys already logged (ftue_*, retention_d*, milestones)

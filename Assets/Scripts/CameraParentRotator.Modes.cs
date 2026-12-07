@@ -54,6 +54,7 @@ public partial class CameraParentRotator
         else if (Input.GetKeyDown(KeyCode.B)) cameraMode = CameraMode.E_ZoneDrift;
 #endif
         ModeMInput();   // mode M (3.14): the M key, only on a rig with a CameraModeMProfile
+        ModeKInput315();   // 3.15 mode K: the J key (M with / without the long-leg help)
     }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -81,7 +82,7 @@ public partial class CameraParentRotator
         }
         string name = activeMode == CameraMode.A_ZoneGlide ? "A - ZONE GLIDE" : activeMode == CameraMode.B_Follow ? "B - FOLLOW"
                     : activeMode == CameraMode.D_Rail ? "D - RAIL" : activeMode == CameraMode.E_ZoneDrift ? "E - ZONE DRIFT"
-                    : activeMode == CameraMode.M_Preview ? "M - PREVIEW" : "C - ORIGINAL";
+                    : activeMode == CameraMode.M_Preview ? (ModeKActive ? "K - LONG-LEG HELP (M+)" : "M - PREVIEW") : "C - ORIGINAL";
         bool live = activeMode == CameraMode.C_Original || (feelProfile != null && modeInit);
         GUI.Label(new Rect(0f, Screen.height * 0.045f, Screen.width, Screen.height * 0.035f), "CAMERA " + name + (live ? "  (active)" : "  (no profile - running C)") + "   [Z A  X B  C C  V D  B E]", modeLabelStyle);
     }
@@ -246,6 +247,7 @@ public partial class CameraParentRotator
     {
         DynamicPathGenerator.PathZone z = pathGen.PlayerZone;
         zoneUsed = z;
+        if (KBoostYaw315(out float kYaw)) return kYaw;   // 3.15 mode K: the turn before a zig-zag boost holds its yaw (inert elsewhere)
         if (z == null) return mYaw;
         if (pathGen.IsPlayerNearZoneEnd(z, 0))
         {
@@ -403,7 +405,7 @@ public partial class CameraParentRotator
         float boomTarget = Mathf.Max(boomDistance, pathGen.PlayerZone != null && pathGen.PlayerZone.framingSolved ? pathGen.PlayerZone.optimalBoom : boomDistance);
         mBoom = dt > 0f ? Mathf.SmoothDamp(mBoom, boomTarget, ref mBoomVel, Mathf.Max(0.05f, P.boomSmoothTime)) : boomTarget;
 
-        float ortho = Mathf.Min(mOrtho * mBoostMul, P.absoluteZoomCap);
+        float ortho = Mathf.Min(mOrtho * mBoostMul, P.absoluteZoomCap + ModeKZoomRoomNow);   // (3.15 mode K: its rare zoom room; 0 elsewhere)
         ortho = Mathf.Max(ortho, Mathf.Min(P.zoomFloor, P.absoluteZoomCap));
         mRenderedOrtho = ortho;
 

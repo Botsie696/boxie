@@ -256,7 +256,12 @@ public static class Daily315
         if (!Unlocked) return;
         DailySave315 s = Save;
         int t = Today;
-        if (s.challengeDay == t && s.challenges.Count == 3) return;
+        if (s.challengeDay == t && s.challenges.Count == 3)
+        {
+            // Endless not open yet (EndlessGate): an Endless task handed out earlier and still untouched is swapped
+            if (!EndlessGate.Open && SwapEndless(s.challenges)) SaveSystem.MarkDirty();
+            return;
+        }
         s.challengeDay = t;
         s.challenges = Generate(t);
         s.bonusDone = false;
@@ -284,11 +289,34 @@ public static class Daily315
             for (int tries = 0; tries < 16 && pick == null; tries++)
             {
                 ChallengeState c = Candidate(rng.Next(0, 5), tier, f);
+                if (!EndlessGate.Open && EndlessGate.IsEndlessKind(c.Kind)) continue;   // Endless not open yet (EndlessGate)
                 if (used.Add(c.kind)) pick = c;
             }
             l.Add(pick ?? Make(ChallengeKind.RunsTotal, tier, 3 + tier * 2));
         }
         return l;
+    }
+
+    /// <summary>Untouched Endless tasks become another task of the same tier (daily rewards). True if any changed.</summary>
+    static bool SwapEndless(List<ChallengeState> l)
+    {
+        bool any = false;
+        int hi = Mathf.Max(1, SaveSystem.RealHighestCheckpoint);
+        float f = 1f + 0.06f * Mathf.Min(hi - 1, 10);
+        for (int n = 0; n < l.Count; n++)
+        {
+            ChallengeState c = l[n];
+            if (c == null || c.done || c.progress > 0 || !EndlessGate.IsEndlessKind(c.Kind)) continue;
+            ChallengeState pick = null;
+            for (int i = 0; i < 5 && pick == null; i++)
+            {
+                ChallengeState o = Candidate(i, c.tier, f);
+                if (!EndlessGate.IsEndlessKind(o.Kind) && !l.Exists(x => x != null && x.kind == o.kind)) pick = o;
+            }
+            l[n] = pick ?? Make(ChallengeKind.RunsTotal, c.tier, 3 + c.tier * 2);
+            any = true;
+        }
+        return any;
     }
 
     static ChallengeState Candidate(int i, int tier, float f)

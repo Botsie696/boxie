@@ -153,17 +153,39 @@ public partial class DynamicPathGenerator
         portalExitPending = false;
         for (int i = 0; i < portalLegsAfterExit; i++) AppendSegment();
 
-        // The door zone keeps the yaw a real crossing frames it with: looking AGAINST the way out (the exit archway's front).
+        // The door zone's yaw. It used to be the one a real crossing frames it with, looking AGAINST the way out (the exit
+        // archway's front), so every level start opened with the runner running at the camera. 3.15 camera review
+        // (2026-12-05): a level start looks ALONG the way out instead - the runner runs away from the camera, seen from
+        // behind on the diagonal like any other leg. Of the two yaws that do, the one with fewer of this zone's laid cubes
+        // heading at the camera. Locked (forced) as before, so the camera opens on it and never turns inside the zone.
         if (portalIslandExit && PortalExitSegment != null)
         {
+            float best = -1f;
+            int bestToward = int.MaxValue;
             for (int n = 0; n < 4; n++)
             {
                 float y = Mathf.Repeat(portalCameraYawOffset + n * 90f, 360f);
                 Vector3 f = YawForward(y);
-                if (Vector3.Dot(f, outDir) < -0.3f) { LockPortalYaw(PortalExitSegment.zone, y); break; }
+                if (Vector3.Dot(f, outDir) < 0.3f) continue;
+                int toward = CubesTowardCamera(PortalExitSegment.zone, f);
+                if (toward < bestToward) { bestToward = toward; best = y; }
             }
+            if (best >= 0f) LockPortalYaw(PortalExitSegment.zone, best);
         }
         return true;
+    }
+
+    // Cubes of a zone's ground legs that run toward a camera looking along f (vertical legs have no screen heading here).
+    static int CubesTowardCamera(PathZone zone, Vector3 f)
+    {
+        if (zone == null) return 0;
+        int n = 0;
+        foreach (Segment s in zone.segments)
+        {
+            if (s == null || Mathf.Abs(s.direction.y) > 0.9f) continue;
+            if (Vector3.Dot(f, s.direction) < -0.3f) n += s.cubes.Count;
+        }
+        return n;
     }
 
     // Hidden on a checkpoint start (renderers and colliders only - the generator still reads its pose), shown otherwise.

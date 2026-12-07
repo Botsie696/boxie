@@ -65,3 +65,6 @@ Thumbs.db
 /Assets/ServiceKeys/Firebase/Android/google-services.json.meta
 /Assets/ServiceKeys/Firebase/iOS/GoogleService-Info.plist
 /Assets/ServiceKeys/Firebase/iOS/GoogleService-Info.plist.meta
+
+# Unity build temp (IL2CPP / Bee tools)
+/.utmp/

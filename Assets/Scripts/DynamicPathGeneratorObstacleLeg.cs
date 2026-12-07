@@ -205,6 +205,7 @@ public partial class DynamicPathGenerator
             want = floor;
         }
         if (obstacleTestMode && obstacleLegDesigns) want = floor = SecondsToCubes(obstacleTestLegSeconds, v);   // Test Obstacles: ~10 s each
+        if (chain && !obstacleTestMode) ChainSecondLength315(ref want, ref floor, v, half);   // 3.15: the second leg of a chain is 40-60 % of the first (no-op elsewhere)
 
         Vector3 origin = lastPosition + prevDir * cubeSize;
         var options = new List<Vector3>();

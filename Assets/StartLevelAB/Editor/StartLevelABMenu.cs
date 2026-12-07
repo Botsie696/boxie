@@ -18,6 +18,9 @@ public static class StartLevelABMenu
     [MenuItem("Tools/Start Level A-B/Be Group B (start at level 2)", false, 1)]
     static void ForceB() { StartLevelAB.SetDebugForce("B"); Debug.Log("[StartLevelAB] editor: group B forced (next Play)."); }
 
+    [MenuItem("Tools/Start Level A-B/Be Group C (Overgrown Ruins first, Crimson after Storybook Keep)", false, 2)]
+    static void ForceC() { StartLevelAB.SetDebugForce("C"); Debug.Log("[StartLevelAB] editor: group C forced (next Play)."); }
+
     [MenuItem("Tools/Start Level A-B/Be Group A (start at level 1)", false, 2)]
     static void ForceA() { StartLevelAB.SetDebugForce("A"); Debug.Log("[StartLevelAB] editor: group A forced (next Play)."); }
 
@@ -165,6 +168,43 @@ public static class StartLevelABMenu
             var names = new StringBuilder();
             for (int i = 1; i <= Mathf.Min(5, S.Count); i++) names.Append(i).Append(' ').Append(S.Get(i).displayName).Append(", ");
             sb.AppendLine($"  set: {S.Count} levels: {names}...");
+
+            // 4b. group C's order (2026-12-07): Overgrown, Verdant, Storybook, Crimson, Blossom ... Ocean Drive
+            CheckpointSet C = StartLevelAB.ReorderedCopy(set, set.scheduleProfile, 'C');
+            try
+            {
+                checks += 2;
+                if (C.Count != set.Count - 1) Fail($"C copy has {C.Count} levels (asset {set.Count})");
+                var seen = new System.Collections.Generic.HashSet<string>();
+                int crimsonAt = -1, storyAt = -1;
+                for (int i = 1; i <= C.Count; i++)
+                {
+                    checks += 4;
+                    CheckpointProfile q = C.Get(i);
+                    int orig = StartLevelAB.OriginalAt('C', i);
+                    CheckpointProfile p = set.Get(orig);
+                    if (q == null || p == null) { Fail($"C level {i} missing"); continue; }
+                    if (q.displayName != p.displayName || q.look != p.look) Fail($"C level {i}: {q.displayName} vs real {orig} {p.displayName}");
+                    int slot = p.designSlot > 0 ? p.designSlot : p.index;
+                    if (q.designSlot != slot) Fail($"C level {i}: design slot {q.designSlot} vs {slot}");
+                    if (q.Portal != i - 1) Fail($"C level {i}: portal {q.Portal}");
+                    if (!seen.Add(q.displayName)) Fail($"C level {i}: {q.displayName} twice");
+                    if (q.displayName == "Crimson") crimsonAt = i;
+                    if (q.displayName == StartLevelAB.CrimsonAfterName) storyAt = i;
+                    if (q.displayName == "Start") Fail("C plays Start");
+                }
+                checks += 2;
+                if (C.Get(1) == null || C.Get(1).displayName != "Overgrown Ruins") Fail("C level 1 is not Overgrown Ruins");
+                if (crimsonAt < 0 || crimsonAt != storyAt + 1) Fail($"C: Crimson at {crimsonAt}, {StartLevelAB.CrimsonAfterName} at {storyAt}");
+                var cn = new StringBuilder();
+                for (int i = 1; i <= Mathf.Min(6, C.Count); i++) cn.Append(i).Append(' ').Append(C.Get(i).displayName).Append(", ");
+                sb.AppendLine($"  C set: {C.Count} levels: {cn}...");
+            }
+            finally
+            {
+                foreach (CheckpointProfile q in C.checkpoints) if (q != null) UnityEngine.Object.DestroyImmediate(q);
+                UnityEngine.Object.DestroyImmediate(C);
+            }
 
             // 5. the asset is untouched
             checks++;

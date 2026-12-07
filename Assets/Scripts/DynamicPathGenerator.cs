@@ -1352,7 +1352,17 @@ public partial class DynamicPathGenerator : MonoBehaviour
     /// </summary>
     public bool IsBehindPlayer(Transform cube)
     {
-        if (cube == null || player == null || player.currentCube == null) return false;
+        int off = LegsFromPlayer(cube);
+        return off != int.MinValue && off < 0;
+    }
+
+    /// <summary>
+    /// How many legs from the runner's leg this cube's leg is: 0 = the runner's own leg, 1 = the next leg, -1 = the one
+    /// before, 2+ = further ahead. int.MinValue when either cube is in no leg (start cube, decoy stub, waiting fork branch).
+    /// </summary>
+    public int LegsFromPlayer(Transform cube)
+    {
+        if (cube == null || player == null || player.currentCube == null) return int.MinValue;
         int hitSerial = int.MinValue, mySerial = int.MinValue;
         Transform mine = player.currentCube;
         for (int s = 0; s < allSegments.Count; s++)
@@ -1366,7 +1376,7 @@ public partial class DynamicPathGenerator : MonoBehaviour
                 if (t == mine) mySerial = allSegments[s].serial;
             }
         }
-        return hitSerial != int.MinValue && mySerial != int.MinValue && hitSerial < mySerial;
+        return hitSerial != int.MinValue && mySerial != int.MinValue ? hitSerial - mySerial : int.MinValue;
     }
 
     int FindPlayerSegment()
@@ -1528,6 +1538,7 @@ public partial class DynamicPathGenerator : MonoBehaviour
         if (player == null) return;
         if (tutorialActive) return; // TUTORIAL ADDITION: the tutorial owns the speed
         player.SetLegSpeed(Score);
+        ApplyFloorRepair(Score);   // a leg laid short of its time floor is crossed just slower (TimeBudget)
     }
 
     void UpdateTurnBias(int segmentIndex)

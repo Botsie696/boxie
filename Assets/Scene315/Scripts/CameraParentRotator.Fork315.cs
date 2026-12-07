@@ -25,7 +25,8 @@ public partial class CameraParentRotator
     // the leg taken while the other branch fades. 0 everywhere else (ForkShotInfo is false without a waiting fork).
     // ------------------------------------------------------------------
     float forkW;                       // 0 = normal shot, 1 = full fork shot
-    float mForkLean, mForkLeanVel;     // degrees added to the yaw (mode M only)
+    float mForkLean, mForkLeanVel;     // degrees added to the yaw (mode M only): the fork's own lean + mode K's long-leg lean
+    float mForkLeanOwn;                // the fork shot's own (smoothed) lean
     Vector3 mForkShift, mForkShiftVel; // world shift added to the slide
     bool forkHave;                     // a fork is framed this frame
     Vector3 forkC, forkPm, forkPo;     // its corner and the peek points of the main / other branch
@@ -39,13 +40,152 @@ public partial class CameraParentRotator
 
     void ResetForkShot315()
     {
-        forkW = 0f; mForkLean = mForkLeanVel = 0f; mForkShift = mForkShiftVel = Vector3.zero; forkHave = false; forkLastMain = null;
+        forkW = 0f; mForkLean = mForkLeanOwn = mForkLeanVel = 0f; mForkShift = mForkShiftVel = Vector3.zero; forkHave = false; forkLastMain = null;
+        fcHavePrev = false; fcWindow = 0f;
+        fbUse = fbWasWaiting = fbCommitFrame = false; fbW = fbFrom = fbTo = 0.5f; fbU = 1f;
+        ResetModeK315();
+    }
+
+    // ------------------------------------------------------------------
+    // FORK COMMIT GLIDE (3.15 camera review 2026-12-05, issue 3). When the runner takes the OTHER branch the generator swaps
+    // it into the route. RunnerSafetyClamp measures the runner against the route lightly rounded around it
+    // (RailRunnerSmooth), and that point jumps with the swap; the fork shot often holds the runner at the edge of its safe
+    // box, so the clamp then moved the camera ~2 units in one frame (measured: clamp -0.001 -> -0.12 half-widths, a pop of
+    // ~7% of the screen width, level 4 Hard). The rail target's own jump is larger but mostly along the view axis (no
+    // screen effect) and is blended by RailFocusFollow. While a fork waits, and for a moment after the other branch is
+    // taken, a step of the final (clamped) focus that is not the runner's own travel is handed to the teleport glide
+    // instead (an additive offset that eases out over teleportGlideSeconds, as at a zone door). Ordinary frames are
+    // untouched; inert without forks (3.15 only).
+    // ------------------------------------------------------------------
+    [Tooltip("3.15 forks: smooth the one-frame camera jump when the runner takes the other branch (uses the teleport glide).")]
+    public bool forkCommitGlide = true;
+    const float ForkCommitWatchSeconds = 0.5f;
+    int fcOtherSeen = -1;
+    float fcWindow;
+    Vector3 fcPrevFocus, fcPrevRunner;
+    bool fcHavePrev;
+
+    /// <summary>Diagnostics: fork commit jumps handed to the glide since play began.</summary>
+    public int ForkCommitGlides { get; private set; }
+
+    // From TickRailM on the clamped focus, just before TeleportGlideApply (which picks up tgPending this same frame).
+    void ForkCommitGlide315(Vector3 focus, float dt)
+    {
+        var g = pathGen;
+        Vector3 run = player.transform.position;
+        if (fcOtherSeen != g.ForkOtherTaken) { if (fcOtherSeen >= 0) fcWindow = ForkCommitWatchSeconds; fcOtherSeen = g.ForkOtherTaken; }
+        if (fbCommitFrame) fcWindow = ForkCommitWatchSeconds;   // the neutral rail let go (either branch): watch the clamp too
+        bool watch = forkCommitGlide && smoothTeleportGlide && g.ForksOn && (g.ForkWaiting || fcWindow > 0f);
+        fcWindow = Mathf.Max(0f, fcWindow - dt);
+        if (watch && fcHavePrev)
+        {
+            // what the focus moved beyond the runner's own move this frame, on screen (a corner's rounded rail stays well under)
+            Vector3 runStep = run - fcPrevRunner;
+            Vector3 extra = Vector3.ProjectOnPlane((focus - fcPrevFocus) - runStep, mFwd);
+            float limit = 0.35f + 0.9f * runStep.magnitude;
+            if (extra.sqrMagnitude > limit * limit) { tgPending = true; ForkCommitGlides++; }
+        }
+        fcPrevFocus = focus; fcPrevRunner = run; fcHavePrev = true;
+    }
+
+    // ------------------------------------------------------------------
+    // Lead glide (3.15, modes M / K; from TickRailM right after the rail lead point). The "stutter / sudden moment" the
+    // user saw (2026-12-05, Spice Route and later levels, 0-2 a minute): a fork commit to the OTHER branch swaps the route,
+    // so the centre line ahead of the runner jumps to the other branch and the rail lead point with it - measured 16.7
+    // world units in one frame (lead -0.5 -> +0.5 half-screens), then the focus spring swung across in ~0.3 s. Any jump of
+    // the lead (the point ahead minus the runner's rail point) larger than a corner's rounding can make in a frame keeps
+    // showing the old lead and eases the difference out over railLeadGlideSeconds315 (zero speed at both ends).
+    // ------------------------------------------------------------------
+    [Tooltip("3.15: seconds a sudden jump of the rail lead point (a fork commit swapping the route) takes to glide out. 0 = off.")]
+    [Range(0f, 2f)] public float railLeadGlideSeconds315 = 0.45f;
+    Vector3 rlgPrevLead, rlgOff, rlgOffVel; bool rlgHave; int rlgEpoch;
+    /// <summary>Diagnostics: lead jumps glided since the start (3.15).</summary>
+    public int RailLeadGlides315 { get; private set; }
+
+    Vector3 RailLeadGlide315(Vector3 railPt, float dt)
+    {
+        if (railLeadGlideSeconds315 <= 0f || !Scene315.Active) return railPt;
+        Vector3 lead = railPt - RailRunnerPoint();
+        if (!rlgHave || rlgEpoch != pathGen.CentreEpoch || dt <= 0f)
+        {
+            rlgHave = true; rlgEpoch = pathGen.CentreEpoch; rlgOff = rlgOffVel = Vector3.zero; rlgPrevLead = lead;   // new path: its own blend
+            return railPt;
+        }
+        float lim = 1.5f + 1.5f * Mathf.Max(4f, rlSpeed) * dt;   // a corner's rounding moves it ~1 unit a frame at 30 u/s
+        if (fbCommitFrame) lim = 0.25f;   // the neutral fork rail let go this frame: glide even a small rest of it
+        if ((lead - rlgPrevLead).sqrMagnitude > lim * lim)
+        {
+            rlgOff += rlgPrevLead - lead;   // keep showing what was shown
+            rlgOffVel = Vector3.zero;
+            RailLeadGlides315++;
+            if (logForks315Camera) Debug.Log($"[CAM 3.15] lead jump {(lead - rlgPrevLead).magnitude:0.0} u glided (t {Time.time:0.0})");
+        }
+        rlgPrevLead = lead;
+        rlgOff = Vector3.SmoothDamp(rlgOff, Vector3.zero, ref rlgOffVel, railLeadGlideSeconds315 * 0.4f, float.MaxValue, dt);
+        if (rlgOff.sqrMagnitude < 1e-6f) rlgOff = rlgOffVel = Vector3.zero;
+        return railPt + rlgOff;
+    }
+    [Tooltip("3.15: log lead glides to the console.")]
+    public bool logForks315Camera = false;
+
+    // ------------------------------------------------------------------
+    // NEUTRAL FORK RAIL (3.15, modes M / K; 2026-12-06). User: "if taking a path where camera is not predicting to take,
+    // the camera suddenly moves ... regardless what path you take [it] should be smooth and similar to taking a normal leg".
+    // Cause: while a fork waits the route's centre line runs down the MAIN branch, so the rail lead (and the safety clamp's
+    // reference) rounded the fork corner into the main branch before the runner chose - smooth if the runner went that
+    // way, a swing back across (glided, but late and fast) if it took the other. Now the rail past the fork corner is a
+    // blend of BOTH branches (DynamicPathGenerator.ForkCentrePointAt315): halfway while the choice is open, so the camera
+    // favours neither, and it glides to the branch the runner is lined up for as soon as that is known (the runner on its
+    // turn face, PlayerController.ForkIntent315 - i.e. right after the tap), the way the lead rounds an ordinary corner.
+    // Whatever is left at the commit (a late tap) goes to the lead glide / commit glide, never a one-frame step.
+    // ------------------------------------------------------------------
+    [Tooltip("3.15 forks: the camera favours neither branch until the runner lines up for one, then glides to it.")]
+    public bool forkNeutralRail315 = true;
+    [Tooltip("3.15 forks: seconds the rail takes to glide onto the branch the runner lined up for (about 90% done).")]
+    [Range(0.1f, 1.5f)] public float forkIntentGlideSeconds315 = 0.45f;
+    float fbW = 0.5f;                   // the other branch's share of the rail past the fork corner
+    float fbFrom = 0.5f, fbTo = 0.5f, fbU = 1f;   // the glide under way (smootherstep: no kick at its start or end)
+    bool fbUse, fbWasWaiting, fbCommitFrame;
+    int fbOtherSeen = -1;
+
+    /// <summary>Diagnostics: the other branch's share of the camera rail past a waiting fork (0.5 = neutral).</summary>
+    public float ForkRailBlend315 => fbUse ? fbW : -1f;
+
+    // Rail.cs samples the centre line through this: past a waiting fork's corner both branches, blended (3.15 M / K only).
+    Vector3 RailCentre315(float s) => fbUse && ModeMActive ? pathGen.ForkCentrePointAt315(s, fbW) : pathGen.CentrePointAt(s);
+
+    // From ForkShotTick315 (before the rail is sampled this frame).
+    void ForkRailBlendTick315(float dt)
+    {
+        var g = pathGen;
+        bool waiting = forkNeutralRail315 && Scene315.Active && g.ForksOn && g.ForkWaiting;
+        int otherTaken = g.ForkOtherTaken;
+        bool otherNow = fbOtherSeen >= 0 && otherTaken != fbOtherSeen;
+        fbOtherSeen = otherTaken;
+        // the fork just committed: what the blend had not reached yet is handed to the glides (no step)
+        fbCommitFrame = fbWasWaiting && !waiting && fbUse && Mathf.Abs((otherNow ? 1f : 0f) - fbW) > 0.02f;
+        fbWasWaiting = waiting;
+        if (!waiting) { fbUse = false; fbW = fbFrom = fbTo = 0.5f; fbU = 1f; return; }
+        if (!fbUse) { fbUse = true; fbW = fbFrom = fbTo = 0.5f; fbU = 1f; }   // a new fork: neutral from the start
+        int intent = player != null ? player.ForkIntent315 : -1;
+        float to = intent == 1 ? 1f : intent == 0 ? 0f : 0.5f;
+        // Smootherstep from where it is (zero speed AND zero acceleration at both ends): measured 12-06, a SmoothDamp
+        // start kicked the camera's sideways speed round in ~0.15 s. Duration by distance (a full 0.5 swing = the setting).
+        if (Mathf.Abs(to - fbTo) > 0.001f) { fbFrom = fbW; fbTo = to; fbU = 0f; }
+        if (fbU < 1f)
+        {
+            float dur = Mathf.Max(0.05f, forkIntentGlideSeconds315 * Mathf.Sqrt(Mathf.Clamp01(Mathf.Abs(fbTo - fbFrom) / 0.5f)));
+            fbU = Mathf.Min(1f, fbU + dt / dur);
+            float u = fbU, e = u * u * u * (u * (u * 6f - 15f) + 10f);
+            fbW = Mathf.Lerp(fbFrom, fbTo, e);
+        }
     }
 
     // From TickRailM before the basis is built: the weight, the framed points and the lean.
     void ForkShotTick315(float dt, CameraFeelProfile P, CameraModeMProfile M)
     {
         var g = pathGen;
+        ForkRailBlendTick315(dt);   // the neutral fork rail: before the rail is sampled this frame
         forkHave = false;
         float target = 0f;
         if (M.forkShot && g.ForksOn && g.ForkShotInfo(out Vector3 c, out DynamicPathGenerator.Segment m1, out DynamicPathGenerator.Segment o1))
@@ -75,7 +215,8 @@ public partial class CameraParentRotator
         float leanTo = 0f;
         if (forkHave && forkW > 0f && !rRotating && M.forkLeanMax > 0.5f)
             leanTo = BestForkLean(mYaw + mLean, forkPm - forkC, forkPo - forkC, M.forkLeanMax) * Mathf.SmoothStep(0f, 1f, forkW);
-        mForkLean = Mathf.SmoothDamp(mForkLean, leanTo, ref mForkLeanVel, Mathf.Max(0.05f, M.forkSmooth), Mathf.Max(0.5f, M.forkLeanRate), dt);
+        mForkLeanOwn = Mathf.SmoothDamp(mForkLeanOwn, leanTo, ref mForkLeanVel, Mathf.Max(0.05f, M.forkSmooth), Mathf.Max(0.5f, M.forkLeanRate), dt);
+        mForkLean = mForkLeanOwn + KLeanTick315(dt);   // 3.15 mode K: the long-leg lean rides on the same yaw (0 outside K)
     }
 
     static Vector3 PeekCube(DynamicPathGenerator.Segment s, int peek)
@@ -139,7 +280,7 @@ public partial class CameraParentRotator
             want = (mRight * sx + mUp * sy) * Mathf.SmoothStep(0f, 1f, forkW);
         }
         mForkShift = Vector3.SmoothDamp(mForkShift, want, ref mForkShiftVel, Mathf.Max(0.05f, M.forkSmooth), float.MaxValue, dt);
-        return mForkShift;
+        return mForkShift + KSlide315(focus, dt, P);   // 3.15 mode K: the reach slide (0 outside K)
     }
 
     // PreviewZoom: the cap the fork shot allows (extra on top of M's) ...

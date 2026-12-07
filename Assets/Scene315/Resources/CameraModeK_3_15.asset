@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d8826bea2a6382e4198bfee394b12fb8, type: 3}
+  m_Name: CameraModeK_3_15
+  m_EditorClassIdentifier: Assembly-CSharp::CameraModeKProfile
+  fromLevel: 11
+  easyFromLevel: 6
+  levelBeforeShare: 0
+  targetWarningSeconds: 1.15
+  needSpanSeconds: 0.4
+  mReach: 22
+  shortLegShare: 0.85
+  lookAheadSeconds: 1.6
+  needRiseSeconds: 0.9
+  needFallSeconds: 2.2
+  shortLegCubes: 18
+  longLegCubes: 27
+  runnerBoxExtra: 0.07
+  runnerMaxDown: 0.25
+  slideCornerSeconds: 2.6
+  slideSmooth: 0.8
+  boostCounts: 1
+  boostBoxExtra: 0.12
+  boostZoomExtra: 2
+  rareZoomSpeed: 34.5
+  rareZoomExtra: 1.5
+  zoomRoomRate: 0.55
+  boostEaseSeconds: 0.8
+  boostZoomInsideCap: 1
+  boostTurn: 1
+  boostTurnSecondsPer90: 1.9
+  boostTurnSecondsPer180: 2.8
+  boostTurnLeadSeconds: 0.7
+  boostTurnMinDegrees: 20
+  boostTurnLateShare: 0.75
+  leanMax: 0
+  leanRate: 4
+  leanSmooth: 1.1

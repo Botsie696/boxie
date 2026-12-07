@@ -43,7 +43,8 @@ float PixHash(float3 p)
 
 float PixHash2(float2 p) { return PixHash(float3(p, 17.31)); }
 
-float PixNoise(float3 x)
+// The exact value noise: 8 lattice hashes, smoothstep-blended. About 70 ALU ops per call.
+float PixNoiseExact(float3 x)
 {
     float3 i = floor(x);
     float3 f = frac(x);
@@ -54,6 +55,44 @@ float PixNoise(float3 x)
     float n011 = PixHash(i + float3(0, 1, 1)), n111 = PixHash(i + float3(1, 1, 1));
     return lerp(lerp(lerp(n000, n100, f.x), lerp(n010, n110, f.x), f.y),
                 lerp(lerp(n001, n101, f.x), lerp(n011, n111, f.x), f.y), f.z);
+}
+
+// Adaptive quality (MobilePerf315/NoiseLut.cs, 2026-12-06): the same kind of value noise from ONE bilinear tap of a
+// 256x256 RG lattice texture (R = lattice value, G = the value one z-step up, at offset 37,17 - the classic 2D-texture 3D
+// noise). Same smoothstep blend and the same 0..1 distribution, so the look is the same; the blotches fall elsewhere.
+// Opt-in per shader (#define PIX_NOISE_LUT before the includes: the heavy sky backdrops and full-screen paper / line
+// passes - no new sampler in the big leg / rock shaders) and switched at run time by the global _PixNoiseLut, which
+// NoiseLut sets only on a phone that struggles (FrameGuard step 1+), and only at a level door or a run start. With the
+// flag 0 (the default, and whenever the texture is missing) every shader runs PixNoiseExact exactly as before.
+#ifdef PIX_NOISE_LUT
+TEXTURE2D(_PixNoiseTex);   // read with LOAD only (no sampler slot used)
+float _PixNoiseLut;
+#endif
+
+float PixNoise(float3 x)
+{
+#ifdef PIX_NOISE_LUT
+    UNITY_BRANCH
+    if (_PixNoiseLut > 0.5)
+    {
+        float3 i = floor(x);
+        float3 f = frac(x);
+        f = f * f * (3.0 - 2.0 * f);
+        float2 c = i.xy + float2(37.0, 17.0) * i.z;
+        c -= 256.0 * floor(c / 256.0);   // wrap into the 256 tile
+        // Four exact texel reads, blended here in full float precision. (Hardware bilinear blends with ~8-bit weights,
+        // which made the pen outlines that read fwidth() of the noise go scratchy - seen in the Storybook sky 12-06.)
+        int2 c0 = (int2)c;
+        int2 c1 = (c0 + 1) & 255;
+        float2 v00 = LOAD_TEXTURE2D(_PixNoiseTex, c0).rg;
+        float2 v10 = LOAD_TEXTURE2D(_PixNoiseTex, int2(c1.x, c0.y)).rg;
+        float2 v01 = LOAD_TEXTURE2D(_PixNoiseTex, int2(c0.x, c1.y)).rg;
+        float2 v11 = LOAD_TEXTURE2D(_PixNoiseTex, c1).rg;
+        float2 v = lerp(lerp(v00, v10, f.x), lerp(v01, v11, f.x), f.y);
+        return lerp(v.x, v.y, f.z);
+    }
+#endif
+    return PixNoiseExact(x);
 }
 
 // 4x4 ordered dither threshold (0..1) of an integer cell.

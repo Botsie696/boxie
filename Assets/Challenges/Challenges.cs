@@ -67,6 +67,22 @@ public static class ChallengeSystem
     const int SetsVersion = 2;
     public const int BonusDiamonds = 200, BonusCoins = 10000;
     static readonly int[] TierDiamonds = { 50, 75, 100 };
+
+    /// <summary>2026-12-07 user: "dont give any diamonds when unlocking new levels, only challenges or daily rewards". The
+    /// challenges that complete ON a door crossing (unlock N levels, clear level N, N levels in one run) made every new
+    /// level pay +50-100 diamonds at its door, so they pay coins only. Every other challenge, the set bonus and the daily
+    /// rewards / daily challenges (Daily315) keep their diamonds.</summary>
+    public static bool PaysDiamonds(ChallengeKind k) =>
+        k != ChallengeKind.LevelsTotal && k != ChallengeKind.ClearLevel && k != ChallengeKind.LevelsInRun;
+
+    /// <summary>Saves from before 12-07: a door challenge not completed yet loses its diamonds (paid ones stay paid).</summary>
+    static bool DropDoorDiamonds(List<ChallengeState> l)
+    {
+        bool changed = false;
+        foreach (var c in l)
+            if (c != null && !c.done && c.rewardDiamonds > 0 && !PaysDiamonds((ChallengeKind)c.kind)) { c.rewardDiamonds = 0; changed = true; }
+        return changed;
+    }
     static readonly int[] TierCoins = { 2000, 3500, 5000 };
     public static readonly string[] TierNames = { "EASY", "MEDIUM", "HARD" };
 
@@ -91,6 +107,9 @@ public static class ChallengeSystem
             if (s.active == null) s.active = new List<ChallengeState>();
             if (s.finished == null) s.finished = new List<ChallengeState>();
             if (s.active.Count == 0) { s.active = Generate(s.setIndex); s.version = SetsVersion; SaveSystem.MarkDirty(); }
+            // Endless not open yet (EndlessGate): an Endless task handed out earlier and still untouched becomes another one
+            if (!EndlessGate.Open && SwapEndless(s.active)) SaveSystem.MarkDirty();
+            if (DropDoorDiamonds(s.active)) SaveSystem.MarkDirty();
             if (s.version < SetsVersion)
             {
                 // the old first set (two HARD tasks + Endless) never touched: swap in the starter set
@@ -343,7 +362,7 @@ public static class ChallengeSystem
     static ChallengeState Make(ChallengeKind k, int tier, int target, int param = 0)
     {
         tier = Mathf.Clamp(tier, 0, 2);
-        return new ChallengeState { kind = (int)k, tier = tier, target = Mathf.Max(1, target), param = param, rewardDiamonds = TierDiamonds[tier], rewardCoins = TierCoins[tier] };
+        return new ChallengeState { kind = (int)k, tier = tier, target = Mathf.Max(1, target), param = param, rewardDiamonds = PaysDiamonds(k) ? TierDiamonds[tier] : 0, rewardCoins = TierCoins[tier] };
     }
 
     /// <summary>The five challenges of set `index` (0-based). The first six are authored (a starter set first), then they keep stepping up.</summary>
@@ -400,7 +419,48 @@ public static class ChallengeSystem
                 Procedural(index - 6, hi, lvl, l);
                 break;
         }
+        if (!EndlessGate.Open) SwapEndless(l);
         return l;
+    }
+
+    // Stand-ins for Endless tasks while Endless is not open (EndlessGate), easiest first: kinds the set does not hold yet.
+    static readonly ChallengeKind[] NoEndless =
+    {
+        ChallengeKind.RunsTotal, ChallengeKind.CloseCallsTotal, ChallengeKind.CoinsInRun, ChallengeKind.StreakInRun,
+        ChallengeKind.ScoreInRun, ChallengeKind.CoinsTotal, ChallengeKind.DiamondsInRun,
+    };
+
+    static int StandInTarget(ChallengeKind k, int tier)
+    {
+        switch (k)
+        {
+            case ChallengeKind.RunsTotal: return 3 + 2 * tier;
+            case ChallengeKind.CloseCallsTotal: return 10 + 5 * tier;
+            case ChallengeKind.CoinsInRun: return 80 + 40 * tier;
+            case ChallengeKind.StreakInRun: return 3 + tier;
+            case ChallengeKind.ScoreInRun: return 80 + 60 * tier;
+            case ChallengeKind.CoinsTotal: return 300 + 300 * tier;
+            default: return 10 + 5 * tier;   // DiamondsInRun
+        }
+    }
+
+    /// <summary>Untouched Endless tasks in the list become stand-ins of the same tier. True if any changed.</summary>
+    public static bool SwapEndless(List<ChallengeState> l)
+    {
+        bool any = false;
+        for (int i = 0; i < l.Count; i++)
+        {
+            ChallengeState c = l[i];
+            if (c == null || c.done || c.progress > 0 || !EndlessGate.IsEndlessKind(c.Kind)) continue;
+            foreach (ChallengeKind k in NoEndless)
+            {
+                if (l.Exists(o => o != null && o.kind == (int)k)) continue;
+                l[i] = Make(k, c.tier, StandInTarget(k, c.tier));
+                any = true;
+                break;
+            }
+        }
+        return any;
     }
 
     // Round r = 0, 1, 2 ...: one "levels in a row" challenge, one Endless, one easy total, two more - all different kinds.

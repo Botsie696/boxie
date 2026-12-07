@@ -49,6 +49,14 @@ public partial class DynamicPathGenerator
     /// <summary>Scripted legs 0..n-1 that get coins only just before their corner; later legs carry a run in the middle.</summary>
     [System.NonSerialized] public int tutorialCornerCoinLegs = -1;
 
+    // ---- 2026-12-06 lesson corner props (3.15; set by Tut313Buddy before the generator's Start; 0 = bare lesson corners) ----
+    /// <summary>Height (cubes) of the level's corner plant at a lesson's sideways corner - small, so it reads as "a wall
+    /// ahead, turn" without covering the runner. 0 = none.</summary>
+    [System.NonSerialized] public float tutorialCornerPlantCubes;
+    /// <summary>A lesson corner that climbs or drops gets three obstacle-leg turrets (storybook, stuck out of the corner
+    /// cube at 90 degrees, obstacle size), leaving only the way on open. Look only.</summary>
+    [System.NonSerialized] public bool tutorialCornerObstacleL;
+
     // ---- 2026-12-04 starter bridge (3.15; set by Tut313Buddy before the generator's Start; off = inert) ----
     /// <summary>The opening leg is a starter bridge: once it is laid nothing more is laid, and it keeps growing ahead of the
     /// runner (TutorialBridgeTick) until TutorialBridgeRelease - the side-roll lesson is played rolling along it, and the
@@ -100,7 +108,8 @@ public partial class DynamicPathGenerator
         GenerateNewPath();
     }
 
-    /// <summary>Hand-off: from here on nothing is scripted, the camera may turn again, and the score starts from 0.</summary>
+    /// <summary>Hand-off: from here on nothing is scripted and the camera may turn again. 3.15: the score carries on (the
+    /// lessons are level 1's first legs); older scenes: the score starts from 0.</summary>
     public void EndTutorial()
     {
         tutorialActive = false;
@@ -109,6 +118,17 @@ public partial class DynamicPathGenerator
                 z.forcedYaw = -1f;
         tutorialForcedZones.Clear();
         LayCoinsAheadAfterTutorial();
+        // 2026-12-06 (user: "after tutorial gets over on 10th leg its another 21 leg, not 21 leg including tutorial"):
+        // the door is laid by leg serial (21 from the path start, lessons included), but the score went back to 0 here,
+        // so the score on screen, the level %, the unlock-at-score check, the death screen, the menu's BEST % and the
+        // per-leg speed all counted level 1 from the hand-over. In 3.15 the score now simply carries on: level 1 is 21
+        // legs with the lessons in them, in both start A/B groups (B's first level uses level 1's numbers), exactly like a
+        // restart. The speed follows the same legs (the 3.15 level 1 ease from leg 10 was tuned for these legs).
+        if (Scene315.Active)
+        {
+            if (player != null) player.SetLegSpeed(Score);
+            return;
+        }
         Score = 0;
         if (player != null) player.SetLegSpeed(0);
     }
@@ -467,6 +487,111 @@ public partial class DynamicPathGenerator
                 if (incoming.cubes[i] != null) PlaceSingleCoin(incoming, incoming.cubes[i].transform, nextDir, run++);
         }
         finally { tutorialActive = was; }
+    }
+
+    // ------------------------------------------------------------------ lesson corner props (3.15)
+
+    /// <summary>
+    /// From PlaceCornerProp. True = a lesson corner, handled here (bare as before, or the small props below); false = an
+    /// ordinary corner (the hand-over leg's corner is the game's own). A sideways lesson corner gets the level's corner
+    /// plant, small, in the cell straight on from the arriving leg; a corner where the track starts to climb or drop gets
+    /// an obstacle-leg L on its corner cube (TutorialObstacleL). The corner at the top of a climb (or the bottom of a drop)
+    /// stays bare, as in the game.
+    /// </summary>
+    bool TutorialCornerProps(Segment incoming, Vector3 nextDir)
+    {
+        int leg = TutorialLegOf(incoming);
+        if (leg < 0) return false;
+        bool on = tutorialCornerPlantCubes > 0f || tutorialCornerObstacleL;
+        if (on && leg >= TutorialLegCount - 1) return false;
+        if (!on || !spawnCornerProps || incoming.cubes.Count == 0) return true;
+        GameObject cornerCube = incoming.cubes[incoming.cubes.Count - 1];
+        if (cornerCube == null) return true;
+        Vector3 from = SnapAxis(incoming.direction), next = SnapAxis(nextDir);
+        bool level = Mathf.Abs(from.y) < 0.5f;
+        if (!level) return true;   // the top of a climb / the foot of a drop: bare
+        int zone = GateZoneIndex;
+        Vector3 cell = incoming.endPosition + from * cubeSize;   // straight on from the arriving leg (the tip of the V)
+
+        if (Mathf.Abs(next.y) < 0.5f)
+        {
+            if (tutorialCornerPlantCubes <= 0f) return true;
+            CornerPropSet set = CornerPropSetFor(zone);
+            GameObject plant = set != null ? set.PropForLeg(0) : null;
+            if (plant == null) return true;
+            CornerPropSystemReady();
+            AddTutorialCornerProp(incoming, cornerCube, plant, cell, from, Vector3.up, tutorialCornerPlantCubes, false);
+            return true;
+        }
+
+        if (tutorialCornerObstacleL) TutorialObstacleL(cornerCube.transform, next);
+        return true;
+    }
+
+    /// <summary>
+    /// Obstacle-leg turrets on the corner cube where the track climbs (or drops): storybook turrets built exactly as an
+    /// obstacle leg's (ObstacleThemes312 body, obstacle material, obstacle size, root on the face, local +y out of it), on
+    /// both side faces and the face opposite the way on (the bottom at a climb, the top at a drop) - only the face to be
+    /// on stays open. Look only: no
+    /// collider, no PathObstacleGuard (the hints, the auto-player and the power-ups read those), grows and shrinks with its
+    /// cube like an obstacle (TutorialDecorFade).
+    /// </summary>
+    void TutorialObstacleL(Transform cubeT, Vector3 next)
+    {
+        Mesh mesh = ObstacleThemes312.Body(ObstacleTheme312.CastleTurret);
+        Material mat = ObstacleThemes312.Material;
+        if (mesh == null || mat == null) return;
+        if (obstacleLayer < 0) obstacleLayer = ResolveObstacleLayer();
+        if (obstacleShading == null) obstacleShading = GetComponent<PathDepthShading>();
+        Vector3[] outward = { cubeT.up, cubeT.right, -cubeT.up, -cubeT.right };   // faces 0 up, 1 right, 2 down, 3 left
+        int target = 0;
+        for (int i = 1; i < 4; i++) if (Vector3.Dot(outward[i], next) > Vector3.Dot(outward[target], next)) target = i;
+        // user 2026-12-06: "make it 3, the other side too" - both sides and the face opposite the way on (an obstacle
+        // leg's three-face wall): only the face to be on is open.
+        foreach (int face in new[] { (target + 1) % 4, (target + 2) % 4, (target + 3) % 4 })
+        {
+            var go = new GameObject("TutorialObstacleL") { layer = obstacleLayer };
+            go.transform.SetParent(cubeT, true);
+            go.transform.position = cubeT.position + outward[face] * (cubeSize * 0.5f);
+            go.transform.rotation = Quaternion.LookRotation(cubeT.forward, outward[face]);
+            var body = new GameObject("ThemeBody") { layer = obstacleLayer };
+            body.transform.SetParent(go.transform, false);
+            float sc = cubeSize * obstacleLegPillarBlockSize;
+            body.transform.localScale = new Vector3(sc, sc, sc);
+            body.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = body.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+            go.AddComponent<TutorialDecorFade>().Init(cubeT.gameObject, obstacleShading);
+        }
+    }
+
+    void AddTutorialCornerProp(Segment incoming, GameObject cornerCube, GameObject prefab, Vector3 position, Vector3 facing, Vector3 up, float cubes, bool noTile)
+    {
+        Bounds b = CornerPropBoundsOf(prefab);
+        float h = Mathf.Max(0.0001f, b.size.y), w = Mathf.Max(0.0001f, Mathf.Max(b.size.x, b.size.z));
+        float scale = cubes / h * cubeSize;
+        scale = Mathf.Min(scale, cubes * 1.1f / w * cubeSize);                                         // never wider than tall
+        scale = Mathf.Min(scale, cornerPropFootCubes * cubeSize / Mathf.Max(0.0001f, CornerPropBaseWidth(prefab)));   // foot on its cell
+        CornerProp p = spareCornerProps.Count > 0 ? spareCornerProps.Pop() : new CornerProp();
+        p.segment = incoming;
+        p.cube = cornerCube;
+        p.prefab = prefab;
+        p.position = position;
+        p.up = up;
+        p.noTile = noTile;
+        p.tileRotation = Quaternion.LookRotation(facing, up);
+        p.rotation = p.tileRotation * Quaternion.Euler(0f, cornerPropYaw, 0f);
+        p.host = cornerCube.GetComponentInChildren<Renderer>();
+        p.scale = scale;
+        p.tileSize = 1f;
+        p.height = h * scale * cornerPropSizeMul;
+        p.instance = null;
+        p.tile = null;
+        p.fader = null;
+        p.light = null;
+        cornerProps.Add(p);
     }
 
     // ------------------------------------------------------------------ rewind: coins

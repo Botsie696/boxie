@@ -3180,6 +3180,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8eddffcc5e00b7442972feafa02a0a68, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraParentRotator
+  forkCommitGlide: 1
+  railLeadGlideSeconds315: 0.45
+  logForks315Camera: 0
+  modeKProfile: {fileID: 0}
+  modeK315: 1
   cameraMode: 5
   feelProfile: {fileID: 11400000, guid: 1bcd739fcb8ce3a45a5668b98a7dd574, type: 2}
   player: {fileID: 1930843267}
@@ -7188,7 +7193,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CubeRailRunner
   debugOverrideCharacter: 0
   debugCharacter: {fileID: 7269405524845798071, guid: 2955b2e6d80dd2349adf05cceedbd3ae, type: 3}
-  debugStartLevel: 18
+  debugStartLevel: 3
   forwardSpeed: 11.2
   maxSpeed: 47.6
   sideSwitchSpeed: 30
@@ -8077,6 +8082,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d26819bc6bd1eb84d9ed40d79ad4fb5a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DynamicPathGenerator
+  legCapFromLevel315: 11
+  legCapEasyFromLevel315: 6
+  legCapUnits315: 40
   cornerObstacles315: 1
   cornerObstacleMixLegs315: 2
   forkBranches: 1
@@ -8087,6 +8095,7 @@ MonoBehaviour:
   forkDepth: 3
   forkAfterLeg: 4
   forkCalmLegs: 2
+  forkSlowMoClearLegs: 6
   forkEndClearLegs: 3
   forkGapLegs: 12
   forkFadeCubesPerSecond: 16
@@ -8098,6 +8107,12 @@ MonoBehaviour:
   verticalObstacleStations315: 0.6
   verticalObstacleEndlessEvery315: 2
   chainPreTurnTail315: 1.6
+  chainSecondShare315: {x: 0.4, y: 0.6}
+  verticalGapScale315: 1.2
+  verticalStationsOnScreen315: 3
+  verticalAheadShare315: 0.55
+  verticalGapMaxScale315: 1.45
+  verticalEdgeLining315: 0.075
   sizeMultiplier: 1
   firstCube: {fileID: 5621712}
   cubePrefab: {fileID: 5621711}
@@ -8511,6 +8526,12 @@ MonoBehaviour:
   portalWidensWindow: 0
   slowMoExtraLegsAhead: 3
   cubeVisualScale: 1
+  bridgePop: 1
+  bridgePopAheadCubes: 14
+  bridgePopSeconds: 0.5
+  bridgePopOvershoot: 0.22
+  bridgePopShine: 1.2
+  bridgePopStagger: 0.035
   selfLight: 0.55
   aheadGradient:
     serializedVersion: 2

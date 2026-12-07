@@ -9,6 +9,12 @@ using UnityEngine.SceneManagement;
 /// A mode picked on the pause screen applies on the next restart or at the next door (never mid-level).
 /// New players: level 1 is the learner level until its first clear, which places them (AutoDifficulty312); the corner
 /// stats that placement reads (first-tap time, wrong taps, close calls) are gathered here during learner runs.
+///
+/// 3.15 game scene (AutoTuning312.attempts315): Auto learns from every level attempt instead of run seconds - each door
+/// crossed raises the level a little, each death lowers it (AutoDifficulty312.OnAttempt315), saved at once, so a restart
+/// is laid with it and closing the app on the death screen keeps it. The tutorial run counts from its hand-over (level 1
+/// carries on there: the learner stats and the placement at its door), endless runs and freefall levels teach nothing,
+/// and while a level's stuck relief eases it the overall level moves half as much.
 /// </summary>
 [DefaultExecutionOrder(-790)]
 public class Difficulty312 : MonoBehaviour
@@ -24,6 +30,30 @@ public class Difficulty312 : MonoBehaviour
     /// <summary>Seconds alive in the current run (pauses excluded).</summary>
     public float RunSeconds => runSeconds;
 
+    /// <summary>The D a level's current (or last) attempt was played at - not moved by the re-lay after a death or by the
+    /// next level laid at a door (AppliedLevel is). -1 = not played in this scene yet.</summary>
+    public float PlayedLevelAt(int checkpoint) { int c = Slot(checkpoint); return playedD[c] >= 0f ? playedD[c] : -1f; }
+    /// <summary>The stuck relief (D) a level's current or last attempt was eased by.</summary>
+    public float PlayedReliefAt(int checkpoint) => playedRelief[Slot(checkpoint)];
+    readonly float[] laidD = NewSlots(), laidRelief = NewSlots(), playedD = NewSlots(), playedRelief = NewSlots();
+    static float[] NewSlots() { var a = new float[AutoSave312.Levels]; for (int i = 0; i < a.Length; i++) a[i] = -1f; return a; }
+    static int Slot(int checkpoint) => Mathf.Clamp(checkpoint, 0, AutoSave312.Levels - 1);
+    void BeginAttempt(int checkpoint)
+    {
+        int c = Slot(checkpoint);
+        playedD[c] = laidD[c];
+        playedRelief[c] = Mathf.Max(0f, laidRelief[c]);
+        attTapLegs = attClose = 0;
+        attFrontier = Frontier(checkpoint);
+    }
+    bool attFrontier;   // the current level attempt is at a level never cleared before (3.15 hot streak)
+
+    /// <summary>3.15 game scene (the level-attempt learning, hand-over adoption and the other 3.15-only rules).</summary>
+    static bool Is315 => Scene315.Active;
+    bool Attempts315 => Is315 && tuning.attempts315;
+    bool tutorialRun;      // the run began under the tutorial: adopted at its hand-over (3.15)
+    int attTapLegs, attClose;   // the current level attempt's tap legs / close calls (door to door; heat's counters are door-ahead to door-ahead)
+
     CubeRailRunner runner;
     CheckpointRunController crc;
     PauseController pause;
@@ -37,12 +67,20 @@ public class Difficulty312 : MonoBehaviour
     int easyStreak, lvlTapLegs, lvlClose;
     bool lvlRevived;
     int climbs;                    // levels in a row that raised the heat (breatherEvery of them -> a breather)
+    int hotN;                      // 3.15 hot streak as of the last door judged: saved streak + the level just judged (0 = cold)
+    /// <summary>3.15: the player is on a hot streak (comfortable early clears in a row, counting the level just judged at
+    /// the door ahead): in-run heat climbs faster, goes further on new levels and brings no sawtooth breather.</summary>
+    public bool HotNow => Attempts315 && tuning.hot315 && hotN >= Mathf.Max(1, tuning.hotFrom315);
+    /// <summary>The hot streak count as of the last door judged this run (0 = none).</summary>
+    public int HotCount => hotN;
     bool breatherNext, lvlBreather; // the next level to be laid is / the level being played was a breather
     int lvlLegs;                   // legs played in the current level (any kind), for where a death came
     /// <summary>The level being played was laid as a breather (sawtooth / after a struggle).</summary>
     public bool BreatherLevel => lvlBreather;
     /// <summary>The grade the last door gave (DOMINANT / EASY / OK / STRUGGLE / REVIVED), for the pause screen and logs.</summary>
     public string LastGrade { get; private set; } = "";
+    /// <summary>The level LastGrade was given to (0 = none yet this run).</summary>
+    public int LastGradeLevel { get; private set; }
 
     // ---- session warm-up: the first run after a long break starts a little gentler ----
     static bool sessionChecked, warmupDue;
@@ -74,6 +112,7 @@ public class Difficulty312 : MonoBehaviour
         Instance = this;
         RemoteTuning.ApplyAuto(tuning, gameObject.scene);   // Remote Config auto_* keys (3.15 game scene; nothing set = as built)
         Auto = new AutoDifficulty312(tuning, AutoSave312.Load());
+        Auto.Use315 = Is315;
         if (!sessionChecked)
         {
             sessionChecked = true;
@@ -91,6 +130,7 @@ public class Difficulty312 : MonoBehaviour
         crc = FindFirstObjectByType<CheckpointRunController>();
         pause = FindFirstObjectByType<PauseController>();
         gen = FindFirstObjectByType<DynamicPathGenerator>();
+        Auto.Use315 = Is315;   // the scene is surely the active one by now
         var sp = SkillProfile311.Instance;
         if (sp != null)
         {
@@ -114,7 +154,17 @@ public class Difficulty312 : MonoBehaviour
         Save();
     }
 
-    void OnApplicationPause(bool p) { if (p) Save(); }
+    void OnApplicationPause(bool p)
+    {
+        if (p) { Save(); return; }
+        // 3.15: a phone keeps the app alive in the background - coming back after a long break is a new session too
+        if (Is315 && tuning.warmupOn && !inRun && Auto != null && Auto.S.lastPlayTicks > 0 &&
+            (System.DateTime.UtcNow - new System.DateTime(Auto.S.lastPlayTicks, System.DateTimeKind.Utc)).TotalHours >= tuning.warmupHours)
+        {
+            warmupDue = true;
+            if (runner != null && runner.IsWaitingToStart) ReApply();   // the waiting level is laid again, gentler
+        }
+    }
 
     // ------------------------------------------------------------------ the filter
 
@@ -145,8 +195,10 @@ public class Difficulty312 : MonoBehaviour
                 breatherNext = false;
             }
             float adj = runHeat;
-            // a level the player has never cleared is its own challenge: hold positive heat there
-            if (adj > 0f && Frontier(checkpoint)) adj = Mathf.Min(adj, Mathf.Max(0f, tuning.heatFrontierMax));
+            // a level the player has never cleared is its own challenge: hold positive heat there (further on a hot streak:
+            // a strong player walking through new levels is not challenged by them)
+            if (adj > 0f && Frontier(checkpoint))
+                adj = Mathf.Min(adj, Mathf.Max(0f, HotNow ? tuning.hotFrontierMax315 : tuning.heatFrontierMax));
             if (door && lvlBreather) adj -= Mathf.Max(0f, tuning.breatherD);
             // the first level of the first run after a long break (laid before the run starts)
             if (!inRun && WarmupNow) adj -= Mathf.Max(0f, tuning.warmupD);
@@ -160,6 +212,8 @@ public class Difficulty312 : MonoBehaviour
         AppliedLevel = d;
         AppliedMode = mode;
         AppliedRelief = relief;
+        laidD[Slot(checkpoint)] = d;
+        laidRelief[Slot(checkpoint)] = relief > 0f && learner <= 0f && !provisional ? relief : 0f;
         Auto.S.lastApplied = d;
         Auto.S.lastSkill = Skill;
         TierMods311 m = DifficultyCurve312.ModsAt(d, model, auto);
@@ -214,9 +268,15 @@ public class Difficulty312 : MonoBehaviour
     // ------------------------------------------------------------------ in-run heat
 
     // A door ahead in a live Auto run (SkillProfile311 hands over the next level's tier once its runway is laid).
+    // 3.15: also the new player's first run once level 1 placed them - judged only for the hot streak (HotLearnerRun).
     bool HeatJudgeable(int checkpoint) =>
-        tuning.heatOn && inRun && runAuto && !ignoreRun && !learnerRun && runner != null && runner.IsRunning && !runner.IsGameOver
-        && gen != null && checkpoint > gen.PortalsTaken + 1;
+        tuning.heatOn && inRun && runAuto && !ignoreRun && (!learnerRun || HotLearnerRun) && runner != null && runner.IsRunning
+        && !runner.IsGameOver && gen != null && checkpoint > gen.PortalsTaken + 1;
+
+    /// <summary>3.15: the first run went on past the level-1 placement. Its doors are judged, but the heat moves only while
+    /// the player is hot (before 12-06 a learner run had no heat at all, so a strong newcomer walked through levels 2-5
+    /// laid at their placement; a non-hot newcomer's first run stays exactly as before).</summary>
+    bool HotLearnerRun => learnerRun && placedThisRun && Attempts315 && tuning.hot315;
 
     // The level being left gets a report card (the door's runway is laid, so the next level's tier goes in now):
     //   DOMINANT  first try at it, no revive, close calls <= heatDominantClose -> +heatStep at once
@@ -236,6 +296,8 @@ public class Difficulty312 : MonoBehaviour
             bool hardWon = tries >= Mathf.Max(2, tuning.heatHardWonTries);
             float was = runHeat;
             bool raised = false;
+            LastGradeLevel = level;
+            hotN = 0;   // set again below if this level was a comfortable clear
             if (lvlRevived)
             {
                 LastGrade = "REVIVED";
@@ -253,11 +315,16 @@ public class Difficulty312 : MonoBehaviour
             else if (!hardWon && share <= tuning.heatEasyClose)
             {
                 bool dominant = tries <= 1 && share <= tuning.heatDominantClose;
+                // 3.15 hot streak: this comfortable clear (at the door ahead, before the door teaches it) extends the
+                // saved streak of comfortable clears since the last death
+                if (Attempts315 && tuning.hot315 && level <= tuning.hotMaxLevel315 && tries <= Mathf.Max(1, tuning.hotTries315) && share <= tuning.hotClose315 && Frontier(level))
+                    hotN = Auto.HotStreak(runSwipe) + 1;
                 LastGrade = dominant ? "DOMINANT" : "EASY";
                 easyStreak++;
                 if (!lvlBreather)
                 {
                     float step = dominant || easyStreak >= Mathf.Max(1, tuning.heatStreak) ? tuning.heatStep : tuning.heatEasyStep;
+                    if (HotNow) step = Mathf.Max(step, tuning.heatStep) * Auto.HotMult(hotN);   // hot: climb faster
                     if (step > 0f) { runHeat += step; raised = true; }
                 }
             }
@@ -267,13 +334,19 @@ public class Difficulty312 : MonoBehaviour
                 easyStreak = 0;
             }
             runHeat = Mathf.Clamp(runHeat, tuning.heatMin, tuning.heatMax);
+            if (learnerRun && !HotNow) { runHeat = was; breatherNext = false; }   // first run: only a hot streak moves the heat
             raised &= runHeat > was;
             climbs = raised ? climbs + 1 : 0;
-            if (climbs >= Mathf.Max(1, tuning.breatherEvery)) { breatherNext = true; climbs = 0; }
+            // sawtooth: a breather after a few raises - not on a hot streak (3.15), where nothing was tense
+            if (climbs >= Mathf.Max(1, tuning.breatherEvery))
+            {
+                if (!(tuning.hotSkipBreathers315 && HotNow)) breatherNext = true;
+                climbs = 0;
+            }
             if (Debug.isDebugBuild)
                 Debug.Log($"[Difficulty312] level {level} {LastGrade}: {lvlClose}/{lvlTapLegs} close calls, try {tries}" +
                           $"{(lvlBreather ? ", was a breather" : "")} -> easy streak {easyStreak}, heat {was:+0.0;-0.0;0} -> " +
-                          $"{runHeat:+0.0;-0.0;0}{(breatherNext && tuning.breathersOn ? ", next level a breather" : "")}");
+                          $"{runHeat:+0.0;-0.0;0}{(HotNow ? $", HOT streak {hotN}" : "")}{(breatherNext && tuning.breathersOn ? ", next level a breather" : "")}");
         }
         lvlTapLegs = lvlClose = 0;
         lvlRevived = false;
@@ -281,8 +354,9 @@ public class Difficulty312 : MonoBehaviour
 
     void ResetHeat()
     {
+        LastGradeLevel = 0;
         runHeat = 0f;
-        easyStreak = lvlTapLegs = lvlClose = climbs = lvlLegs = 0;
+        easyStreak = lvlTapLegs = lvlClose = climbs = lvlLegs = hotN = 0;
         lvlRevived = breatherNext = lvlBreather = false;
     }
 
@@ -290,7 +364,32 @@ public class Difficulty312 : MonoBehaviour
     bool Frontier(int checkpoint) => !Sandbox && checkpoint >= Mathf.Max(1, SaveSystem.RealHighestCheckpoint);
 
     /// <summary>The session warm-up applies to the next run's first level (a placed player, Auto, after a long break).</summary>
-    bool WarmupNow => tuning.warmupOn && warmupDue && !Sandbox && (Auto.S.placed || Auto.S.levelClears[1] > 0);
+    /// 3.15: also a player past level 1 who was never placed (their tutorial run was not counted before 3.15 adopted it).
+    bool WarmupNow => tuning.warmupOn && warmupDue && !Sandbox &&
+                      (Auto.S.placed || Auto.S.levelClears[1] > 0 || (Is315 && !NewPlayer));
+
+    /// <summary>A freefall level (past the authored ones): Auto's D does not reach it, so it teaches Auto nothing.</summary>
+    bool Freefall(int checkpoint)
+    {
+        var spec = gen != null && gen.difficultyProfile != null ? gen.difficultyProfile.Spec311(Mathf.Max(0, checkpoint - 1)) : null;
+        return spec != null && spec.freefall;
+    }
+
+    /// <summary>3.15: this level attempt moves Auto's learned level (an Auto run on one control scheme, not endless practice,
+    /// not a freefall level; the learner level 1 only keeps its books).</summary>
+    bool TeachesAttempt(int checkpoint) => Attempts315 && !EndlessRun.Active && !runMixed && !Freefall(checkpoint);
+
+    /// <summary>The Elo prior Auto's learned shift sits on (AutoDifficulty312.BaseSkill), from the skill profile as it stands.</summary>
+    float BaseNow
+    {
+        get
+        {
+            var sp = SkillProfile311.Instance;
+            float tier = sp != null && sp.Model != null ? sp.Model.Tier : 0f;
+            int legs = sp != null && sp.Model != null ? sp.Model.S.legs : 0;
+            return Auto.BaseSkill(tier, legs);
+        }
+    }
 
     /// <summary>How far into the current level the player is (0 = its start, 1 = its door), or -1 if unknown.</summary>
     float LevelProgress(int checkpoint)
@@ -322,8 +421,8 @@ public class Difficulty312 : MonoBehaviour
         // heat stats: every played tap leg of the level (door and boost legs aside); a rescue / shield save = a close call
         if (inRun && runAuto && s != null && s.portalRole == 0 && !s.boost && (s.taps > 0 || result < 0.99f))
         {
-            lvlTapLegs++;
-            if (result < 0.99f) lvlClose++;
+            lvlTapLegs++; attTapLegs++;
+            if (result < 0.99f) { lvlClose++; attClose++; }
         }
         if (!learnerRun || s == null || s.cycle != 0 || s.portalRole != 0 || s.boost) return;
         int taps = s == tapLeg ? tapsOnLeg : 0;
@@ -421,6 +520,7 @@ public class Difficulty312 : MonoBehaviour
             {
                 inRun = true; dead = false; runSeconds = 0f;
                 ignoreRun = TutorialManager.Running || SkillProfile311.RecordingOff;
+                tutorialRun = TutorialManager.Running && !SkillProfile311.RecordingOff && Is315;
                 runAuto = DifficultySettings312.Mode == DifficultyMode312.Auto && AppliedMode == DifficultyMode312.Auto;
                 int startCp = crc != null ? crc.StartCheckpoint : 1;
                 learnerRun = runAuto && !ignoreRun && startCp <= 1 && Auto.Learner(NewPlayer) >= 1f;
@@ -429,8 +529,10 @@ public class Difficulty312 : MonoBehaviour
                 runMixed = false;
                 ResetL1Stats();
                 ResetHeat();
+                BeginAttempt(startCp);
             }
             else if (dead) { dead = false; lvlRevived = true; }   // revived: the run goes on (the level counts as a struggle)
+            else if (tutorialRun && !TutorialManager.Running) AdoptHandover();
             if (SwipeNow != runSwipe) runMixed = true;   // controls switched mid-run: it teaches neither level
             bool paused = pause != null && pause.Current == PauseController.State.Paused;
             // real seconds; a dev speed-up (TimeScaleMixer Debug / Hotkey, bot studies) counts as the time a person would spend
@@ -440,16 +542,45 @@ public class Difficulty312 : MonoBehaviour
         else if (runner.IsGameOver && inRun) dead = true;
     }
 
+    /// <summary>
+    /// 3.15: the tutorial has handed over and level 1 carries on in the same run - from here it is the player's first real
+    /// run: a learner run (new player) whose corner stats start now and whose level-1 door places them, as a restart would.
+    /// Before 3.15 the whole run was ignored, so a new player who went on past level 1 was never placed.
+    /// </summary>
+    void AdoptHandover()
+    {
+        tutorialRun = false;
+        if (SkillProfile311.RecordingOff) return;
+        ignoreRun = false;
+        runSeconds = 0f;
+        runAuto = DifficultySettings312.Mode == DifficultyMode312.Auto && AppliedMode == DifficultyMode312.Auto;
+        int cp = gen != null ? gen.PortalsTaken + 1 : 1;
+        learnerRun = runAuto && cp <= 1 && Auto.Learner(NewPlayer) >= 1f;
+        placedThisRun = false;
+        runSwipe = SwipeNow;
+        runMixed = false;
+        ResetL1Stats();
+        ResetHeat();
+        lvlLegs = Mathf.Max(0, PlayerLegPos());   // legs already behind in level 1 (where a death comes)
+        attTapLegs = attClose = 0;
+        if (Debug.isDebugBuild)
+            Debug.Log($"[Difficulty312] tutorial hand-over: run counted from here (level {cp}, leg {lvlLegs}, learner {learnerRun}, " +
+                      $"D {PlayedLevelAt(cp):0.0})");
+    }
+
     void FinishRun(bool count)
     {
         if (!inRun) return;
         inRun = false;
+        tutorialRun = false;
         warmupDue = false;   // the warm-up is the session's first run only
         if (!ignoreRun) Auto.S.lastPlayTicks = System.DateTime.UtcNow.Ticks;
         if (count && !ignoreRun)
         {
             // a learner run that never left level 1 was learning the controls, not showing the player's level
-            Auto.OnRun(runSeconds, runAuto && !runMixed && (!learnerRun || placedThisRun), runHeat, runSwipe);
+            bool teach = runAuto && !runMixed && (!learnerRun || placedThisRun);
+            if (Attempts315) Auto.OnRunEnd315(runSeconds, teach && !EndlessRun.Active, runHeat, runSwipe, BaseNow);   // the attempts taught already
+            else Auto.OnRun(runSeconds, teach, runHeat, runSwipe);
             Auto.S.lastSkill = Skill;
             Save();
         }
@@ -462,16 +593,29 @@ public class Difficulty312 : MonoBehaviour
     void OnCleared(int checkpoint)
     {
         lvlLegs = 0;   // a new level starts at this door
+        float closeShare = attTapLegs > 0 ? attClose / (float)attTapLegs : -1f;
+        float playedD = PlayedLevelAt(checkpoint);
+        bool frontier = attFrontier;
+        BeginAttempt(checkpoint + 1);
         if (!ignoreRun && inRun) Auto.NoteStuckClear(checkpoint);   // any mode: the wall is down
         if (ignoreRun || !runAuto) return;
         bool learnerLevel = learnerRun && checkpoint <= 1;
-        Auto.OnLevel(checkpoint, true, learnerLevel, runSwipe || runMixed);
+        if (!learnerLevel && TeachesAttempt(checkpoint))
+        {
+            float moved = Auto.OnAttempt315(checkpoint, true, -1f, runSwipe, false, BaseNow, closeShare, frontier);
+            if (Debug.isDebugBuild)
+                Debug.Log($"[Difficulty312] level {checkpoint} cleared at D {playedD:0.0} (close calls {Mathf.Max(0f, closeShare) * 100f:0}%, " +
+                          $"grade {LastGrade}, hot streak {Auto.HotStreak(runSwipe)}) -> Auto {moved:+0.00;-0.00;0}, level now {Skill:0.0}");
+        }
+        else Auto.OnLevel(checkpoint, true, learnerLevel, runSwipe || runMixed);
         if (learnerLevel && !Auto.S.placed && Auto.S.levelClears[1] == 1)
         {
             float tap = L1FirstTap, clean = L1Clean;
             int attempts = Auto.S.levelAttempts[1];
             float d = Auto.Placement(tap, L1FirstTaps.Count, clean, attempts);
             Auto.Place(d, SkillOn(false), tap, clean, attempts);   // placement sets the tap level; swipe sits swipeAdjust from it
+            if (TeachesAttempt(checkpoint) && !runSwipe) Auto.SeedHot315(d, attempts);   // a strong first read starts the hot streak
+            lvlTapLegs = lvlClose = 0;   // the first run's next door judges level 2 alone
             Auto.S.lastSkill = Skill;
             placedThisRun = true;
             Debug.Log($"[Difficulty312] new player placed at D {d:0.0} (first tap {tap:0.00}s over {L1FirstTaps.Count} legs, clean {clean:0.00}, " +
@@ -483,10 +627,14 @@ public class Difficulty312 : MonoBehaviour
 
     void OnDied(int checkpoint)
     {
+        // the level's stuck relief was already easing this attempt (counted before this death is)
+        bool reliefWasOn = PlayedReliefAt(checkpoint) > 0f;
         // stuck relief counts before the restart / revive is laid (SkillProfile311 applies right after this event)
         if (!ignoreRun && inRun && StuckReliefMode(DifficultySettings312.Mode)) Auto.NoteStuckDeath(checkpoint, PlayerLegPos());
         if (ignoreRun || !runAuto) return;
         float at = LevelProgress(checkpoint);
+        float closeShare = attTapLegs > 0 ? attClose / (float)attTapLegs : -1f;
+        attTapLegs = attClose = 0;   // a revive carries on in the same level: a fresh attempt from here
         // a death cools the heat before the restart / revive is laid (SkillProfile311 applies right after this event);
         // dying early in a level the heat made harder = that raise overshot: keep less of it
         if (runHeat > 0f)
@@ -496,10 +644,23 @@ public class Difficulty312 : MonoBehaviour
             runHeat *= keep;
         }
         easyStreak = climbs = 0;
-        Auto.OnLevel(checkpoint, false, learnerRun && checkpoint <= 1, runSwipe || runMixed, at);
+        bool learnerLevel = learnerRun && checkpoint <= 1;
+        float moved = 0f;
+        if (!learnerLevel && TeachesAttempt(checkpoint))
+            moved = Auto.OnAttempt315(checkpoint, false, at, runSwipe, reliefWasOn, BaseNow);
+        else Auto.OnLevel(checkpoint, false, learnerLevel, runSwipe || runMixed, at);
+        if (Attempts315)
+        {
+            // kept now: the restart is laid with it, and closing the app on the death screen does not lose it
+            Auto.S.lastPlayTicks = System.DateTime.UtcNow.Ticks;
+            Auto.S.lastSkill = Skill;
+            Save();
+        }
         if (Debug.isDebugBuild)
             Debug.Log($"[Difficulty312] died in level {checkpoint} at {(at < 0f ? "?" : (at * 100f).ToString("0") + " %")} " +
-                      $"(try {Auto.TriesAt(checkpoint) - 1}), heat now {runHeat:+0.0;-0.0;0}");
+                      $"(try {Auto.TriesAt(checkpoint) - 1}, D {PlayedLevelAt(checkpoint):0.0}, relief {PlayedReliefAt(checkpoint):0.0}, " +
+                      $"close calls {Mathf.Max(0f, closeShare) * 100f:0}%), heat now {runHeat:+0.0;-0.0;0}" +
+                      (Attempts315 ? $", Auto {moved:+0.00;-0.00;0}, level now {Skill:0.0}" : ""));
     }
 
     public void Save()
@@ -513,6 +674,7 @@ public class Difficulty312 : MonoBehaviour
     {
         Sandbox = true;
         Auto = new AutoDifficulty312(tuning, new AutoSave312());
+        Auto.Use315 = Is315;
         if (SkillProfile311.Instance != null) SkillProfile311.Instance.UseSandbox();
         learnerRun = false;
         ResetL1Stats();

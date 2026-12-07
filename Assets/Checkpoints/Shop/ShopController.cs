@@ -41,8 +41,8 @@ public partial class ShopController : MonoBehaviour
     // and with a fixed VERTICAL fov a tall phone (19.5:9) sees only ~13 deg across - the character filled ~80% of the width
     // and the turntable was cut off. Showroom framing as in mobile shops: the subject ~40-55% of the width while it turns,
     // its stand fully in view, room around it. Fitted per screen at every reset, so phones, the SE and iPads all match.
-    [Tooltip("World units across the screen's width at the start. The turntable's top tier is 1.75 wide, a cube character 1: 2.45 = the character ~40% (face on) to ~55% (turned) of a phone's width, the whole top tier in view.")]
-    public float frameWidth = 2.45f;
+    [Tooltip("World units across the screen's width at the start. The turntable's top tier is 1.75 wide, a cube character 1: 3.1 = a cube character about a third of a phone's width face on, wide heroes about half, the whole stand and room around it in view (tested on a 19.5:9 phone: 2.45 still read as zoomed in).")]
+    public float frameWidth = 3.1f;
     [Tooltip("World units of the free area (between the header and the shelf) at the start: the turntable plus a typical character and its hop.")]
     public float frameHeight = 2.4f;
     public float startPitch = 12f;
@@ -133,12 +133,14 @@ public partial class ShopController : MonoBehaviour
         mpb = new MaterialPropertyBlock();
         BuildStage();
         BuildIconRig();
+        // 2026-12-06 (phone splash -> menu stall): the card icons are NOT rendered here any more - every icon loads its
+        // character (mesh, textures, first-use shaders) and this Start runs on the menu's first frame, under the splash's
+        // iris. The textures exist now (the cards point at them); RenderPendingIcons fills them once the menu is up, one a
+        // smooth frame, and Open renders any still missing before the shop shows.
         foreach (CubeSkin sk in catalog.skins)
-        {
-            var rt = new RenderTexture(256, 256, 16, RenderTextureFormat.ARGB32) { name = "Icon " + sk.id };
-            RenderSubject(sk, rt, 3.4f, Quaternion.Euler(-24f, 38f, -6f), new Vector3(0f, -0.1f, 0.55f), 0.92f, new Color(0f, 0f, 0f, 0f));
-            icons.Add(rt);
-        }
+            icons.Add(new RenderTexture(256, 256, 16, RenderTextureFormat.ARGB32) { name = "Icon " + sk.id });
+        iconsRendered = new bool[icons.Count];
+        iconsFrom = Time.realtimeSinceStartup + IconStartDelay;
         BuildUI();
         menu.ShopRequested += Open;
         SaveSystem.Changed += OnSaveChanged;
@@ -389,6 +391,39 @@ public partial class ShopController : MonoBehaviour
     }
 
     // One still render of a skin into rt: the cube turned to show three faces, or the character turned to show its face.
+    // ------------------------------------------------------------------ deferred card icons
+    const float IconStartDelay = 1.5f;   // after the splash has gone: the menu's own first seconds stay smooth
+    bool[] iconsRendered;
+    int iconNext;
+    float iconsFrom;
+
+    bool IconsPending => iconsRendered != null && iconNext < iconsRendered.Length;
+
+    void RenderIcon(int i)
+    {
+        if (iconsRendered == null || i < 0 || i >= iconsRendered.Length || iconsRendered[i]) return;
+        iconsRendered[i] = true;
+        RenderSubject(catalog.skins[i], icons[i], 3.4f, Quaternion.Euler(-24f, 38f, -6f), new Vector3(0f, -0.1f, 0.55f), 0.92f, new Color(0f, 0f, 0f, 0f));
+    }
+
+    void RenderAllIcons()
+    {
+        if (iconsRendered == null) return;
+        for (int i = 0; i < iconsRendered.Length; i++) RenderIcon(i);
+        iconNext = iconsRendered.Length;
+    }
+
+    // One icon per smooth frame while the menu idles: not under the splash, not while a level is launching.
+    void RenderPendingIcons()
+    {
+        if (!IconsPending) return;
+        if (BossSplash.Instance != null) { iconsFrom = Time.realtimeSinceStartup + IconStartDelay; return; }
+        if (Time.realtimeSinceStartup < iconsFrom || menu.Launching || MenuLoader.Busy || GameLaunchRequest.Pending) return;
+        if (Time.unscaledDeltaTime > 1f / 40f) return;   // the last frame was slow: wait for a calm one
+        while (iconNext < iconsRendered.Length && iconsRendered[iconNext]) iconNext++;
+        if (iconNext < iconsRendered.Length) RenderIcon(iconNext++);
+    }
+
     void RenderSubject(CubeSkin sk, RenderTexture rt, float camDist, Quaternion cubeRot, Vector3 charPos, float charScale, Color bg)
     {
         Mesh box = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
@@ -995,6 +1030,7 @@ public partial class ShopController : MonoBehaviour
     {
         if (open || menu.Launching) return;
         open = true;
+        RenderAllIcons();   // any card icon the idle fill has not reached yet
         root.gameObject.SetActive(true);
         root.SetAsLastSibling();
         EnsureStageRT();
@@ -1042,6 +1078,9 @@ public partial class ShopController : MonoBehaviour
             if (character != null) { Destroy(character); character = null; }
             if (attached != null) { Destroy(attached); attached = null; }
             root.gameObject.SetActive(false);
+            // the showroom target (full screen, MSAA, depth: ~50-70 MB on a phone) is only needed while the shop is open:
+            // give the GPU memory back to the menu / game; Open creates it again (EnsureStageRT)
+            if (stageRT != null) stageRT.Release();
         }
     }
 
@@ -1050,7 +1089,11 @@ public partial class ShopController : MonoBehaviour
         Rect r = ((RectTransform)menu.Canvas.transform).rect;
         float scale = Mathf.Min(1f, Screen.height / Mathf.Max(1f, r.height));   // never above the screen's own pixels
         int w = Mathf.RoundToInt(r.width * scale), h = Mathf.RoundToInt(r.height * scale);
-        if (stageRT != null && stageRT.width == w && stageRT.height == h) return;
+        if (stageRT != null && stageRT.width == w && stageRT.height == h)
+        {
+            if (!stageRT.IsCreated()) stageRT.Create();   // released when the shop last closed
+            return;
+        }
         if (stageRT != null) { stageRT.Release(); Destroy(stageRT); }
         stageRT = new RenderTexture(Mathf.Max(64, w), Mathf.Max(64, h), 24, RenderTextureFormat.ARGB32) { name = "ShopStageRT", antiAliasing = 2 };
         stageCam.targetTexture = stageRT;
@@ -1061,7 +1104,7 @@ public partial class ShopController : MonoBehaviour
 
     void Update()
     {
-        if (!open) return;
+        if (!open) { RenderPendingIcons(); return; }
         float dt = Time.unscaledDeltaTime;
         UpdateStage(dt);
         if (snapping && !dragging)
@@ -1193,6 +1236,9 @@ public partial class ShopController : MonoBehaviour
         primaryRt.localScale = Vector3.one;
         float from = SaveSystem.Coins;
         if (!SaveSystem.TrySpend(sk.Price)) { busy = false; yield break; }
+        // granted in the same frame as the spend (one save write): the app killed during the ~1 s reveal below used to
+        // keep the coins spent without the character. OnSaveChanged does not refresh the cards while busy.
+        SaveSystem.GrantSkin(sk.id);
         float to = SaveSystem.Coins;
         MenuFeedback.Selection();
         GameAudio.Play(Sfx.Buy);   // the coins tumble out
@@ -1229,8 +1275,7 @@ public partial class ShopController : MonoBehaviour
         for (int i = 0; i < FlightCount; i++) flights[i].gameObject.SetActive(false);
         shownCoins = to;
 
-        // reveal: it is yours, and it is on
-        SaveSystem.GrantSkin(sk.id);
+        // reveal: it is yours (granted with the spend), and it is on
         spinBoost = 0f;
         yawVel = 360f;
         rarityFlash = sk.RarityColor;

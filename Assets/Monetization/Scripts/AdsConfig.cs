@@ -18,6 +18,32 @@ public static class AdsConfig
     // as invalid traffic and can get the AdMob account banned, so keep this on until store builds.
     public static readonly bool UseGoogleTestUnits = true;
 
+    /// <summary>Phone test builds (Google TEST units, not the editor): ads come quickly so every format can be checked on
+    /// a device - no interstitial honeymoon / spacing (one may come on every TAP TO RESTART after the tutorial), an
+    /// app-open ad on every cold start that goes to the menu, and the AdMob SDK starts without waiting for consent.
+    /// [Ads] lines are also printed to the Xcode / logcat console. Turns itself off with UseGoogleTestUnits = false.
+    /// (2026-12-06, user: "on iOS ... im not getting dummy ads, even tho we are in debug mode")</summary>
+    public static bool FastTestAds => UseGoogleTestUnits && !UnityEngine.Application.isEditor;
+
+    /// <summary>Phone test builds with the STORE pacing (interstitial honeymoon / spacing, app-open rules, no splash wait),
+    /// while keeping FastTestAds' quick SDK start and [Ads] console lines - to judge how often ads really come.
+    /// 2026-12-06 (user, 3_22: "debug ads ... so i can see how annoying it is"). false = every format comes quickly again
+    /// (an interstitial on each TAP TO RESTART after the tutorial, an app-open on every cold start).</summary>
+    public const bool TestAdsRealPacing = true;
+
+    /// <summary>iOS App Tracking Transparency. false (2026-12-07, user, after seeing Google's "Our app wants to stay free for
+    /// you" page on iPhone: "i dont see other apps doing this ... do not show this", then chose "no tracking pop-up at all"):
+    /// the game never asks to track - no Google explainer page, no Apple "Allow tracking?" alert. iOS ads are not
+    /// personalised by IDFA (they still show and earn, less). Enforced three ways: the Google Mobile Ads Settings' User
+    /// Tracking Usage Description is empty, IosInfoPlistPostBuild strips NSUserTrackingUsageDescription from every Xcode
+    /// export (App Review rejects the key without the alert), and AdMobAdsBackend shows UMP's form on iOS only where a GDPR
+    /// consent is due. Also unpublish the IDFA explainer in AdMob > Privacy & messaging, and answer "no tracking" in App
+    /// Store Connect's privacy section. true = UMP's explainer + Apple's alert again (refill the usage text first).</summary>
+    public const bool AskForTracking = false;
+
+    /// <summary>FastTestAds with its pacing bypass (false while TestAdsRealPacing).</summary>
+    public static bool FastTestPacingOff => FastTestAds && !TestAdsRealPacing;
+
     /// <summary>Editor play mode uses the AdMob plugin's placeholder ads instead of our fake cards (Tools > Ads).</summary>
     public static bool AdMobInEditor
     {
@@ -87,7 +113,15 @@ public static class AdsConfig
     public static int AppOpenAfterDeaths => RemoteTuning.Int("ads_appOpenAfterDeaths", 3, 0, 100);
     public static readonly bool AppOpenAfterTutorialRelaunch = true;
     public static float AppOpenMinMinutesBetween => RemoteTuning.Float("ads_appOpenMinMinutesBetween", 30f, 5f, 1440f);
-    public const float AppOpenMaxWaitSeconds = 1.5f;
+    // 2026-12-06 (user: the first ad on opening the app must be a quick one they can close - no video, no loading):
+    // 0 = never hold the splash waiting for the ad. It shows only if it already loaded during the splash, else no ad.
+    // The app-open ad also plays with the ad SDK MUTED (AdMobAdsBackend) and has AdMob's "Continue to app" close from the start.
+    public const float AppOpenMaxWaitSecondsStore = 0f;
+    public static float AppOpenMaxWaitSeconds => FastTestPacingOff ? 5f : AppOpenMaxWaitSecondsStore;   // phone TEST builds only: give the first load time
+
+    /// <summary>No interstitial (can be an unskippable video) in the first minutes of an app session unless the quick
+    /// app-open ad already showed this session: the first ad a returning player sees is the closable one, never a video.</summary>
+    public static float InterstitialSessionGraceMinutes => RemoteTuning.Float("ads_interstitialSessionGraceMinutes", 6f, 0f, 60f);
 
     // ---- Remove Ads purchase ----
     public const string RemoveAdsProductId = "com.botsie.boxicle.removeads";   // must match App Store Connect / Play Console

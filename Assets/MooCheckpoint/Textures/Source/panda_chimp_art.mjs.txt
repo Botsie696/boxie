@@ -1,0 +1,142 @@
+// How MoCast.png (monster erased), MoPanda.png and MoChimp.png were made (2026-12-05), Node + @napi-rs/canvas.
+// Inputs: panda_cut.png / chimp_cut.png (= Source/MooPanda_cut.png, MooChimp_cut.png: cut out with @imgly/background-removal-node,
+// model medium) and the original pictures panda_src.jpg / chimp_src.jpg; the old MoCast.png with the monster as castImg.
+// Run from a folder holding those files; outputs MoCast_new.png, MoPanda_new.png, MoChimp_new.png.
+// Builds (1) the panda layer + new MoCast.png (monster erased, panda hung upside down under the cast),
+// (2) MoChimp.png (cut-out chimp, signature dropped, eyeballs repainted for shader-drawn irises).
+import { createRequire } from 'module'; const require = createRequire('C:/Users/Harshil/My project (1)/StoreMedia/_tools/package.json');
+const { createCanvas, loadImage, ImageData } = require('@napi-rs/canvas'); const fs = require('fs');
+const TEX = 'C:/Users/Harshil/My project (1)/Assets/MooCheckpoint/Textures/';
+const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+async function rgba(file) { const im = await loadImage(fs.readFileSync(file)); const c = createCanvas(im.width, im.height); const x = c.getContext('2d'); x.drawImage(im, 0, 0); return { w: im.width, h: im.height, d: x.getImageData(0, 0, im.width, im.height).data }; }
+function save(img, file) { const c = createCanvas(img.w, img.h); c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(img.d.buffer, img.d.byteOffset, img.d.length), img.w, img.h), 0, 0); fs.writeFileSync(file, c.toBuffer('image/png')); }
+const lum = (r, g, b) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+
+// eyeball repaint: fill the inside of the painted eyeball with a smooth sclera (shadow under the upper lid), the
+// painted outline stays; the shader draws the iris + pupil where the eye looks
+function sclera(img, cx, cy, rx, ry, base, shade, edge) {
+  for (let y = Math.floor(cy - ry - 2); y <= cy + ry + 2; y++) for (let x = Math.floor(cx - rx - 2); x <= cx + rx + 2; x++) {
+    if (x < 0 || y < 0 || x >= img.w || y >= img.h) continue;
+    const ex = (x - cx) / rx, ey = (y - cy) / ry, e = Math.sqrt(ex * ex + ey * ey);
+    const k = 1 - sm(0.9, 1.0, e); if (k <= 0) continue;
+    const top = sm(-0.1, -0.95, ey) * 0.8 + sm(0.55, 1.0, e) * 0.35;   // lid shadow at the top + a soft rim
+    const i = (y * img.w + x) * 4;
+    for (let c = 0; c < 3; c++) { const v = base[c] + (shade[c] - base[c]) * Math.min(1, top); img.d[i + c] = Math.round(img.d[i + c] * (1 - k) + v * k); }
+    if (edge) img.d[i + 3] = Math.max(img.d[i + 3], Math.round(255 * k));
+  }
+}
+
+// ------------------------------------------------------------------ panda
+const P = await rgba('panda_cut.png'), Psrc = await rgba('panda_src.jpg');
+for (let y = 0; y < P.h; y++) for (let x = 0; x < P.w; x++) {
+  const i = (y * P.w + x) * 4;
+  // the dark body fur came out see-through: make dark fur solid (the painting's ground is light)
+  const L = lum(Psrc.d[i], Psrc.d[i + 1], Psrc.d[i + 2]);
+  const dark = sm(0.46, 0.3, L) * sm(470, 560, y);
+  if (dark > 0) { P.d[i + 3] = Math.max(P.d[i + 3], Math.round(255 * dark)); for (let c = 0; c < 3; c++) P.d[i + c] = Math.round(P.d[i + c] * (1 - dark) + Psrc.d[i + c] * dark); }
+}
+for (let y = 0; y < P.h; y++) for (let x = 0; x < P.w; x++) { const i = (y * P.w + x) * 4; P.d[i + 3] = Math.round(P.d[i + 3] * sm(P.w - 2, P.w - 90, x) * sm(P.h - 2, P.h - 40, y)); }
+const pEyes = [[266.7, 298.3, 30, 33], [469, 266.5, 39, 31.5]];
+for (const [cx, cy, rx, ry] of pEyes) sclera(P, cx, cy, rx, ry, [240, 244, 248], [176, 190, 214], false);
+save(P, 'panda_layer_src.png');
+
+// place: rotate 180 deg, scale S, orig O -> cast C
+const S = 1.35, O = [390, 380], C = [1000, 470];
+const CW = 1536, CH = 2730;
+const castImg = await rgba(TEX + 'MoCast.png');
+const layer = new Uint8ClampedArray(CW * CH * 4);
+{
+  const c = createCanvas(CW, CH), x = c.getContext('2d');
+  const pc = createCanvas(P.w, P.h); pc.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(P.d), P.w, P.h), 0, 0);
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  x.translate(C[0], C[1]); x.rotate(Math.PI); x.scale(S, S); x.translate(-O[0], -O[1]);
+  x.drawImage(pc, 0, 0);
+  layer.set(x.getImageData(0, 0, CW, CH).data);
+}
+const toCast = (ox, oy) => [C[0] - (ox - O[0]) * S, C[1] - (oy - O[1]) * S];
+for (const [cx, cy, rx, ry] of pEyes) { const [X, Y] = toCast(cx, cy); console.log('panda eye cast', X.toFixed(1), Y.toFixed(1), 'radii', (rx * S).toFixed(1), (ry * S).toFixed(1)); }
+console.log('panda eye-pair centre', toCast((pEyes[0][0] + pEyes[1][0]) / 2, (pEyes[0][1] + pEyes[1][1]) / 2).map(v => v.toFixed(0)).join(','));
+
+// erase the monster: everything above y 790, the beard band right of x 690 (not the cow's horn), and whatever
+// opaque strands connect to that region inside the mallard-whisker box
+const N = CW * CH, er = new Uint8Array(N), D = castImg.d;
+for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
+  if (y < 790 || (y < 1150 && x >= 690 && !(x >= 1225 && y >= 1020))) er[y * CW + x] = 1;
+}
+for (let y = 790; y < 874; y++) for (let x = 636; x < 690; x++) er[y * CW + x] = 1;   // the last monster strand (whiskers sit below 880)
+// panda UNDER the remaining cast
+const out = { w: CW, h: CH, d: new Uint8ClampedArray(N * 4) }, known = new Uint8Array(N);
+for (let i = 0; i < N; i++) {
+  const ca = er[i] ? 0 : D[i * 4 + 3] / 255, pa = 0;
+  const ra = ca + pa * (1 - ca);
+  if (ra > 0) {
+    for (let c = 0; c < 3; c++) out.d[i * 4 + c] = Math.round((D[i * 4 + c] * ca + layer[i * 4 + c] * pa * (1 - ca)) / ra);
+    known[i] = 1;
+  }
+  out.d[i * 4 + 3] = Math.round(ra * 255);
+}
+// bleed colours into the empty ground (no dark fringe when filtered / mipped), 8 passes like MooBuilder
+const ox = [1, -1, 0, 0], oy = [0, 0, 1, -1];
+for (let pass = 0; pass < 8; pass++) {
+  const nk = known.slice();
+  for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
+    const i = y * CW + x; if (known[i]) continue;
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let k = 0; k < 4; k++) { const nx = x + ox[k], ny = y + oy[k]; if (nx < 0 || ny < 0 || nx >= CW || ny >= CH) continue; const j = ny * CW + nx; if (!known[j]) continue; r += out.d[j * 4]; g += out.d[j * 4 + 1]; b += out.d[j * 4 + 2]; n++; }
+    if (n) { out.d[i * 4] = r / n; out.d[i * 4 + 1] = g / n; out.d[i * 4 + 2] = b / n; nk[i] = 1; }
+  }
+  known.set(nk);
+}
+save(out, 'MoCast_new.png');
+
+{
+  const PX = 512, PY = -64, PW = 1024, PH = 1088;
+  const c = createCanvas(PW, PH), x = c.getContext('2d');
+  const pc = createCanvas(P.w, P.h); pc.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(P.d), P.w, P.h), 0, 0);
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  x.translate(C[0] - PX, C[1] - PY); x.rotate(Math.PI); x.scale(S, S); x.translate(-O[0], -O[1]);
+  x.drawImage(pc, 0, 0);
+  const T = { w: PW, h: PH, d: new Uint8ClampedArray(x.getImageData(0, 0, PW, PH).data) };
+  const n = PW * PH, kn = new Uint8Array(n); for (let i = 0; i < n; i++) kn[i] = T.d[i * 4 + 3] > 0 ? 1 : 0;
+  for (let pass = 0; pass < 8; pass++) { const nk = kn.slice();
+    for (let yy = 0; yy < PH; yy++) for (let xx = 0; xx < PW; xx++) { const i = yy * PW + xx; if (kn[i]) continue; let r = 0, g = 0, b = 0, cc = 0;
+      for (let k = 0; k < 4; k++) { const nx = xx + ox[k], ny = yy + oy[k]; if (nx < 0 || ny < 0 || nx >= PW || ny >= PH) continue; const j = ny * PW + nx; if (!kn[j]) continue; r += T.d[j * 4]; g += T.d[j * 4 + 1]; b += T.d[j * 4 + 2]; cc++; }
+      if (cc) { T.d[i * 4] = r / cc; T.d[i * 4 + 1] = g / cc; T.d[i * 4 + 2] = b / cc; nk[i] = 1; } }
+    kn.set(nk); }
+  save(T, 'MoPanda_new.png');
+}
+
+// ------------------------------------------------------------------ chimp
+const M = await rgba('chimp_cut.png'), Msrc = await rgba('chimp_src.jpg');
+// keep the chimp, drop the loose bits of the painting's ground (the signature in the lower right corner)
+{
+  const lab = new Int32Array(M.w * M.h).fill(-1); let best = -1, bestN = 0; const sizes = [];
+  for (let s = 0; s < M.w * M.h; s++) {
+    if (lab[s] >= 0 || M.d[s * 4 + 3] < 20) continue;
+    const id = sizes.length, st = [s]; lab[s] = id; let n = 0;
+    while (st.length) { const i = st.pop(); n++; const x = i % M.w, y = (i / M.w) | 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= M.w || ny >= M.h) continue; const j = ny * M.w + nx; if (lab[j] >= 0 || M.d[j * 4 + 3] < 20) continue; lab[j] = id; st.push(j); } }
+    sizes.push(n); if (n > bestN) { bestN = n; best = id; }
+  }
+  let dropped = 0;
+  for (let i = 0; i < M.w * M.h; i++) {
+    const x = i % M.w, y = (i / M.w) | 0;
+    const sig = x > 560 && y > 820 && Msrc.d[i * 4] > Msrc.d[i * 4 + 1] + 50;   // red strokes of the signature
+    if ((M.d[i * 4 + 3] >= 20 && lab[i] !== best && sizes[lab[i]] < 4000) || (sig && M.d[i * 4 + 3] > 0)) { M.d[i * 4 + 3] = 0; dropped++; }
+    if (M.d[i * 4 + 3] < 20 && lab[i] < 0) M.d[i * 4 + 3] = 0;
+  }
+  console.log('chimp components', sizes.length, 'kept', bestN, 'dropped px', dropped);
+}
+const mEyes = [[303.5, 301.7, 36.5, 35], [435.5, 299, 42.5, 41]];
+for (const [cx, cy, rx, ry] of mEyes) sclera(M, cx, cy, rx * 0.93, ry * 0.93, [222, 228, 232], [150, 158, 172], false);
+// bleed
+{
+  const n = M.w * M.h, kn = new Uint8Array(n); for (let i = 0; i < n; i++) kn[i] = M.d[i * 4 + 3] > 0 ? 1 : 0;
+  for (let pass = 0; pass < 8; pass++) { const nk = kn.slice();
+    for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) { const i = y * M.w + x; if (kn[i]) continue; let r = 0, g = 0, b = 0, c = 0;
+      for (let k = 0; k < 4; k++) { const nx = x + ox[k], ny = y + oy[k]; if (nx < 0 || ny < 0 || nx >= M.w || ny >= M.h) continue; const j = ny * M.w + nx; if (!kn[j]) continue; r += M.d[j * 4]; g += M.d[j * 4 + 1]; b += M.d[j * 4 + 2]; c++; }
+      if (c) { M.d[i * 4] = r / c; M.d[i * 4 + 1] = g / c; M.d[i * 4 + 2] = b / c; nk[i] = 1; } }
+    kn.set(nk); }
+}
+save(M, 'MoChimp_new.png');
+console.log('chimp', M.w, M.h);

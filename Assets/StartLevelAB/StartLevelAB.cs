@@ -4,8 +4,16 @@ using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
 /// <summary>
-/// START-LEVEL A/B TEST (added 2026-12-05; 3.15 builds). Which first level keeps new players better: level 1 (A, the game
-/// as it was) or level 2 (B)?
+/// START-LEVEL A/B/C TEST (added 2026-12-05 as A/B; three groups since 2026-12-07; 3.15 builds). Which first world keeps
+/// new players better: Start (A, the game as it was), Crimson (B) or Overgrown Ruins (C)?
+///
+/// 2026-12-07 user: "keep it 33% a/b testing of level 1 level 2 crimson and level 3 overgrown ... so level 1 start can be
+/// first, level 2 crimson can be first or overgrown can be first 33% chance"; for Overgrown first: "dont delete level
+/// crimson ... push to be after storybook keep, so they get to experience that, adjust difficulty accordingly".
+///
+/// GROUP C Like B (Start's world skipped, 18 levels, difficulty by position), but the order is Overgrown Ruins, Verdant
+///         Spires, Storybook Keep, CRIMSON, Blossom Vale, ... Ocean Drive (OriginalAt). Crimson is not lost: it plays
+///         right after Storybook Keep, at that position's difficulty.
 ///
 /// GROUP   Rolled once, on the first launch of a NEW install (tutorial not finished, nothing unlocked): B with
 ///         start_bShare % (Remote Config, built-in 50), else A. Kept forever (PlayerPrefs StartLevelAB.Group). A player
@@ -39,7 +47,15 @@ public static class StartLevelAB
     /// <summary>Remote Config: % of NEW installs put in B (0 = everyone new gets A, 100 = everyone new gets B). Only read
     /// when a new player's group is rolled; groups already given never change.</summary>
     public const string ShareKey = "start_bShare";
-    public const int BuiltInShare = 50;
+    /// <summary>Remote Config: % of NEW installs put in C (Overgrown Ruins first). A gets what B and C leave.</summary>
+    public const string ShareKeyC = "start_cShare";
+    // 2026-12-07 user: a third each - 34% A (Start first), 33% B (Crimson first), 33% C (Overgrown Ruins first).
+    // (12-05: 50 / 50 A-B, before that 70 / 30.)
+    public const int BuiltInShare = 33, BuiltInShareC = 33;
+    /// <summary>Group C: Crimson (real level 2) plays right after the level with this display name.</summary>
+    public const string CrimsonAfterName = "Storybook Keep";
+    const int CrimsonOriginal = 2, CrimsonAfterDefault = 5;   // Storybook Keep is real level 5 of the 3.15 set
+    static int crimsonAfter = CrimsonAfterDefault;
     /// <summary>Lesson legs whose numbers come from level 1 as authored (the 3.13 coach plan: legs 0-9).</summary>
     public const int LessonLegs = 10;
 
@@ -51,8 +67,9 @@ public static class StartLevelAB
     /// (Scene310DifficultyProfile.levelShift, RealLevelShift in the generator) - kept, tested by the self-test, not used.</summary>
     public static readonly bool DifficultyFollowsWorld = false;
 
-    public const string GroupKey = "StartLevelAB.Group";   // "A", "B" or "-" (not in the test)
-    public const string ForceKey = "StartLevelAB.Force";   // editor / development builds: "A" or "B" overrides the group
+    public const string GroupKey = "StartLevelAB.Group";   // "A", "B", "C" or "-" (not in the test)
+    public const string ForceKey = "StartLevelAB.Force";   // editor / development builds: "A", "B" or "C" overrides the group
+    static bool IsGroup(string g) => g == "A" || g == "B" || g == "C";
 
     static char group;   // '\0' = not read yet this launch
     static bool forced;
@@ -69,14 +86,14 @@ public static class StartLevelAB
 
     // ------------------------------------------------------------------ the group
 
-    /// <summary>'A', 'B' or '-' (joined before the test: the game as it was). Rolled on the first read of a new install.</summary>
+    /// <summary>'A', 'B', 'C' or '-' (joined before the test: the game as it was). Rolled on the first read of a new install.</summary>
     public static char Group { get { if (group == '\0') group = Read(); return group; } }
     /// <summary>The group comes from the debug override (Tools > Start Level A-B), not the roll.</summary>
     public static bool Forced { get { _ = Group; return forced; } }
-    public static bool InTest => Group == 'A' || Group == 'B';
-    /// <summary>B: level 1 is skipped (for the 3.15 set / game scene).</summary>
-    public static bool SkipsLevelOne => Group == 'B';
-    /// <summary>The "ab" label part for analytics ("start=B"), "" when not in the test.</summary>
+    public static bool InTest => Group == 'A' || Group == 'B' || Group == 'C';
+    /// <summary>B and C: Start's world is skipped and the order changes (for the 3.15 set / game scene).</summary>
+    public static bool SkipsLevelOne => Group == 'B' || Group == 'C';
+    /// <summary>The "ab" label part for analytics ("start=B" / "start=C"), "" when not in the test.</summary>
     public static string Label => InTest ? TestName + "=" + Group : "";
 
     static char Read()
@@ -86,29 +103,31 @@ public static class StartLevelAB
         if (Application.isEditor || Debug.isDebugBuild)
         {
             string f = PlayerPrefs.GetString(ForceKey, "");
-            if (f == "A" || f == "B") { forced = true; return f[0]; }
+            if (IsGroup(f)) { forced = true; return f[0]; }
         }
         // The editor never rolls: level work there goes by level number (force B with Tools > Start Level A-B).
         if (Application.isEditor) return '-';
         // only builds that play 3.15 run the test (a 3.12 build keeps its own levels; nothing is saved then)
         if (!Scene315.InBuild) return '-';
         string g = PlayerPrefs.GetString(GroupKey, "");
-        if (g == "A" || g == "B" || g == "-") return g[0];
+        if (IsGroup(g) || g == "-") return g[0];
 
         // First read on this install: only a brand-new player joins (the lessons not finished, nothing unlocked yet);
         // anyone who played before this build keeps the game exactly as it was.
         bool fresh = !TutorialManager.Completed && SaveSystem.RealHighestCheckpoint <= 1;
         char c = '-';
-        int share = -1;
+        int share = -1, shareC = -1;
         if (fresh)
         {
             share = RemoteTuning.Int(ShareKey, BuiltInShare, 0, 100);
+            shareC = Mathf.Min(RemoteTuning.Int(ShareKeyC, BuiltInShareC, 0, 100), 100 - share);
             var rng = new System.Random(Guid.NewGuid().GetHashCode());   // never the game's seeded UnityEngine.Random
-            c = rng.Next(0, 100) < share ? 'B' : 'A';
+            int r = rng.Next(0, 100);
+            c = r < share ? 'B' : r < share + shareC ? 'C' : 'A';
         }
         PlayerPrefs.SetString(GroupKey, c.ToString());
         PlayerPrefs.Save();
-        Debug.Log("[StartLevelAB] " + (fresh ? "new player -> group " + c + " (" + share + "% B)" : "played before the test -> not in it (level 1 as always)"));
+        Debug.Log("[StartLevelAB] " + (fresh ? "new player -> group " + c + " (" + share + "% B, " + shareC + "% C)" : "played before the test -> not in it (level 1 as always)"));
         return c;
     }
 
@@ -116,18 +135,18 @@ public static class StartLevelAB
     /// override given is put back. The copies stay alive for the scene being left; new ones are made on the next map.</summary>
     public static void AfterReset(string keepForce)
     {
-        if (keepForce == "A" || keepForce == "B") { PlayerPrefs.SetString(ForceKey, keepForce); PlayerPrefs.Save(); }
+        if (IsGroup(keepForce)) { PlayerPrefs.SetString(ForceKey, keepForce); PlayerPrefs.Save(); }
         group = '\0';
         DropCopies(false);
     }
 
-    /// <summary>The debug override ("A", "B" or "").</summary>
+    /// <summary>The debug override ("A", "B", "C" or "").</summary>
     public static string DebugForce => PlayerPrefs.GetString(ForceKey, "");
 
-    /// <summary>Editor / development: force a group ("A", "B"), or "" for the real one. Takes effect on the next scene load.</summary>
+    /// <summary>Editor / development: force a group ("A", "B", "C"), or "" for the real one. Takes effect on the next scene load.</summary>
     public static void SetDebugForce(string g)
     {
-        if (g == "A" || g == "B") PlayerPrefs.SetString(ForceKey, g); else PlayerPrefs.DeleteKey(ForceKey);
+        if (IsGroup(g)) PlayerPrefs.SetString(ForceKey, g); else PlayerPrefs.DeleteKey(ForceKey);
         PlayerPrefs.Save();
         group = '\0';
         DropCopies(false);
@@ -147,14 +166,14 @@ public static class StartLevelAB
     static int sceneHandle = -1;
     static bool sceneShifts;
 
-    /// <summary>1 where group B's shifted levels are in play: the 3.15 game scene, the menu, the splash (group B only
-    /// exists in builds that play 3.15). 0 for A, for players outside the test, and while another game scene is being
+    /// <summary>1 where group B's / C's reordered levels are in play: the 3.15 game scene, the menu, the splash (the groups
+    /// only exist in builds that play 3.15). 0 for A, for players outside the test, and while another game scene is being
     /// played (editor: a 3.12 scene played directly keeps its own levels).</summary>
     public static int Shift
     {
         get
         {
-            if (Group != 'B') return 0;
+            if (Group != 'B' && Group != 'C') return 0;
             Scene s = SceneManager.GetActiveScene();
             if (s.handle != sceneHandle)
             {
@@ -167,19 +186,37 @@ public static class StartLevelAB
         }
     }
 
-    /// <summary>The level whose art / warm-up file was made for level position `level` (1-based): level + 1 in
-    /// group B, else level. Values below 1 (the menu = 0) pass through.</summary>
-    public static int ArtLevel(int level) => level >= 1 ? level + Shift : level;
+    /// <summary>The level whose art / warm-up file was made for level position `level` (1-based): the real 3.15 level
+    /// played there (OriginalAt) in group B / C, else level. Values below 1 (the menu = 0) pass through.</summary>
+    public static int ArtLevel(int level) => level >= 1 && Shift != 0 ? OriginalAt(Group, level) : level;
+
+    /// <summary>The real 3.15 level (its index in CheckpointSet_3_15) that group g plays at position pos (1-based).
+    ///   A: pos.  B: pos + 1 (Start skipped).  C: 3, 4, ..., Storybook Keep (5), then Crimson (2), then 6, 7, ...</summary>
+    public static int OriginalAt(char g, int pos)
+    {
+        if (pos < 1) return pos;
+        switch (g)
+        {
+            case 'B': return pos + 1;
+            case 'C':
+                int k = pos + 2;                          // Overgrown Ruins (3) first
+                if (k <= crimsonAfter) return k;
+                if (k == crimsonAfter + 1) return CrimsonOriginal;
+                return k - 1;
+            default: return pos;
+        }
+    }
 
     // ------------------------------------------------------------------ the shifted checkpoint set
 
-    /// <summary>Group B: the 3.15 checkpoint set without level 1 (a run-time copy; every level one position earlier, its
-    /// look tables kept by designSlot). Any other set, group or edit mode: the set itself. Safe to call twice.</summary>
+    /// <summary>Group B / C: the 3.15 checkpoint set in that group's order, without Start (a run-time copy; every level at
+    /// its new position, its look tables kept by designSlot). Any other set, group or edit mode: the set itself. Safe to
+    /// call twice.</summary>
     public static CheckpointSet Map(CheckpointSet set)
     {
         if (set == null || !Application.isPlaying) return set;
         if (set == setCopy) return set;
-        if (Group != 'B' || set.name != SetName) return set;
+        if ((Group != 'B' && Group != 'C') || set.name != SetName) return set;
         if (setCopy == null || setSource != set) BuildSetCopy(set);
         return setCopy;
     }
@@ -190,31 +227,45 @@ public static class StartLevelAB
     static void BuildSetCopy(CheckpointSet src)
     {
         if (setCopy != null) Object.Destroy(setCopy);
-        DifficultyProfile schedule = DifficultyFollowsWorld && src.scheduleProfile is Scene311DifficultyProfile sp ? ProfileCopy(sp) : src.scheduleProfile;
-        CheckpointSet c = ShiftedCopy(src, schedule);
+        char g = Group;
+        DifficultyProfile schedule = g == 'B' && DifficultyFollowsWorld && src.scheduleProfile is Scene311DifficultyProfile sp ? ProfileCopy(sp) : src.scheduleProfile;
+        CheckpointSet c = ReorderedCopy(src, schedule, g);
         setSource = src;
         setCopy = c;
-        Debug.Log("[StartLevelAB] group B: " + src.name + " without level 1 - " + c.Count + " levels, level 1 = " +
-                  (c.Get(1) != null ? c.Get(1).displayName : "?"));
+        var names = new System.Text.StringBuilder();
+        for (int i = 1; i <= c.Count && i <= 6; i++) names.Append(i).Append(' ').Append(c.Get(i) != null ? c.Get(i).displayName : "?").Append(", ");
+        Debug.Log("[StartLevelAB] group " + g + ": " + src.name + " reordered - " + c.Count + " levels: " + names + "...");
     }
 
     /// <summary>A new run-time copy of `src` without level 1, every level one position earlier (its look tables kept by
     /// designSlot), its schedule profile `schedule`. Map caches one; the editor self-test makes its own.</summary>
-    public static CheckpointSet ShiftedCopy(CheckpointSet src, DifficultyProfile schedule)
+    public static CheckpointSet ShiftedCopy(CheckpointSet src, DifficultyProfile schedule) => ReorderedCopy(src, schedule, 'B');
+
+    /// <summary>A new run-time copy of `src` in group g's order (OriginalAt): position k holds real level OriginalAt(g, k),
+    /// its look tables kept by designSlot, its schedule profile `schedule` (positions keep their difficulty). Group C
+    /// first finds Crimson's place from the set (after CrimsonAfterName).</summary>
+    public static CheckpointSet ReorderedCopy(CheckpointSet src, DifficultyProfile schedule, char g)
     {
+        if (g == 'C')
+        {
+            crimsonAfter = CrimsonAfterDefault;
+            foreach (CheckpointProfile p in src.checkpoints)
+                if (p != null && p.displayName == CrimsonAfterName && p.index > 2) { crimsonAfter = p.index; break; }
+        }
         var c = ScriptableObject.CreateInstance<CheckpointSet>();
         c.name = src.name;   // the same name: Map keeps recognising it
         c.hideFlags = HideFlags.DontUnloadUnusedAsset;
         c.legsBetweenPortals = src.legsBetweenPortals;
         c.defaultTiming = src.defaultTiming;
         c.scheduleProfile = schedule;
-        foreach (CheckpointProfile p in src.checkpoints)
+        for (int pos = 1; ; pos++)
         {
-            if (p == null || p.index < 2) continue;   // level 1 is skipped
+            CheckpointProfile p = src.Get(OriginalAt(g, pos));
+            if (p == null) break;
             CheckpointProfile q = Object.Instantiate(p);
             q.name = p.name;
             q.hideFlags = HideFlags.DontUnloadUnusedAsset;
-            q.index = p.index - 1;
+            q.index = pos;
             q.designSlot = p.designSlot > 0 ? p.designSlot : p.index;   // its HUD theme, face form, cues, leg stages, corner props
             q.legIndex = (q.index - 1) * Mathf.Max(3, src.legsBetweenPortals);
             c.checkpoints.Add(q);
@@ -273,7 +324,9 @@ public static class StartLevelAB
     public static string Describe()
     {
         char g = Group;
-        string what = g == 'B' ? "B: level 1 = Crimson's world (level 1's difficulty)" : g == 'A' ? "A: level 1 = Start" : "not in the test";
-        return "start A/B " + what + (Forced ? " [forced]" : "") + (g == 'B' ? ", shift " + Shift + " here" : "");
+        string what = g == 'B' ? "B: level 1 = Crimson's world (level 1's difficulty)"
+                    : g == 'C' ? "C: level 1 = Overgrown Ruins' world, Crimson after " + CrimsonAfterName
+                    : g == 'A' ? "A: level 1 = Start" : "not in the test";
+        return "start A/B/C " + what + (Forced ? " [forced]" : "") + (g == 'B' || g == 'C' ? ", remapped here " + (Shift != 0) : "");
     }
 }

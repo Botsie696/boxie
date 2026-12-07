@@ -81,9 +81,11 @@ public class MooController : MonoBehaviour
     static readonly int GazeAId = Shader.PropertyToID("_MoGazeA");
     static readonly int GazeBId = Shader.PropertyToID("_MoGazeB");
     static readonly int BlinkId = Shader.PropertyToID("_MoBlink");
+    static readonly int GazeCId = Shader.PropertyToID("_MoGazeC");
+    static readonly int NlBackdropId = Shader.PropertyToID("_NlBackdrop");
 
     [Header("The cast picture (backdrop): panorama + who looks at whom")]
-    [Tooltip("Strip cells the panorama slides per 180 degrees the camera turns (a cell = one cast group + open farm).")]
+    [Tooltip("Strip cells (1.2 screen heights) the panorama slides per 180 degrees the camera turns; the strip itself repeats every 1.5 (a cast group, then the chimp).")]
     public float turnSlide = 0.5f;
     [Tooltip("Screen heights the panorama slides per world unit the camera travels sideways.")]
     public float travelSlide = 0.004f;
@@ -91,10 +93,19 @@ public class MooController : MonoBehaviour
     [Tooltip("Seconds the pupils take to reach a new look target.")]
     public float gazeEase = 0.35f;
 
-    const float Cell = 1.2f;                      // MooBackdrop kCell
+    const float Cell = 1.2f;                      // MooBackdrop kCell (sets how far the strip slides per turn)
+    const float Period = 1.5f;                    // MooBackdrop kGroup: a cast group, then the chimp, repeating
     static readonly Vector2 Pic = new Vector2(1536f, 2730f);
-    // eye-pair centres in the picture (px, y down): monkey, mallard, cow, duckling
-    static readonly Vector2[] CastEyes = { new Vector2(932f, 505f), new Vector2(430f, 1055f), new Vector2(1088f, 1476f), new Vector2(580f, 1978f) };
+    // eye-pair centres in the picture (px, y down): panda (upside down, 2026-12-05 - it replaced the scary monster),
+    // mallard, cow, duckling
+    static readonly Vector2[] CastEyes = { new Vector2(1030f, 602f), new Vector2(430f, 1055f), new Vector2(1088f, 1476f), new Vector2(580f, 1978f) };
+    // the chimp's own picture (MooBackdrop kChimp / kChimpH / kChimpBottom), her eye-pair centre and her lipstick
+    static readonly Vector2 ChimpPic = new Vector2(735f, 1022f);
+    const float ChimpHeight = 0.56f, ChimpBottom = 0.05f, ChimpX = 0.72f;
+    static readonly Vector2 ChimpEyes = new Vector2(370f, 300f), ChimpLipstick = new Vector2(330f, 640f);
+    Vector2 chimpGaze, chimpGazeVel;
+    float chimpNext, chimpBlinkT, chimpBlinkNext;
+    int chimpMode;
     readonly Vector2[] gaze = new Vector2[4], gazeVel = new Vector2[4], gazeWant = new Vector2[4];
     readonly float[] gazeNext = new float[4], blinkT = new float[4], blinkNext = new float[4];
     readonly int[] gazeMode = new int[4];        // 0 another of the cast, 1 the runner, 2 the viewer
@@ -262,9 +273,19 @@ public class MooController : MonoBehaviour
         Vector3 vp = cam.WorldToViewportPoint(runner.transform.position);
         float A = cam.aspect;
         float X = (vp.x - 0.5f) * A + panSmooth;
-        float gx = X - Mathf.Round(X / Cell) * Cell;
+        float gx = X - Mathf.Round(X / Period) * Period;
         float Wi = castHeight * Pic.x / Pic.y;
         return new Vector2((gx / Wi + 0.5f) * Pic.x, (1.02f - vp.y) / castHeight * Pic.y);
+    }
+
+    /// <summary>The runner in the chimp picture's pixels (the nearest chimp, right of each cast group).</summary>
+    Vector2 RunnerInChimp(float castHeight)
+    {
+        Vector3 vp = cam.WorldToViewportPoint(runner.transform.position);
+        float X = (vp.x - 0.5f) * cam.aspect + panSmooth;
+        float gx = X - ChimpX - Mathf.Floor((X - ChimpX) / Period + 0.5f) * Period;
+        float Hc = ChimpHeight * castHeight, Wc = Hc * ChimpPic.x / ChimpPic.y;
+        return new Vector2((gx / Wc + 0.5f) * ChimpPic.x, (ChimpBottom + Hc - vp.y) / Hc * ChimpPic.y);
     }
 
     void UpdateCastPicture(float dt)
@@ -312,6 +333,25 @@ public class MooController : MonoBehaviour
         Shader.SetGlobalVector(GazeBId, new Vector4(gaze[2].x, gaze[2].y, gaze[3].x, gaze[3].y));
         float B(int i) => blinkT[i] > 0f ? Mathf.Sin(Mathf.Clamp01(1f - blinkT[i] / 0.18f) * Mathf.PI) : 0f;
         Shader.SetGlobalVector(BlinkId, new Vector4(B(0), B(1), B(2), B(3)));
+
+        // the chimp: the runner, you, her lipstick, or off toward the panda's group; she looks at you while she puckers and
+        // blows her kiss (MooBackdrop's 9 s cycle on the backdrop clock)
+        float cyc = Mathf.Repeat(Shader.GetGlobalVector(NlBackdropId).y, 9f);
+        if (t >= chimpNext)
+        {
+            chimpNext = t + Mathf.Lerp(1.6f, 3.8f, (float)rng.NextDouble());
+            double r = rng.NextDouble();
+            chimpMode = r < 0.45 ? 0 : r < 0.65 ? 1 : r < 0.85 ? 2 : 3;
+        }
+        bool kissing = cyc > 4.6f && cyc < 7.6f;
+        Vector2 cw = kissing || chimpMode == 1 ? ChimpEyes + new Vector2(0f, 12f)
+                   : chimpMode == 0 ? RunnerInChimp(castH) : chimpMode == 2 ? ChimpLipstick : new Vector2(-900f, 60f);
+        chimpGaze = Vector2.SmoothDamp(chimpGaze == Vector2.zero ? cw : chimpGaze, cw, ref chimpGazeVel, gazeEase, Mathf.Infinity, dt);
+        if (chimpBlinkNext <= 0f) chimpBlinkNext = t + 1.3f + (float)rng.NextDouble() * 2f;
+        if (t >= chimpBlinkNext && !kissing) { chimpBlinkNext = t + Mathf.Lerp(2.2f, 5.5f, (float)rng.NextDouble()); chimpBlinkT = 0.18f; }
+        chimpBlinkT -= dt;
+        float cb = chimpBlinkT > 0f ? Mathf.Sin(Mathf.Clamp01(1f - chimpBlinkT / 0.18f) * Mathf.PI) : 0f;
+        Shader.SetGlobalVector(GazeCId, new Vector4(chimpGaze.x, chimpGaze.y, cb, 0f));
     }
 
     // ------------------------------------------------------------------ screen helpers (world-screen units)

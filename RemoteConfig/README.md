@@ -59,8 +59,14 @@ starts in Crimson (real level 2's world), 18 levels. Difficulty stays by positio
 A's level N (same lessons, speed, reaction time, level 1's safety rules). Groups are sticky; players who had played
 before the build are not in it. Code: `Assets/StartLevelAB/StartLevelAB.cs`; editor menu Tools > Start Level A-B
 (force a group, self-test).
-- Share of new players in B: `set start_bShare <0-100>` (built in 50; 0 = new players all start at level 1 again).
-- Results: `ab report start --since <date the build went live>` (label `start=A` / `start=B`).
+- **2026-12-07: three groups, a third each.** **C** starts in Overgrown Ruins (real level 3), then Verdant Spires,
+  Storybook Keep, **Crimson** (moved, not dropped), Blossom Vale ... (18 levels, Start skipped, difficulty by position).
+- Shares of new players: `set start_bShare <0-100>` (B, built in 33) and `set start_cShare <0-100>` (C, built in 33);
+  A gets the rest (34). 0 + 0 = new players all start at level 1 again.
+- Results: `ab report start --since <date the build went live>` (labels `start=A` / `start=B` / `start=C`; B and C are
+  each compared with A on day-1 return).
+- Where players are + how long each level took + average vs top 10% / 1% players: `players [--since YYYY-MM-DD]
+  [--ab start] [--days 7] [--testers]` (testers and debug builds left out by default; GA4 has no per-player rows).
 - Per level / world for everyone: `levels [--since YYYY-MM-DD] [--ab start]`. Needs the GA4 event dimensions
   "level" and "world" (registered by `ga4-setup` 2026-12-05; data counts from then on).
 

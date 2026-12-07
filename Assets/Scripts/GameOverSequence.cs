@@ -190,7 +190,7 @@ public partial class GameOverSequence : MonoBehaviour
         }
 
 #if UNITY_ANDROID || UNITY_IOS
-        Handheld.Vibrate();
+        if (SaveSystem.Data.settings.haptics) Handheld.Vibrate();   // honours Settings > HAPTICS like Haptics.cs
 #endif
     }
 

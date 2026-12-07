@@ -78,8 +78,8 @@ public class Tut313Buddy : MonoBehaviour
     public int[] planTaps = { 1, 1, 1, 1, 1, 0, 2, 1, 1 };
     [Tooltip("Camera yaw of each leg, degrees from the first leg's heading (one camera zone per lesson leg).")]
     public float[] planYaws = { 45f, -45f, -45f, -45f, 45f, 45f, -45f, -45f, -45f, -45f };
-    [Tooltip("Cubes in each of the 10 legs (checked clear of each other). Legs 1, 4 and 6 start with a camera turn, so they are longer: the turn settles before the corner. The last one is the long \"YOU'RE READY!\" leg, where the speed comes up to the game's.")]
-    public int[] planLegCubes = { 24, 28, 20, 20, 28, 20, 28, 20, 20, 32 };
+    [Tooltip("Cubes in each of the 10 legs (checked clear of each other). 2026-12-06 (user: the first legs came too fast, \"more exploratory\", then shorter and shorter toward the game): measured real seconds per leg ~3.9, 3.3, 2.9, 3.0, 2.2, 2.6, 1.9, 1.6, 1.7, then level 1's own ~1.35 s (was 2.7, 1.9, 1.8, 2.4, 1.7, 2.3, 1.6, 1.5, 1.9). Legs 1, 4 and 6 start with a camera turn, so they are a few cubes longer (4 and 6: +4 after the probe showed the climb at their end coming into view only ~1.5 s ahead). The last one is the \"YOU'RE READY!\" leg, where the speed comes up to the game's.")]
+    public int[] planLegCubes = { 24, 40, 36, 32, 36, 27, 32, 24, 22, 30 };
     [Tooltip("Corners whose arrows get a thin guide line along the face; after these the line is gone.")]
     [Range(0, 8)] public int guideLineCorners = 2;
     [Tooltip("Legs that keep the white centre line (the screen halves); from the next leg on it is gone.")]
@@ -88,12 +88,35 @@ public class Tut313Buddy : MonoBehaviour
     [Range(0f, 0.9f)] public float promptAtLegFraction = 0.5f;
     [Tooltip("The tap prompt comes up as soon as the runner is this many cubes into a lesson leg (0 = off: the halfway rule above).")]
     [Range(0f, 10f)] public float promptAfterCubes = 2.5f;
+    [Tooltip("On a long leg the prompt (and the no-tap hands-off) waits until the corner is within this many cubes - about where it comes on screen - so the player first rolls freely and the prompt comes with the corner in view. 0 = off (prompt as soon as landed).")]
+    [Range(0f, 60f)] public float promptCornerCubes = 26f;
     [Tooltip("Lesson speed on the first leg, as a share of the game's starting speed (replaces lessonSpeedFactor with the lesson track).")]
     [Range(0.3f, 1f)] public float planStartSpeed = 0.62f;
     [Tooltip("Each lesson leg is this much faster than the one before (0.04 = +4 % of the first leg's speed per leg).")]
     [Range(0f, 0.15f)] public float planSpeedStepPerLeg = 0.04f;
     [Tooltip("During the lessons a camera turn takes at most this long (seconds; the game's own is ~2.4). The early prompt waits for the turn, so this sets how soon it can come on a turning leg.")]
-    [Range(0f, 3f)] public float planCameraTurnSeconds = 0.7f;
+    [Range(0f, 3f)] public float planCameraTurnSeconds = 1.5f;
+    [Tooltip("The same cap on the plan's last leg (2026-12-06): the turns ease from planCameraTurnSeconds on the first legs to this, toward the game's own (~2.4 s per 90 deg). 0 = planCameraTurnSeconds throughout.")]
+    [Range(0f, 3f)] public float planCameraTurnSecondsLast = 2.2f;
+    [Tooltip("3.15 camera K: during the first lessons the runner sits further back on the trailing side, so the next corner comes on screen sooner (same zoom and angle). Full on legs 0 .. frameFullLegs - 1, then it fades out by the last lesson leg. 0 = off.")]
+    [Range(0f, 1f)] public float frameHelp = 1f;
+    [Range(0, 9)] public int frameFullLegs = 4;
+    [Tooltip("Camera M lead limit (half-screens) at full help (the game: 0.30).")]
+    [Range(0.3f, 0.6f)] public float frameLeadMax = 0.5f;
+    [Tooltip("Camera lead room (half-screens) at full help (the game: 0.25).")]
+    [Range(0.25f, 0.5f)] public float frameLeadRoom = 0.4f;
+    [Tooltip("3.15 (user 2026-12-06: \"the camera slightly behind the player, not exactly behind\"): on the first legs the camera stands this many degrees off the runner's line instead of the game's 45 (a lean camera K adds to the plan's shot, on the SAME side, so the faces seen and the screen half each tap shows on stay as tested); the leg runs further up the screen and more of it is in view. Legs running toward the camera lean the same amount the other way; climbs none. 45 = no lean.")]
+    [Range(15f, 45f)] public float viewOffDegrees = 30f;
+    [Tooltip("The view eases from viewOffDegrees back to the game's 45 between these legs (full on the legs before the first).")]
+    public Vector2Int viewBlendLegs = new Vector2Int(3, 7);
+    [Tooltip("3.15: legs of track drawn ahead of the runner's, by lesson leg (user: \"you only see the one leg coming up\"): only the next leg at first, more as the lessons go on. 0 = the game's own (3).")]
+    public int[] legsAheadByLeg = { 1, 1, 1, 1, 2, 2, 2, 3, 3, 3 };
+    [Tooltip("3.15 camera: upcoming corners framed, by lesson leg (one at a time at first; the game frames 3).")]
+    public int[] cornersFramedByLeg = { 1, 1, 1, 1, 2, 2, 2, 3, 3, 3 };
+    [Tooltip("Sideways lesson corners get the level's corner plant, small (cubes tall), so a turn reads as a wall ahead. 0 = bare (as before).")]
+    [Range(0f, 6f)] public float cornerPlantCubes = 2.2f;
+    [Tooltip("Corners where the track climbs (or drops) get three storybook turrets stuck out of the corner cube at 90 degrees, exactly as on an obstacle leg and the same size - both sides and the face opposite the way on (the bottom at a climb), so only the way on is open. Look only: they never end the run.")]
+    public bool cornerObstacleL = true;
     [Tooltip("Legs whose coins sit only just before the corner; later legs carry a run in the middle - always on the side the corner needs.")]
     [Range(0, 9)] public int cornerCoinLegs = 3;
     [Tooltip("\"YOU'RE READY!\" the moment the runner comes round onto the last (long) leg - no practice corners after the lessons.")]
@@ -125,6 +148,8 @@ public class Tut313Buddy : MonoBehaviour
     public bool brighterArrows = true;
     [Tooltip("The thin glow strip on the face under the chevrons. Off: the arrows alone.")]
     public bool arrowLane = false;
+    [Tooltip("3.15 lessons: the enlarged chevron set at the corner end of the runner's leg. Off (user 2026-12-06: \"remove the large arrow\" beside the leg - screenshot): not drawn; the chevrons on the next leg, the roll arc, coins, thumb and captions carry the corner. The game's chevrons are back after the hand-over.")]
+    public bool cornerArrowSet = false;
 
     [Header("Underneath")]
     [Tooltip("How far the light of a safe side the camera cannot see (underneath / behind) spills out round the beam (cubes).")]
@@ -191,9 +216,9 @@ public class Tut313Buddy : MonoBehaviour
     [Tooltip("The longest the bridge gets: a player who does nothing for that long rolls to a stop before its end and it waits for the tap.")]
     [Range(60, 400)] public int bridgeMaxCubes = 200;
     [Tooltip("When the side rolls are done the bridge still runs at least this many cubes before its corner.")]
-    [Range(10, 40)] public int bridgeTailCubes = 22;
+    [Range(10, 80)] public int bridgeTailCubes = 46;
     [Tooltip("The first corner (at the bridge's end) is prompted once it is this many cubes away.")]
-    [Range(6f, 30f)] public float bridgeCornerPromptCubes = 14f;
+    [Range(6f, 40f)] public float bridgeCornerPromptCubes = 24f;
     [Tooltip("3.15 first run: after \"YOU'RE READY!\" the screen goes black and the journey menu opens. Off (user 2026-12-04): the card pops over the running game and level 1 carries on - no freeze, no menu.")]
     public bool firstRunToMenu = false;
     [Tooltip("3.15: the close-call rescue window, its reach and the early-tap buffer are this many times wider on the tutorial's legs (first run and How to play).")]
@@ -300,6 +325,11 @@ public class Tut313Buddy : MonoBehaviour
     /// coins), the practice corners, then "YOU'RE READY!" over the running game and on into level 1 (seamlessFinish).
     /// Nothing at all is added for a player who has done it. Editor: Tools > Tutorial > Reset TutorialCompleted.
     /// </summary>
+#if UNITY_EDITOR
+    /// <summary>Editor test runs only: called on an auto-added guide just before it wakes, to try tuning without a recompile.</summary>
+    public static System.Action<Tut313Buddy> EditorTune;
+#endif
+
     public static void AutoAdd(Scene s)
     {
         if (System.Array.IndexOf(AutoScenes, s.name) < 0) return;
@@ -316,6 +346,9 @@ public class Tut313Buddy : MonoBehaviour
         b.autoReplay = howToPlay;
         b.replayTutorialInEditor = false;   // runs for a player who has not done it, never on every Play
         b.seamlessFinish = true;
+#if UNITY_EDITOR
+        EditorTune?.Invoke(b);   // test runs: tuning set from MCP before it wakes (TutPaceProbe)
+#endif
         go.SetActive(true);    // Awake now, before TutorialManager's (it reads lessonViewFromRight)
         Debug.Log("[Tut313] guide added to " + s.name + (howToPlay ? " (How to play)" : " (tutorial not done yet)"));
     }
@@ -361,6 +394,8 @@ public class Tut313Buddy : MonoBehaviour
             gen.tutorialPlanHeadings = planHeadings;
             gen.tutorialPlanTaps = (int[])planTaps.Clone();
             gen.tutorialPlanYaws = (float[])planYaws.Clone();
+            gen.tutorialCornerPlantCubes = in315 ? cornerPlantCubes : 0f;
+            gen.tutorialCornerObstacleL = in315 && cornerObstacleL;
             gen.tutorialCornerCoinLegs = cornerCoinLegs;
         }
         else if (lessonLegs != null && gen.lessonLegCubes != null && lessonLegs.Length == gen.lessonLegCubes.Length)
@@ -434,6 +469,7 @@ public class Tut313Buddy : MonoBehaviour
         m.seamCorners = centreLineLegs;
         m.promptAtLegFraction = promptAtLegFraction;
         m.promptAfterCubes = promptAfterCubes;
+        m.promptWithinCubes = promptCornerCubes;
         m.tutorialSpeedFactor = planStartSpeed;
         m.legSpeedStep = planSpeedStepPerLeg;
         m.rewindWholeLeg = missReplaysWholeLeg;
@@ -567,6 +603,45 @@ public class Tut313Buddy : MonoBehaviour
         return a;
     }
 
+    // How far (degrees) the camera stands nearer the runner's line than the shot's 45 on lesson leg `leg`: 45 - viewOffDegrees
+    // on the first legs, easing to none by viewBlendLegs.y (the game's own angle by the hand-over). The shot planner keeps
+    // the plan's 45-degree yaws (the side the camera stands on never changes, so neither do the faces seen or the prompt
+    // halves); camera K adds this as a lean (tutorialLeanDegrees).
+    float LeanForLeg(int leg)
+    {
+        float u = Mathf.Clamp01((leg - viewBlendLegs.x + 1f) / Mathf.Max(1f, viewBlendLegs.y - viewBlendLegs.x + 1f));
+        return Mathf.Max(0f, 45f - Mathf.Lerp(viewOffDegrees, 45f, u));
+    }
+
+    // The lesson camera (2026-12-06), by the leg the runner is on: the turn cap eases from planCameraTurnSeconds (first legs)
+    // to planCameraTurnSecondsLast (the last leg), toward the game's own; and 3.15's look-ahead help (frameHelp) is full on
+    // the first legs and fades out by the last - the camera blends into the game's as the player gets ready.
+    CameraParentRotator camRig;
+    void TickLessonCamera()
+    {
+        if (!PlanOk) return;
+        if (camRig == null) { camRig = FindFirstObjectByType<CameraParentRotator>(); if (camRig == null) return; }
+        if (!TutorialManager.Running)
+        {
+            camRig.tutorialFrameShare = 0f; camRig.tutorialCornersFramed = 0; camRig.tutorialLeanDegrees = 0f;
+            if (shading != null) shading.tutorialLegsAhead = 0;
+            return;
+        }
+        int leg = gen.TutorialLegOf(gen.PlayerSegment);
+        if (leg < 0) return;
+        int last = planLegCubes.Length - 1;
+        if (planCameraTurnSecondsLast > 0f)
+            camRig.tutorialTurnSeconds = Mathf.Lerp(planCameraTurnSeconds, planCameraTurnSecondsLast, Mathf.Clamp01((leg - 1f) / Mathf.Max(1f, last - 1f)));
+        float fade = leg < frameFullLegs ? 1f : 1f - Mathf.Clamp01((leg - frameFullLegs + 1f) / Mathf.Max(1f, last - frameFullLegs + 1f));
+        camRig.tutorialFrameShare = in315 ? frameHelp * fade : 0f;
+        camRig.tutorialLeadMax = frameLeadMax;
+        camRig.tutorialLeadRoom = frameLeadRoom;
+        camRig.tutorialLeanDegrees = in315 ? LeanForLeg(leg) : 0f;
+        camRig.tutorialCornersFramed = in315 && cornersFramedByLeg != null && cornersFramedByLeg.Length > 0 ? cornersFramedByLeg[Mathf.Min(leg, cornersFramedByLeg.Length - 1)] : 0;
+        if (shading != null)
+            shading.tutorialLegsAhead = in315 && legsAheadByLeg != null && legsAheadByLeg.Length > 0 ? legsAheadByLeg[Mathf.Min(leg, legsAheadByLeg.Length - 1)] : 0;
+    }
+
     int CornerIndex(int tutLeg) => phase == Phase.Lessons ? (tutLeg >= 0 ? tutLeg : LessonCorners) : LessonCorners + practiceDone;
 
     // ------------------------------------------------------------------ per frame
@@ -583,6 +658,7 @@ public class Tut313Buddy : MonoBehaviour
             int fl = gen.TutorialLegOf(gen.PlayerSegment);
             runner.tutorialForgiveness = fl >= 0 && fl < forgivingLegs ? Mathf.Max(1f, forgiveness) : 1f;
         }
+        TickLessonCamera();
 
         if (readyCard != null)
         {
@@ -601,6 +677,7 @@ public class Tut313Buddy : MonoBehaviour
         // Lessons: only the corner in hand is marked (no arrows further on to follow by mistake).
         if (arrowsRef == null) arrowsRef = gen.GetComponent<TurnFaceArrows>();
         if (arrowsRef != null) arrowsRef.tutorialCurrentOnly = tutorial && PlanOk;
+        if (arrowsRef != null) arrowsRef.tutorialNoCornerSet = tutorial && in315 && !cornerArrowSet;
         if (tm != null && tutorial)
         {
             if (rewind == null) rewind = tm.GetComponent<TutorialRewind>();

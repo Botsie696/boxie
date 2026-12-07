@@ -217,6 +217,7 @@ public partial class CameraParentRotator
         want = maxDist * Tanh(want / maxDist);
         rlLeadDist = Mathf.SmoothDamp(rlLeadDist, want, ref rlLeadDistVel, Mathf.Max(0.05f, P.leadRoomSmooth * 1.5f), float.MaxValue, dt);
         Vector3 railPt = RailPointAt(rlLeadDist, P);
+        railPt = RailLeadGlide315(railPt, dt);   // 3.15: a route swap (fork commit to the other branch) glides the lead over instead of flipping it in one frame (inert elsewhere)
         // boost zig-zags / power autopilot: legs of ~0.8 s alternate side to side, so the preview (route ahead + corners)
         // flipped sides every leg and the camera's sideways speed pulsed with it (measured on Moo: the "shake" in fast
         // mode). There D's slide - the runner and the imminent corner only - holds a straight line (measured calm).
@@ -231,6 +232,7 @@ public partial class CameraParentRotator
         RailFocusFollow(target, dt, P);
         Vector3 unclamped = mFocus;
         mFocus = RunnerSafetyClamp(mFocus, P);
+        ForkCommitGlide315(mFocus, dt);   // 3.15 branches: a fork commit's route swap glides instead of popping (inert elsewhere)
         if (smoothTeleportGlide) mFocus = TeleportGlideApply(mFocus, dt);
 
         // ---- zoom ----

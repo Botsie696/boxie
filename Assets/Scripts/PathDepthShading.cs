@@ -41,12 +41,17 @@ public class PathDepthShading : MonoBehaviour
     public bool limitVisibleLegs = true;
     [Tooltip("How many legs ahead of the one the runner is on are shown.")]
     [Range(1, 8)] public int visibleLegsAhead = 3;
+    /// <summary>3.15 tutorial lessons only (set by Tut313Buddy each frame): legs drawn ahead instead of visibleLegsAhead while
+    /// the lessons run. 0 = visibleLegsAhead.</summary>
+    [System.NonSerialized] public int tutorialLegsAhead;
     [Tooltip("While the runner is on an obstacle leg, the shown track also reaches at least this many cubes ahead, so what lies beyond the long leg is not cut off. 0 = only the leg count decides. Normal legs are unaffected.")]
     [Range(0, 80)] public int minVisibleAheadCubes = 0;
     [Tooltip("Cubes at the far edge of the shown track over which it fades from visible to hidden.")]
     [Range(1f, 20f)] public float edgeFadeCubes = 5f;
     [Tooltip("How fast a newly shown leg draws itself in, in cubes per second, starting from the runner's end. Higher = the leg appears sooner.")]
     [Range(5f, 150f)] public float revealCubesPerSecond = 45f;
+    [Tooltip("However slow the frames, the track from the runner to this many cubes ahead (inside the shown window) is always fully drawn.")]
+    [Range(0f, 30f)] public float revealGuardCubes = 12f;
     [Tooltip("How many legs BEHIND the one the runner is on stay drawn (the part of the current leg already crossed always stays). Exactly this many - no more, no less - and the runner's own trail is cut to end where the last of them ends.")]
     [Range(0, 6)] public int visibleLegsBehind = 2;
     [Tooltip("How fast track behind the visible legs goes away, in cubes per second, oldest cube first.")]
@@ -63,6 +68,20 @@ public class PathDepthShading : MonoBehaviour
     [Header("Cube Size")]
     [Tooltip("Visual thickness of every path cube, as a share of full size. Only the look changes - the collider the runner steers by stays full size - so going much thinner than 0.6 makes the runner look like it floats above the beam.")]
     [Range(0.3f, 1.5f)] public float cubeVisualScale = 1f;
+
+    [Header("Starter Bridge Pop (3.15 tutorial)")]
+    [Tooltip("The 3.15 tutorial's starter bridge builds itself in front of the runner like the BOSS GAMES splash's candy blocks: each cube pops in with a jelly wobble and a flash of shine. Its first stretch builds in a wave as the splash opens. Only that opening bridge; off = drawn as usual.")]
+    public bool bridgePop = true;
+    [Tooltip("Cubes ahead of the runner where the bridge pops into being. Further on it stays unbuilt until the side rolls are learned; then the rest builds out to the first corner in a quick wave.")]
+    [Range(4f, 30f)] public float bridgePopAheadCubes = 14f;
+    [Tooltip("Seconds one cube's pop and wobble take.")]
+    [Range(0.2f, 1.2f)] public float bridgePopSeconds = 0.5f;
+    [Tooltip("How far past full size a cube swells at the top of its wobble (0.22 = 22 %).")]
+    [Range(0.02f, 0.6f)] public float bridgePopOvershoot = 0.22f;
+    [Tooltip("Extra self-light as a cube pops in, fading out over the pop (the splash blocks' candy shine).")]
+    [Range(0f, 3f)] public float bridgePopShine = 1.2f;
+    [Tooltip("Seconds between neighbouring cubes when several build at once (as the splash opens, and the rest of the bridge at the release).")]
+    [Range(0f, 0.1f)] public float bridgePopStagger = 0.035f;
 
     [Header("Self Light")]
     [Tooltip("How much each cube glows in its own route colour on top of the scene lighting, so beams whose visible faces get no sun still read clearly. 0 = lit by the scene only.")]
@@ -145,6 +164,9 @@ public class PathDepthShading : MonoBehaviour
         public ShadowCastingMode shadowMode;
         public Color shown;
         public float scale = 1f;
+        public float scaleZ = 1f;         // length along the beam: 1, except while a starter bridge cube pops in
+        public byte pop;                  // starter bridge (bridgePop): 0 new, 1 unbuilt, 2 popping from popAt, 3 done
+        public float popAt;
         public float shownAmount;         // last frame's reveal, 0 = hidden .. 1 = fully drawn
         public bool fading;
         public bool ghost;                // drawn with the no-depth-write material
@@ -347,7 +369,17 @@ public class PathDepthShading : MonoBehaviour
             bool ghost = e.crossFade > 0.01f;
             float scale = Mathf.Lerp(farScale, 1f, fullness) * cubeVisualScale * Mathf.Lerp(0.55f, 1f, shownAmount);
 
-            if (e.visual != null) e.renderer.enabled = shownAmount > 0.01f;
+            // 3.15 tutorial: the starter bridge builds itself ahead of the runner in candy pops (bridgePop)
+            float popXY = 1f, popZ = 1f, popGlow = 0f;
+            bool popHidden = false;
+            if (e.pop != 3 && e.visual != null && !extra)
+            {
+                if (bridgeLeg >= 0 && legNo == bridgeLeg) BridgePop(e, ahead, frame, out popHidden, out popXY, out popZ, out popGlow);
+                else if (e.pop != 0) e.pop = 3;   // no longer the bridge being built: drawn as usual
+            }
+            scale *= popXY;
+
+            if (e.visual != null) e.renderer.enabled = shownAmount > 0.01f && !popHidden;
             else e.renderer.enabled = gone < 0.995f; // the start cube keeps its own renderer
 
             // The swap to the transparent material only happens at the very end of the fade, where
@@ -365,14 +397,15 @@ public class PathDepthShading : MonoBehaviour
             // Only the cross-section shrinks (x and y); the length along the beam (z) stays full,
             // so far track stays one continuous thin bar instead of breaking into a chain of tiny
             // separate cubes. The cube's forward is always along the route, climbs included.
-            if (e.visual != null && Mathf.Abs(scale - e.scale) > 0.001f)
+            if (e.visual != null && (Mathf.Abs(scale - e.scale) > 0.001f || Mathf.Abs(popZ - e.scaleZ) > 0.001f))
             {
                 e.scale = scale;
-                e.visual.localScale = new Vector3(scale, scale, 1f);
+                e.scaleZ = popZ;
+                e.visual.localScale = new Vector3(scale, scale, popZ);
             }
 
             float boostGlow = boostSelfLight * (1f + boostPulseDepth * (0.5f + 0.5f * Mathf.Sin(Time.time * boostPulseSpeed)));
-            float glowAmount = Mathf.Lerp(selfLight, boostGlow, lit);
+            float glowAmount = Mathf.Lerp(selfLight, boostGlow, lit) + popGlow;
             if (!e.initialised || MaxDelta(c, e.shown) > 0.002f || Mathf.Abs(glowAmount - e.glow) > 0.002f)
             {
                 e.glow = glowAmount;
@@ -711,6 +744,48 @@ public class PathDepthShading : MonoBehaviour
         m.renderQueue = (int)RenderQueue.Transparent;
     }
 
+    // ---- 3.15 tutorial: the starter bridge builds itself in candy pops (bridgePop) ----
+    int bridgeLeg = -1;              // the bridge's leg number in this frame's route, -1 = no bridge being built
+    int popWaveFrame = -1;
+    float popWaveBase;
+
+    // The tutorial's opening bridge while it is the track being played (null once the tutorial is over, after a restart
+    // - which opens with the ordinary first leg - and in every other scene).
+    DynamicPathGenerator.Segment BridgePopSegment()
+    {
+        if (!bridgePop || !pathGen.tutorialBridge || !pathGen.tutorialActive) return null;
+        if (!pathGen.TutorialBridgeHolding && !pathGen.TutorialBridgeGrown) return null;
+        return pathGen.TutorialSegment(0);
+    }
+
+    // One cube of the bridge. Unbuilt (hidden) until the splash has opened and the runner is within bridgePopAheadCubes -
+    // or, once the side rolls are learned (the bridge released), all the way to its corner. Then it pops in like the
+    // splash's candy blocks: a damped spring from nothing (swells to 1 + overshoot at ~30 % of the pop, settles by its
+    // end), never longer than its cube, with a flash of shine.
+    void BridgePop(Entry e, float ahead, int frame, out bool hidden, out float xy, out float z, out float glow)
+    {
+        hidden = false; xy = 1f; z = 1f; glow = 0f;
+        float now = Time.unscaledTime;
+        if (e.pop == 0) e.pop = ahead < 1.5f ? (byte)3 : (byte)1;   // the cube under the runner is simply there
+        if (e.pop == 1)
+        {
+            bool build = !SplashGate.Holding && (ahead <= bridgePopAheadCubes || !pathGen.TutorialBridgeHolding);
+            if (!build) { hidden = true; return; }
+            // cubes that start building in the same frame go one after another from the runner's end (route order)
+            if (popWaveFrame != frame) { popWaveFrame = frame; popWaveBase = ahead; }
+            e.popAt = now + Mathf.Max(0f, ahead - popWaveBase) * bridgePopStagger;
+            e.pop = 2;
+        }
+        if (e.pop == 3) return;
+        float u = (now - e.popAt) / Mathf.Max(0.05f, bridgePopSeconds);
+        if (u < 0f) { hidden = true; return; }
+        if (u >= 1f) { e.pop = 3; return; }
+        float damp = -Mathf.Log(Mathf.Clamp(bridgePopOvershoot, 0.02f, 0.9f)) / 0.3125f;
+        xy = Mathf.Max(0.01f, 1f - Mathf.Exp(-damp * u) * Mathf.Cos(2f * Mathf.PI * 1.6f * u));
+        z = Mathf.Min(1f, xy);
+        glow = bridgePopShine * (1f - u) * (1f - u);
+    }
+
     // Cubes in route order: firstCube, then every segment of every live zone.
     void BuildRoute()
     {
@@ -728,6 +803,8 @@ public class PathDepthShading : MonoBehaviour
         int leg = 0;
         bool firstSeg = true;
         if (pathGen.firstCube != null) { routeIndex[pathGen.firstCube.gameObject] = 0; route.Add(pathGen.firstCube.gameObject); routeLeg.Add(0); routeBoost.Add(0); }
+        bridgeLeg = -1;
+        DynamicPathGenerator.Segment bridgeSeg = BridgePopSegment();
 
         foreach (var zone in pathGen.Zones)
         {
@@ -735,6 +812,7 @@ public class PathDepthShading : MonoBehaviour
             {
                 if (!firstSeg) leg++;
                 firstSeg = false;
+                if (bridgeSeg != null && seg == bridgeSeg) bridgeLeg = leg;
                 // Slow-mo bookkeeping (section ends filled in below): the leg's index in its section, -1 = ordinary.
                 while (legSlowMoIdx.Count <= leg) legSlowMoIdx.Add(-1);
                 legSlowMoIdx[leg] = seg.slowMo ? seg.slowMoLeg : -1;
@@ -864,7 +942,9 @@ public class PathDepthShading : MonoBehaviour
     {
         int n = route.Count;
         int runnerIdx = Mathf.Clamp(Mathf.RoundToInt(progress), 0, n - 1);
-        int maxLeg = routeLeg[runnerIdx] + Mathf.Max(1, visibleLegsAhead);
+        // 3.15 tutorial lessons (Tut313Buddy, 2026-12-06): only the next leg at first, more as the lessons go on.
+        int legsAhead = tutorialLegsAhead > 0 && pathGen.tutorialActive ? tutorialLegsAhead : visibleLegsAhead;
+        int maxLeg = routeLeg[runnerIdx] + Mathf.Max(1, legsAhead);
 
         // A zone door ahead: also show the runway out of it and the legs laid beyond it.
         int afterExit = portalWidensWindow ? pathGen.PortalLegsShownAfterExit : 0;
@@ -883,7 +963,7 @@ public class PathDepthShading : MonoBehaviour
         {
             int end = legSlowMoEnd[runnerLeg];
             if (end - runnerLeg >= 2)
-                maxLeg = Mathf.Max(maxLeg, Mathf.Min(end, runnerLeg + Mathf.Max(1, visibleLegsAhead) + slowMoExtraLegsAhead));
+                maxLeg = Mathf.Max(maxLeg, Mathf.Min(end, runnerLeg + Mathf.Max(1, legsAhead) + slowMoExtraLegsAhead));
         }
 
         int target = runnerIdx;
@@ -899,6 +979,12 @@ public class PathDepthShading : MonoBehaviour
         {
             pos = fi + frontierFrac;
             pos = target < pos ? target : Mathf.MoveTowards(pos, target, revealCubesPerSecond * Time.deltaTime);
+            // Never behind the runner (2026-12-06, user: on a fresh install, while the fps dipped in Sketchbook, a leg was
+            // not drawn fully / see-through): the drawing-in edge is time based, so long frames (first-use shader builds,
+            // loads) could let the runner catch it. The track under the runner and revealGuardCubes ahead of it (inside the
+            // usual window) is always drawn. At normal frame rates the edge is far ahead already: no change.
+            float guard = Mathf.Min(target, progress + revealGuardCubes);
+            if (pos < guard) pos = guard;
         }
         else
         {

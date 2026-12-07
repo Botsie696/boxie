@@ -44,6 +44,7 @@ public partial class DynamicPathGenerator
         public float firstPlankSeconds;  // seconds from landing to the first plank
         public float leadOutSeconds;     // seconds from the last plank to the corner
         public bool floorViolation;
+        public float speedFactor = 1f;   // < 1: laid short of its floor, so crossed this much slower (ValidateLeg)
         public float floorSeconds;       // the floor this leg was held to
         public float seconds;            // how long it takes to cross
     }
@@ -105,6 +106,8 @@ public partial class DynamicPathGenerator
         float v = LegSpeed(leg, false);
         int lo = CubesForSeconds(d.x, v);
         int hi = Mathf.Max(lo, CubesForSeconds(d.y, v));
+        int cap = LegCapCubes315(leg);          // 3.15 late levels: the longest ordinary legs, capped for camera K (int.MaxValue elsewhere)
+        if (hi > cap) { hi = cap; lo = Mathf.Min(lo, cap); }
         return new Vector2Int(lo, hi);
     }
 
@@ -269,6 +272,9 @@ public partial class DynamicPathGenerator
         LegFinalized?.Invoke(prev);
     }
 
+    // Slowest a short leg is crossed to make up its floor (0.7 = 30% slower). Past that it stays short and is reported.
+    const float MinFloorRepair = 0.7f;
+
     void ValidateLeg(Segment s)
     {
         if (TutorialLegOf(s) >= 0) return;   // TUTORIAL ADDITION: scripted lesson legs, run at the tutorial's own (slower) speed
@@ -276,22 +282,38 @@ public partial class DynamicPathGenerator
         var P = difficultyProfile;
         bool boost = s.boost && s.portalRole == 0;
         string why = null;
+        // have / need of every short check a slower crossing fixes (times shrink with speed); a gap that is short in
+        // cubes whatever the speed (two planks on one face) cannot be fixed that way
+        float ratio = 1f;
+        bool unfixable = false;
 
         if (s.plankCount > 0)
         {
             int r0 = Rolls(s.landingSide, s.planks[0].z);
             float need0 = r0 > 0 ? P.MinLegSeconds(r0, s.serial, false) : 0f;
-            if (s.firstPlankSeconds + 0.0005f < need0) why = $"first plank {s.firstPlankSeconds:0.000}s < {need0:0.000}s ({r0} rolls)";
-            for (int i = 1; i < s.planks.Count && why == null; i++)
+            if (s.firstPlankSeconds + 0.0005f < need0)
+            {
+                why = $"first plank {s.firstPlankSeconds:0.000}s < {need0:0.000}s ({r0} rolls)";
+                ratio = Mathf.Min(ratio, s.firstPlankSeconds / need0);
+            }
+            for (int i = 1; i < s.planks.Count; i++)
             {
                 int r = Rolls(s.planks[i - 1].z, s.planks[i].z);
                 int gapCubes = s.planks[i].x - s.planks[i - 1].y - 1;
                 float gap = gapCubes * cubeSize / Mathf.Max(0.01f, s.speed);
                 float need = r == 0 ? 2f * cubeSize / Mathf.Max(0.01f, s.speed) : P.PlankGapSeconds(r);
-                if (gap + 0.0005f < need) why = $"plank gap {i} {gap:0.000}s < {need:0.000}s ({r} rolls)";
+                if (gap + 0.0005f >= need) continue;
+                if (why == null) why = $"plank gap {i} {gap:0.000}s < {need:0.000}s ({r} rolls)";
+                if (r == 0) unfixable = true;
+                else ratio = Mathf.Min(ratio, gap / need);
             }
             int rOut = Rolls(s.planks[s.planks.Count - 1].z, s.turnSide);
-            if (why == null && s.leadOutSeconds + 0.0005f < P.PlankGapSeconds(rOut)) why = $"lead-out {s.leadOutSeconds:0.000}s < {P.PlankGapSeconds(rOut):0.000}s";
+            float needOut = P.PlankGapSeconds(rOut);
+            if (s.leadOutSeconds + 0.0005f < needOut)
+            {
+                if (why == null) why = $"lead-out {s.leadOutSeconds:0.000}s < {needOut:0.000}s";
+                ratio = Mathf.Min(ratio, s.leadOutSeconds / Mathf.Max(0.001f, needOut));
+            }
             s.floorSeconds = need0;
         }
         else if (s.slowMo && !s.slowMoExit && s.slowMoSpeed < 0.999f)
@@ -301,19 +323,57 @@ public partial class DynamicPathGenerator
             float need = P.Overhead(s.taps) + s.slowMoScale * P.THuman(s.taps, s.serial, false);
             float have = s.seconds / Mathf.Max(0.05f, s.slowMoSpeed);
             s.floorSeconds = need;
-            if (have + 0.0005f < need) why = $"slow-motion {have:0.000}s < floor {need:0.000}s ({s.taps} taps, time x{s.slowMoScale:0.00})";
+            if (have + 0.0005f < need)
+            {
+                why = $"slow-motion {have:0.000}s < floor {need:0.000}s ({s.taps} taps, time x{s.slowMoScale:0.00})";
+                ratio = have / Mathf.Max(0.001f, need);
+            }
         }
         else
         {
-            float need = P.MinLegSeconds(s.taps, s.serial, boost);
+            float need = BoostCapFloor315(s, P.MinLegSeconds(s.taps, s.serial, boost));   // 3.15 K levels: a capped boost leg's own floor
             s.floorSeconds = need;
-            if (s.seconds + 0.0005f < need) why = $"{s.seconds:0.000}s < floor {need:0.000}s ({s.taps} taps{(boost ? ", boost" : "")})";
+            if (s.seconds + 0.0005f < need)
+            {
+                why = $"{s.seconds:0.000}s < floor {need:0.000}s ({s.taps} taps{(boost ? ", boost" : "")})";
+                ratio = s.seconds / Mathf.Max(0.001f, need);
+            }
         }
 
         if (why == null) return;
         s.floorViolation = true;
         FloorViolations++;
-        if (P.validateFloors)
-            Debug.LogError($"[TimeBudget] floor violation on leg {s.serial} ({s.cubes.Count} cubes, {s.speed:0.0} u/s{(s.portalRole != 0 ? ", portal " + s.portalRole : "")}): {why}");
+
+        // 2026-12-05 repair (QA: leg 986, level 19 on Hard, 0.772 s for a 2-tap turn against 0.790 s): when no clear turn
+        // fits the time and the leg cannot be lengthened, TryChooseDirection's last resort lays the turn anyway. The
+        // player still gets the time a human needs: this leg is crossed just slower than its speed (1% spare), set
+        // when the runner reaches it (ApplyFloorRepair) - a few percent, not noticeable; the next leg eases back.
+        float want = ratio * 0.99f;
+        float factor = Mathf.Clamp(want, MinFloorRepair, 1f);
+        bool repaired = !unfixable && want >= MinFloorRepair;
+        if (factor < 0.999f)
+        {
+            s.speedFactor = factor;
+            if (player != null && !tutorialActive && Score == s.serial) player.ScaleLegSpeed(factor);   // already on it
+        }
+        if (!P.validateFloors) return;
+        string line = $"[TimeBudget] floor violation on leg {s.serial} ({s.cubes.Count} cubes, {s.speed:0.0} u/s{(s.portalRole != 0 ? ", portal " + s.portalRole : "")}): {why}";
+        // a repaired leg is fair: a warning for the editor (builds keep errors only); one still short stays an error
+        // (Analytics reports it as client_error)
+        if (repaired) Debug.LogWarning(line + $" - repaired: crossed at {factor * 100f:0.0}% speed");
+        else Debug.LogError(line + (factor < 0.999f ? $" - only partly repaired ({factor * 100f:0}% speed)" : ""));
+    }
+
+    /// <summary>The runner has just reached leg `serial`: a leg laid short of its floor is crossed slower (ValidateLeg).</summary>
+    void ApplyFloorRepair(int serial)
+    {
+        if (!TB || player == null) return;
+        for (int i = allSegments.Count - 1; i >= 0; i--)
+        {
+            Segment s = allSegments[i];
+            if (s == null || s.serial < 0) continue;
+            if (s.serial < serial) break;   // laid in order: nothing older can be this leg
+            if (s.serial == serial && s.speedFactor < 0.999f) { player.ScaleLegSpeed(s.speedFactor); return; }
+        }
     }
 }

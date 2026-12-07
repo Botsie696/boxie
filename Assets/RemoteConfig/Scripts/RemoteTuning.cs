@@ -185,7 +185,7 @@ public static class RemoteTuning
             if (kv.Key.StartsWith("ab_", StringComparison.Ordinal) && !string.IsNullOrEmpty(kv.Value)
                 && kv.Key != "ab_" + StartLevelAB.TestName)   // that test's group is the app's own (below)
                 ab.Add(kv.Key.Substring(3) + "=" + kv.Value);
-        // the start-level A/B is assigned in the app (StartLevelAB: new installs, sticky): start=A / start=B
+        // the start-level A/B/C is assigned in the app (StartLevelAB: new installs, sticky): start=A / start=B / start=C
         string startAb = StartLevelAB.Label;
         if (startAb.Length > 0) ab.Add(startAb);
         ab.Sort(StringComparer.Ordinal);

@@ -42,6 +42,10 @@ public partial class DynamicPathGenerator
     public bool forkBranches = true;
     [Tooltip("No forks anywhere in level 1 (before the first door; an endless run of level 1 too).")]
     public bool forkSkipLevelOne = true;
+    [Tooltip("No forks before this level (2026-12-05, user: none in level 2 either, forks from level 3 on). The REAL level, like the " +
+             "other \"from level N\" rules (start-level A/B group B: its first level is real level 2). 1 = no extra limit. " +
+             "Remote key fork_firstLevel.")]
+    [Range(1, 20)] public int forkFirstLevel = 3;
     [Tooltip("Chance (0-1) that a corner which qualifies becomes a fork.")]
     [Range(0f, 1f)] public float forkChance = 0.35f;
     [Tooltip("At most this many forks per level (0 = no cap). Counted from each door's exit, and every forkLevelLegs legs in an endless run (no doors).")]
@@ -215,6 +219,7 @@ public partial class DynamicPathGenerator
     {
         if (tutorialActive || portalHold || portalExitPending || OneSideActive || RotateActive312) return false;
         if (forkSkipLevelOne && ForkInLevelOne) return false;   // level 1 stays a plain single path
+        if (RealCycle < forkFirstLevel - 1) return false;        // nor any level before forkFirstLevel (level 2 too)
         if (ForkTooSoonAB(seg)) return false;                    // start-level A/B group B: not in or right after the lessons
         // The end of a level: the whole fork (branches + calm legs) and forkEndClearLegs more are laid before the door's
         // runway (taken once segmentSerial + 1 reaches nextPortalSerial), so a door never shows beside a waiting branch.
@@ -672,6 +677,64 @@ public partial class DynamicPathGenerator
         if (main1.cubes.Count == 0 || other1.cubes.Count == 0 || main1.cubes[0] == null || other1.cubes[0] == null) return false;
         corner = main1.startPosition - main1.direction * cubeSize;
         return true;
+    }
+
+    // ------------------------------------------------------------------ the camera's neutral rail (2026-12-06)
+    // The centre line (CameraRoute.cs) runs down the MAIN branch while a fork waits, so the camera's rail lead rounded the
+    // fork corner into the main branch before the runner chose: taking the other one meant swinging back across (user:
+    // "if taking a path where camera is not predicting ... the camera suddenly moves"). The camera now samples the line
+    // past the fork corner as a blend of both branches (CameraParentRotator.Fork315.cs): the other branch's point at the
+    // same global s is found here. Branch legs are laid in step with equal cube counts, so the main branch's s maps leg
+    // by leg (risers included) onto the other one.
+    int fcmFrame = -1;
+    bool fcmOk;
+    float fcmS0;                                            // s of the approach leg's last cube (the fork corner)
+    readonly List<float> fcmS = new List<float>();          // s of each other-branch vertex (start, end per leg)
+    readonly List<Vector3> fcmP = new List<Vector3>();      // the vertices: the approach's end, then A_j start / end
+
+    void BuildForkCentreMap()
+    {
+        if (fcmFrame == Time.frameCount) return;
+        fcmFrame = Time.frameCount;
+        fcmOk = false;
+        fcmS.Clear(); fcmP.Clear();
+        if (forkStage == ForkStage.None || forkApproach == null || forkMain.Count == 0 || forkOther.Count == 0) return;
+        BuildCentreLine();
+        if (!CentreLegRange(forkApproach.serial, out _, out float sA)) return;
+        fcmS0 = sA;
+        fcmS.Add(sA); fcmP.Add(forkApproach.endPosition);
+        for (int j = 0; j < forkMain.Count && j < forkOther.Count; j++)
+        {
+            Segment a = forkOther[j];
+            if (a.cubes.Count == 0 || !CentreLegRange(forkMain[j].serial, out float s0, out float s1)) break;
+            fcmS.Add(s0); fcmP.Add(a.startPosition);
+            if (s1 > s0 + 1e-3f) { fcmS.Add(s1); fcmP.Add(a.endPosition); }
+        }
+        fcmOk = fcmS.Count >= 2;
+    }
+
+    /// <summary>
+    /// Camera rail sample at global centre-line s: past a waiting fork's corner, the main branch's point blended toward the
+    /// other branch's point at the same s by wOther (0 = main as laid, 0.5 = between both ways, 1 = the other branch). Before
+    /// the corner, without a waiting fork, and in every other scene: CentrePointAt(s).
+    /// </summary>
+    public Vector3 ForkCentrePointAt315(float s, float wOther)
+    {
+        Vector3 main = CentrePointAt(s);
+        if (wOther <= 0.0001f || forkStage == ForkStage.None) return main;
+        BuildForkCentreMap();
+        if (!fcmOk || s <= fcmS0) return main;
+        int n = fcmS.Count;
+        Vector3 other;
+        if (s >= fcmS[n - 1]) other = fcmP[n - 1] + (main - CentrePointAt(fcmS[n - 1]));   // past the other branch's laid end: keep the offset
+        else
+        {
+            int k = 1;
+            while (k < n - 1 && fcmS[k] < s) k++;
+            float a = fcmS[k - 1], b = fcmS[k];
+            other = Vector3.Lerp(fcmP[k - 1], fcmP[k], b > a ? Mathf.Clamp01((s - a) / (b - a)) : 1f);
+        }
+        return Vector3.LerpUnclamped(main, other, wOther);
     }
 
     static string DirName(Vector3 d) =>

@@ -8,7 +8,8 @@ using UnityEngine.SceneManagement;
 //
 //   run_start / run_end             every run: level, score, seconds, coins, close calls, rescues, fps, why it ended
 //   level_start / level_end         Firebase's game events (level_end success 1 = door crossed, 0 = died on it)
-//   level_first_clear               first time a level is cleared: attempts and deaths it took (difficulty curve)
+//   level_first_clear               first time a level is cleared: attempts, deaths, minutes and difficulty it took
+//   level_progress                  first time 10/25/50/75/90 % through level 1 / 2 (how far new players get)
 //   level_up                        a new level unlocked on the journey map
 //   post_score                      a new personal best
 //   death_streak                    5 / 10 / 20 / 40 deaths in a row without clearing (frustration -> churn risk)
@@ -39,7 +40,8 @@ public class TelemetryGameHooks : MonoBehaviour
     int level, startLevel, runNumber, runCoins, runCloseCalls, frames, hitches;
     float runStartAt, levelStartAt, runSeconds, levelSeconds, runFrameTime;
     float lastDeathAt = -999f, lastRunEndAt = -999f;
-    int lastDeathLevel, lastDeathScore;
+    int lastDeathLevel, lastDeathScore, lastDeathPct = -1;
+    int runLevelPct = -1, pctLegs = -1;   // % through the current level (death screen's number), legs it was computed at
     int lastScore, lastLegs, lastLegIndex = -1, lastRescues, lastCorners;   // last frame's numbers: the scene may be gone at run_end
     bool lastFlying;
     bool lowFpsSent;
@@ -169,6 +171,7 @@ public class TelemetryGameHooks : MonoBehaviour
                 if (runSeconds < 1.5f || now < level) { level = startLevel = now; levelSeconds = 0f; }   // a checkpoint start settling in
                 else while (level < now) LevelCleared();
             }
+            if (lastLegs != pctLegs) WatchLevelPct();
             if (gameOver && !wasGameOver) EndRun("death");
             else if (runner.IsRebuilding) EndRun("restart");   // restarted from the pause menu mid-run
         }
@@ -194,6 +197,64 @@ public class TelemetryGameHooks : MonoBehaviour
         return p != null && !string.IsNullOrEmpty(p.displayName) ? p.displayName : "endless";
     }
 
+    /// <summary>How far through the current level the runner is, 0-99 (the death screen's %, legs past its door over the
+    /// legs to the next door). -1 when unknown or in the last world (no door ahead).</summary>
+    int LevelPct()
+    {
+        CheckpointSet s = CheckpointSet.Active;
+        if (s == null || level < 1 || level >= s.Count) return -1;
+        int legs = gen != null ? gen.Score : lastLegs;
+        int a = s.NominalLeg(level), b = s.NominalLeg(level + 1);
+        return Mathf.Clamp((legs - a) * 100 / Mathf.Max(1, b - a), 0, 99);   // 100 = the door: that is a clear, not a %
+    }
+
+    static string PctBucket(int p) => p < 0 ? "na" : p >= 100 ? "100" : (p / 10 * 10) + "-" + (p / 10 * 10 + 9);
+
+    static string Diff => DifficultySettings312.Mode.ToString();
+    /// <summary>The difficulty level (0-10; Auto moves it) the current level's attempt was played at, -1 outside a game scene.
+    /// Difficulty312.PlayedLevelAt: AppliedLevel would already be the restart's D after a death (laid on the death frame,
+    /// before this Update) or the next level's D at a door (laid a few legs before it).</summary>
+    double DiffLevel => DiffAt(level);
+    static double DiffAt(int lvl)
+    {
+        var d = Difficulty312.Instance;
+        if (d == null) return -1.0;
+        float played = d.PlayedLevelAt(lvl);
+        return Math.Round(played >= 0f ? played : d.AppliedLevel, 1);
+    }
+    /// <summary>D the level's attempt was eased by for repeated deaths there (3.15 stuck relief; 0 = none).</summary>
+    double StuckRelief => Difficulty312.Instance != null ? Math.Round(Difficulty312.Instance.PlayedReliefAt(level), 1) : 0.0;
+    /// <summary>Auto's report card for the level just left (DOMINANT / EASY / OK / STRUGGLE / REVIVED), "none" if not graded.</summary>
+    string GradeOf(int lvl) => Difficulty312.Instance != null && Difficulty312.Instance.LastGradeLevel == lvl ? Difficulty312.Instance.LastGrade : "none";
+
+    // level_progress: the first time (per install) the runner gets 10 / 25 / 50 / 75 / 90 % through level 1 or 2 -
+    // a funnel of how far new players get before they clear it, and how many attempts + what difficulty each step took.
+    void WatchLevelPct()
+    {
+        pctLegs = lastLegs;
+        int pct = LevelPct();
+        if (pct < 0) { runLevelPct = -1; return; }
+        runLevelPct = pct;
+        if (level <= Stats.highestLevelCleared) return;   // already cleared: only first-time progress counts
+        int best = TelemetryStats.Get(Stats.bestPctPerLevel, level);
+        if (pct <= best) return;
+        TelemetryStats.Add(Stats.bestPctPerLevel, level, pct - best);
+        if (Array.IndexOf(TelemetryConfig.ProgressFunnelLevels, level) < 0) return;
+        foreach (int p in TelemetryConfig.ProgressFunnelPercents)
+            if (p > best && p <= pct)
+                Telemetry.Event("level_progress",
+                    ("level", level),
+                    ("world", World(level)),
+                    ("pct", p),
+                    ("attempt", TelemetryStats.Get(Stats.attemptsPerLevel, level)),
+                    ("deaths_on_level", TelemetryStats.Get(Stats.deathsPerLevel, level)),
+                    ("level_minutes", Math.Round((TelemetryStats.Get(Stats.secondsPerLevel, level) + levelSeconds) / 60.0, 1)),
+                    ("minutes_played", Math.Round(Stats.MinutesPlayed, 1)),
+                    ("difficulty", Diff),
+                    ("difficulty_level", DiffLevel),
+                    ("skin", Skin));
+    }
+
     void StartRun()
     {
         runActive = true;
@@ -204,6 +265,7 @@ public class TelemetryGameHooks : MonoBehaviour
         runSeconds = levelSeconds = runFrameTime = 0f;
         runCoins = runCloseCalls = frames = hitches = 0;
         lastScore = lastLegs = lastRescues = lastCorners = 0; lastLegIndex = -1; lastFlying = false;
+        runLevelPct = pctLegs = -1;
         float sinceDeath = lastDeathAt > 0f ? Time.unscaledTime - lastDeathAt : -1f;
         TelemetryStats.Add(Stats.attemptsPerLevel, level);
 
@@ -233,7 +295,9 @@ public class TelemetryGameHooks : MonoBehaviour
     void LevelStart()
     {
         Telemetry.Event("level_start", ("level_name", "level_" + level), ("level", level), ("world", World(level)),
-            ("attempt", TelemetryStats.Get(Stats.attemptsPerLevel, level)), ("skin", Skin));
+            ("attempt", TelemetryStats.Get(Stats.attemptsPerLevel, level)), ("skin", Skin),
+            ("difficulty", Diff), ("difficulty_level", DiffLevel), ("stuck_relief", StuckRelief),
+            ("breather", Difficulty312.Instance != null && Difficulty312.Instance.BreatherLevel));
     }
 
     void LevelCleared()
@@ -241,7 +305,10 @@ public class TelemetryGameHooks : MonoBehaviour
         int cleared = level;
         int score = gen != null ? gen.DisplayScore : 0;
         Telemetry.Event("level_end", ("level_name", "level_" + cleared), ("level", cleared), ("world", World(cleared)), ("success", true),
-            ("seconds", Math.Round(levelSeconds, 1)), ("score", score), ("run_seconds", Math.Round(runSeconds, 1)));
+            ("seconds", Math.Round(levelSeconds, 1)), ("score", score), ("run_seconds", Math.Round(runSeconds, 1)),
+            ("attempt", TelemetryStats.Get(Stats.attemptsPerLevel, cleared)), ("difficulty", Diff), ("difficulty_level", DiffLevel),
+            ("stuck_relief", StuckRelief), ("auto_grade", GradeOf(cleared)));
+        TelemetryStats.Add(Stats.secondsPerLevel, cleared, Mathf.RoundToInt(levelSeconds));
         Stats.levelsCleared++;
         Stats.deathsInARow = 0;
         if (Session != null) Session.LevelsThisSession++;
@@ -255,8 +322,13 @@ public class TelemetryGameHooks : MonoBehaviour
                 ("deaths_on_level", TelemetryStats.Get(Stats.deathsPerLevel, cleared)),
                 ("seconds", Math.Round(levelSeconds, 1)),
                 ("minutes_played", Math.Round(Stats.MinutesPlayed, 1)),
+                ("minutes_bucket", TelemetrySession.MinutesBucket(Stats.MinutesPlayed)),   // spread for rc.mjs players
                 ("days_since_install", Stats.DaysSinceInstall),
-                ("skin", Skin));
+                ("skin", Skin),
+                ("level_minutes", Math.Round(TelemetryStats.Get(Stats.secondsPerLevel, cleared) / 60.0, 1)),   // all attempts summed
+                ("best_pct_before", TelemetryStats.Get(Stats.bestPctPerLevel, cleared)),   // furthest % reached before this clear
+                ("difficulty", Diff),
+                ("difficulty_level", DiffLevel));
             if (cleared == 1) TelemetrySession.Once("ftue_08_level_1_clear", ("attempts", TelemetryStats.Get(Stats.attemptsPerLevel, 1)));
             if (cleared + 1 >= 3) TelemetrySession.Once("ftue_11_level_3_reached");
             if (cleared + 1 >= 5) TelemetrySession.Once("ftue_12_level_5_reached");
@@ -265,6 +337,7 @@ public class TelemetryGameHooks : MonoBehaviour
         level++;
         levelStartAt = Time.unscaledTime;
         levelSeconds = 0f;
+        runLevelPct = pctLegs = -1;
         TelemetryStats.Add(Stats.attemptsPerLevel, level);
         LevelStart();
         Telemetry.SetCrashKey("level", level);
@@ -280,6 +353,9 @@ public class TelemetryGameHooks : MonoBehaviour
         int legs = gen != null ? gen.Score : lastLegs;
         float fps = runFrameTime > 0.01f ? frames / runFrameTime : 0f;
         bool newBest = died && score > Stats.bestScore;
+        if (gen != null) WatchLevelPct();
+        int pct = runLevelPct;
+        TelemetryStats.Add(Stats.secondsPerLevel, level, Mathf.RoundToInt(levelSeconds));
 
         if (died)
         {
@@ -290,8 +366,12 @@ public class TelemetryGameHooks : MonoBehaviour
             lastDeathAt = Time.unscaledTime;
             lastDeathLevel = level;
             lastDeathScore = score;
+            lastDeathPct = pct;
             Telemetry.Event("level_end", ("level_name", "level_" + level), ("level", level), ("world", World(level)), ("success", false),
-                ("seconds", Math.Round(levelSeconds, 1)), ("score", score), ("run_seconds", Math.Round(runSeconds, 1)));
+                ("seconds", Math.Round(levelSeconds, 1)), ("score", score), ("run_seconds", Math.Round(runSeconds, 1)),
+                ("level_pct", pct), ("pct_bucket", PctBucket(pct)), ("best_pct", TelemetryStats.Get(Stats.bestPctPerLevel, level)),
+                ("attempt", TelemetryStats.Get(Stats.attemptsPerLevel, level)), ("deaths_on_level", TelemetryStats.Get(Stats.deathsPerLevel, level)),
+                ("difficulty", Diff), ("difficulty_level", DiffLevel), ("stuck_relief", StuckRelief));
         }
         if (Session != null)
         {
@@ -321,7 +401,9 @@ public class TelemetryGameHooks : MonoBehaviour
             ("fps_avg", Math.Round(fps, 1)),
             ("hitches", hitches),
             ("skin", Skin),
-            ("difficulty", DifficultySettings312.Mode.ToString()));
+            ("difficulty", Diff),
+            ("difficulty_level", DiffLevel),
+            ("level_pct", pct));
 
         if (newBest)
         {
@@ -352,12 +434,13 @@ public class TelemetryGameHooks : MonoBehaviour
         FlushEarn();
         if (runActive)
             Telemetry.Event("quit_mid_run", ("level", level), ("world", World(level)), ("run_seconds", Math.Round(runSeconds, 1)),
-                ("score", gen != null ? gen.DisplayScore : lastScore));
+                ("score", gen != null ? gen.DisplayScore : lastScore), ("level_pct", LevelPct()), ("difficulty", Diff));
         else if (lastDeathAt > 0f && lastDeathAt >= lastRunEndAt - 0.01f && Time.unscaledTime - lastDeathAt <= TelemetryConfig.QuitAfterDeathSeconds)
             Telemetry.Event("quit_after_death",
                 ("level", lastDeathLevel),
                 ("world", World(lastDeathLevel)),
                 ("score", lastDeathScore),
+                ("level_pct", lastDeathPct),
                 ("seconds_after_death", Math.Round(Time.unscaledTime - lastDeathAt, 1)),
                 ("deaths_in_row", Stats.deathsInARow),
                 ("deaths_on_level", TelemetryStats.Get(Stats.deathsPerLevel, lastDeathLevel)),

@@ -115,9 +115,10 @@ public static class DifficultyPanel312
         var stats = Text(c, "Stats", body, 26f, new Color(1f, 1f, 1f, 0.7f));
         Top(stats.rectTransform, -1095f, new Vector2(W - 80f, 40f));
         var note = Text(c, "Note", body, 22f, new Color(1f, 1f, 1f, 0.45f));
-        Top(note.rectTransform, -1140f, new Vector2(W - 80f, 34f));
+        // with the readout hidden the note moves up into its place, under the rows
+        Top(note.rectTransform, RatingText312.Show ? -1140f : -1040f, new Vector2(W - 80f, 34f));
         RatingText312.Fill(level, stats);
-        note.text = inGame ? "A new pick applies on restart or at the next checkpoint" : "Auto targets runs of 0:45 - 1:30, strong runs 2 - 3 min";
+        note.text = inGame ? "A new pick applies on restart or at the next checkpoint" : "Auto learns from every level you play";
 
         Image done = MainMenuController.NewImage(c, "Done", MenuIcons.Pill, new Color(1f, 1f, 1f, 0.14f));
         done.type = Image.Type.Sliced;
@@ -190,6 +191,11 @@ public class FollowColor312 : MonoBehaviour
 /// <summary>The "YOUR LEVEL x / 10" lines (temporary: remove with the selector).</summary>
 public static class RatingText312
 {
+    /// <summary>2026-12-05 (user): "hide your level 2.5/10, both debug and production" - the skill readout and its stats
+    /// line ("HARD | 7.5 | avg run 0:10 | best 0:41") are hidden on the pause screen and in the DIFFICULTY panel.
+    /// True brings them back (tuning only).</summary>
+    public static readonly bool Show = false;
+
     public static string Time(float s)
     {
         if (s <= 0f) return "-";
@@ -199,6 +205,9 @@ public static class RatingText312
 
     public static void Fill(TextMeshProUGUI level, TextMeshProUGUI stats)
     {
+        if (level != null && level.gameObject.activeSelf != Show) level.gameObject.SetActive(Show);
+        if (stats != null && stats.gameObject.activeSelf != Show) stats.gameObject.SetActive(Show);
+        if (!Show) return;
         var d = Difficulty312.Instance;
         AutoSave312 s = d != null ? d.Auto.S : AutoSave312.Load();
         float skill = d != null ? d.Skill : s.lastSkill;
@@ -302,7 +311,8 @@ public class DifficultyMenuUI312 : MonoBehaviour
     {
         var s = AutoSave312.Load();
         string mode = DifficultySettings312.Name(DifficultySettings312.Mode);
-        return DifficultySettings312.Mode == DifficultyMode312.Auto && s.lastSkill >= 0f
+        // the number is hidden with the rest of the skill readout (RatingText312.Show): "AUTO" alone
+        return RatingText312.Show && DifficultySettings312.Mode == DifficultyMode312.Auto && s.lastSkill >= 0f
             ? "DIFFICULTY | AUTO " + s.lastSkill.ToString("0.0") : "DIFFICULTY | " + mode;
     }
 

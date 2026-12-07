@@ -20,6 +20,10 @@ Keys + built-in values + safe ranges: `RemoteConfig/catalog.json` (`rc.mjs keys 
 - Map plain words to keys with `keys <word>`: "level 1 easier" -> `diff_firstLevelSpeedRise315` down and/or
   `diff_firstLevelTHumanAdd315` up, `diff_firstLevelBudget315` down; "players stuck at walls" -> `auto_stuck*`;
   "Easy too hard" -> `mode_easyD` down; "fewer forks" -> `fork_chance` / `fork_maxPerLevel`; "fewer ads" -> `ads_interstitial*`.
+  Auto in 3.15 learns per level attempt (`auto_attempts315`): "Auto too hard / easy" -> `auto_targetEarly315` (levels 1-3),
+  `auto_targetMid315` (4-9), `auto_targetLate315` (10+) up = easier (share of tries cleared, ~0.05 a step); "Auto reacts
+  too slowly / jumpy" -> `auto_step315`. The run-seconds keys (`auto_targetLow/High`, `auto_centreSeconds`, `auto_quickDeath*`,
+  `auto_easeBias`, `auto_maxHarden/Ease`) do nothing while `auto_attempts315` is on.
 - Move one step, not to the edge of the range. Say the old -> new value and what players will feel.
 - A clear request ("set X to Y", "make level 1 easier") is the go-ahead: run with `--dry` first, show the diff, then
   publish with `--note "<the user's words>"`. A vague or large request (several areas, anything outside the
@@ -38,10 +42,13 @@ Keys + built-in values + safe ranges: `RemoteConfig/catalog.json` (`rc.mjs keys 
   cleared. Under ~200 new players per group, or z < 1.96 = "too early, no winner yet". GA4 is ~1 day behind.
 - `ab end <name> --keep B` (winner B becomes everyone's value) or `--keep A` (back to before). Ask which to keep
   unless the user said.
-- **Start-level A/B ("start") is built into the app** (Assets/StartLevelAB, since 2026-12-05): 3.15 new installs, A =
-  level 1 first, B = Crimson's world first (level 1's world skipped, difficulty by position). Never `ab start start`
-  (rc.mjs refuses). Share: `set start_bShare N` (built in 50). Results: `ab report start --since <live date>`; per
-  level/world: `levels --ab start`. "Which level retains better" = the level funnel + `levels`.
+- **Start-level A/B/C ("start") is built into the app** (Assets/StartLevelAB, since 2026-12-05; 3 groups since 12-07):
+  3.15 new installs, A = level 1 (Start) first, B = Crimson's world first, C = Overgrown Ruins first with Crimson moved to
+  right after Storybook Keep (B and C skip Start's world; difficulty by position). Never `ab start start` (rc.mjs refuses).
+  Shares: `set start_bShare N` (B, built in 33) and `set start_cShare N` (C, built in 33); A gets the rest (34). Results
+  (B and C each vs A): `ab report start --since <live date>`; per
+  level/world: `levels --ab start`. "Where are players / how long per level / top vs average players" = `players
+  [--since <live date>] [--ab start]` (median + top 10% / 1%; no per-player names - that needs the BigQuery export). "Which level retains better" = the level funnel + `levels`.
 
 ## Undo / history
 `history`, `rollback <version>` (restores that version as a new one). The before/after copy of every publish is in

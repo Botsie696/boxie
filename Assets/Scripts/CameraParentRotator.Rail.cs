@@ -56,9 +56,13 @@ public partial class CameraParentRotator
         RailFrameLimits(P);
         RailUpdate(dt, P);
         if (activeMode == CameraMode.D_Rail) TickRailD(dt, P);
-        else if (activeMode == CameraMode.M_Preview) TickRailM(dt, P, modeMProfile);   // mode M (CameraParentRotator.ModeM.cs)
+        else if (activeMode == CameraMode.M_Preview)
+        {
+            if (ModeKActive) TickRailK315(dt, P);   // 3.15 mode K: mode M + long-leg help (Scene315/Scripts/CameraParentRotator.ModeK315.cs)
+            else TickRailM(dt, P, modeMProfile);    // mode M (CameraParentRotator.ModeM.cs)
+        }
         else TickZoneDrift(dt, P);
-        RailNet(dt, P);
+        RailNet(dt, ModeKActive ? KRailProfile315(P) : P);   // 3.15 mode K: the same (widened) runner box as its tick
         RailMeasureFlow(dt, P);
     }
 
@@ -99,7 +103,7 @@ public partial class CameraParentRotator
         float lo = g.CentreSMin, hi = g.CentreSMax;
         Vector3 sum = Vector3.zero;
         for (int k = -16; k <= 16; k++)
-            sum += g.CentrePointAt(Mathf.Clamp(c + k * sig * 0.125f, lo, hi)) * RailW[k + 16];
+            sum += RailCentre315(Mathf.Clamp(c + k * sig * 0.125f, lo, hi)) * RailW[k + 16];   // (3.15: past a waiting fork, both branches - else CentrePointAt)
         return sum;
     }
 
@@ -112,7 +116,7 @@ public partial class CameraParentRotator
         float lo = g.CentreSMin, hi = g.CentreSMax;
         Vector3 sum = Vector3.zero;
         for (int k = -16; k <= 16; k++)
-            sum += g.CentrePointAt(Mathf.Clamp(rlS + k * sigma * 0.125f, lo, hi)) * RailW[k + 16];
+            sum += RailCentre315(Mathf.Clamp(rlS + k * sigma * 0.125f, lo, hi)) * RailW[k + 16];   // (3.15: as RailPointAt)
         return sum;
     }
 
