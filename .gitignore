@@ -65,6 +65,9 @@ Thumbs.db
 /Assets/ServiceKeys/Firebase/Android/google-services.json.meta
 /Assets/ServiceKeys/Firebase/iOS/GoogleService-Info.plist
 /Assets/ServiceKeys/Firebase/iOS/GoogleService-Info.plist.meta
+# Firebase editor regenerates this desktop copy of the keys from the files above on every import (2026-12-07)
+/Assets/StreamingAssets/google-services-desktop.json
+/Assets/StreamingAssets/google-services-desktop.json.meta
 
 # Unity build temp (IL2CPP / Bee tools)
 /.utmp/
