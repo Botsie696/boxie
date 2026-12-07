@@ -1,0 +1,21 @@
+{
+  "name": "Hammer",
+  "fbx": "hammer.fbx",
+  "tris": 4330,
+  "verts": 2258,
+  "bones": 6,
+  "hair_chains": 1,
+  "eyes": [],
+  "look": null,
+  "mouth_closed": null,
+  "textures": {
+    "albedo": "Textures/Hammer_BaseColor.png",
+    "mask": "Textures/Hammer_Mask.png",
+    "trail": "Trails/Trail_Hammer.png"
+  },
+  "design": "Stormhammer: the hammer itself is the hero - a bevelled steel-blue head with slate bands, a lightning rune glowing on\neach striking face, a riveted front boss, a leather-wrapped handle with gold collars and a wrist strap that swings in the\nwind. Flies head-first (turn locked), ratchets a quarter roll on every tap and spins right round on every 8th coin.",
+  "juice": {
+    "squish": 0.25
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

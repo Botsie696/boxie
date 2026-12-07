@@ -1,0 +1,58 @@
+{
+  "name": "Waddle",
+  "fbx": "waddle.fbx",
+  "tris": 6048,
+  "verts": 3178,
+  "bones": 10,
+  "hair_chains": 0,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.20999999344348907,
+        -0.5,
+        0.23499999940395355
+      ],
+      "sphere": [
+        -0.20999999344348907,
+        -0.305530846118927,
+        0.23499999940395355
+      ],
+      "rc": 0.22946915584415578,
+      "w": 0.075,
+      "h": 0.092
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.20999999344348907,
+        -0.5,
+        0.23499999940395355
+      ],
+      "sphere": [
+        0.20999999344348907,
+        -0.305530846118927,
+        0.23499999940395355
+      ],
+      "rc": 0.22946915584415578,
+      "w": 0.075,
+      "h": 0.092
+    }
+  ],
+  "look": {
+    "side": 0.25,
+    "up": 0.2,
+    "down": 0.2
+  },
+  "mouth_closed": null,
+  "textures": {
+    "albedo": "Textures/Waddle_BaseColor.png",
+    "mask": "Textures/Waddle_Mask.png",
+    "trail": "Trails/Trail_Waddle.png"
+  },
+  "design": "Waddle: a chunky little penguin block in the simple Paper.io look - slate-blue body, a snow-white bib wrapping round\nits front, a wide orange bill that honks open on coins, a sunny brow stripe, shiny button eyes with rosy cheeks, flippers\nthat paddle and a flat tail that wags behind.",
+  "juice": {
+    "squish": 0.6
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

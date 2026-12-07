@@ -1,0 +1,58 @@
+{
+  "name": "Leo",
+  "fbx": "leo.fbx",
+  "tris": 9108,
+  "verts": 4836,
+  "bones": 57,
+  "hair_chains": 15,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.18000000715255737,
+        -0.5,
+        0.05999999865889549
+      ],
+      "sphere": [
+        -0.18000000715255737,
+        -0.08987501263618469,
+        0.05999999865889549
+      ],
+      "rc": 0.465125,
+      "w": 0.14,
+      "h": 0.165
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.18000000715255737,
+        -0.5,
+        0.05999999865889549
+      ],
+      "sphere": [
+        0.18000000715255737,
+        -0.08987501263618469,
+        0.05999999865889549
+      ],
+      "rc": 0.465125,
+      "w": 0.14,
+      "h": 0.165
+    }
+  ],
+  "look": {
+    "side": 0.5,
+    "up": 0.4,
+    "down": 0.35
+  },
+  "mouth_closed": 0.3,
+  "textures": {
+    "albedo": "Textures/Leo_BaseColor.png",
+    "mask": "Textures/Leo_Mask.png",
+    "trail": "Trails/Trail_Leo.png"
+  },
+  "design": "Leo: a sunny lion block with a huge fluffy two-tone mane that bounces and blows in the wind, round ears peeking out, a\ncream muzzle with a heart nose and whiskers, warm amber eyes and a tufted tail that wags when coins roll in.",
+  "juice": {
+    "squish": 0.65
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

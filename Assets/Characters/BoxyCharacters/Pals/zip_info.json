@@ -1,0 +1,58 @@
+{
+  "name": "Zip",
+  "fbx": "zip.fbx",
+  "tris": 7806,
+  "verts": 4185,
+  "bones": 34,
+  "hair_chains": 9,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.17499999701976776,
+        -0.5,
+        0.029999999329447746
+      ],
+      "sphere": [
+        -0.17499999701976776,
+        -0.1427675485610962,
+        0.029999999329447746
+      ],
+      "rc": 0.4122324380165289,
+      "w": 0.13,
+      "h": 0.155
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.17499999701976776,
+        -0.5,
+        0.029999999329447746
+      ],
+      "sphere": [
+        0.17499999701976776,
+        -0.1427675485610962,
+        0.029999999329447746
+      ],
+      "rc": 0.4122324380165289,
+      "w": 0.13,
+      "h": 0.155
+    }
+  ],
+  "look": {
+    "side": 0.5,
+    "up": 0.35,
+    "down": 0.35
+  },
+  "mouth_closed": 0.3,
+  "textures": {
+    "albedo": "Textures/Zip_BaseColor.png",
+    "mask": "Textures/Zip_Mask.png",
+    "trail": "Trails/Trail_Zip.png"
+  },
+  "design": "Zip (Pal Squad): the speedster - a coral block with windswept platinum hair streaming back, chunky aviator goggles\npushed up on its forehead, a mint scarf whose tails whip behind, speed chevrons down its sides and mint sneakers.",
+  "juice": {
+    "squish": 0.6
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

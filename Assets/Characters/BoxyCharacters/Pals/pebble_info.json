@@ -1,0 +1,58 @@
+{
+  "name": "Pebble",
+  "fbx": "pebble.fbx",
+  "tris": 10564,
+  "verts": 5479,
+  "bones": 35,
+  "hair_chains": 8,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.16500000655651093,
+        -0.5095999836921692,
+        0.2199999988079071
+      ],
+      "sphere": [
+        -0.16500000655651093,
+        -0.12633448839187622,
+        0.2199999988079071
+      ],
+      "rc": 0.4382654958677686,
+      "w": 0.135,
+      "h": 0.16
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.16500000655651093,
+        -0.5095999836921692,
+        0.2199999988079071
+      ],
+      "sphere": [
+        0.16500000655651093,
+        -0.12633448839187622,
+        0.2199999988079071
+      ],
+      "rc": 0.4382654958677686,
+      "w": 0.135,
+      "h": 0.16
+    }
+  ],
+  "look": {
+    "side": 0.55,
+    "up": 0.4,
+    "down": 0.4
+  },
+  "mouth_closed": null,
+  "textures": {
+    "albedo": "Textures/Pebble_BaseColor.png",
+    "mask": "Textures/Pebble_Mask.png",
+    "trail": "Trails/Trail_Pebble.png"
+  },
+  "design": "Pebble: a rockhopper-penguin block - navy back, snow-white belly, a sunny yellow crest that sweeps back off its brows\nand streams in the wind, an orange beak that opens on a coin, a chunky red knitted scarf with tails flapping behind,\nflippers that flap, rosy cheeks and orange feet. (Penguins give pebbles to the ones they love.)",
+  "juice": {
+    "squish": 0.6
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

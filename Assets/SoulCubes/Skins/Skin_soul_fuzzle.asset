@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_soul_fuzzle
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: soul_fuzzle
+  displayName: Fuzzle
+  tagline: Too shy to say hi. Waves anyway.
+  rarity: 1
+  price: 3200
+  diamondPrice: 0
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 77237dcbeb1332044a47aef4114dda6d, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.78, g: 0.6, b: 0.98, a: 1}
+  characterPrefab: {fileID: 4656122261157380287, guid: aa24b019a9dd533438fac79599f9b9be, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 0.85, b: 1, a: 1}
+  trailMid: {r: 0.75, g: 0.55, b: 1, a: 1}
+  trailTail: {r: 0.75, g: 0.55, b: 1, a: 0}
+  trailMaterial: {fileID: 0}
+  attachedParticles: {fileID: 0}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 0}

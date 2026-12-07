@@ -1,0 +1,58 @@
+{
+  "name": "Ribbit",
+  "fbx": "ribbit.fbx",
+  "tris": 6376,
+  "verts": 3400,
+  "bones": 9,
+  "hair_chains": 0,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.25,
+        -0.35888200998306274,
+        0.5222162008285522
+      ],
+      "sphere": [
+        -0.25,
+        -0.10697498917579651,
+        0.30053800344467163
+      ],
+      "rc": 0.3805568181818182,
+      "w": 0.13,
+      "h": 0.135
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.25,
+        -0.35888200998306274,
+        0.5222162008285522
+      ],
+      "sphere": [
+        0.25,
+        -0.10697498917579651,
+        0.30053800344467163
+      ],
+      "rc": 0.3805568181818182,
+      "w": 0.13,
+      "h": 0.135
+    }
+  ],
+  "look": {
+    "side": 0.5,
+    "up": 0.35,
+    "down": 0.35
+  },
+  "mouth_closed": 0.4,
+  "textures": {
+    "albedo": "Textures/Ribbit_BaseColor.png",
+    "mask": "Textures/Ribbit_Mask.png",
+    "trail": "Trails/Trail_Ribbit.png"
+  },
+  "design": "Ribbit: a lime frog block with its eyes up on top in bulging sockets (you see them from anywhere), a wide grin,\na sticky tongue that flicks out to grab coins, webbed feet and a tiny gold crown cocked on its head.",
+  "juice": {
+    "squish": 0.75
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

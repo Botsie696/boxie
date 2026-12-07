@@ -57,7 +57,7 @@ public class TelemetrySession : MonoBehaviour
         Application.logMessageReceived += OnLog;
         SceneManager.sceneLoaded += OnSceneLoaded;
 
-        bool debugBuild = Application.isEditor || Debug.isDebugBuild;
+        bool debugBuild = DevBuild.On;   // editor, Development builds and phones installed from Xcode = "debug"
         Telemetry.SetUserProperty("build", debugBuild ? "debug" : "release");   // filter testers out of soft-launch numbers
         Telemetry.SetUserProperty("install_date", Stats.installLocalDate);
         Telemetry.SetUserProperty("install_week", InstallWeek());

@@ -1,0 +1,11 @@
+import { createRequire } from 'module';
+const require = createRequire(process.argv[2] + '/package.json');
+const { removeBackground } = require('@imgly/background-removal-node');
+const fs = require('fs'); const path = require('path');
+const src = process.argv[3], out = process.argv[4];
+for (const n of ['m2', 'm4', 'supra', 'gtr', 'muscle']) {
+  const blob = new Blob([fs.readFileSync(path.join(src, n + '.jpg'))], { type: 'image/jpeg' });
+  const res = await removeBackground(blob, { model: 'medium', output: { format: 'image/png' } });
+  fs.writeFileSync(path.join(out, n + '_cut.png'), Buffer.from(await res.arrayBuffer()));
+  console.log('cut', n);
+}

@@ -298,6 +298,7 @@ public partial class CameraParentRotator : MonoBehaviour
         rlBlending = false;
         spInit = false;
         rSlide = rSlideVel = Vector3.zero;
+        ReviveReseedRail();   // D / E / M / K: the rail's s, the yaw and every glide start again at the runner (CameraParentRotator.Rail.cs)
     }
 
     void LateUpdate()

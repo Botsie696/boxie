@@ -23,6 +23,7 @@
 #include "Assets/NewFriendCheckpoint/Shaders/NfLeg.hlsl"  // 16 = "New Friend" (grassy turf on warm brick)
 #include "Assets/OceanDriveCheckpoint/Shaders/OdLeg.hlsl"  // 17 = "Ocean Drive" (art deco promenade, neon signs, seawall murals)
 #include "Assets/ChicagoCheckpoint/Shaders/ChLeg.hlsl"  // 18 = "Chicago" (the elevated L railway: riveted girders, station signs, ink edges)
+#include "Assets/SmokeShowCheckpoint/Shaders/SmLeg.hlsl"  // 20 = "Smoke Show" (drift track: skid marks, M kerbs, drift walls, tyre barriers)
 #include "Assets/VegasCheckpoint/Shaders/VgLeg.hlsl"  // 19 = "Las Vegas Grand Prix" (F1 street circuit: kerbs, LED boards, catch fences)
 
 half NlTrail(float serial, float3 wp)
@@ -444,6 +445,7 @@ half3 NlLegColor(float level, float3 posOS, float3 nOS, float3 nWS, float3 wp, h
     if (L == 17) return OdLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Ocean Drive
     if (L == 18) return ChLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Chicago
     if (L == 19) return VgLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Las Vegas
+    if (L == 20) return SmLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Smoke Show
     half tintMax = max(max(tint.r, tint.g), max(tint.b, 1e-3h));
     float aa = max(length(fwidth(wp)) * 0.75, 1e-4);
     float t = _NlBackdrop.y;

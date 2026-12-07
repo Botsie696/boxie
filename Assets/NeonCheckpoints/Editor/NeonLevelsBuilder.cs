@@ -142,6 +142,12 @@ public static class NeonLevelsBuilder
                   chTop = "2A3882", chBot = "141A3A", chGlow = "FFD43C", sun = "FFD8C8", sunI = 0.95f, amSky = "8C94D8", amEq = "D898C4", amGround = "3A3058", bg = "2A3882", door = "FFD43C", plank = "3E404C",
                   bloomT = 0.9f, bloomI = 0.5f, sat = 10f, contrast = 12f,
                   shot = new MenuCameraPreset { motion = MenuShotMotion.HighOrbit, positionOffset = new Vector3(0f, 13f, -15f), angles = new Vector2(35f, 60f), fov = 42f, motionSpeed = 0.03f, motionAmplitude = 35f } },
+        // 19 = Smoke Show (3.15 only, SmokeShowBuilder, level 20 after Ocean Drive): a drift show in the M colours - the user's car
+        // posters alive in the backdrop (burnouts, M-colour tyre smoke, BMWs cruising), legs = a drift track (asphalt, skid marks, M kerbs)
+        new Def { id = "SmokeShow", display = "Smoke Show", top = "4A4E5C", left = "E8EEF6", right = "1C3A78", bottom = "0E1A3C", skyTop = "0E1A3C", skyMid = "1C4FA0", skyBot = "81C4FF",
+                  chTop = "1C4FA0", chBot = "0E1A3C", chGlow = "81C4FF", sun = "F6F8FC", sunI = 1.0f, amSky = "A8C8F0", amEq = "D8E4F4", amGround = "2A3458", bg = "1C4FA0", door = "81C4FF", plank = "4A4E5C",
+                  bloomT = 0.9f, bloomI = 0.45f, sat = 12f, contrast = 12f,
+                  shot = new MenuCameraPreset { motion = MenuShotMotion.HighOrbit, positionOffset = new Vector3(0f, 13f, -15f), angles = new Vector2(35f, 60f), fov = 42f, motionSpeed = 0.03f, motionAmplitude = 35f } },
     };
 
     [MenuItem("Tools/Neon Levels/Build Assets")]
@@ -195,7 +201,7 @@ public static class NeonLevelsBuilder
 
     /// <summary>Which designs keep their assets (look, materials, post, profile). Index = the design (Defs / the shader's level
     /// id - 1). Snow Neon (1) and Arcade 84 (3) were cut and deleted. Which of these are levels, and in what order, is Lineup.</summary>
-    public static readonly int[] Kept = { 0, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 };   // 17 Chicago, 18 Las Vegas: 3.15 levels (ChicagoBuilder, VegasBuilder), benched here
+    public static readonly int[] Kept = { 0, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 };   // 17 Chicago, 18 Las Vegas, 19 Smoke Show: 3.15 levels (ChicagoBuilder, VegasBuilder, SmokeShowBuilder), benched here
     static readonly int[] Cut = { 1, 3 };
 
     /// <summary>The 3.12 levels after the Spice Route, in order: level 11 = Lineup[0], 12 = Lineup[1], ... The last one is the
@@ -232,6 +238,7 @@ public static class NeonLevelsBuilder
             case 16: return new Color(0.15f, 1.9f, 2.3f, 0.95f);   // Ocean Drive: cream promenade + pink neon rims -> electric cyan
             case 17: return new Color(0.3f, 1.35f, 2.7f, 0.95f);   // Chicago: pale deck, dark girders -> Chicago-flag sky blue (apart from the red obstacles)
             case 18: return new Color(2.6f, 1.9f, 0.3f, 0.95f);    // Las Vegas: dark asphalt deck, blue / white kerbs -> gold
+            case 19: return new Color(2.6f, 2.0f, 0.25f, 0.95f);   // Smoke Show: asphalt deck, M blue / white kerbs, navy-blue world -> gold
             default: return new Color(0.3f, 1.8f, 2.4f, 0.95f);    // anything newer: bright cyan until it gets its own
         }
     }

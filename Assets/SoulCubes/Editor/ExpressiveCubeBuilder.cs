@@ -19,7 +19,7 @@ using UnityEngine.SceneManagement;
 /// appended to the shop's Resources/SkinCatalog (existing skins - the main character included - are left alone).
 /// Re-runnable: it overwrites its own assets.
 /// </summary>
-public static class ExpressiveCubeBuilder
+public static partial class ExpressiveCubeBuilder
 {
     const string Root = "Assets/SoulCubes";
     const string MeshDir = Root + "/Meshes", MatDir = Root + "/Materials", PrefabDir = "Assets/Characters/Prefabs", SkinDir = Root + "/Skins";
@@ -70,9 +70,9 @@ public static class ExpressiveCubeBuilder
     }
 
     /// <summary>Contact sheet: one character per column; top row front three-quarter, bottom row from the other side.</summary>
-    public static void RenderSheet(string pngPath, int size = 360)
+    public static void RenderSheet(string pngPath, int size = 360, string only = null)
     {
-        string[] names = { "Zuri", "Fuzzo", "Bolt", "Gloop", "Parcel" };
+        string[] names = string.IsNullOrEmpty(only) ? new[] { "Zuri", "Fuzzo", "Bolt", "Gloop", "Parcel" } : only.Split(',');
         float[] yaws = { 160f, 215f };
         var sheet = new Texture2D(size * names.Length, size * yaws.Length, TextureFormat.RGBA32, false);
         Scene scene = EditorSceneManager.NewPreviewScene();
@@ -228,6 +228,7 @@ public static class ExpressiveCubeBuilder
         c.twitchers = twitch.ToArray();
         Personality(c, eyeOpen: 1.1f, browTilt: -3f, smile: 0.95f, mouthWidth: 0.36f, blink: new Vector2(2.2f, 5f), blinkSec: 0.12f,
                     slowBlink: 0.05f, yawn: 0f, breathe: 0.024f, squash: 0.16f, cheek: 0.85f, pupilOffset: 0.065f);
+        Grow(rig, FriendScale);   // totem-sized (2026-12-07)
         return Save(c, n, "soul_fuzzo", "Fuzzo", "Bites nothing. Hugs everything.", SkinRarity.Common, 1400,
                     new Color(1f, 0.55f, 0.3f), new Color(1f, 0.7f, 0.4f), new Color(0.95f, 0.45f, 0.25f), body);
     }
@@ -306,6 +307,7 @@ public static class ExpressiveCubeBuilder
         c.wobblers = drops.ToArray();
         Personality(c, eyeOpen: 1.1f, browTilt: -16f, smile: -0.5f, mouthWidth: 0.2f, blink: new Vector2(1.6f, 3.6f), blinkSec: 0.1f,
                     slowBlink: 0f, yawn: 0f, breathe: 0.03f, squash: 0.2f, cheek: 0.2f, pupilOffset: 0.075f);
+        Grow(rig, FriendScale);   // totem-sized (2026-12-07)
         return Save(c, n, "soul_gloop", "Gloop", "Nervous. Runs anyway.", SkinRarity.Common, 1000,
                     new Color(0.62f, 0.85f, 0.32f), new Color(0.7f, 0.9f, 0.4f), new Color(0.5f, 0.32f, 0.72f), body);
     }

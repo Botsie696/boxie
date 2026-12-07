@@ -61,6 +61,7 @@ public class ArrivalTheme
             case "jellyfish grotto": return Dark("#FFFFFF", "#B4FCFF", "#10035F", "#FF9AD8", "#7DF0F9", "#10035F", 0.45f);
             case "las vegas":        return Dark("#FFFFFF", "#FFD43C", "#141A4E", "#FFD43C", "#FF3C6E", "#141A4E", 0.45f);
             case "ocean drive":      return Dark("#FFFFFF", "#FFC0E4", "#2C1A5A", "#11D3FF", "#FF3CAC", "#2C1A5A", 0.42f);
+            case "smoke show":       return Dark("#FFFFFF", "#81C4FF", "#0E1A3C", "#FF4A56", "#81C4FF", "#0E1A3C", 0.45f);
         }
         return FromLook(prof);
     }

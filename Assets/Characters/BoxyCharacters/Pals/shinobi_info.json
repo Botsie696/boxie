@@ -1,0 +1,58 @@
+{
+  "name": "Shinobi",
+  "fbx": "shinobi.fbx",
+  "tris": 9292,
+  "verts": 4829,
+  "bones": 14,
+  "hair_chains": 2,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.17000000178813934,
+        -0.5220000147819519,
+        0.07999999821186066
+      ],
+      "sphere": [
+        -0.17000000178813934,
+        -0.34327995777130127,
+        0.07999999821186066
+      ],
+      "rc": 0.23372004132231405,
+      "w": 0.115,
+      "h": 0.095
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.17000000178813934,
+        -0.5220000147819519,
+        0.07999999821186066
+      ],
+      "sphere": [
+        0.17000000178813934,
+        -0.34327995777130127,
+        0.07999999821186066
+      ],
+      "rc": 0.23372004132231405,
+      "w": 0.115,
+      "h": 0.095
+    }
+  ],
+  "look": {
+    "side": 0.5,
+    "up": 0.3,
+    "down": 0.3
+  },
+  "mouth_closed": null,
+  "textures": {
+    "albedo": "Textures/Shinobi_BaseColor.png",
+    "mask": "Textures/Shinobi_Mask.png",
+    "trail": "Trails/Trail_Shinobi.png"
+  },
+  "design": "Shinobi: a charcoal ninja block with a peach eye-slot, sharp determined eyes, a crimson headband whose long tails stream\nbehind, a katana slung across its back, a throwing star holstered on its hip and soft little split-toe feet.",
+  "juice": {
+    "squish": 0.45
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

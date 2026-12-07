@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_pal_jack
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: pal_jack
+  displayName: Jack
+  tagline: Lit from inside. Grinning at the dark.
+  rarity: 1
+  price: 3500
+  diamondPrice: 0
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 5fdb4cb5605e8e64786f445970791e10, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 1, g: 0.5411765, b: 0.12156863, a: 1}
+  characterPrefab: {fileID: 1841923078132031138, guid: 718e5c37f7635b1418709f94bb9dc166, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 0.9411765, b: 0.41568628, a: 1}
+  trailMid: {r: 1, g: 0.6901961, b: 0, a: 1}
+  trailTail: {r: 0.55, g: 0.2, b: 0.75, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 4074f839e1e9a2b4099b977b0054902f, type: 2}
+  attachedParticles: {fileID: 8411470748054942605, guid: d60de25ff6dcccf43912583ea2e86002, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3598900390000395159, guid: 8cb8c070291119d4e8db921e0f19fad4, type: 3}

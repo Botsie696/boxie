@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_pal_punchy
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: pal_punchy
+  displayName: Punchy
+  tagline: Float like a bunny, sting like a bunny.
+  rarity: 2
+  price: 48000
+  diamondPrice: 0
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: f67b9bd1359b5c64c8b6f59d152690d5, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 1, g: 0.24705882, b: 0.5882353, a: 1}
+  characterPrefab: {fileID: 8233543988475113289, guid: 2d1ca40bcfe2fc8419d7a45ea07a5395, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 1, b: 1, a: 1}
+  trailMid: {r: 0.36078432, g: 0.9098039, b: 1, a: 1}
+  trailTail: {r: 1, g: 0.25, b: 0.59, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 11464b37fb7b0174d96c796d66432251, type: 2}
+  attachedParticles: {fileID: 1831195274968560965, guid: c653669dbfe4c494bbc0ac397ccb59a8, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3700590478552783114, guid: 63d8a78c49282924499570e09059a8c1, type: 3}

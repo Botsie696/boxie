@@ -601,6 +601,7 @@ public partial class DynamicPathGenerator : MonoBehaviour
         allSegments.Clear();
         ForgetCentreLine();   // new path = new camera epoch, even when its first leg's serial matches the old one
         occupiedCells.Clear();
+        retireQueue.Clear();   // (3.15 door: the old level's legs went with the rest of the path)
         segmentSerial = 0;
         currentPlayerSegmentIdx = 0;
         turnBiasBlock = -1;
@@ -671,6 +672,7 @@ public partial class DynamicPathGenerator : MonoBehaviour
         // level transition. The runner is on the long exit runway then, so the same legs (same order, same rolls) are
         // laid a couple per frame until it is topped up; at least two legs are always down ahead first.
         EnsureZonesAhead(portalCatchUp && MobilePerf312.Active ? PortalCatchUpLegsPerFrame : int.MaxValue);
+        RetireTick();   // 3.15: the level behind the last door, a few cubes a frame (DynamicPathGeneratorPortal.cs)
     }
 
     const int PortalCatchUpLegsPerFrame = 2;

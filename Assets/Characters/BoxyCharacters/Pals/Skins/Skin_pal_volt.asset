@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_pal_volt
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: pal_volt
+  displayName: Volt
+  tagline: Pal Squad. Powered up, all the way up.
+  rarity: 3
+  price: 140000
+  diamondPrice: 0
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: c82e92b41bafa8a49a7f622464ae2630, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.078431375, g: 0.76862746, b: 0.7058824, a: 1}
+  characterPrefab: {fileID: 8231910910477788972, guid: 7460852d3b8df9f46ae12db486e25946, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 0.9098039, b: 0.6901961, a: 1}
+  trailMid: {r: 1, g: 0.64705884, b: 0.18039216, a: 1}
+  trailTail: {r: 0.06, g: 0.7, b: 0.66, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 9cce9027476cf694aa59e1a9ed0c4107, type: 2}
+  attachedParticles: {fileID: 8909063598579414499, guid: c7ec7d1dfeb409341ba3ce558f1ec256, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3700590478552783114, guid: 63d8a78c49282924499570e09059a8c1, type: 3}

@@ -1,0 +1,58 @@
+{
+  "name": "Rumble",
+  "fbx": "rumble.fbx",
+  "tris": 16568,
+  "verts": 8681,
+  "bones": 17,
+  "hair_chains": 0,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.1899999976158142,
+        -0.5,
+        0.14000000059604645
+      ],
+      "sphere": [
+        -0.1899999976158142,
+        -0.06218904256820679,
+        0.14000000059604645
+      ],
+      "rc": 0.4928109504132232,
+      "w": 0.145,
+      "h": 0.17
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.1899999976158142,
+        -0.5,
+        0.14000000059604645
+      ],
+      "sphere": [
+        0.1899999976158142,
+        -0.06218904256820679,
+        0.14000000059604645
+      ],
+      "rc": 0.4928109504132232,
+      "w": 0.145,
+      "h": 0.17
+    }
+  ],
+  "look": {
+    "side": 0.5,
+    "up": 0.4,
+    "down": 0.35
+  },
+  "mouth_closed": 0.45,
+  "textures": {
+    "albedo": "Textures/Rumble_BaseColor.png",
+    "mask": "Textures/Rumble_Mask.png",
+    "trail": "Trails/Trail_Rumble.png"
+  },
+  "design": "Rumble: a purple monster-truck block on four giant lugged tyres - a roof light bar that flashes to the beat, chrome\nexhaust stacks puffing smoke rings, a whip antenna with an orange flag that boings, a chrome bull bar, big white star\ndecals on its doors and the goofiest grin in the garage. The bounciest ride.",
+  "juice": {
+    "squish": 0.8
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

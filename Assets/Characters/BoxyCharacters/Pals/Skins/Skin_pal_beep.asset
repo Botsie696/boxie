@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_pal_beep
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: pal_beep
+  displayName: Beep
+  tagline: Bass boosted. Beeps on the beat.
+  rarity: 2
+  price: 65000
+  diamondPrice: 0
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 247bd78c123ec594ca03940a85a532fe, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.11764706, g: 0.48235294, b: 1, a: 1}
+  characterPrefab: {fileID: 4193074012881436733, guid: c975ada6a6a64a5408f5781073f79409, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 0.7490196, g: 0.9843137, b: 1, a: 1}
+  trailMid: {r: 0.11764706, g: 0.78431374, b: 1, a: 1}
+  trailTail: {r: 0.12, g: 0.3, b: 1, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 4897e21e2dfabd142a0d16a60e74712d, type: 2}
+  attachedParticles: {fileID: 321048365432640033, guid: 7c8989b201b82a54888be9f95890f20d, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3700590478552783114, guid: 63d8a78c49282924499570e09059a8c1, type: 3}

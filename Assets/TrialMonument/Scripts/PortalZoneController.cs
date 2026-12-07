@@ -429,7 +429,8 @@ public class PortalZoneController : MonoBehaviour
 
         pathGen.PortalCrossed();   // releases the hold so ordinary generation carries on past the runway out
         PlaceRunner(rb, cube0, pendingExitSide, sideUp);
-        Haptics.LightImpact();
+        if (Scene315.Active) pathGen.RetireTrackBeforeDoor();   // 3.15: the level behind the door is gone (its runway in stays for the door, not solid)
+        Haptics.Success();   // a level door cleared: the soft success double tap (once a level, never per tap or coin)
         GameAudio.Play(Sfx.Portal);
 
         // Just a colour change - the same call the game already uses to retint the environment,

@@ -1,0 +1,22 @@
+{
+  "name": "Jack",
+  "fbx": "jack.fbx",
+  "tris": 4414,
+  "verts": 2295,
+  "bones": 11,
+  "hair_chains": 2,
+  "eyes": [],
+  "look": null,
+  "mouth_closed": 0.85,
+  "textures": {
+    "albedo": "Textures/Jack_BaseColor.png",
+    "mask": "Textures/Jack_Mask.png",
+    "trail": "Trails/Trail_Jack.png"
+  },
+  "design": "Jack: a jack-o'-lantern block made of four bulging pumpkin lobes, carved triangle eyes and a toothy grin that glow and\nflicker like a candle inside, and a curly green stem with a leaf and a vine that bounce in the wind.",
+  "juice": {
+    "squish": 0.5,
+    "flicker": 1.0
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

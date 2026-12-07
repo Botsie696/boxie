@@ -1,0 +1,58 @@
+{
+  "name": "Bloop",
+  "fbx": "bloop.fbx",
+  "tris": 3812,
+  "verts": 2090,
+  "bones": 10,
+  "hair_chains": 1,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.17800000309944153,
+        -0.515999972820282,
+        -0.019999999552965164
+      ],
+      "sphere": [
+        -0.17800000309944153,
+        0.13875311613082886,
+        -0.019999999552965164
+      ],
+      "rc": 0.7097530991735536,
+      "w": 0.158,
+      "h": 0.205
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.17800000309944153,
+        -0.515999972820282,
+        -0.019999999552965164
+      ],
+      "sphere": [
+        0.17800000309944153,
+        0.13875311613082886,
+        -0.019999999552965164
+      ],
+      "rc": 0.7097530991735536,
+      "w": 0.158,
+      "h": 0.205
+    }
+  ],
+  "look": {
+    "side": 0.55,
+    "up": 0.45,
+    "down": 0.4
+  },
+  "mouth_closed": 0.28,
+  "textures": {
+    "albedo": "Textures/Bloop_BaseColor.png",
+    "mask": "Textures/Bloop_Mask.png",
+    "trail": "Trails/Trail_Bloop.png"
+  },
+  "design": "Bloop: the game's own buddy (default-character candidate). A plump aqua jelly cube with a sprout on top that bobs in\nthe wind, huge friendly eyes low on a tall forehead, rosy cheeks and a little open smile. Maximum baby schema: round,\nsoft, big eyes, tiny mouth. The squishiest of the set after Wobble.",
+  "juice": {
+    "squish": 0.95
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

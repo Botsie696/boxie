@@ -20,6 +20,7 @@ public class SaveData
     public long lifetimeDiamonds;
     public ChallengeSave challenges = new ChallengeSave();
     public DailySave315 daily = new DailySave315();   // 3.15 daily rewards + daily challenges + reminders (Daily315)
+    public int starterGift;   // StarterGift315: 0 = not given yet, 1 = Fuzzo granted (card still to show), 2 = card shown
 }
 
 [System.Serializable]

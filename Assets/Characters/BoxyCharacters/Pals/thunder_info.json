@@ -1,0 +1,58 @@
+{
+  "name": "Thunder",
+  "fbx": "thunder.fbx",
+  "tris": 13810,
+  "verts": 7139,
+  "bones": 20,
+  "hair_chains": 3,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.17499999701976776,
+        -0.5,
+        0.03999999910593033
+      ],
+      "sphere": [
+        -0.17499999701976776,
+        -0.08987501263618469,
+        0.03999999910593033
+      ],
+      "rc": 0.465125,
+      "w": 0.145,
+      "h": 0.165
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.17499999701976776,
+        -0.5,
+        0.03999999910593033
+      ],
+      "sphere": [
+        0.17499999701976776,
+        -0.08987501263618469,
+        0.03999999910593033
+      ],
+      "rc": 0.465125,
+      "w": 0.145,
+      "h": 0.165
+    }
+  ],
+  "look": {
+    "side": 0.5,
+    "up": 0.35,
+    "down": 0.35
+  },
+  "mouth_closed": null,
+  "textures": {
+    "albedo": "Textures/Thunder_BaseColor.png",
+    "mask": "Textures/Thunder_Mask.png",
+    "trail": "Trails/Trail_Thunder.png"
+  },
+  "design": "Thunder: a storm-blue block in a winged steel helmet, bushy golden beard and handlebar moustache, a red cape streaming\nbehind, fierce-cute brows over electric cyan eyes, and a floating fist gripping a glowing rune hammer that swings at its\nside and twirls on every coin.",
+  "juice": {
+    "squish": 0.3
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

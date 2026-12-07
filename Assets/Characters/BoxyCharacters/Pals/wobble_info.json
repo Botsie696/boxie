@@ -1,0 +1,58 @@
+{
+  "name": "Wobble",
+  "fbx": "wobble.fbx",
+  "tris": 5426,
+  "verts": 2980,
+  "bones": 9,
+  "hair_chains": 0,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.18000000715255737,
+        -0.520799994468689,
+        0.0
+      ],
+      "sphere": [
+        -0.18000000715255737,
+        0.1004820466041565,
+        0.0
+      ],
+      "rc": 0.6762820247933885,
+      "w": 0.158,
+      "h": 0.2
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.18000000715255737,
+        -0.520799994468689,
+        0.0
+      ],
+      "sphere": [
+        0.18000000715255737,
+        0.1004820466041565,
+        0.0
+      ],
+      "rc": 0.6762820247933885,
+      "w": 0.158,
+      "h": 0.2
+    }
+  ],
+  "look": {
+    "side": 0.55,
+    "up": 0.45,
+    "down": 0.4
+  },
+  "mouth_closed": 0.28,
+  "textures": {
+    "albedo": "Textures/Wobble_BaseColor.png",
+    "mask": "Textures/Wobble_Mask.png",
+    "trail": "Trails/Trail_Wobble.png"
+  },
+  "design": "Wobble: a glossy strawberry jelly block with bubbles inside, a whipped-cream dollop and a cherry on top that\nwobble on their own springs. The squishiest character in the game.",
+  "juice": {
+    "squish": 1.0
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

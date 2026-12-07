@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 // A "NO ADS" pill on a menu's bottom bar, opening the Remove Ads sheet; added at runtime. The journey menu now builds
 // its own NO ADS slot in its navigation bar (an object named "RemoveAds" under "BottomBar"): then this adds nothing.
-// After the purchase the pill reads "AD-FREE" and still opens the sheet (thanks + restore + debug tools).
+// After the purchase the pill reads "PREMIUM" (gold) and still opens the sheet (YOU'RE PREMIUM + restore + debug tools).
 public class RemoveAdsMenuButton : MonoBehaviour
 {
     const string MenuSceneName = "JourneyMenu";
@@ -90,8 +90,8 @@ public class RemoveAdsMenuButton : MonoBehaviour
     void Refresh()
     {
         if (label == null) return;
-        label.text = Ads.Removed ? "AD-FREE" : "NO ADS";
-        label.color = Ads.Removed ? new Color(0.6f, 1f, 0.7f, 0.9f) : new Color(1f, 1f, 1f, 0.9f);
+        label.text = Ads.Removed ? "PREMIUM" : "NO ADS";
+        label.color = Ads.Removed ? new Color(MonoUI.Gold.r, MonoUI.Gold.g, MonoUI.Gold.b, 0.95f) : new Color(1f, 1f, 1f, 0.9f);
     }
 
     static Transform Find(Transform t, string name)
@@ -108,7 +108,9 @@ public static class RemoveAdsSheet
     static RectTransform layer;
     static TextMeshProUGUI status, debugInfo;
     static Button buyBtn;
-    static TextMeshProUGUI buyText, headline, pitch;
+    static TextMeshProUGUI buyText, headline, pitch, closeText;
+    static Image crown;   // over the title once bought (YOU'RE PREMIUM)
+    static float titleY;
 
     public static bool IsOpen => layer != null;
 
@@ -121,12 +123,16 @@ public static class RemoveAdsSheet
         dimBtn.transition = Selectable.Transition.None;
         dimBtn.onClick.AddListener(Close);
 
-        bool dbg = Debug.isDebugBuild;
+        bool dbg = DevBuild.On;   // DEBUG block: editor + Xcode-installed phones, never the App Store build
         RectTransform card = MonoUI.Card(layer, new Vector2(900f, dbg ? 1680f : 1080f));
         card.gameObject.AddComponent<Button>().transition = Selectable.Transition.None;   // taps on the card don't close it
         float top = (dbg ? 1680f : 1080f) * 0.5f;
         float y = top - 110f;
+        titleY = y;
 
+        crown = MainMenuController.NewImage(card, "Crown", JourneyIcons.Crown, MonoUI.Gold);
+        MonoUI.At(crown.rectTransform, new Vector2(0f, top - 50f), new Vector2(84f, 84f));
+        crown.raycastTarget = false;
         headline = MonoUI.Text(card, "Title", true, 64f, Color.white, "");
         MonoUI.At(headline.rectTransform, new Vector2(0f, y), new Vector2(780f, 100f));
         headline.characterSpacing = 4f;
@@ -142,7 +148,7 @@ public static class RemoveAdsSheet
         MonoUI.At(status.rectTransform, new Vector2(0f, y), new Vector2(780f, 50f));
         y -= 90f;
         MonoUI.Pill(card, "RESTORE PURCHASES", new Color(1f, 1f, 1f, 0.1f), Color.white, 28f, new Vector2(-195f, y), new Vector2(370f, 100f), Restore, out _);
-        MonoUI.Pill(card, "NOT NOW", new Color(1f, 1f, 1f, 0.1f), Color.white, 28f, new Vector2(195f, y), new Vector2(370f, 100f), Close, out _);
+        MonoUI.Pill(card, "NOT NOW", new Color(1f, 1f, 1f, 0.1f), Color.white, 28f, new Vector2(195f, y), new Vector2(370f, 100f), Close, out closeText);
         y -= 130f;
 
         if (dbg) BuildDebug(card, y);
@@ -205,19 +211,25 @@ public static class RemoveAdsSheet
     {
         if (layer == null) return;
         bool removed = Ads.Removed;
-        headline.text = removed ? "ADS REMOVED" : "REMOVE ADS";
+        // bought (2026-12-07): crown over a gold YOU'RE PREMIUM, a gold AD-FREE FOREVER badge (tap = close), CLOSE
+        crown.gameObject.SetActive(removed);
+        MonoUI.At(headline.rectTransform, new Vector2(0f, removed ? titleY - 22f : titleY), new Vector2(780f, 100f));
+        headline.text = removed ? "YOU'RE PREMIUM" : "REMOVE ADS";
+        headline.color = removed ? MonoUI.Gold : Color.white;
         pitch.text = removed
-            ? "Thank you for supporting Bloop!\nNo more ads between runs.\nBonus videos are still there when you want them."
+            ? "No more ads between runs - ever.\nThank you for supporting Bloop!\nBonus videos stay, only when YOU want a reward."
             : "No more ads between runs.\nBonus videos stay - only when YOU want a reward.\nOne-time purchase, yours forever.";
-        buyText.text = removed ? "THANK YOU!" : "REMOVE ADS  -  " + Store.RemoveAdsPrice;
-        buyBtn.interactable = !removed;
+        buyText.text = removed ? "AD-FREE FOREVER" : "REMOVE ADS  -  " + Store.RemoveAdsPrice;
+        buyBtn.interactable = true;   // bought: stays bright gold, a tap just closes the sheet
+        if (closeText != null) closeText.text = removed ? "CLOSE" : "NOT NOW";
         if (debugInfo != null)
             debugInfo.text = Ads.BackendName + "  -  runs " + Ads.RunsFinished + "  -  removed " + removed + "  -  product " + AdsConfig.RemoveAdsProductId;
     }
 
     static void Buy()
     {
-        if (Store.Busy || Ads.Removed) return;
+        if (Ads.Removed) { Close(); return; }   // the AD-FREE FOREVER badge
+        if (Store.Busy) return;
         GameAudio.Play(Sfx.UiTap);
         Say("CONNECTING...");
         Telemetry.Event("remove_ads_tap", ("price", Store.RemoveAdsPrice), ("runs_finished", Ads.RunsFinished));
@@ -260,7 +272,8 @@ public static class RemoveAdsSheet
         Ads.RemovedChanged -= Refresh;
         Object.Destroy(layer.gameObject);
         layer = null;
-        status = debugInfo = buyText = headline = pitch = null;
+        status = debugInfo = buyText = headline = pitch = closeText = null;
         buyBtn = null;
+        crown = null;
     }
 }

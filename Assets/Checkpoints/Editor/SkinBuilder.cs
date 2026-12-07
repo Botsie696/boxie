@@ -93,7 +93,7 @@ public static class SkinBuilder
             skin.deathBurstPrefab = d.id == SaveSystem.DefaultSkin ? null : Burst(d, mote);
             skin.rollSfx = d.id == SaveSystem.DefaultSkin ? null : Wav(AudioDir + "/roll_" + d.id + ".wav", RollSound(d.id));
             EditorUtility.SetDirty(skin);
-            catalog.skins.Add(skin);
+            if (!ShopLineup.IsBenched(skin.id)) catalog.skins.Add(skin);
         }
         EditorUtility.SetDirty(catalog);
         Wav(AudioDir + "/shop_buy.wav", Chime());

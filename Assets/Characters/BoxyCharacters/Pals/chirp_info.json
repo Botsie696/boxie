@@ -1,0 +1,42 @@
+{
+  "name": "Chirp",
+  "fbx": "chirp.fbx",
+  "tris": 4740,
+  "verts": 2487,
+  "bones": 16,
+  "hair_chains": 3,
+  "eyes": [
+    {
+      "side": "C",
+      "centre": [
+        0.0,
+        -0.5144000053405762,
+        0.05000000074505806
+      ],
+      "sphere": [
+        0.0,
+        0.52051842212677,
+        0.05000000074505806
+      ],
+      "rc": 1.0899183884297519,
+      "w": 0.245,
+      "h": 0.255
+    }
+  ],
+  "look": {
+    "side": 0.5,
+    "up": 0.4,
+    "down": 0.35
+  },
+  "mouth_closed": null,
+  "textures": {
+    "albedo": "Textures/Chirp_BaseColor.png",
+    "mask": "Textures/Chirp_Mask.png",
+    "trail": "Trails/Trail_Chirp.png"
+  },
+  "design": "Chirp: a sunshine-yellow chick block with ONE huge eye (the totem's one-eyed family), orange outline, a tiny beak\nthat snaps on every coin, a flat two-petal tuft that streams in the wind, flapping stub wings and orange feet.",
+  "juice": {
+    "squish": 0.8
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

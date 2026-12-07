@@ -1,0 +1,58 @@
+{
+  "name": "Fang",
+  "fbx": "fang.fbx",
+  "tris": 5640,
+  "verts": 3031,
+  "bones": 11,
+  "hair_chains": 0,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.17499999701976776,
+        -0.5,
+        0.05999999865889549
+      ],
+      "sphere": [
+        -0.17499999701976776,
+        0.05681920051574707,
+        0.05999999865889549
+      ],
+      "rc": 0.611819214876033,
+      "w": 0.155,
+      "h": 0.19
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.17499999701976776,
+        -0.5,
+        0.05999999865889549
+      ],
+      "sphere": [
+        0.17499999701976776,
+        0.05681920051574707,
+        0.05999999865889549
+      ],
+      "rc": 0.611819214876033,
+      "w": 0.155,
+      "h": 0.19
+    }
+  ],
+  "look": {
+    "side": 0.55,
+    "up": 0.45,
+    "down": 0.4
+  },
+  "mouth_closed": 0.35,
+  "textures": {
+    "albedo": "Textures/Fang_BaseColor.png",
+    "mask": "Textures/Fang_Mask.png",
+    "trail": "Trails/Trail_Fang.png"
+  },
+  "design": "Fang: a royal-blue bat block with huge springy green ears, scalloped violet wings that flap as it runs, two tiny\nfangs in a big grin and violet night-vision eyes.",
+  "juice": {
+    "squish": 0.6
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

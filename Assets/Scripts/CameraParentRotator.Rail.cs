@@ -48,6 +48,35 @@ public partial class CameraParentRotator
     }
 
     // ------------------------------------------------------------------
+    // REVIVE (2026-12-07, user: "after a revive the camera did not go where the player is", Ultra, Cyber City). The rail's
+    // s never runs backwards on the same path (RailUpdate, and RouteSAt under it), but a revive puts the runner back on the
+    // START of the leg it died on: the rail point, the lead, the preview and even the runner safety clamp (RailRunnerSmooth)
+    // all stayed on the death spot, up to a whole long leg ahead, until the runner caught up - only the net held the runner
+    // near an edge, and on some angles not at all. Now the rail starts again at the runner, the yaw is the one the route
+    // wants THERE (not the one held at the death, often mid-turn toward the next zone), and every glide that would ease from
+    // the death shot is dropped: Revive312 eases the frame over in real time, so nothing crawls under the revive slow-mo.
+    // ------------------------------------------------------------------
+    bool rvSnapYaw;
+
+    void ReviveReseedRail()
+    {
+        pathGen.ForgetRouteS();
+        rlInit = false;                           // RailUpdate: s, speed and lead seeded at the runner (no restart blend)
+        rlLeadRoom = rlLeadRoomVel = Vector3.zero;
+        rRotating = false; rBudgetShare = 1f; rZoomRateAllowed = 99f;
+        mLean = mLeanVel = 0f;
+        rHavePrev = false; rFocusVel = Vector3.zero;
+        rzTarget = mOrtho; rzVel = 0f; rzLastWiden = Time.time;
+        tgPending = false; tgT = -1f; tgHavePrev = false; tgOffset = Vector3.zero;
+        rlgHave = false;                          // 3.15 lead glide: the lead jump of the reseed is not a fork swap
+        ResetZoneDrift();
+        ResetModeM();                             // fork shot, mode K
+        rvSnapYaw = true;
+        if (mObsCam == null) mObsCam = pathGen.GetComponent<ObstacleLegCamera>();
+        if (mObsCam != null) mObsCam.ResetForRevive();
+    }
+
+    // ------------------------------------------------------------------
     // Entry for D and E (from ModeTick). WriteModePose runs after.
     // ------------------------------------------------------------------
     void TickRailModes(float dt, CameraFeelProfile P)
@@ -55,6 +84,14 @@ public partial class CameraParentRotator
         if (dt <= 0f) return;
         RailFrameLimits(P);
         RailUpdate(dt, P);
+        if (rvSnapYaw)
+        {
+            // revive: the angle the route wants where the runner is now, at once (Revive312's blend shows the swing)
+            rvSnapYaw = false;
+            mYaw = DesiredYaw(out _);
+            mLean = mLeanVel = 0f;
+            Basis(mYaw, out mRight, out mUp, out mFwd);
+        }
         if (activeMode == CameraMode.D_Rail) TickRailD(dt, P);
         else if (activeMode == CameraMode.M_Preview)
         {

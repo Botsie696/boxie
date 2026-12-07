@@ -263,6 +263,7 @@ public partial class RunnerHUD : MonoBehaviour
         UpdateRetryPrompt();
 
         if (Input.GetKeyDown(KeyCode.R) || overlayT < TapLockout || MenuLoader.Busy) return;   // MENU pressed: no restart under the fade
+        if (StarterGift315.BlocksRestart) return;   // the first-unlock character gift card is up (EQUIP / LATER decide)
         bool tapped = Input.GetKeyDown(KeyCode.Space);
         Vector2 pos = Input.mousePosition;
         if (Input.GetMouseButtonDown(0)) tapped = true;

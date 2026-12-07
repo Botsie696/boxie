@@ -1,0 +1,58 @@
+{
+  "name": "Sprinkles",
+  "fbx": "sprinkles.fbx",
+  "tris": 14388,
+  "verts": 7518,
+  "bones": 7,
+  "hair_chains": 0,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.17000000178813934,
+        -0.5,
+        -0.10000000149011612
+      ],
+      "sphere": [
+        -0.17000000178813934,
+        -0.03367665410041809,
+        -0.10000000149011612
+      ],
+      "rc": 0.5213233471074379,
+      "w": 0.15,
+      "h": 0.175
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.17000000178813934,
+        -0.5,
+        -0.10000000149011612
+      ],
+      "sphere": [
+        0.17000000178813934,
+        -0.03367665410041809,
+        -0.10000000149011612
+      ],
+      "rc": 0.5213233471074379,
+      "w": 0.15,
+      "h": 0.175
+    }
+  ],
+  "look": {
+    "side": 0.55,
+    "up": 0.45,
+    "down": 0.4
+  },
+  "mouth_closed": 0.28,
+  "textures": {
+    "albedo": "Textures/Sprinkles_BaseColor.png",
+    "mask": "Textures/Sprinkles_Mask.png",
+    "trail": "Trails/Trail_Sprinkles.png"
+  },
+  "design": "Sprinkles: a square donut with pink frosting dripping down its sides, rainbow sprinkles on top, a hole in the middle,\nand two big happy eyes peeking out under the drips.",
+  "juice": {
+    "squish": 0.75
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

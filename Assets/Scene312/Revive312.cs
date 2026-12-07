@@ -17,9 +17,11 @@ using UnityEngine.UI;
 ///              time starting slowed and easing back to normal (PauseController.BeginResumeCountdown).
 ///   price      a flat ReviveCost (75) diamonds, ONE revive per run (MaxRevivesPerRun) - fixed here so an old value saved
 ///              in the profile cannot change it.
-///   camera     the rig is re-enabled straight away and carries its own shot (angle, zoom, lead) back with the runner
-///              (CameraParentRotator.PrepareForRevive); for CamBlendSeconds the frame is eased from the frozen death shot
-///              onto whatever the rig (and its overrides) draw, then the rig is fully in charge again.
+///   camera     the rig is re-enabled straight away and opens on the runner's new spot: its rail starts again there and
+///              it takes the angle the route wants there (CameraParentRotator.PrepareForRevive; 2026-12-07 - it used to keep
+///              the death spot as its rail point, so on a long leg the runner could be off screen); for CamBlendSeconds
+///              (up to CamBlendMaxSeconds for a big swing) the frame orbits from the frozen death shot onto whatever the
+///              rig (and its overrides) draw, then the rig is fully in charge again.
 /// 3.15 - only for a run worth saving: 40% or more through the level (or a level already cleared this run; endless: 40% of
 ///   the level's endless best, at least 20). The chance grows with how far it got - 50% at 40%, 85% near the door - and is
 ///   still a roll, and still never two deaths in a row. An early slip simply restarts (Chance315).
@@ -31,13 +33,14 @@ public class Revive312 : MonoBehaviour
     const int ReviveCost = 75;
     const int MaxRevivesPerRun = 1;
     const float CamBlendSeconds = 0.5f;   // real seconds
+    const float CamBlendMaxSeconds = 0.85f;   // a big swing (new angle / far from the death shot)
     const float OfferChance = 1f / 3f;    // an affordable death gets the offer about 1 time in 3
     static bool offeredLastDeath;         // and never two deaths in a row
 
     // camera blend from the death shot to the live rig
     Camera blendCam;
     Vector3 blendFromPos; Quaternion blendFromRot; float blendFromSize;
-    float blendT = -1f;
+    float blendT = -1f, blendDur = CamBlendSeconds;
 
     public DynamicPathGenerator gen;
 
@@ -447,12 +450,26 @@ public class Revive312 : MonoBehaviour
     {
         if (blendT < 0f) return;
         if (blendCam == null || runner.IsGameOver || runner.IsRebuilding) { blendT = -1f; return; }
+        Transform ct = blendCam.transform;
+        Vector3 toPos = ct.position; Quaternion toRot = ct.rotation;
+        if (blendT == 0f)
+        {
+            // a bigger change of angle / place (the rig now opens on the runner's own shot, 2026-12-07) gets a little longer
+            float ang = Quaternion.Angle(blendFromRot, toRot);
+            float far = Vector3.ProjectOnPlane(toPos - blendFromPos, toRot * Vector3.forward).magnitude / Mathf.Max(1f, 2f * blendCam.orthographicSize);
+            blendDur = Mathf.Lerp(CamBlendSeconds, CamBlendMaxSeconds, Mathf.Max(Mathf.InverseLerp(20f, 120f, ang), Mathf.InverseLerp(0.5f, 2f, far)));
+        }
         blendT += Time.unscaledDeltaTime;
-        float k = Mathf.Clamp01(blendT / CamBlendSeconds);
+        float k = Mathf.Clamp01(blendT / blendDur);
         if (k >= 1f) { blendT = -1f; return; }
         float e = k * k * (3f - 2f * k);
-        Transform ct = blendCam.transform;
-        ct.SetPositionAndRotation(Vector3.LerpUnclamped(blendFromPos, ct.position, e), Quaternion.SlerpUnclamped(blendFromRot, ct.rotation, e));
+        // orbit the point each shot looks at (at the runner's depth), so a change of angle does not cut inside and lose the runner
+        Vector3 run = runner.transform.position;
+        Vector3 fFrom = blendFromRot * Vector3.forward, fTo = toRot * Vector3.forward;
+        float dFrom = Vector3.Dot(run - blendFromPos, fFrom), dTo = Vector3.Dot(run - toPos, fTo);
+        Vector3 focus = Vector3.LerpUnclamped(blendFromPos + fFrom * dFrom, toPos + fTo * dTo, e);
+        Quaternion rot = Quaternion.SlerpUnclamped(blendFromRot, toRot, e);
+        ct.SetPositionAndRotation(focus - rot * Vector3.forward * Mathf.LerpUnclamped(dFrom, dTo, e), rot);
         if (blendCam.orthographic) blendCam.orthographicSize = Mathf.LerpUnclamped(blendFromSize, blendCam.orthographicSize, e);
     }
 

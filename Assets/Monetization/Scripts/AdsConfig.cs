@@ -6,8 +6,8 @@
 //   the Google Mobile Ads plugin is in and phones show Google's own TEST ads (UseGoogleTestUnits) - real AdMob screens
 //   marked "Test Ad", no money, no invalid-traffic risk. The editor keeps our fake ad cards unless Tools > Ads >
 //   Use AdMob Placeholders In Editor is on. The store stays DEBUG (fake App Store sheet).
-// To earn money later ("productionize"): UseGoogleTestUnits = false for the store build only, publish the AdMob
-// consent messages (GDPR + IDFA), install Unity IAP + UNITY_IAP, UseDebugStore = false. See the ads-release-check skill.
+// 2026-12-07 GO-LIVE: test vs real ad units is automatic (UseGoogleTestUnits = DevBuild.On): Xcode-installed phones and
+// the editor = TEST ads, App Store / TestFlight = REAL ads. iOS Remove Ads is the real App Store (sandbox on test phones).
 public static class AdsConfig
 {
     // ---- switches ----
@@ -20,9 +20,13 @@ public static class AdsConfig
     public static readonly bool UseDebugStore = true;  // Android (until the Play product + UNITY_IAP define): fake store sheet
 #endif
 
-    // true: Google's public TEST ad units (safe on any device, never earn). Clicking real ads on your own phone counts
-    // as invalid traffic and can get the AdMob account banned, so keep this on until store builds.
-    public static readonly bool UseGoogleTestUnits = true;
+    // Google's public TEST ad units (safe on any device, never earn) or the real units above. Clicking real ads on your own
+    // phone counts as invalid traffic and can get the AdMob account banned.
+    // AUTOMATIC since 2026-12-07 (go-live, DevBuild): the editor and any phone you install from Xcode (Run, Debug OR
+    // Release) get TEST ads; the App Store / TestFlight copy of the same export gets the REAL units and earns. Nothing to
+    // flip before the upload. ForceTestAdsEverywhere = true keeps test ads even in the store copy (never ship that).
+    public const bool ForceTestAdsEverywhere = false;
+    public static bool UseGoogleTestUnits => ForceTestAdsEverywhere || DevBuild.On;
 
     /// <summary>Phone test builds (Google TEST units, not the editor): ads come quickly so every format can be checked on
     /// a device - no interstitial honeymoon / spacing (one may come on every TAP TO RESTART after the tutorial), an
@@ -170,7 +174,9 @@ public static class AdsConfig
     public static bool AdUnlockOn => RemoteTuning.Bool("ads_adUnlockOn", true);
     public static readonly (string id, int videos)[] AdUnlockSkins =
     {
-        ("soul_gloop", 2), ("soul_fuzzo", 2), ("soul_pip", 3), ("pixel", 3),
+        ("soul_gloop", 2), ("soul_fuzzo", 2), ("soul_pip", 3),
+        // Pals (12-07): the mascot for one video, the chick for two, the ghost for three - free starters with real personality.
+        ("pal_bloop", 1), ("pal_chirp", 2), ("pal_waddle", 2), ("pal_boo", 3),
     };
     // DAILY: "x2" on today's daily-calendar reward, once a day.
     public static bool DailyDoubleOn => RemoteTuning.Bool("ads_dailyDoubleOn", true);

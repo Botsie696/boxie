@@ -1,0 +1,58 @@
+{
+  "name": "Volt",
+  "fbx": "volt.fbx",
+  "tris": 6988,
+  "verts": 3747,
+  "bones": 9,
+  "hair_chains": 0,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.17000000178813934,
+        -0.5260000228881836,
+        0.10000000149011612
+      ],
+      "sphere": [
+        -0.17000000178813934,
+        -0.18108335137367249,
+        0.10000000149011612
+      ],
+      "rc": 0.3749166666666666,
+      "w": 0.11,
+      "h": 0.085
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.17000000178813934,
+        -0.5260000228881836,
+        0.10000000149011612
+      ],
+      "sphere": [
+        0.17000000178813934,
+        -0.18108335137367249,
+        0.10000000149011612
+      ],
+      "rc": 0.3749166666666666,
+      "w": 0.11,
+      "h": 0.085
+    }
+  ],
+  "look": {
+    "side": 0.45,
+    "up": 0.3,
+    "down": 0.3
+  },
+  "mouth_closed": null,
+  "textures": {
+    "albedo": "Textures/Volt_BaseColor.png",
+    "mask": "Textures/Volt_Mask.png",
+    "trail": "Trails/Trail_Volt.png"
+  },
+  "design": "Volt (Pal Squad): an armoured inventor hero - pearl-white plates with teal panels, a wide glowing amber visor, a hex\npower core pulsing on its chest, floating gauntlets with glowing palms that jab on every tap, swept helmet fins and jets.",
+  "juice": {
+    "squish": 0.3
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

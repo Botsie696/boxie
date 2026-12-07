@@ -16,6 +16,8 @@ public class CubeSkin : ScriptableObject
     public string tagline = "";
     public SkinRarity rarity = SkinRarity.Common;
     [Min(0)] public int price;
+    [Tooltip("Bought with diamonds instead of coins (0 = coins, the price above).")]
+    [Min(0)] public int diamondPrice;
 
     [Header("Look")]
     [Tooltip("Null = the built-in cube.")]
@@ -39,6 +41,9 @@ public class CubeSkin : ScriptableObject
     [Tooltip("Off = the checkpoint look colours the trail (as before skins).")]
     public bool overrideTrail;
     public Color trailHead = Color.white, trailMid = Color.white, trailTail = new Color(1f, 1f, 1f, 0f);
+    [Tooltip("The skin's own trail drawn flat on the leg (Pals: Pals/PaperTrail, a Paper.io-style painted pattern) in place of " +
+             "the glow ribbon. Needs the runner's FaceHuggingTrail; null = the ribbon in the colours above.")]
+    public Material trailMaterial;
     [Tooltip("Particles that follow the cube (embers, frost, stars). Null = none.")]
     public GameObject attachedParticles;
 
@@ -56,6 +61,8 @@ public class CubeSkin : ScriptableObject
     public float CoinMultiplier => SkinPerks.CoinMultiplier(id);
     public bool GivesDiamonds => SkinPerks.GivesDiamonds(id);
     public bool HasPerk => CoinMultiplier > 1f || GivesDiamonds;
+    /// <summary>Sold for diamonds only (DiamondPrice > 0).</summary>
+    public bool ForDiamonds => diamondPrice > 0;
 
     public static Color RarityColorOf(SkinRarity r) => r switch
     {

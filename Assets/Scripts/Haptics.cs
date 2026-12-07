@@ -2,6 +2,8 @@ using System.Runtime.InteropServices;
 using UnityEngine;
 
 /// <summary>Soft haptics. iOS: UISelectionFeedbackGenerator / light and medium UIImpactFeedbackGenerator (Plugins/iOS/Haptics.mm).
+/// Success (2026-12-07) = UINotificationFeedbackGenerator's success, a soft double tap, for the rare good moments only: a level
+/// door cleared, a character won. Never per tap or per coin (it would get tiring).
 /// Android (2026-12-05): the phone's vibrator with the system's built-in effects - tick / click / heavy click (API 29+),
 /// short one-shots on API 26-28, nothing on older phones except the medium tap. Both honour Settings > HAPTICS.
 /// No-op in the editor.</summary>
@@ -14,16 +16,19 @@ public static class Haptics
     [DllImport("__Internal")] static extern void _HapticSelection();
     [DllImport("__Internal")] static extern void _HapticLightImpact();
     [DllImport("__Internal")] static extern void _HapticMediumImpact();
+    [DllImport("__Internal")] static extern void _HapticSuccess();
 
     public static void Selection() { if (On) _HapticSelection(); }
     public static void LightImpact() { if (On) _HapticLightImpact(); }
     public static void MediumImpact() { if (On) _HapticMediumImpact(); }
+    public static void Success() { if (On) _HapticSuccess(); }
 #elif UNITY_ANDROID && !UNITY_EDITOR
-    // VibrationEffect.EFFECT_TICK / EFFECT_CLICK / EFFECT_HEAVY_CLICK, and the API 26-28 fallback (ms, amplitude 1-255)
-    static readonly int[] Predefined = { 2, 0, 5 };
-    static readonly long[] OneShotMs = { 8, 14, 24 };
-    static readonly int[] OneShotAmp = { 70, 120, 200 };
-    static readonly AndroidJavaObject[] effects = new AndroidJavaObject[3];   // VibrationEffects are immutable: built once
+    // VibrationEffect.EFFECT_TICK / EFFECT_CLICK / EFFECT_HEAVY_CLICK / EFFECT_DOUBLE_CLICK (= success), and the API 26-28
+    // fallback (ms, amplitude 1-255)
+    static readonly int[] Predefined = { 2, 0, 5, 1 };
+    static readonly long[] OneShotMs = { 8, 14, 24, 30 };
+    static readonly int[] OneShotAmp = { 70, 120, 200, 150 };
+    static readonly AndroidJavaObject[] effects = new AndroidJavaObject[4];   // VibrationEffects are immutable: built once
     static AndroidJavaObject vibrator;
     static int sdk = -1;
     static bool dead;   // no vibrator / a Java call failed: stay quiet for the session
@@ -31,6 +36,7 @@ public static class Haptics
     public static void Selection() => Play(0);
     public static void LightImpact() => Play(1);
     public static void MediumImpact() => Play(2);
+    public static void Success() => Play(3);
 
     static void Play(int kind)
     {
@@ -47,7 +53,7 @@ public static class Haptics
             }
             if (sdk < 26)
             {
-                if (kind == 2) Handheld.Vibrate();
+                if (kind >= 2) Handheld.Vibrate();
                 return;
             }
             if (effects[kind] == null)
@@ -67,5 +73,6 @@ public static class Haptics
     public static void Selection() { }
     public static void LightImpact() { }
     public static void MediumImpact() { }
+    public static void Success() { }
 #endif
 }

@@ -331,6 +331,7 @@ namespace TotemHairChars.Build
                 var skin = AssetDatabase.LoadAssetAtPath<CubeSkin>(SkinDir + "/Skin_" + def.id + ".asset");
                 if (skin == null) continue;
                 catalog.skins.RemoveAll(s => s == null || s == skin || s.id == def.id);
+                if (ShopLineup.IsBenched(def.id)) continue;   // dropped from the shop (ShopLineup.Benched)
                 // among the characters after the default skin, by price
                 int at = catalog.skins.Count;
                 for (int i = 1; i < catalog.skins.Count; i++)

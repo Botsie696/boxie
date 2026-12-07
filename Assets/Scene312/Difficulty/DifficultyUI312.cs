@@ -122,7 +122,8 @@ public static class DifficultyPanel312
 
         Image done = MainMenuController.NewImage(c, "Done", MenuIcons.Pill, new Color(1f, 1f, 1f, 0.14f));
         done.type = Image.Type.Sliced;
-        MainMenuController.Place(done.rectTransform, new Vector2(0.5f, 0f), new Vector2(200f, 60f), new Vector2(340f, 120f), new Vector2(0.5f, 0f));
+        bool dev = DevBuild.On;   // UNLOCK ALL beside DONE: editor + Xcode-installed phones only; store build = DONE centred
+        MainMenuController.Place(done.rectTransform, new Vector2(0.5f, 0f), new Vector2(dev ? 200f : 0f, 60f), new Vector2(340f, 120f), new Vector2(0.5f, 0f));
         var db = done.gameObject.AddComponent<Button>();
         db.targetGraphic = done;
         db.onClick.AddListener(Close);
@@ -133,30 +134,33 @@ public static class DifficultyPanel312
         dl.characterSpacing = 4f;
 
         // DEBUG: UNLOCK ALL - every level opens while on; off = back to the real progress (kept underneath).
-        Image ua = MainMenuController.NewImage(c, "UnlockAll", MenuIcons.Pill, Color.white);
-        ua.type = Image.Type.Sliced;
-        MainMenuController.Place(ua.rectTransform, new Vector2(0.5f, 0f), new Vector2(-200f, 60f), new Vector2(380f, 120f), new Vector2(0.5f, 0f));
-        var ub = ua.gameObject.AddComponent<Button>();
-        ub.targetGraphic = ua;
-        ub.transition = Selectable.Transition.None;
-        ua.gameObject.AddComponent<PressScale>();
-        var ul = Text(ua.rectTransform, "Label", big, 34f, Color.white);
-        MainMenuController.Place(ul.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), new Vector2(360f, 50f), new Vector2(0.5f, 0.5f));
-        ul.characterSpacing = 3f;
-        var us = Text(ua.rectTransform, "Sub", body, 20f, Color.white);
-        MainMenuController.Place(us.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -28f), new Vector2(360f, 30f), new Vector2(0.5f, 0.5f));
-        us.characterSpacing = 4f;
-        void PaintUnlock()
+        if (dev)
         {
-            bool on = SaveSystem.UnlockAllDebug;
-            ua.color = on ? Good : new Color(1f, 1f, 1f, 0.14f);
-            ul.color = on ? Dark : Color.white;
-            us.color = on ? new Color(Dark.r, Dark.g, Dark.b, 0.7f) : new Color(1f, 1f, 1f, 0.5f);
-            ul.text = on ? "ALL UNLOCKED" : "UNLOCK ALL";
-            us.text = on ? "DEBUG · TAP FOR NORMAL" : "DEBUG · EVERY LEVEL";
+            Image ua = MainMenuController.NewImage(c, "UnlockAll", MenuIcons.Pill, Color.white);
+            ua.type = Image.Type.Sliced;
+            MainMenuController.Place(ua.rectTransform, new Vector2(0.5f, 0f), new Vector2(-200f, 60f), new Vector2(380f, 120f), new Vector2(0.5f, 0f));
+            var ub = ua.gameObject.AddComponent<Button>();
+            ub.targetGraphic = ua;
+            ub.transition = Selectable.Transition.None;
+            ua.gameObject.AddComponent<PressScale>();
+            var ul = Text(ua.rectTransform, "Label", big, 34f, Color.white);
+            MainMenuController.Place(ul.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), new Vector2(360f, 50f), new Vector2(0.5f, 0.5f));
+            ul.characterSpacing = 3f;
+            var us = Text(ua.rectTransform, "Sub", body, 20f, Color.white);
+            MainMenuController.Place(us.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -28f), new Vector2(360f, 30f), new Vector2(0.5f, 0.5f));
+            us.characterSpacing = 4f;
+            void PaintUnlock()
+            {
+                bool on = SaveSystem.UnlockAllDebug;
+                ua.color = on ? Good : new Color(1f, 1f, 1f, 0.14f);
+                ul.color = on ? Dark : Color.white;
+                us.color = on ? new Color(Dark.r, Dark.g, Dark.b, 0.7f) : new Color(1f, 1f, 1f, 0.5f);
+                ul.text = on ? "ALL UNLOCKED" : "UNLOCK ALL";
+                us.text = on ? "DEBUG · TAP FOR NORMAL" : "DEBUG · EVERY LEVEL";
+            }
+            ub.onClick.AddListener(() => { SaveSystem.UnlockAllDebug = !SaveSystem.UnlockAllDebug; unlockChanged = !unlockChanged; MenuFeedback.Selection(); PaintUnlock(); });
+            PaintUnlock();
         }
-        ub.onClick.AddListener(() => { SaveSystem.UnlockAllDebug = !SaveSystem.UnlockAllDebug; unlockChanged = !unlockChanged; MenuFeedback.Selection(); PaintUnlock(); });
-        PaintUnlock();
         MenuFeedback.Light();
     }
 

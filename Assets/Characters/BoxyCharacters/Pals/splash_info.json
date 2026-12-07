@@ -1,0 +1,58 @@
+{
+  "name": "Splash",
+  "fbx": "splash.fbx",
+  "tris": 5100,
+  "verts": 2781,
+  "bones": 11,
+  "hair_chains": 0,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.18000000715255737,
+        -0.5095999836921692,
+        0.05000000074505806
+      ],
+      "sphere": [
+        -0.18000000715255737,
+        -0.025772511959075928,
+        0.05000000074505806
+      ],
+      "rc": 0.5388274793388429,
+      "w": 0.148,
+      "h": 0.178
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.18000000715255737,
+        -0.5095999836921692,
+        0.05000000074505806
+      ],
+      "sphere": [
+        0.18000000715255737,
+        -0.025772511959075928,
+        0.05000000074505806
+      ],
+      "rc": 0.5388274793388429,
+      "w": 0.148,
+      "h": 0.178
+    }
+  ],
+  "look": {
+    "side": 0.55,
+    "up": 0.45,
+    "down": 0.4
+  },
+  "mouth_closed": 0.35,
+  "textures": {
+    "albedo": "Textures/Splash_BaseColor.png",
+    "mask": "Textures/Splash_Mask.png",
+    "trail": "Trails/Trail_Splash.png"
+  },
+  "design": "Splash: a sky-blue baby whale block with a pale belly, a tail fluke that beats up and down, little fins, freckle\nspots and a water spout on top that bursts in time with the run.",
+  "juice": {
+    "squish": 0.8
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

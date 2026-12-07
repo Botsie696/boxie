@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_pal_mochi
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: pal_mochi
+  displayName: Mochi
+  tagline: Calico, collar, bell. Purrs at speed.
+  rarity: 2
+  price: 22000
+  diamondPrice: 0
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 7b9fd180316b3c040922e2e9aba09a5c, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 1, g: 0.6039216, b: 0.23529412, a: 1}
+  characterPrefab: {fileID: 520199307460572168, guid: 880fd3a67a4dd954a9aac6701d6f1621, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 1, b: 1, a: 1}
+  trailMid: {r: 1, g: 0.8509804, b: 0.6901961, a: 1}
+  trailTail: {r: 1, g: 0.6, b: 0.24, a: 0}
+  trailMaterial: {fileID: 2100000, guid: da81ee904f7afe542b310ca264c6d78e, type: 2}
+  attachedParticles: {fileID: 7173034891237788454, guid: 917b662dc606c5246b35779d9a6f448c, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 2322717027776200910, guid: 638e2ef0ac5f1d34885c1e0284985ab9, type: 3}

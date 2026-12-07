@@ -1,0 +1,58 @@
+{
+  "name": "Vroom",
+  "fbx": "vroom.fbx",
+  "tris": 13136,
+  "verts": 6991,
+  "bones": 16,
+  "hair_chains": 0,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.18000000715255737,
+        -0.5,
+        0.11999999731779099
+      ],
+      "sphere": [
+        -0.18000000715255737,
+        -0.1427675485610962,
+        0.11999999731779099
+      ],
+      "rc": 0.4122324380165289,
+      "w": 0.13,
+      "h": 0.155
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.18000000715255737,
+        -0.5,
+        0.11999999731779099
+      ],
+      "sphere": [
+        0.18000000715255737,
+        -0.1427675485610962,
+        0.11999999731779099
+      ],
+      "rc": 0.4122324380165289,
+      "w": 0.13,
+      "h": 0.155
+    }
+  ],
+  "look": {
+    "side": 0.5,
+    "up": 0.35,
+    "down": 0.35
+  },
+  "mouth_closed": 0.4,
+  "textures": {
+    "albedo": "Textures/Vroom_BaseColor.png",
+    "mask": "Textures/Vroom_Mask.png",
+    "trail": "Trails/Trail_Vroom.png"
+  },
+  "design": "Vroom: a candy-red racer block - twin white racing stripes over the roof, a tall white rear wing on struts that boings\non every tap, glowing exhaust flames that pump to the beat, a lucky 7 on its doors, a cheeky grin over a carbon splitter\nand four chunky wheels with red star hubs that roll at the run speed.",
+  "juice": {
+    "squish": 0.5
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

@@ -114,7 +114,9 @@ public class RunnerBoostFX : MonoBehaviour
         if (root == null || pathGen == null) return;
 
         bool live = runner == null || !runner.IsGameOver;
-        bool onBoost = live && (pathGen.PlayerOnBoostLeg || externalOn);
+        // 2026-12-07 user: fast mode only. Zig-zag boosts + the power / run-start boost (externalOn) - never a door runway
+        // (the level's first long leg out of the start tower, the run into / out of a door), which is only lit like a boost.
+        bool onBoost = live && (pathGen.PlayerOnZigZagBoost || externalOn);
         int id = pathGen.PlayerBoostId;
         int leg = pathGen.PlayerBoostLeg;
 

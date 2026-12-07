@@ -267,6 +267,123 @@ public partial class DynamicPathGenerator
     }
 
     /// <summary>
+    /// The door has just been crossed (PortalZoneController.CrossDoor, after the runner is set down on the runway out):
+    /// the level behind it is gone for good. 2026-12-07 (user, 3.15, Crimson -> level 2): a runner died on the runway out
+    /// of a door "where there was nothing" - an older leg of the level before still stood there, drawn hidden by
+    /// PathDepthShading (it only draws a couple of legs behind the runner) but with its collider live, and the forward
+    /// probe crashed into it ("oldleg"). The runway out is placed clear of old track, but only as far as it can find room:
+    /// round a dense level its last resort is laid unchecked, as is a leg's last resort out of a dead end. So:
+    ///   * every leg before the runway INTO the door is destroyed (with its coins, gems, props, decoys) and its cells are
+    ///     freed for the new level - nothing of the old level is seen or can be hit;
+    ///   * the runway into the door stays drawn (its door stands on it and fades with it, PortalZoneController
+    ///     UpdateDoorFade), but its colliders are switched off: it can never be run into again. It is culled as usual.
+    /// The new level's legs already laid (the runway out and the legs past it) are untouched.
+    ///
+    /// PHONES: the door frame is the busiest of the run (look transition, palette, runner placed, the lookahead laid over
+    /// the next frames), and 3.15 keeps 5 zones behind - a few hundred cubes. So the crossing frame only does cheap work:
+    /// colliders off for the runway in and for any old cube near the new track already laid (normally none), and the old
+    /// legs queued. RetireTick (generator Update) then destroys them oldest first, RetireCubesPerFrame a frame, once the
+    /// lookahead after the door is topped up (portalCatchUp) and RetireDelaySeconds have passed: a fraction of a second,
+    /// long before the runner can reach any leg laid after the door. Until then they stay in the lists like any track
+    /// behind the runner (PathDepthShading already draws them hidden; their cells still keep new legs clear of them).
+    /// No allocation: the queue and the box list are kept. Returns the legs queued.
+    /// </summary>
+    public int RetireTrackBeforeDoor()
+    {
+        Segment exit = PortalExitSegment;
+        int exitIdx = exit != null ? allSegments.IndexOf(exit) : -1;
+        retireQueue.Clear();
+        if (exitIdx <= 0) return 0;
+
+        // the new level's track laid so far, as boxes padded past the runner's face, its forward probe and the clearance
+        retireNear.Clear();
+        float pad = (Mathf.Max(1, pathClearance) + 2f) * cubeSize;
+        for (int i = exitIdx; i < allSegments.Count; i++)
+        {
+            Segment s = allSegments[i];
+            var b = new Bounds(s.startPosition, Vector3.zero);
+            b.Encapsulate(s.endPosition);
+            b.Expand(2f * pad);
+            retireNear.Add(b);
+        }
+
+        for (int i = 0; i < exitIdx; i++)
+        {
+            Segment s = allSegments[i];
+            bool runwayIn = i == exitIdx - 1 && s.portalRole == 1;
+            for (int c = 0; c < s.cubes.Count; c++) RetireCollider(s.cubes[c], runwayIn);
+            if (s.decoyCubes != null) for (int c = 0; c < s.decoyCubes.Count; c++) RetireCollider(s.decoyCubes[c], runwayIn);
+            if (!runwayIn) retireQueue.Add(s);
+        }
+        retireAt = Time.unscaledTime + RetireDelaySeconds;
+        return retireQueue.Count;
+    }
+
+    const int RetireCubesPerFrame = 24;
+    const float RetireDelaySeconds = 0.35f;
+    const float RetireMaxWaitSeconds = 2.5f;   // never held longer than this by a catch-up that does not end
+    readonly List<Segment> retireQueue = new List<Segment>();
+    readonly List<Bounds> retireNear = new List<Bounds>();
+    float retireAt;
+
+    // Collider off if it is the runway in, or near the new track (an old cube a new leg may run beside or through).
+    void RetireCollider(GameObject cube, bool always)
+    {
+        if (cube == null || cube.transform == firstCube) return;   // (firstCube is the prefab every cube is cloned from)
+        if (!always)
+        {
+            Vector3 p = cube.transform.position;
+            bool near = false;
+            for (int k = 0; k < retireNear.Count && !near; k++) near = retireNear[k].Contains(p);
+            if (!near) return;
+        }
+        if (cube.TryGetComponent(out Collider col)) col.enabled = false;
+    }
+
+    /// <summary>From Update: destroys the queued legs of the level behind the last door, a few cubes a frame (see
+    /// RetireTrackBeforeDoor). A leg already culled, or a path regenerated since, is skipped.</summary>
+    void RetireTick()
+    {
+        if (retireQueue.Count == 0) return;
+        float now = Time.unscaledTime;
+        if (now < retireAt || (portalCatchUp && now < retireAt + RetireMaxWaitSeconds)) return;
+        int budget = RetireCubesPerFrame;
+        bool removed = false;
+        while (retireQueue.Count > 0 && budget > 0)
+        {
+            Segment s = retireQueue[0];
+            retireQueue.RemoveAt(0);
+            int idx = allSegments.IndexOf(s);
+            if (idx < 0) continue;
+            budget -= Mathf.Max(1, s.cubes.Count);
+            for (int c = 0; c < s.cubes.Count; c++)
+            {
+                GameObject cube = s.cubes[c];
+                if (cube == null) continue;
+                Vector3Int cell = CellOf(cube.transform.position);
+                if (occupiedCells.TryGetValue(cell, out int owner) && owner == s.serial) occupiedCells.Remove(cell);
+                if (cube.transform != firstCube) Destroy(cube);
+            }
+            DestroyDecoy(s);
+            DestroyBridgeArches(s);
+            ReleaseCoinsOn(s);
+            ReleaseGemsOn(s);
+            ReleaseCornerPropsOn(s);
+            ReleasePowerOn(s);
+            ReleaseShieldOn(s);
+            if (s.zone != null) s.zone.segments.Remove(s);
+            allSegments.RemoveAt(idx);
+            removed = true;
+        }
+        if (!removed) return;
+        // the old level's zones are the oldest: drop the ones left empty from the front, as CullZonesBehind does
+        while (zones.Count > 1 && zones[0].segments.Count == 0) zones.RemoveAt(0);
+        if (zones.Count > 0) zones[0].previous = null;   // don't keep removed zones alive
+        if (lastScoredSegment != null && !allSegments.Contains(lastScoredSegment)) lastScoredSegment = null;
+        currentPlayerSegmentIdx = FindPlayerSegment();   // indices shifted under us
+    }
+
+    /// <summary>
     /// Lays exactly the runway out of the door right away - a couple of cubes past where the door
     /// stands, straight on - so the far door already exists to be seen alongside the near one. Nothing
     /// past that runway is built until the door is actually crossed (PortalCrossed then lets ordinary

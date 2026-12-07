@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_pal_chomp
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: pal_chomp
+  displayName: Chomp
+  tagline: All smiles. Mostly teeth.
+  rarity: 1
+  price: 7500
+  diamondPrice: 0
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 6f83d6d7beba81446926c36973826ada, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.18039216, g: 0.48235294, b: 0.8784314, a: 1}
+  characterPrefab: {fileID: 5700783139945435976, guid: 21a00fdcb8a885c4e94f8228deb5d01f, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 1, b: 1, a: 1}
+  trailMid: {r: 0.62352943, g: 0.83137256, b: 1, a: 1}
+  trailTail: {r: 0.1, g: 0.4, b: 0.85, a: 0}
+  trailMaterial: {fileID: 2100000, guid: d3deddb950b960a4abe2d24a84cb557a, type: 2}
+  attachedParticles: {fileID: 2265240702821343357, guid: 1913cc00fe4f7f24199a79fccf8f030a, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3616476338471712835, guid: 4f71f387436ff8546b5895e26eef9fe9, type: 3}

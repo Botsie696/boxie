@@ -26,6 +26,8 @@ public class LevelUnlockedUI : MonoBehaviour
     Coroutine seq;
     /// <summary>The unlock celebration is playing (the 3.15 death screen holds its toast until it is done).</summary>
     public bool Busy => seq != null;
+    /// <summary>Past the reward, only holding / lifting away now (the character gift may start over it).</summary>
+    public bool InHold { get; private set; }
     int rewardCoins = SaveSystem.LevelUnlockReward;
     CoinCounterUI coinUI;
 
@@ -36,6 +38,9 @@ public class LevelUnlockedUI : MonoBehaviour
         coinUI = runner != null ? runner.GetComponent<CoinCounterUI>() : null;
         ctl = GetComponent<CheckpointRunController>();
         if (hud == null) { enabled = false; return; }
+        // 2026-12-07: the first-unlock character gift (Fuzzo) and the death screen's Game Center / rating-prompt moments
+        if (GetComponent<StarterGift315>() == null) gameObject.AddComponent<StarterGift315>();
+        if (GetComponent<HappyMoments315>() == null) gameObject.AddComponent<HappyMoments315>();
         var h36 = FindFirstObjectByType<Hud36>();
         if (h36 != null) { fTitle = h36.scoreFont; fBody = h36.labelFont != null ? h36.labelFont : h36.scoreFont; }
         celebrated = SaveSystem.RealHighestCheckpoint;
@@ -87,6 +92,7 @@ public class LevelUnlockedUI : MonoBehaviour
     {
         if (seq != null) StopCoroutine(seq);
         seq = null;
+        InHold = false;
         if (root != null) for (int i = root.childCount - 1; i >= 0; i--) Destroy(root.GetChild(i).gameObject);
     }
 
@@ -230,9 +236,11 @@ public class LevelUnlockedUI : MonoBehaviour
             yield return null;
         }
 
-        // hold, rays turning slowly
+        // hold, rays turning slowly (short when the first-unlock character gift comes next: it starts over the hold)
+        InHold = true;
+        float hold = StarterGift315.Pending ? 0.45f : 1.8f;
         t = 0f;
-        while (t < 1.8f)
+        while (t < hold)
         {
             t += Time.unscaledDeltaTime;
             rays.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 34f + t * 20f);
@@ -254,6 +262,7 @@ public class LevelUnlockedUI : MonoBehaviour
             yield return null;
         }
         Destroy(b.gameObject);
+        InHold = false;
         seq = null;
     }
 

@@ -1,0 +1,58 @@
+{
+  "name": "Beep",
+  "fbx": "beep.fbx",
+  "tris": 5976,
+  "verts": 3214,
+  "bones": 8,
+  "hair_chains": 0,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.17000000178813934,
+        -0.5,
+        0.17000000178813934
+      ],
+      "sphere": [
+        -0.17000000178813934,
+        -0.1449090838432312,
+        0.17000000178813934
+      ],
+      "rc": 0.39509090909090916,
+      "w": 0.13,
+      "h": 0.13
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.17000000178813934,
+        -0.5,
+        0.17000000178813934
+      ],
+      "sphere": [
+        0.17000000178813934,
+        -0.1449090838432312,
+        0.17000000178813934
+      ],
+      "rc": 0.39509090909090916,
+      "w": 0.13,
+      "h": 0.13
+    }
+  ],
+  "look": {
+    "side": 0.5,
+    "up": 0.35,
+    "down": 0.35
+  },
+  "mouth_closed": null,
+  "textures": {
+    "albedo": "Textures/Beep_BaseColor.png",
+    "mask": "Textures/Beep_Mask.png",
+    "trail": "Trails/Trail_Beep.png"
+  },
+  "design": "Beep: a chrome-and-cobalt robot block with glowing cyan LED eyes on a dark visor, a bass speaker that pumps on its\nchest, side panels with bolts, a springy antenna with a red beacon, and little thrusters underneath.",
+  "juice": {
+    "squish": 0.2
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

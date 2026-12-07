@@ -3183,6 +3183,8 @@ MonoBehaviour:
   forkCommitGlide: 1
   railLeadGlideSeconds315: 0.45
   logForks315Camera: 0
+  forkNeutralRail315: 1
+  forkIntentGlideSeconds315: 0.45
   modeKProfile: {fileID: 0}
   modeK315: 1
   cameraMode: 5
@@ -5927,6 +5929,89 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1786146953}
   m_Mesh: {fileID: 0}
+--- !u!1 &1795523628
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1795523630}
+  - component: {fileID: 1795523629}
+  m_Layer: 0
+  m_Name: SmokeShowLevel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1795523629
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1795523628}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5c283297cdc85c4091ba73f6ebde04a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SmokeShowController
+  backdropMaterial: {fileID: 2100000, guid: 65c6fad52c0beb94a8e61ddf53c343d5, type: 2}
+  look: {fileID: 11400000, guid: ecbff31b98c02b34686c3555b9007bd9, type: 2}
+  turnSlide: 7
+  travelSlide: 0.18
+  drift: 0.16
+  panEase: 0.7
+  climb: 0.004
+  climbMax: 0.035
+  rows:
+  - {x: 14, y: 1.8, z: 0.85, w: 0.9}
+  - {x: 9, y: 1.6, z: 0.7, w: 0.75}
+  - {x: 5.5, y: 2, z: 0.7, w: 0.75}
+  - {x: 3.6, y: 2.4, z: 0.55, w: 0.62}
+  - {x: 2, y: 2.5, z: 0.75, w: 0.4}
+  rowsB:
+  - {x: 0, y: 0, z: 1, w: 1}
+  - {x: -0.32, y: 1, z: 2, w: 0}
+  - {x: 0, y: 0, z: 3, w: 0}
+  - {x: 0.38, y: 1, z: 4, w: 0}
+  - {x: 0, y: 0, z: 5, w: 0}
+  laneSpeed: 1
+  calm: 0.15
+  focusVeil: 0.5
+  focusDesaturate: 0.35
+  smoke: 1
+  rays: 0.7
+  jets: 2
+  stuntPlane: 1
+  flocks: 2
+  parts: 1
+  partEvery: {x: 2.2, y: 5}
+  crowdFlashEvery: {x: 2.5, y: 7}
+  veil: 0
+  hazeMax: 0.05
+  fogEaseSeconds: 1.5
+  rig: {fileID: 0}
+  neon: {fileID: 0}
+  pathGen: {fileID: 0}
+  director: {fileID: 0}
+--- !u!4 &1795523630
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1795523628}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1808793156
 GameObject:
   m_ObjectHideFlags: 0
@@ -6531,6 +6616,27 @@ MonoBehaviour:
     trailIntensity: 1
     decor: 0.4
     bloomCut: 0.6
+  - name: Neon 20 Smoke Show
+    ladder: 0
+    litShare: 0.6
+    shadeShare: 0.35
+    bottomShare: 0.15
+    runnerLadder: 1
+    litRight: 0
+    lip: 0
+    lipWidth: 0.045
+    contactColor: {r: 0.05490196, g: 0.101960786, b: 0.23529412, a: 1}
+    contact: 0.35
+    contactSize: 0.9
+    runnerRim: 0
+    railColor: {r: 0.05490196, g: 0.101960786, b: 0.23529412, a: 1}
+    rail: 0.25
+    railWidth: 0.04
+    trailTint: {r: 1, g: 1, b: 1, a: 1}
+    trailTintAmount: 0
+    trailIntensity: 1
+    decor: 0.4
+    bloomCut: 0.6
   blendSeconds: 1.6
   railBehind: 0.35
   railEndBoost: 3
@@ -6810,6 +6916,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 94391bf02bd50464d8971a0e6678d9dd, type: 2}
   - {fileID: 11400000, guid: 2e0adc0d6f67fc445959769111259d28, type: 2}
   - {fileID: 11400000, guid: 77a86a4f5a50c8d4c934cbf7d7c8c45c, type: 2}
+  - {fileID: 11400000, guid: ecbff31b98c02b34686c3555b9007bd9, type: 2}
   director: {fileID: 0}
   background: {fileID: 0}
   pathGen: {fileID: 0}
@@ -6844,6 +6951,7 @@ MonoBehaviour:
   - {r: 0.15, g: 1.9, b: 2.3, a: 0.95}
   - {r: 0.3, g: 1.35, b: 2.7, a: 0.95}
   - {r: 2.6, g: 1.9, b: 0.3, a: 0.95}
+  - {r: 2.6, g: 2, b: 0.25, a: 0.95}
 --- !u!1 &1915455556
 GameObject:
   m_ObjectHideFlags: 0
@@ -8085,10 +8193,13 @@ MonoBehaviour:
   legCapFromLevel315: 11
   legCapEasyFromLevel315: 6
   legCapUnits315: 40
+  boostLegCapCubes315: 30
+  boostCapMinSeconds315: 0.68
   cornerObstacles315: 1
   cornerObstacleMixLegs315: 2
   forkBranches: 1
   forkSkipLevelOne: 1
+  forkFirstLevel: 3
   forkChance: 0.35
   forkMaxPerLevel: 2
   forkLevelLegs: 50
@@ -8232,6 +8343,7 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 11400000, guid: 996a5edf99e748f4dbf5726a63c66934, type: 2}
+  - {fileID: 0}
   cornerPropCell: 0
   cornerPropHeight: 7
   cornerPropMaxHeight: 8
@@ -8519,6 +8631,7 @@ MonoBehaviour:
   minVisibleAheadCubes: 36
   edgeFadeCubes: 5
   revealCubesPerSecond: 45
+  revealGuardCubes: 12
   visibleLegsBehind: 2
   hideCubesPerSecond: 60
   behindFadeOutCubes: 5
@@ -9419,3 +9532,4 @@ SceneRoots:
   - {fileID: 566009809}
   - {fileID: 366121199}
   - {fileID: 175475631}
+  - {fileID: 1795523630}

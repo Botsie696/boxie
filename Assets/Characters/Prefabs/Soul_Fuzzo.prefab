@@ -334,6 +334,10 @@ MonoBehaviour:
   - {fileID: 3368082826124338782}
   - {fileID: 6832218506969956581}
   mouth: {fileID: 8424328204168522098}
+  upperTeeth: []
+  lowerTeeth: []
+  lips: {fileID: 0}
+  lipWidth: 0.03
   wobblers:
   - {fileID: 7937381018935604779}
   - {fileID: 6181002769560167292}
@@ -346,6 +350,9 @@ MonoBehaviour:
   browTilt: -3
   smile: 0.95
   mouthWidth: 0.3
+  restMouthOpen: 0
+  mouthCurve: 0.035
+  mouthDrop: 0.085
   blinkEvery: {x: 2.2, y: 5}
   blinkSeconds: 0.12
   slowBlinkChance: 0.05
@@ -358,6 +365,9 @@ MonoBehaviour:
   switchMargin: 0.18
   faceFollowsCamera: 1
   viewCamera: {fileID: 0}
+  mirrorCubeVisibility: 1
+  expressiveness: 1
+  idleFaceEvery: {x: 2.2, y: 4.5}
 --- !u!1 &997267850814381612
 GameObject:
   m_ObjectHideFlags: 0
@@ -685,8 +695,8 @@ Transform:
   m_GameObject: {fileID: 2665128786756975858}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 0, y: 0.024999976, z: 0}
+  m_LocalScale: {x: 1.05, y: 1.05, z: 1.05}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1847667031461116817}

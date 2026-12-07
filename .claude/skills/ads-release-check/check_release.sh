@@ -33,8 +33,15 @@ if [ ! -f "$CFG" ]; then wrn "AdsConfig.cs missing - monetization scaffold gone?
   fi
   [ "$ds_ios" = "true" ] && dbg "iPhone: UseDebugStore = true (fake store sheet, no money)" || ok "iPhone: UseDebugStore = false (real App Store)"
   [ "$ds_and" = "true" ] && dbg "Android: UseDebugStore = true (fake store sheet, no money)" || ok "Android: UseDebugStore = false (real Google Play)"
-  tu=$(val 'bool UseGoogleTestUnits *=')
-  [ "$tu" = "true" ] && dbg "UseGoogleTestUnits = true (Google test ad units, no revenue - right for testing builds)" || ok "UseGoogleTestUnits = false (real ad units)"
+  # 2026-12-07: test vs real units is automatic - UseGoogleTestUnits => ForceTestAdsEverywhere || DevBuild.On
+  if grep -qE 'UseGoogleTestUnits *=> *ForceTestAdsEverywhere *\|\| *DevBuild\.On' "$CFG"; then
+    fte=$(val 'bool ForceTestAdsEverywhere *=')
+    [ "$fte" = "true" ] && wrn "ForceTestAdsEverywhere = true - the App Store copy would show Google TEST ads (no revenue)" \
+      || ok "ad units automatic (DevBuild): editor + Xcode-installed phones = Google TEST ads, App Store / TestFlight = REAL units"
+  else
+    tu=$(val 'bool UseGoogleTestUnits *=')
+    [ "$tu" = "true" ] && dbg "UseGoogleTestUnits = true (Google test ad units, no revenue - right for testing builds)" || ok "UseGoogleTestUnits = false (real ad units)"
+  fi
   ao=$(val 'bool AppOpenEnabled *=')
   [ "$ao" = "true" ] && info "AppOpenEnabled = true (app-open ad after the splash on cold starts)" || info "AppOpenEnabled = false (app-open ad code only, never shown)"
   for k in IosAdMobAppId AndroidAdMobAppId IosInterstitialId IosRewardedId AndroidInterstitialId AndroidRewardedId; do
@@ -66,6 +73,7 @@ n=$(grep -rlE "Ads\.(ShowRewarded|TryInterstitial|RunFinished)" "$A" --include=*
                || todo "no ad placements in gameplay yet (death screen continue / double coins / restart interstitial)"
 [ -f "$A/Monetization/Scripts/AdsRun315.cs" ] && info "3.15 death screen: x2 COINS video + restart interstitial + Remove Ads prompt (AdsRun315)"
 grep -q "UseGoogleTestUnits *= *true" "$A/Monetization/Scripts/AdsConfig.cs" 2>/dev/null && info "AdMob runs Google TEST ad units (UseGoogleTestUnits = true) - expected for test builds, flip only for the store build"
+[ -f "$A/Scripts/DevBuild.cs" ] && grep -q "get-task-allow" "$A/Scripts/DevBuild.cs" && info "DevBuild: tester copy = editor / Development build / installed from Xcode (development profile); store copy = App Store + TestFlight"
 echo; echo "== Analytics / crashes (Assets/Analytics, Firebase) =="
 TCFG="$A/Analytics/Scripts/TelemetryConfig.cs"
 if [ ! -f "$TCFG" ]; then wrn "TelemetryConfig.cs missing - analytics scaffold gone?"; else
@@ -98,18 +106,18 @@ if [ ! -f "$TCFG" ]; then wrn "TelemetryConfig.cs missing - analytics scaffold g
   fi
 fi
 
-echo; echo "== Debug unlocks & tools (shown only in Development builds via Debug.isDebugBuild) =="
+echo; echo "== Debug unlocks & tools (editor, Development builds + Xcode-installed phones only: DevBuild.On / Debug.isDebugBuild) =="
 info "Journey menu Settings: ALL LEVELS (PlayerPrefs Debug.UnlockAllLevels), DEV +1000, REPLAY UNLOCK"
 info "Old MainUi settings: ALL SKINS (Debug.UnlockAllSkins); Remove Ads sheet: DEBUG ads/store block"
 info "A fresh install never has those PlayerPrefs; they only matter on a device that was used for testing."
 for f in "$A/JourneyMenu/Scripts/JourneyMenuController.cs" "$A/Checkpoints/Menu/MainMenuController.cs" "$A/Monetization/Scripts/RemoveAdsUI.cs"; do
-  grep -q "Debug.isDebugBuild" "$f" && ok "debug UI gated by isDebugBuild: ${f#$A/}" || wrn "no isDebugBuild gate found in ${f#$A/} - debug UI may ship"
+  grep -qE "Debug.isDebugBuild|DevBuild.On" "$f" && ok "debug UI gated (DevBuild.On / isDebugBuild): ${f#$A/}" || wrn "no DevBuild.On / isDebugBuild gate found in ${f#$A/} - debug UI may ship"
 done
 # anything forced on in code
 if grep -nE "UnlockAllDebug *=> *true|AllSkinsOpenDebug *=> *true|HighestCheckpoint *=> *AllLevels" "$A/Checkpoints/Scripts/SaveSystem.cs" >/dev/null; then wrn "SaveSystem has a debug unlock hard-coded ON"; else ok "no debug unlock hard-coded in SaveSystem"; fi
 # player-facing buttons that must be debug-only in a live build (user 2026-12-04: gate them, never delete them)
 gated_near() { # file, text, lines to look back: "yes" if isDebugBuild / if (dbg) appears just above the text
-  awk -v pat="$2" -v back="$3" '{l[NR]=$0} index($0,pat){r="no"; for(i=NR-back;i<NR;i++) if(i>0 && (l[i] ~ /isDebugBuild|if \(dbg\)/)) r="yes"; print r; exit}' "$1"; }
+  awk -v pat="$2" -v back="$3" '{l[NR]=$0} index($0,pat){r="no"; for(i=NR-back;i<NR;i++) if(i>0 && (l[i] ~ /isDebugBuild|DevBuild\.On|if \(dbg\)|if \(dev\)/)) r="yes"; print r; exit}' "$1"; }
 [ "$(gated_near "$A/Scene312/Difficulty/DifficultyUI312.cs" 'NewImage(c, "UnlockAll"' 25)" = yes ] && ok "difficulty panel UNLOCK ALL gated" || wrn "difficulty panel UNLOCK ALL button shows in release builds (Scene312/Difficulty/DifficultyUI312.cs) - gate behind Debug.isDebugBuild before going live"
 [ "$(gated_near "$A/JourneyMenu/Scripts/JourneyMenuController.cs" 'WideButton(sheetRt, "RESET GAME"' 4)" = yes ] && ok "Journey Settings RESET GAME gated" || wrn "Journey Settings RESET GAME shows in release builds (JourneyMenuController.cs) - gate behind Debug.isDebugBuild before going live"
 [ "$(gated_near "$A/Checkpoints/Menu/MainMenuController.cs" 'rgl.text = "RESET GAME"' 12)" = yes ] && ok "old menu RESET GAME gated" || wrn "old menu Settings RESET GAME shows in release builds (MainMenuController.cs) - gate behind Debug.isDebugBuild before going live"

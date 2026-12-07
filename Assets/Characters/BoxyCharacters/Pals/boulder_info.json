@@ -1,0 +1,58 @@
+{
+  "name": "Boulder",
+  "fbx": "boulder.fbx",
+  "tris": 9562,
+  "verts": 5138,
+  "bones": 9,
+  "hair_chains": 0,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.17000000178813934,
+        -0.5,
+        0.07000000029802322
+      ],
+      "sphere": [
+        -0.17000000178813934,
+        -0.26053616404533386,
+        0.07000000029802322
+      ],
+      "rc": 0.2944638429752066,
+      "w": 0.12,
+      "h": 0.13
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.17000000178813934,
+        -0.5,
+        0.07000000029802322
+      ],
+      "sphere": [
+        0.17000000178813934,
+        -0.26053616404533386,
+        0.07000000029802322
+      ],
+      "rc": 0.2944638429752066,
+      "w": 0.12,
+      "h": 0.13
+    }
+  ],
+  "look": {
+    "side": 0.5,
+    "up": 0.3,
+    "down": 0.35
+  },
+  "mouth_closed": 0.6,
+  "textures": {
+    "albedo": "Textures/Boulder_BaseColor.png",
+    "mask": "Textures/Boulder_Mask.png",
+    "trail": "Trails/Trail_Boulder.png"
+  },
+  "design": "Boulder (Pal Squad): the gentle giant - a craggy granite block with magma glowing through its cracks, teal crystals\ngrowing from its head, a heavy brow, a big toothy grin and two huge floating rock fists that pound on every tap.",
+  "juice": {
+    "squish": 0.35
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

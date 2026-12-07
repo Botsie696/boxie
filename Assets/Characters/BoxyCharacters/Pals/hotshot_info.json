@@ -1,0 +1,58 @@
+{
+  "name": "Hotshot",
+  "fbx": "hotshot.fbx",
+  "tris": 13280,
+  "verts": 6961,
+  "bones": 16,
+  "hair_chains": 0,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.18000000715255737,
+        -0.5,
+        0.10000000149011612
+      ],
+      "sphere": [
+        -0.18000000715255737,
+        -0.21590805053710938,
+        0.10000000149011612
+      ],
+      "rc": 0.3390919421487604,
+      "w": 0.13,
+      "h": 0.14
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.18000000715255737,
+        -0.5,
+        0.10000000149011612
+      ],
+      "sphere": [
+        0.18000000715255737,
+        -0.21590805053710938,
+        0.10000000149011612
+      ],
+      "rc": 0.3390919421487604,
+      "w": 0.13,
+      "h": 0.14
+    }
+  ],
+  "look": {
+    "side": 0.5,
+    "up": 0.35,
+    "down": 0.35
+  },
+  "mouth_closed": 0.55,
+  "textures": {
+    "albedo": "Textures/Hotshot_BaseColor.png",
+    "mask": "Textures/Hotshot_Mask.png",
+    "trail": "Trails/Trail_Hotshot.png"
+  },
+  "design": "Hotshot: a turquoise hot-rod block - a chrome supercharger with an orange scoop throbbing on its hood, hot flames licking\nover the hood and down the sides, zoomie exhaust pipes that spit fire on the beat, a chrome grille grin, a cocky brow and\nraked whitewall wheels (big ones at the back).",
+  "juice": {
+    "squish": 0.55
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

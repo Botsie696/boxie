@@ -1,0 +1,58 @@
+{
+  "name": "Chomp",
+  "fbx": "chomp.fbx",
+  "tris": 7870,
+  "verts": 4267,
+  "bones": 12,
+  "hair_chains": 0,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.1850000023841858,
+        -0.5,
+        0.12999999523162842
+      ],
+      "sphere": [
+        -0.1850000023841858,
+        -0.11673450469970703,
+        0.12999999523162842
+      ],
+      "rc": 0.4382654958677686,
+      "w": 0.135,
+      "h": 0.16
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.1850000023841858,
+        -0.5,
+        0.12999999523162842
+      ],
+      "sphere": [
+        0.1850000023841858,
+        -0.11673450469970703,
+        0.12999999523162842
+      ],
+      "rc": 0.4382654958677686,
+      "w": 0.135,
+      "h": 0.16
+    }
+  ],
+  "look": {
+    "side": 0.5,
+    "up": 0.35,
+    "down": 0.35
+  },
+  "mouth_closed": 0.55,
+  "textures": {
+    "albedo": "Textures/Chomp_BaseColor.png",
+    "mask": "Textures/Chomp_Mask.png",
+    "trail": "Trails/Trail_Chomp.png"
+  },
+  "design": "Chomp: a grinning shark block - ocean-blue back, white belly band, a big toothy smile that chomps on every coin, a swept\ndorsal fin with a band-aid (it has stories), gill slits, fins that paddle and a tail that swishes.",
+  "juice": {
+    "squish": 0.55
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

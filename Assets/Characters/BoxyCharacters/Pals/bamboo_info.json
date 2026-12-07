@@ -1,0 +1,59 @@
+{
+  "name": "Bamboo",
+  "fbx": "bamboo.fbx",
+  "tris": 6360,
+  "verts": 3404,
+  "bones": 15,
+  "hair_chains": 1,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.18000000715255737,
+        -0.5,
+        0.05999999865889549
+      ],
+      "sphere": [
+        -0.18000000715255737,
+        -0.26053616404533386,
+        0.05999999865889549
+      ],
+      "rc": 0.2944638429752066,
+      "w": 0.112,
+      "h": 0.13
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.18000000715255737,
+        -0.5,
+        0.05999999865889549
+      ],
+      "sphere": [
+        0.18000000715255737,
+        -0.26053616404533386,
+        0.05999999865889549
+      ],
+      "rc": 0.2944638429752066,
+      "w": 0.112,
+      "h": 0.13
+    }
+  ],
+  "look": {
+    "side": 0.55,
+    "up": 0.45,
+    "down": 0.4
+  },
+  "mouth_closed": 0.3,
+  "textures": {
+    "albedo": "Textures/Bamboo_BaseColor.png",
+    "mask": "Textures/Bamboo_Mask.png",
+    "trail": "Trails/Trail_Bamboo.png"
+  },
+  "design": "Bamboo: a snow-white panda block with round black ears that bounce, black eye patches round shiny eyes, rosy cheeks,\nstubby black paws and a bamboo stalk with leaves it munches on the go.",
+  "juice": {
+    "squish": 0.75,
+    "chew": 1.0
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

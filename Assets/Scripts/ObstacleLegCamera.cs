@@ -112,6 +112,15 @@ public class ObstacleLegCamera : MonoBehaviour
         if (rig != null) rig.CameraOverride -= OnCameraOverride;
     }
 
+    /// <summary>Revive (CameraParentRotator.PrepareForRevive): the rig is frozen through the death, so this never saw the
+    /// game over - drop the chase / entry / exit state of the leg the runner died on; it starts again from the leg start.</summary>
+    public void ResetForRevive()
+    {
+        seg = null; exitObs = null; preFor = null; preShownU = 0f; entryFor = null; entryOn = false;
+        chainT = -1f; chainLeg = false; lastObs = null; lastObsW = 0f;
+        Weight = 0f; exitWorldShift = Vector3.zero;
+    }
+
     void OnCameraOverride(CameraParentRotator r)
     {
         Weight = 0f;

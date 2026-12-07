@@ -1,0 +1,58 @@
+{
+  "name": "Punchy",
+  "fbx": "punchy.fbx",
+  "tris": 10056,
+  "verts": 5269,
+  "bones": 15,
+  "hair_chains": 2,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.17499999701976776,
+        -0.5,
+        0.07000000029802322
+      ],
+      "sphere": [
+        -0.17499999701976776,
+        -0.004337817430496216,
+        0.07000000029802322
+      ],
+      "rc": 0.5506621900826446,
+      "w": 0.15,
+      "h": 0.18
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.17499999701976776,
+        -0.5,
+        0.07000000029802322
+      ],
+      "sphere": [
+        0.17499999701976776,
+        -0.004337817430496216,
+        0.07000000029802322
+      ],
+      "rc": 0.5506621900826446,
+      "w": 0.15,
+      "h": 0.18
+    }
+  ],
+  "look": {
+    "side": 0.55,
+    "up": 0.45,
+    "down": 0.4
+  },
+  "mouth_closed": 0.3,
+  "textures": {
+    "albedo": "Textures/Punchy_BaseColor.png",
+    "mask": "Textures/Punchy_Mask.png",
+    "trail": "Trails/Trail_Punchy.png"
+  },
+  "design": "Punchy: a hot-pink boxing bunny block - tall ears that stream back (one floppy), a cyan headband, buck teeth and\nbig cyan gloves with pink hearts that jab while it runs. Winks at you in the shop.",
+  "juice": {
+    "squish": 0.7
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

@@ -214,6 +214,7 @@ public static class ChicagoBuilder
         else EditorUtility.CopySerialized(src, set);
         set.name = "CheckpointSet_3_15";
         VegasBuilder.SwapIn(list, src.legsBetweenPortals);   // Las Vegas keeps New Friend's slot in 3.15
+        SmokeShowBuilder.AppendIn(list, src.legsBetweenPortals);   // Smoke Show: level 20, after Ocean Drive (3.15 only)
         set.checkpoints = list;
         EditorUtility.SetDirty(set);
         AssetDatabase.SaveAssets();

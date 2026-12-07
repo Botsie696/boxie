@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_pal_boo
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: pal_boo
+  displayName: Boo
+  tagline: Spooky? No. Squishy? Very.
+  rarity: 1
+  price: 2200
+  diamondPrice: 0
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 4d75006ef6712c14db4de2079d3f4f71, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.7254902, g: 0.6509804, b: 1, a: 1}
+  characterPrefab: {fileID: 4310160063197699702, guid: 11e12ec9e13aba3468126fa843447c4c, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 1, b: 1, a: 1}
+  trailMid: {r: 0.8509804, g: 0.8, b: 1, a: 1}
+  trailTail: {r: 0.55, g: 0.36, b: 1, a: 0}
+  trailMaterial: {fileID: 2100000, guid: c4de089e4395d9147bbe9ca16e3130a8, type: 2}
+  attachedParticles: {fileID: 702639085584807949, guid: 7c794300701a4f24baf5f19f6b7a829c, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3661600417227964206, guid: 118afd41ef7176d458d2b4adb8474945, type: 3}

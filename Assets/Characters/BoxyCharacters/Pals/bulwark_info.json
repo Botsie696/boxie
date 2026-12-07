@@ -1,0 +1,58 @@
+{
+  "name": "Bulwark",
+  "fbx": "bulwark.fbx",
+  "tris": 8918,
+  "verts": 4700,
+  "bones": 25,
+  "hair_chains": 5,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.17000000178813934,
+        -0.5,
+        0.029999999329447746
+      ],
+      "sphere": [
+        -0.17000000178813934,
+        -0.16797417402267456,
+        0.029999999329447746
+      ],
+      "rc": 0.387025826446281,
+      "w": 0.13,
+      "h": 0.15
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.17000000178813934,
+        -0.5,
+        0.029999999329447746
+      ],
+      "sphere": [
+        0.17000000178813934,
+        -0.16797417402267456,
+        0.029999999329447746
+      ],
+      "rc": 0.387025826446281,
+      "w": 0.13,
+      "h": 0.15
+    }
+  ],
+  "look": {
+    "side": 0.5,
+    "up": 0.35,
+    "down": 0.35
+  },
+  "mouth_closed": 0.35,
+  "textures": {
+    "albedo": "Textures/Bulwark_BaseColor.png",
+    "mask": "Textures/Bulwark_Mask.png",
+    "trail": "Trails/Trail_Bulwark.png"
+  },
+  "design": "Bulwark (Pal Squad): the shield captain - an emerald block in a gold crested helmet with cheek guards and a streaming\norange plume, brave brows and a hero grin, and a big hexagonal sun-shield that wobbles as it runs and spins like a saw\nblade on every 8th coin.",
+  "juice": {
+    "squish": 0.45
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

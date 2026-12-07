@@ -3,6 +3,7 @@
 static UISelectionFeedbackGenerator *sSelection;
 static UIImpactFeedbackGenerator *sLight;
 static UIImpactFeedbackGenerator *sMedium;
+static UINotificationFeedbackGenerator *sNotify;
 
 extern "C" {
     void _HapticSelection(void)
@@ -24,5 +25,13 @@ extern "C" {
         if (!sMedium) sMedium = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium];
         [sMedium impactOccurred];
         [sMedium prepare];
+    }
+
+    // the rare good moments (a level door cleared, a character won): the system's soft "success" double tap
+    void _HapticSuccess(void)
+    {
+        if (!sNotify) sNotify = [[UINotificationFeedbackGenerator alloc] init];
+        [sNotify notificationOccurred:UINotificationFeedbackTypeSuccess];
+        [sNotify prepare];
     }
 }

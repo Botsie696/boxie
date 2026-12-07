@@ -1,0 +1,58 @@
+{
+  "name": "Boo",
+  "fbx": "boo.fbx",
+  "tris": 6134,
+  "verts": 3265,
+  "bones": 12,
+  "hair_chains": 1,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.18000000715255737,
+        -0.5120000243186951,
+        0.05999999865889549
+      ],
+      "sphere": [
+        -0.18000000715255737,
+        -0.016337841749191284,
+        0.05999999865889549
+      ],
+      "rc": 0.5506621900826446,
+      "w": 0.16,
+      "h": 0.18
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.18000000715255737,
+        -0.5120000243186951,
+        0.05999999865889549
+      ],
+      "sphere": [
+        0.18000000715255737,
+        -0.016337841749191284,
+        0.05999999865889549
+      ],
+      "rc": 0.5506621900826446,
+      "w": 0.16,
+      "h": 0.18
+    }
+  ],
+  "look": {
+    "side": 0.35,
+    "up": 0.3,
+    "down": 0.3
+  },
+  "mouth_closed": 0.55,
+  "textures": {
+    "albedo": "Textures/Boo_BaseColor.png",
+    "mask": "Textures/Boo_Mask.png",
+    "trail": "Trails/Trail_Boo.png"
+  },
+  "design": "Boo: a marshmallow ghost block - round lavender-white dome, big violet squircle eyes, a little 'ooo' mouth, nub arms\nthat wave, scalloped hem, and a wispy ghost tail trailing behind that flows with the wind.",
+  "juice": {
+    "squish": 0.85
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

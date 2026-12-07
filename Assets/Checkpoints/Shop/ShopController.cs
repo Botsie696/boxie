@@ -509,6 +509,7 @@ public partial class ShopController : MonoBehaviour
         si.begin = StageBegin; si.drag = StageDrag; si.end = StageEnd; si.scroll = StageScroll; si.click = StageClick;
 
         BuildHeader(safe, m);
+        BuildGemPill(safe, m);
         BuildShelf(root, safe, m);
 
         flightLayer = MainMenuController.NewRect(root, "Flights");
@@ -809,11 +810,12 @@ public partial class ShopController : MonoBehaviour
         if (i < 0 || i >= cards.Count) return;
         CubeSkin sk = catalog.skins[i];
         Card c = cards[i];
-        bool owned = SaveSystem.Owns(sk.id), equipped = SaveSystem.EquippedSkin == sk.id, afford = !owned && SaveSystem.Coins >= sk.Price;
+        bool owned = SaveSystem.Owns(sk.id), equipped = SaveSystem.EquippedSkin == sk.id, afford = !owned && CanAfford(sk);
         bool video = !owned && IsVideoSkin(sk);
         if (video) afford = false;
         c.coin.gameObject.SetActive(!owned);
-        c.coin.sprite = video ? AdIcons.Video : MenuIcons.Coin;
+        c.coin.sprite = video ? AdIcons.Video : CurrencyIcon(sk);
+        c.coin.preserveAspect = true;
         c.frame.color = equipped ? new Color(0.08f, 0.2f, 0.15f, 1f) : owned || afford ? TileFill : TileDim;
         c.price.rectTransform.anchoredPosition = new Vector2(0f, 14f);
         if (equipped) { c.price.text = "EQUIPPED"; c.price.color = Green; c.price.fontSize = 26f; }
@@ -833,7 +835,7 @@ public partial class ShopController : MonoBehaviour
         }
         else
         {
-            c.price.SetText(ShortPrice(sk.Price));
+            c.price.SetText(ShortPrice(Cost(sk)));
             c.price.color = afford ? menu.good : new Color(1f, 1f, 1f, 0.55f);
             c.price.fontSize = 34f;
             c.price.ForceMeshUpdate();
@@ -890,6 +892,8 @@ public partial class ShopController : MonoBehaviour
         primaryLabel.rectTransform.offsetMin = Vector2.zero;
         primaryLabel.rectTransform.offsetMax = Vector2.zero;
         primaryLabel.fontSize = 62f;
+        primaryCoin.sprite = CurrencyIcon(sk);
+        primaryCoin.preserveAspect = true;
         HideSkinAd();
         if (equipped)
         {
@@ -898,7 +902,7 @@ public partial class ShopController : MonoBehaviour
         }
         else if (owned) { primaryImg.color = Color.white; primaryLabel.color = Ink; primaryLabel.text = "EQUIP"; }
         else if (IsVideoSkin(sk)) PrimaryForVideo(sk);
-        else if (SaveSystem.Coins >= sk.Price)
+        else if (CanAfford(sk))
         {
             primaryImg.color = menu.good; primaryLabel.color = Ink;
             // "UNLOCK FOR" over (coin) 2,000, the coin and the number centred as one group
@@ -906,7 +910,7 @@ public partial class ShopController : MonoBehaviour
             primarySub.text = "UNLOCK FOR";
             primarySub.color = new Color(Ink.r, Ink.g, Ink.b, 0.72f);
             primaryLabel.fontSize = 58f;
-            primaryLabel.SetText(Full(sk.Price));
+            primaryLabel.SetText(Full(Cost(sk)));
             primaryLabel.ForceMeshUpdate();
             float w = primaryLabel.preferredWidth, total = 60f + 14f + w;
             primaryLabel.rectTransform.offsetMin = new Vector2(60f + 14f, 0f);
@@ -921,10 +925,11 @@ public partial class ShopController : MonoBehaviour
             primaryImg.color = Slate;
             primaryLabel.color = Color.white;
             primaryLabel.fontSize = 44f;
-            primaryLabel.SetText("NEED " + Full(sk.Price - SaveSystem.Coins) + " MORE");
+            primaryLabel.SetText("NEED " + Full(Cost(sk) - Wallet(sk)) + (ForGems(sk) ? " DIAMONDS" : " MORE"));
+            if (ForGems(sk)) primaryLabel.fontSize = 40f;
             primaryLabel.rectTransform.offsetMin = new Vector2(0f, 34f);
             primaryTrack.gameObject.SetActive(true);
-            float k = sk.Price > 0 ? Mathf.Clamp01(SaveSystem.Coins / (float)sk.Price) : 1f;
+            float k = Cost(sk) > 0 ? Mathf.Clamp01(Wallet(sk) / (float)Cost(sk)) : 1f;
             primaryFill.sizeDelta = new Vector2(Mathf.Max(14f, 480f * k), 0f);
             primarySub.gameObject.SetActive(false);
         }
@@ -1151,11 +1156,12 @@ public partial class ShopController : MonoBehaviour
         }
 
         TickFreeCoins(dt);
+        TickGems();
         // the BUY button breathes while it can be bought
         if (!busy && selected >= 0 && denyT <= 0f)
         {
             CubeSkin sk = catalog.skins[selected];
-            bool buyable = !SaveSystem.Owns(sk.id) && (IsVideoSkin(sk) ? Ads.RewardedReady : SaveSystem.Coins >= sk.Price);
+            bool buyable = !SaveSystem.Owns(sk.id) && (IsVideoSkin(sk) ? Ads.RewardedReady : CanAfford(sk));
             if (IsVideoSkin(sk) && !SaveSystem.Owns(sk.id) && videoReadyShown != Ads.RewardedReady) RefreshPrimary();
             float b = buyable ? 1f + 0.025f * Mathf.Sin(stageTime * 5f) : 1f;
             primaryRt.localScale = new Vector3(b, b, 1f);
@@ -1205,7 +1211,7 @@ public partial class ShopController : MonoBehaviour
         if (SaveSystem.EquippedSkin == sk.id) { punch = 1f; MenuFeedback.Selection(); return; }
         if (SaveSystem.Owns(sk.id)) { EquipSelected(sk, true); return; }
         if (IsVideoSkin(sk)) { WatchForSkin(sk); return; }
-        if (SaveSystem.Coins < sk.Price)
+        if (!CanAfford(sk))
         {
             deniedFrom = Slate;
             denyT = 0.45f;
@@ -1235,7 +1241,7 @@ public partial class ShopController : MonoBehaviour
         busy = true;
         primaryRt.localScale = Vector3.one;
         float from = SaveSystem.Coins;
-        if (!SaveSystem.TrySpend(sk.Price)) { busy = false; yield break; }
+        if (!Spend(sk)) { busy = false; yield break; }
         // granted in the same frame as the spend (one save write): the app killed during the ~1 s reveal below used to
         // keep the coins spent without the character. OnSaveChanged does not refresh the cards while busy.
         SaveSystem.GrantSkin(sk.id);
@@ -1245,7 +1251,7 @@ public partial class ShopController : MonoBehaviour
         HideHint();
 
         // coins fly from the counter into the character; the number counts down as they leave
-        Vector2 start = flightLayer.InverseTransformPoint(coinIcon.position);
+        Vector2 start = FlightStart(sk);
         Vector2 end = SubjectOnScreen();
         const float flight = 0.55f, stagger = 0.04f, anticipation = 1.05f;
         float total = stagger * FlightCount + flight;

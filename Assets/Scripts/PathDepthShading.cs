@@ -242,6 +242,16 @@ public class PathDepthShading : MonoBehaviour
     public float DrawnAlpha(GameObject cube) =>
         cube != null && entries.TryGetValue(cube, out Entry e) && e.renderer != null && e.renderer.enabled && e.initialised ? e.shown.a : 0f;
 
+    /// <summary>For marks painted on the track (the runner's trail): the opacity the cube is drawn at right now, or false
+    /// when this cube is not shaded here at all (then leave the mark as it is). A cube shaded but switched off reads 0.</summary>
+    public bool TryDrawnAlpha(GameObject cube, out float alpha)
+    {
+        alpha = 1f;
+        if (cube == null || !entries.TryGetValue(cube, out Entry e) || !e.initialised) return false;
+        alpha = e.renderer != null && e.renderer.enabled ? e.shown.a : 0f;
+        return true;
+    }
+
     /// <summary>0 = the runner has not left this cube's leg .. 1 = left behind (eased over crossedFadeSeconds).</summary>
     public float CrossedAmount(GameObject cube)
     {

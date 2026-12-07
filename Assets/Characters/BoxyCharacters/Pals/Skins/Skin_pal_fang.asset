@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_pal_fang
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: pal_fang
+  displayName: Fang
+  tagline: Night shift. Big ears. Bigger grin.
+  rarity: 1
+  price: 14000
+  diamondPrice: 0
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 60ed595d18cc07f49b05f3176288a8ab, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.29411766, g: 0.36078432, b: 1, a: 1}
+  characterPrefab: {fileID: 8801635292870884379, guid: 6d54a37cc21c864479f1c2fe275672f3, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 0.84705883, g: 1, b: 0.6039216, a: 1}
+  trailMid: {r: 0.54901963, g: 0.48235294, b: 1, a: 1}
+  trailTail: {r: 0.29, g: 0.18, b: 0.85, a: 0}
+  trailMaterial: {fileID: 2100000, guid: d24c7bbf41fd14c4f9c712894f0f0abf, type: 2}
+  attachedParticles: {fileID: 4852621412925387705, guid: 25124c018cb459e408a1b073144bdf28, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3939349353406926244, guid: bcaae0d0c06689744b0215dab3bd0efb, type: 3}

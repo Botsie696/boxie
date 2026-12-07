@@ -302,6 +302,36 @@ Shader "NeonCheckpoints/Runner"
                             col = lerp(col, half3(1.0h, 0.25h, 0.7h), SrLine(p.y + 0.27, 0.018, aa) * 0.9h);
                         }
                     }
+                    else if (L == 20)
+                    {
+                        // drift racer (Smoke Show): warm gold, an M tricolour racing band round its middle (light blue, dark
+                        // blue, a thin red), a navy visor with the arena lights sliding across it; a white roundel with a
+                        // chequered ring on top
+                        col = half3(1.0h, 0.78h, 0.2h);
+                        if (topF)
+                        {
+                            float r = length(p);
+                            col = lerp(col, half3(0.97h, 0.97h, 1.0h), SrFill(r - 0.26, aa));
+                            float ck = fmod(floor(atan2(p.y, p.x) / 6.2832 * 16.0 + 16.0) + floor(r / 0.05), 2.0);
+                            col = lerp(col, ck < 1.0 ? half3(0.05h, 0.08h, 0.18h) : half3(0.97h, 0.97h, 1.0h), SrFill(abs(r - 0.21) - 0.04, aa));
+                            col = lerp(col, half3(0.05h, 0.08h, 0.18h), SrLine(r - 0.26, 0.012, aa));
+                        }
+                        else
+                        {
+                            // the racing band
+                            half3 lb = half3(0.5h, 0.77h, 1.0h), db = half3(0.09h, 0.35h, 0.56h), rd = half3(0.9h, 0.13h, 0.18h);
+                            col = lerp(col, lb, SrFill(abs(p.y + 0.2) - 0.05, aa));
+                            col = lerp(col, db, SrFill(abs(p.y + 0.3) - 0.05, aa));
+                            col = lerp(col, rd, SrFill(abs(p.y + 0.37) - 0.02, aa));
+                            // the visor: a rounded navy band, lights sliding across
+                            float vz = SrBox(p - float2(0.0, 0.15), float2(0.34, 0.08)) - 0.04;
+                            col = lerp(col, half3(0.18h, 0.14h, 0.06h), SrFill(vz - 0.02, aa));
+                            half3 vc = lerp(half3(0.04h, 0.07h, 0.18h), half3(0.1h, 0.28h, 0.55h), (half)saturate(0.5 + (p.y - 0.15) * 6.0));
+                            col = lerp(col, vc, SrFill(vz, aa));
+                            float sl = frac(p.x * 0.8 - t * 0.35);
+                            e += half3(0.55h, 0.8h, 1.0h) * SrFill(vz, aa) * SrFill(abs(sl - 0.5) - 0.04, aa * 1.5) * 0.9h;
+                        }
+                    }
                     else if (L == 17)
                     {
                         // beach cruiser (Ocean Drive): warm gold, a teal Hawaiian shirt with pink hibiscus round its middle,

@@ -194,7 +194,7 @@ namespace Heroes.Build
             foreach (HeroDef d in HeroDefs.All)
             {
                 var skin = AssetDatabase.LoadAssetAtPath<CubeSkin>(SkinDir + "/Skin_" + d.skin.id + ".asset");
-                if (skin == null) continue;
+                if (skin == null || ShopLineup.IsBenched(skin.id)) continue;
                 // prices / names can be retuned in HeroDefs without rebuilding the prefab
                 skin.price = d.skin.price; skin.rarity = d.skin.rarity; skin.displayName = d.skin.displayName; skin.tagline = d.skin.tagline;
                 EditorUtility.SetDirty(skin);
@@ -203,7 +203,7 @@ namespace Heroes.Build
             heroes.Sort((a, b) => a.price.CompareTo(b.price));
             var rest = new List<CubeSkin>();
             foreach (CubeSkin sk in catalog.skins)
-                if (sk != null && !heroes.Contains(sk) && !sk.id.StartsWith("hero_")) rest.Add(sk);
+                if (sk != null && !heroes.Contains(sk) && !sk.id.StartsWith("hero_") && !ShopLineup.IsBenched(sk.id)) rest.Add(sk);
             catalog.skins.Clear();
             if (rest.Count > 0) { catalog.skins.Add(rest[0]); rest.RemoveAt(0); }   // the default skin stays first
             catalog.skins.AddRange(heroes);

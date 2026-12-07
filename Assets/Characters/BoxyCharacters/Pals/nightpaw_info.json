@@ -1,0 +1,58 @@
+{
+  "name": "Nightpaw",
+  "fbx": "nightpaw.fbx",
+  "tris": 6608,
+  "verts": 3538,
+  "bones": 10,
+  "hair_chains": 0,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.18000000715255737,
+        -0.5220000147819519,
+        0.07999999821186066
+      ],
+      "sphere": [
+        -0.18000000715255737,
+        -0.30361056327819824,
+        0.07999999821186066
+      ],
+      "rc": 0.2733894628099173,
+      "w": 0.125,
+      "h": 0.105
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.18000000715255737,
+        -0.5220000147819519,
+        0.07999999821186066
+      ],
+      "sphere": [
+        0.18000000715255737,
+        -0.30361056327819824,
+        0.07999999821186066
+      ],
+      "rc": 0.2733894628099173,
+      "w": 0.125,
+      "h": 0.105
+    }
+  ],
+  "look": {
+    "side": 0.45,
+    "up": 0.25,
+    "down": 0.25
+  },
+  "mouth_closed": 0.3,
+  "textures": {
+    "albedo": "Textures/Nightpaw_BaseColor.png",
+    "mask": "Textures/Nightpaw_Mask.png",
+    "trail": "Trails/Trail_Nightpaw.png"
+  },
+  "design": "Nightpaw (Pal Squad): the stealth cat - a midnight-blue block with a gold domino mask, pointed ears with gold insides,\nglowing lime cat eyes, gold whisker stripes, a gold collar with a star charm and a long curling tail that flicks on coins.",
+  "juice": {
+    "squish": 0.55
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

@@ -1,0 +1,108 @@
+// Smoke Show car atlas: the user's five car pictures, cut out (imgly cut alpha + a hand mask), see-through bodies filled,
+// every logo / badge / brand text painted out (diffusion fill) and a generic lightning-bolt badge put on the main ones,
+// packed into one atlas + an anchors JSON (card uv, y up) for the shader.
+import { createRequire } from 'module';
+const TOOLS = process.argv[2], DIR = process.argv[3], OUT = process.argv[4];
+const require = createRequire(TOOLS + '/package.json');
+const { createCanvas, loadImage, ImageData } = require('@napi-rs/canvas'); const fs = require('fs');
+async function rgba(file) { const im = await loadImage(fs.readFileSync(file)); const c = createCanvas(im.width, im.height); const x = c.getContext('2d'); x.drawImage(im, 0, 0); return { w: im.width, h: im.height, d: x.getImageData(0, 0, im.width, im.height).data }; }
+function toCanvas(img) { const c = createCanvas(img.w, img.h); c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(img.d.buffer, img.d.byteOffset, img.d.length), img.w, img.h), 0, 0); return c; }
+function inPoly(x, y, P) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+
+const CARS = {
+  m2: { poly: [[70,560],[120,535],[180,526],[290,520],[305,510],[480,510],[560,556],[612,598],[628,640],[628,690],[612,745],[390,750],[200,714],[72,668]],
+        fix: [ ['e',182,552,10,9], ['f',217,577,8,6], ['f',155,611,20,8], ['f',550,587,9,9] ],
+        anchors: { rearWheel:[596,738], frontWheel:[392,742], lightA:[104,566], lightB:[290,594], exhaust:[622,676], ground:[400,745] } },
+  m4: { poly: [[100,690],[150,640],[168,628],[170,598],[255,590],[300,558],[420,551],[525,558],[612,558],[614,600],[574,615],[588,650],[626,680],[642,740],[642,858],[600,870],[130,870],[98,850]],
+        fix: [ ['e',362,696,11,10], ['f',242,768,17,16], ['f',451,721,11,6], ['r',226,579,510,603] ],
+        anchors: { rearWheel:[118,850], frontWheel:[622,850], lightA:[172,722], lightB:[558,716], exhaust:[370,868], ground:[370,868] } },
+  supra: { poly: [[38,760],[70,690],[120,640],[200,600],[250,572],[268,530],[330,498],[420,468],[480,448],[590,392],[620,376],[736,372],[736,640],[700,700],[640,722],[600,775],[560,800],[520,862],[420,882],[250,882],[120,862],[58,832]],
+        fix: [ ['e',149,749,11,8] ],
+        anchors: { rearWheel:[664,612], frontWheel:[462,840], lightA:[330,776], lightB:[100,692], exhaust:[712,560], ground:[420,870] } },
+  gtr: { poly: [[54,762],[110,744],[160,704],[260,680],[470,674],[560,698],[620,722],[646,758],[668,800],[692,840],[702,880],[690,906],[560,952],[450,988],[250,990],[120,962],[70,922],[58,850]],
+         fix: [ ['e',518,794,11,14] ],
+         anchors: { rearWheel:[84,930], frontWheel:[244,968], lightA:[338,812], lightB:[612,757], exhaust:[62,840], ground:[380,980] } },
+  muscle: { poly: [[58,700],[108,600],[150,558],[250,518],[288,468],[288,436],[492,432],[522,478],[600,488],[680,556],[732,575],[732,995],[560,1004],[420,1044],[384,1146],[246,1150],[196,1100],[58,962]],
+            fix: [ ['r',278,485,602,516], ['r',563,766,648,820], ['r',318,795,357,833] ], bands: [[280,487,600,514]], sticker: [321,800,32,30],
+            anchors: { rearWheel:[86,936], frontWheel:[300,1132], lightA:[466,800], lightB:[466,800], exhaust:[60,900], ground:[300,1140], bar:[383,452] }, emblem2: [605,793,13] },
+};
+
+function diffuseFill(img, inside, iters) {
+  // region pixels start at the ring average, then relax toward their neighbours (outside pixels fixed)
+  const { w, h, d } = img; const idx = []; let sr = 0, sg = 0, sb = 0, n = 0;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    if (inside(x, y)) { idx.push(y * w + x); continue; }
+    if (inside(x + 2, y) || inside(x - 2, y) || inside(x, y + 2) || inside(x, y - 2)) { const i = (y * w + x) * 4; sr += d[i]; sg += d[i + 1]; sb += d[i + 2]; n++; }
+  }
+  if (!n) return; for (const p of idx) { d[p * 4] = sr / n; d[p * 4 + 1] = sg / n; d[p * 4 + 2] = sb / n; }
+  const set = new Set(idx);
+  for (let it = 0; it < iters; it++) for (const p of idx) {
+    for (let c = 0; c < 3; c++) d[p * 4 + c] = (d[(p - 1) * 4 + c] + d[(p + 1) * 4 + c] + d[(p - w) * 4 + c] + d[(p + w) * 4 + c]) / 4;
+  }
+}
+
+function emblem(ctx, cx, cy, r) {
+  // a generic badge: silver ring, navy disc, a yellow lightning bolt (no brand)
+  ctx.save(); ctx.translate(cx, cy);
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.2832); ctx.fillStyle = '#d6dce6'; ctx.fill();
+  ctx.lineWidth = Math.max(1, r * 0.16); ctx.strokeStyle = '#1a1e2a'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.74, 0, 6.2832); ctx.fillStyle = '#1b2a55'; ctx.fill();
+  ctx.beginPath(); const s = r * 0.62;
+  ctx.moveTo(0.18 * s, -1.0 * s); ctx.lineTo(-0.42 * s, 0.12 * s); ctx.lineTo(-0.02 * s, 0.12 * s); ctx.lineTo(-0.2 * s, 1.0 * s); ctx.lineTo(0.44 * s, -0.18 * s); ctx.lineTo(0.04 * s, -0.18 * s); ctx.closePath();
+  ctx.fillStyle = '#ffd23c'; ctx.fill(); ctx.restore();
+}
+
+const out = {};
+const pieces = [];
+for (const [name, C] of Object.entries(CARS)) {
+  const src = await rgba(`${DIR}/src/${name}.jpg`), cut = await rgba(`${DIR}/cut/${name}_cut.png`);
+  const { w, h } = src; const A = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) { const x = i % w, y = (i / w) | 0; A[i] = inPoly(x, y, C.poly) ? cut.d[i * 4 + 3] / 255 : 0; }
+  // see-through bodies: everything not reachable from outside through clear pixels (a < .1), 3 px in from that edge, is solid
+  const outside = new Uint8Array(w * h); const st = [];
+  for (let x = 0; x < w; x++) { st.push(x, (h - 1) * w + x); } for (let y = 0; y < h; y++) { st.push(y * w, y * w + w - 1); }
+  while (st.length) { const p = st.pop(); if (outside[p] || A[p] >= 0.1) continue; outside[p] = 1; const x = p % w, y = (p / w) | 0; if (x > 0) st.push(p - 1); if (x < w - 1) st.push(p + 1); if (y > 0) st.push(p - w); if (y < h - 1) st.push(p + w); }
+  let near = outside; for (let k = 0; k < 3; k++) { const nn = new Uint8Array(near); for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const p = y * w + x; if (near[p - 1] || near[p + 1] || near[p - w] || near[p + w]) nn[p] = 1; } near = nn; }
+  for (let p = 0; p < w * h; p++) if (!near[p]) A[p] = 1;
+  const img = { w, h, d: new Uint8ClampedArray(src.d) };
+  for (let p = 0; p < w * h; p++) img.d[p * 4 + 3] = Math.round(A[p] * 255);
+  // logos out
+  for (const f of C.fix) {
+    if (f[0] == 'r') diffuseFill(img, (x, y) => x >= f[1] && x <= f[3] && y >= f[2] && y <= f[4], 220);
+    else diffuseFill(img, (x, y) => ((x - f[1]) / f[3]) ** 2 + ((y - f[2]) / f[4]) ** 2 <= 1, 160);
+  }
+  const cv = toCanvas(img); const ctx = cv.getContext('2d');
+  for (const f of C.fix) if (f[0] == 'e') emblem(ctx, f[1], f[2], Math.min(f[3], f[4]) * 0.95);
+  if (C.emblem2) emblem(ctx, C.emblem2[0], C.emblem2[1], C.emblem2[2]);
+  for (const b of (C.bands||[])) { const g = ctx.createLinearGradient(0, b[1], 0, b[3]); g.addColorStop(0, '#26304a'); g.addColorStop(1, '#141a2c'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(b[0], b[1] + 4); ctx.quadraticCurveTo((b[0] + b[2]) / 2, b[1] - 6, b[2], b[1] + 6); ctx.lineTo(b[2] - 6, b[3]); ctx.quadraticCurveTo((b[0] + b[2]) / 2, b[3] - 8, b[0] + 6, b[3]); ctx.closePath(); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#0b0d14'; ctx.stroke(); }
+  if (C.sticker) { const [sx, sy, sw, sh] = C.sticker; ctx.fillStyle = '#f4f1ea'; ctx.strokeStyle = '#11131a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(sx, sy, sw, sh, 4); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#1b2a55'; const cx = sx + sw / 2, cy = sy + sh / 2, R = sh * 0.36; ctx.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? R * 0.45 : R; ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } ctx.closePath(); ctx.fill(); }
+  // bounding box of the opaque car
+  let x0 = w, y0 = h, x1 = 0, y1 = 0; for (let p = 0; p < w * h; p++) if (A[p] > 0.02) { const x = p % w, y = (p / w) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(w - 1, x1 + 2); y1 = Math.min(h - 1, y1 + 2);
+  pieces.push({ name, cv, x0, y0, bw: x1 - x0 + 1, bh: y1 - y0 + 1, C });
+  fs.writeFileSync(`${DIR}/clean_${name}.png`, cv.toBuffer('image/png'));
+}
+// pack: one uniform scale, two shelves, 2048 x 1024
+const AW = 2048, AH = 1024, PAD = 12;
+const order = ['muscle', 'supra', 'm4', 'gtr', 'm2'];
+const P = order.map(n => pieces.find(p => p.name == n));
+let s = 1.0;
+function layout(s) { const r = {}; let x = PAD, y = PAD, shelf = 0; for (const p of P) { const pw = Math.round(p.bw * s), ph = Math.round(p.bh * s); if (x + pw + PAD > AW) { x = PAD; y += shelf + PAD; shelf = 0; } r[p.name] = [x, y, pw, ph]; x += pw + PAD; shelf = Math.max(shelf, ph); } return { r, H: y + shelf + PAD }; }
+let L = layout(s); while (L.H > AH) { s -= 0.01; L = layout(s); }
+const atlas = createCanvas(AW, AH); const ax = atlas.getContext('2d'); ax.imageSmoothingQuality = 'high';
+for (const p of P) {
+  const [x, y, pw, ph] = L.r[p.name];
+  ax.drawImage(p.cv, p.x0, p.y0, p.bw, p.bh, x, y, pw, ph);
+  const an = {}; for (const [k, v] of Object.entries(p.C.anchors)) an[k] = [+((v[0] - p.x0) / p.bw).toFixed(4), +(1 - (v[1] - p.y0) / p.bh).toFixed(4)];
+  out[p.name] = { rect: [+(x / AW).toFixed(5), +(1 - (y + ph) / AH).toFixed(5), +(pw / AW).toFixed(5), +(ph / AH).toFixed(5)], aspect: +(p.bw / p.bh).toFixed(4), anchors: an };
+}
+// premultiply-safe edges: bleed colour into transparent texels (no dark fringes with bilinear filtering)
+const id = ax.getImageData(0, 0, AW, AH); const d = id.data;
+for (let pass = 0; pass < 4; pass++) { const c = new Uint8ClampedArray(d); for (let y = 1; y < AH - 1; y++) for (let x = 1; x < AW - 1; x++) { const i = (y * AW + x) * 4; if (c[i + 3] > 8) continue; let r = 0, g = 0, b = 0, n = 0; for (const o of [-4, 4, -AW * 4, AW * 4]) if (c[i + o + 3] > 8) { r += c[i + o]; g += c[i + o + 1]; b += c[i + o + 2]; n++; } if (n) { d[i] = r / n; d[i + 1] = g / n; d[i + 2] = b / n; d[i + 3] = Math.min(c[i + 3], 8); } } }
+ax.putImageData(id, 0, 0);
+fs.writeFileSync(OUT + '/SmCars.png', atlas.toBuffer('image/png'));
+fs.writeFileSync(OUT + '/SmCars.json', JSON.stringify({ scale: s, cars: out }, null, 1));
+// preview on M navy
+const pv = createCanvas(AW / 2, AH / 2); const px = pv.getContext('2d'); px.fillStyle = '#1b2a55'; px.fillRect(0, 0, AW, AH); px.drawImage(atlas, 0, 0, AW / 2, AH / 2);
+fs.writeFileSync(DIR + '/atlas_preview.png', pv.toBuffer('image/png'));
+console.log('scale', s.toFixed(2), JSON.stringify(out.m2.rect));

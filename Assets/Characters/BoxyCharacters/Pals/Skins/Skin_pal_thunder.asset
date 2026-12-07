@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_pal_thunder
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: pal_thunder
+  displayName: Thunder
+  tagline: Worthy of the hammer. Storms on every coin.
+  rarity: 3
+  price: 210000
+  diamondPrice: 600
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 8d16a22ef4019fe4faa82c265fab3bc0, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.18039216, g: 0.41960785, b: 1, a: 1}
+  characterPrefab: {fileID: 3813815417777210551, guid: bfff88880ceda6f439b98adcab9a0279, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 0.7490196, g: 0.972549, b: 1, a: 1}
+  trailMid: {r: 0.29803923, g: 0.60784316, b: 1, a: 1}
+  trailTail: {r: 1, g: 0.84, b: 0.29, a: 0}
+  trailMaterial: {fileID: 2100000, guid: ff789c76e0b84ce43b71e74866db9075, type: 2}
+  attachedParticles: {fileID: 213898345274408572, guid: 8e2473b270d441a4a951acfb0d98c134, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3700590478552783114, guid: 63d8a78c49282924499570e09059a8c1, type: 3}

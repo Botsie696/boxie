@@ -45,6 +45,12 @@ public class FaceHuggingTrail : MonoBehaviour
     [Tooltip("Extra brightness where the trail turned a corner on the same face (so the turn you made stays readable). 0 = none.")]
     [Range(0f, 2f)] public float cornerGlow = 0f;
 
+    [Header("Fade with the track")]
+    [Tooltip("The trail goes see-through with the cubes it lies on (PathDepthShading): a leg left behind fades to a ghost and its trail fades with it, and where the track is gone the trail is gone. Off = full strength all the way back.")]
+    public bool fadeWithTrack = true;
+    [Tooltip("Under 1 keeps the trail on a ghost leg a little stronger than the leg itself (a leg drawn at 0.22 -> trail ~0.3 at 0.8).")]
+    [Range(0.3f, 1.5f)] public float trackFadePower = 0.8f;
+
     /// <summary>MainScene prop camera 3.7 DepthCueController: softens the ribbon toward a lighter tint. 0 / 1 = untouched.</summary>
     [System.NonSerialized] public Color tint = Color.white;
     [System.NonSerialized] public float tintAmount;
@@ -55,6 +61,8 @@ public class FaceHuggingTrail : MonoBehaviour
         public Vector3 pos, normal;
         public float time, dist, edge;
         public bool start;   // first point of a new stretch: not joined to the point before it
+        public GameObject cube;   // the path cube it was laid on (fades with it); null + !onCube = unknown
+        public bool onCube;
     }
 
     CubeRailRunner runner;
@@ -71,6 +79,9 @@ public class FaceHuggingTrail : MonoBehaviour
     readonly List<Vector2> uv2s = new List<Vector2>();
     readonly List<Color> colors = new List<Color>();
     readonly List<int> tris = new List<int>();
+    readonly List<float> fades = new List<float>();
+    PathDepthShading depth;
+    int depthLookFrame = -1000;
     float travelled;
     Vector3 lastRunnerPos;
     bool hasLast;
@@ -104,8 +115,9 @@ public class FaceHuggingTrail : MonoBehaviour
             mesh.MarkDynamic();
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             mr = go.AddComponent<MeshRenderer>();
-            drawMaterial = new Material(material) { name = material.name + " (FaceHuggingTrail)" };
-            drawMaterial.renderQueue = Mathf.Max(material.renderQueue, RibbonQueue);
+            Material src = overrideMaterial != null ? overrideMaterial : material;
+            drawMaterial = new Material(src) { name = src.name + " (FaceHuggingTrail)" };
+            drawMaterial.renderQueue = Mathf.Max(src.renderQueue, RibbonQueue);
             mr.sharedMaterial = drawMaterial;
             mr.shadowCastingMode = ShadowCastingMode.Off;
             mr.receiveShadows = false;
@@ -115,6 +127,22 @@ public class FaceHuggingTrail : MonoBehaviour
         go.SetActive(true);
         if (trail != null) trail.forceRenderingOff = true;
         Clear();
+    }
+
+    Material overrideMaterial;
+
+    /// <summary>A skin's own trail look (the Pals' painted Paper.io patterns, CubeSkin.trailMaterial) instead of the ribbon
+    /// material; null goes back to the ribbon. Safe before or after OnEnable.</summary>
+    public void UseMaterial(Material m)
+    {
+        overrideMaterial = m;
+        if (mr == null) return;   // OnEnable picks it up
+        Material src = m != null ? m : material;
+        if (src == null) return;
+        if (drawMaterial != null) Destroy(drawMaterial);
+        drawMaterial = new Material(src) { name = src.name + " (FaceHuggingTrail)" };
+        drawMaterial.renderQueue = Mathf.Max(src.renderQueue, RibbonQueue);
+        mr.sharedMaterial = drawMaterial;
     }
 
     void OnDisable()
@@ -169,14 +197,22 @@ public class FaceHuggingTrail : MonoBehaviour
         float now = Time.time;
         float life = Mathf.Max(0.05f, trail.time);
         while (samples.Count > 0 && now - samples[0].time > life) samples.RemoveAt(0);
+        // Laid on a cube that has been culled since (destroyed or switched off): that part of the trail is gone with it.
+        while (samples.Count > 0 && samples[0].onCube && (samples[0].cube == null || !samples[0].cube.activeInHierarchy)) samples.RemoveAt(0);
+        if (fadeWithTrack && depth == null && Time.frameCount - depthLookFrame > 60)
+        {
+            depthLookFrame = Time.frameCount;
+            depth = FindFirstObjectByType<PathDepthShading>();
+        }
 
-        if (!runner.IsGameOver && trail.emitting && TrySurface(out Vector3 p, out Vector3 n, out float edge))
+        if (!runner.IsGameOver && trail.emitting && TrySurface(out Vector3 p, out Vector3 n, out float edge, out Transform onCube))
         {
             int last = samples.Count - 1;
             bool start = last < 0 || jumped || Vector3.Distance(samples[last].pos, p) > maxStep;
             if (start && last >= 0) statBreaks++;
             if (!start) travelled += Vector3.Distance(samples[last].pos, p);
-            var s = new Sample { pos = p, normal = n, time = now, dist = travelled, edge = edge, start = start };
+            var s = new Sample { pos = p, normal = n, time = now, dist = travelled, edge = edge, start = start,
+                                 cube = onCube != null ? onCube.gameObject : null, onCube = onCube != null };
             // The newest point follows the runner; a new one is left behind every pointSpacing.
             if (!start && last >= 1 && !samples[last].start && Vector3.Distance(samples[last - 1].pos, p) < pointSpacing)
             {
@@ -214,11 +250,12 @@ public class FaceHuggingTrail : MonoBehaviour
 
     // The point on the path's surface under the runner (wrapping round the edge mid-roll), its normal, and
     // how much it is on an edge (0 flat face, 1 right on the edge).
-    bool TrySurface(out Vector3 pos, out Vector3 normal, out float edge)
+    bool TrySurface(out Vector3 pos, out Vector3 normal, out float edge, out Transform onCube)
     {
         pos = normal = Vector3.zero;
         edge = 0f;
         Transform cube = runner.currentCube;
+        onCube = cube;
         if (cube == null || runner.isFlying) return false;
 
         // The drawn (interpolated) runner can still be on the cube before for a frame or two after currentCube
@@ -228,7 +265,7 @@ public class FaceHuggingTrail : MonoBehaviour
         if (!OverCube(local) && prevCube != null && prevCube != cube && prevCube.gameObject.activeInHierarchy)
         {
             Vector3 prevLocal = prevCube.InverseTransformPoint(at);
-            if (OverCube(prevLocal)) { cube = prevCube; local = prevLocal; }
+            if (OverCube(prevLocal)) { cube = prevCube; local = prevLocal; onCube = cube; }
         }
 
         Vector2 d = new Vector2(local.x, local.y);
@@ -287,6 +324,36 @@ public class FaceHuggingTrail : MonoBehaviour
         }
     }
 
+    // How strong the trail is at each sample: the opacity its cube is drawn at (a crossed leg is a ghost, a culled one is
+    // gone), eased over a couple of points either side so the step where two legs meet at a corner is soft.
+    void TrackFades(int count)
+    {
+        fades.Clear();
+        bool use = fadeWithTrack && depth != null && depth.isActiveAndEnabled;
+        for (int i = 0; i < count; i++)
+        {
+            float f = 1f;
+            Sample s = samples[i];
+            if (use && s.onCube)
+            {
+                if (s.cube == null) f = 0f;
+                else if (depth.TryDrawnAlpha(s.cube, out float a)) f = a <= 0f ? 0f : Mathf.Pow(Mathf.Clamp01(a), trackFadePower);
+            }
+            fades.Add(f);
+        }
+        if (!use) return;
+        for (int pass = 0; pass < 3; pass++)
+        {
+            float prev = fades[0];
+            for (int i = 1; i < count - 1; i++)
+            {
+                float cur = fades[i];
+                if (!samples[i].start && !samples[i + 1].start) fades[i] = (prev + 2f * cur + fades[i + 1]) * 0.25f;
+                prev = cur;
+            }
+        }
+    }
+
     void BuildMesh(float now, float life)
     {
         mesh.Clear();
@@ -294,6 +361,8 @@ public class FaceHuggingTrail : MonoBehaviour
         if (count < 2) return;
 
         verts.Clear(); uvs.Clear(); uv2s.Clear(); colors.Clear(); tris.Clear();
+
+        TrackFades(count);
 
         float baseWidth = fx != null && fx.ribbonWidth > 0f ? fx.ribbonWidth : Mathf.Max(0.01f, trail.widthMultiplier);
         float pulse = trail.widthMultiplier / baseWidth;   // RunnerTrailFX's speed widening and switch pulses
@@ -322,7 +391,7 @@ public class FaceHuggingTrail : MonoBehaviour
             uv2s.Add(new Vector2(s.dist, 0f));
             uv2s.Add(new Vector2(s.dist, 0f));
             float b = 1f + edgeGlow * s.edge + cornerGlow * corner;
-            var c = new Color(b, b, b, 1f);
+            var c = new Color(b, b, b, fades[i]);
             colors.Add(c);
             colors.Add(c);
         }
@@ -347,7 +416,7 @@ public class FaceHuggingTrail : MonoBehaviour
                 uv2s.Add(new Vector2(s.dist, 0f));
                 uv2s.Add(new Vector2(s.dist, 0f));
                 float b = 1f + edgeGlow * s.edge;
-                var c = new Color(b, b, b, finStrength * hidden);
+                var c = new Color(b, b, b, finStrength * hidden * fades[i]);
                 colors.Add(c);
                 colors.Add(c);
             }

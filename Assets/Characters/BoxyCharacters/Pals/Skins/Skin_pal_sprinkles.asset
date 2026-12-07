@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_pal_sprinkles
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: pal_sprinkles
+  displayName: Sprinkles
+  tagline: Sweet, square and a little bit sticky.
+  rarity: 0
+  price: 2500
+  diamondPrice: 0
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 52ca7ce3fafefbf4f8ddf688f28dc899, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 1, g: 0.47843137, b: 0.72156864, a: 1}
+  characterPrefab: {fileID: 1649099244467434833, guid: 4aeead6d5680d3a43929c1556c3edae5, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 1, b: 1, a: 1}
+  trailMid: {r: 1, g: 0.7764706, b: 0.8862745, a: 1}
+  trailTail: {r: 1, g: 0.48, b: 0.72, a: 0}
+  trailMaterial: {fileID: 2100000, guid: d977e9a83090ebc44ba9641821d30325, type: 2}
+  attachedParticles: {fileID: 8235201663240607941, guid: 05c4f2e7bd881a542a8f2c00a3dadcc2, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 2322717027776200910, guid: 638e2ef0ac5f1d34885c1e0284985ab9, type: 3}

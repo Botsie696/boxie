@@ -18,6 +18,8 @@ public static class ShopLineup
     public static readonly HashSet<string> Benched = new HashSet<string>
     {
         "neon", "glass", "gold", "lava", "ice", "galaxy", "soul_cubert", "soul_bolt",
+        // 2026-12-07: dropped from the shop by the user (assets kept)
+        "pixel", "hero_boxley", "totem_curly", "totem_lovely", "totem_nova",
     };
 
     // id -> (price, rarity). The soul builders carry the same numbers so a rebuild keeps them.
@@ -27,7 +29,6 @@ public static class ShopLineup
         { "soul_gloop",  (1000, SkinRarity.Common) },
         { "soul_fuzzo",  (1400, SkinRarity.Common) },
         { "soul_pip",    (2400, SkinRarity.Common) },
-        { "pixel",       (2800, SkinRarity.Rare) },
         { "soul_zuri",   (4500, SkinRarity.Rare) },
         { "soul_momo",   (5200, SkinRarity.Rare) },
         { "soul_nori",   (7500, SkinRarity.Rare) },

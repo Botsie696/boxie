@@ -556,7 +556,8 @@ public class MainMenuController : MonoBehaviour
         dimBtn.onClick.AddListener(() => ShowSettings(false));
 
         RectTransform sheet = NewRect(settingsSheet, "Card");
-        Place(sheet, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, Debug.isDebugBuild ? 1260f : 970f), new Vector2(0.5f, 0.5f));
+        bool dev = DevBuild.On;   // RESET GAME + the DEBUG rows: editor + Xcode-installed phones only, never the App Store build
+        Place(sheet, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, dev ? 1260f : 820f), new Vector2(0.5f, 0.5f));
         Image cardBg = sheet.gameObject.AddComponent<Image>();
         cardBg.sprite = MenuIcons.Pill; cardBg.type = Image.Type.Sliced; cardBg.pixelsPerUnitMultiplier = 32f / 36f;
         cardBg.color = new Color(0.07f, 0.09f, 0.18f, 0.98f);
@@ -572,15 +573,16 @@ public class MainMenuController : MonoBehaviour
         AddChoiceRow(sheet, "HAPTICS", rowY, "ON", "OFF", () => SaveSystem.Data.settings.haptics, v => { SaveSystem.Data.settings.haptics = v; SaveSystem.MarkDirty(); });
         AddChoiceRow(sheet, "CONTROLS", rowY - 150f, "TAP", "SWIPE", () => ControlSettings.Mode == ControlMode.TapDoubleTap,
                      v => ControlSettings.Mode = v ? ControlMode.TapDoubleTap : ControlMode.Flick);
-        // RESET GAME: a quiet red pill under the rows; it asks first (BuildResetConfirm), it never resets on one tap
-        Button resetGame = NewButton(sheet, "ResetGame", MenuIcons.Pill, new Color(danger.r, danger.g, danger.b, 0.22f), out RectTransform resetGameRt);
-        Place(resetGameRt, new Vector2(0.5f, 1f), new Vector2(0f, rowY - 300f), new Vector2(760f, 120f), new Vector2(0.5f, 0.5f));
-        var rgl = NewText(resetGameRt, "L", titleFont, 34f, new Color(1f, 0.82f, 0.82f), TextAlignmentOptions.Center); Stretch(rgl.rectTransform);
-        rgl.text = "RESET GAME"; rgl.characterSpacing = 6f;
-        resetGame.onClick.AddListener(() => ShowResetConfirm(true));
-        rowY -= 150f;
-        if (Debug.isDebugBuild)
+        if (dev)
         {
+            // RESET GAME: a quiet red pill under the rows; it asks first (BuildResetConfirm), it never resets on one tap
+            Button resetGame = NewButton(sheet, "ResetGame", MenuIcons.Pill, new Color(danger.r, danger.g, danger.b, 0.22f), out RectTransform resetGameRt);
+            Place(resetGameRt, new Vector2(0.5f, 1f), new Vector2(0f, rowY - 300f), new Vector2(760f, 120f), new Vector2(0.5f, 0.5f));
+            var rgl = NewText(resetGameRt, "L", titleFont, 34f, new Color(1f, 0.82f, 0.82f), TextAlignmentOptions.Center); Stretch(rgl.rectTransform);
+            rgl.text = "RESET GAME"; rgl.characterSpacing = 6f;
+            resetGame.onClick.AddListener(() => ShowResetConfirm(true));
+            rowY -= 150f;
+
             // DEBUG: every character owned and equippable (purchases untouched; OFF puts the default back if needed)
             AddChoiceRow(sheet, "ALL SKINS", rowY - 300f, "ON", "OFF", () => SaveSystem.UnlockAllSkinsDebug, v => SaveSystem.UnlockAllSkinsDebug = v);
             var dbg = NewText(sheet, "DebugTag", bodyFont, 22f, new Color(1f, 0.6f, 0.4f, 0.9f), TextAlignmentOptions.Left);

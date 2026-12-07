@@ -154,6 +154,13 @@ public partial class DynamicPathGenerator
         centreBuiltFrame = -1;
     }
 
+    /// <summary>
+    /// Revive (Revive312, 2026-12-07): the runner was put back on the start of the leg it died on, BEHIND the s held here.
+    /// RouteSAt never runs backwards on the same path, so its next answer would stay at the death spot (and a runner put
+    /// back less than 8 units behind it would never even count as lost). The next RouteSAt searches the whole line again.
+    /// </summary>
+    public void ForgetRouteS() { centreHaveS = false; }
+
     /// <summary>Rebuilds the centre line (cached per frame). Returns the vertex count.</summary>
     public int BuildCentreLine()
     {

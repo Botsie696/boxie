@@ -1,28 +1,35 @@
 BLOOP - GO-LIVE CHECKLIST  (live checker + ads checker)
 =======================================================
-Created 2026-12-04. CURRENT MODE: DEBUG. Nothing on this list is done yet - do it only when the user says
-"let's make the game live" / "productionize".
+Created 2026-12-04. CURRENT MODE (2026-12-07): GO-LIVE - one Xcode export = tester copy when run from Xcode, store copy when
+archived + uploaded (DevBuild). Remaining open items are marked [ ] below.
 
 iOS READINESS REVIEW 2026-12-07 (export Builds/iOS_Xcode_3_24 = TEST build)
   Build side OK: release build (no developer panels), Info.plist with AdMob app id + 50 SKAdNetwork ids, no ATT
   request (no NSUserTrackingUsageDescription), export compliance NO, notification permission not asked at launch,
   iOS 15.0+, iPhone + iPad (targetDevice 2 -> App Store needs iPad screenshots too).
   STILL OPEN for the store build, in order (details in the sections below):
-    a. Gate RESET GAME + UNLOCK ALL (journey Settings), RESET GAME (old menu), difficulty-panel UNLOCK ALL   (1)
+    a. [x] DONE 2026-12-07: RESET GAME + UNLOCK ALL (journey Settings), RESET GAME (old menu), difficulty-panel
+       UNLOCK ALL now behind DevBuild.On (Assets/Scripts/DevBuild.cs, see GOLDEN RULE)                    (1)
     b. Remove Ads: code DONE on iOS (12-07); still the App Store Connect product + a sandbox purchase test     (3)
+       12-07: bought state = gold crown + PREMIUM in the nav bar, sheet YOU'RE PREMIUM / AD-FREE FOREVER /
+       CLOSE, the after-ad prompt turns into YOU'RE PREMIUM before it closes (editor-checked)
     c. Firebase: SDK + defines DONE on iOS (12-07); still: check events in DebugView on the phone, GA4 custom
        definitions (rc.mjs ga4-setup) before the first A/B test                                             (4)
-    d. Own phones in AdsConfig.TestDeviceIds, then UseGoogleTestUnits = false (store build only)            (2)
-    e. Version: bundleVersion 0.1 -> 1.0, iOS build number 0 -> 1                                          (6)
+    d. [x] DONE 2026-12-07: test vs real ad units is AUTOMATIC (AdsConfig.UseGoogleTestUnits = DevBuild.On):
+       Xcode-installed phones + editor = Google TEST ads, App Store / TestFlight = REAL units. Nothing to flip. (2)
+    e. [x] DONE 2026-12-07: version 1.0, iOS build 1 (raise the build number for every later upload)       (6)
     f. App Store Connect: app record, Remove Ads IAP $1.99, App Privacy answers, age rating, screenshots
        (iPhone + iPad), description, privacy/support URLs; AdMob GDPR message published, IDFA explainer NOT
        published; privacy policy text fixes                                                                   (5)
     g. Phone checks of the untested 12-06/12-07 work (FrameGuard, GameAssetPreload, DoorWarmup, splash hearts,
        tutorial rewind, start A/B/C) on a TestFlight build
 
-GOLDEN RULE: debug tools are NEVER deleted. They are hidden behind  Debug.isDebugBuild  so they still appear in
-Development builds (Build Settings > "Development Build" ticked) and in the Unity editor, and disappear in the
-store build. Want them back on a phone later? Make a Development build.
+GOLDEN RULE: debug tools are NEVER deleted. Since 2026-12-07 they are hidden behind  DevBuild.On
+(Assets/Scripts/DevBuild.cs) = the Unity editor, Development builds, AND any iPhone the game was installed on straight
+from Xcode (development-signed: embedded.mobileprovision has get-task-allow = true, Debug or Release config alike).
+App Store + TestFlight installs (distribution-signed, no profile) = OFF: no debug tools, real ad units.
+ONE Xcode export does both: Run it on your phone = tester copy; Product > Archive > upload = store copy.
+(Debug.isDebugBuild alone is still used for logs / perf tools.)
 
 
 0. RUN THE CHECKER FIRST (read-only, changes nothing)
@@ -35,19 +42,15 @@ Store build = every line [OK]. Any [DEBUG] / [WARN] / [TODO] line = NOT ready.
 1. DEBUG-ONLY FEATURES (hide in the live build, keep for Development builds)
 ---------------------------------------------------------------------------
 Status 2026-12-04:
-  [ ] Difficulty panel "UNLOCK ALL / ALL UNLOCKED" button   - NOT gated, players can see it NOW
-        Assets/Scene312/Difficulty/DifficultyUI312.cs (button "UnlockAll", ~line 135) -> wrap in Debug.isDebugBuild
-  [ ] Settings "RESET GAME" (journey menu)                  - NOT gated, players can see it NOW
-        Assets/JourneyMenu/Scripts/JourneyMenuController.cs (~line 1856 WideButton "RESET GAME") -> move under if (dbg)
-  [ ] Settings "UNLOCK ALL" (journey menu, under RESET GAME) - NOT gated, players can see it NOW (added 2026-12-04)
-        Assets/JourneyMenu/Scripts/JourneyMenuController.cs (WideButton "UNLOCK ALL" after RESET GAME) -> move under
-        if (dbg) with RESET GAME, and shrink the non-debug card (1420 -> ~1140)
-  [ ] Settings "RESET GAME" (old main menu)                 - NOT gated
-        Assets/Checkpoints/Menu/MainMenuController.cs (~line 575) -> wrap in Debug.isDebugBuild
-  [x] Settings DEBUG block: ALL LEVELS, DEV +1000, REPLAY UNLOCK            - already Debug.isDebugBuild
-  [x] Old menu: ALL SKINS, DEBUG - UNLOCK ALL, DEV RESET SAVE              - already Debug.isDebugBuild
+Status 2026-12-07: ALL GATED with DevBuild.On (editor + Development builds + Xcode-installed phones):
+  [x] Difficulty panel "UNLOCK ALL / ALL UNLOCKED" button (DifficultyUI312.cs; store build: DONE centred)
+  [x] Settings "RESET GAME" + "UNLOCK ALL" (journey menu, JourneyMenuController.BuildSettings; store card 1470 -> 1180)
+  [x] Settings "RESET GAME" (old main menu, MainMenuController.cs; store card 970 -> 820)
+  [x] Settings DEBUG block: DEV +1000, REPLAY UNLOCK                        - DevBuild.On
+  [x] Old menu: ALL SKINS, DEBUG - UNLOCK ALL, DEV RESET SAVE              - DevBuild.On
   [x] Remove Ads sheet DEBUG block (TEST REWARDED / TEST INTERSTITIAL / NO FILL / UN-BUY / SIM RUN END /
-      RESET ALL / ANALYTICS log viewer)                                    - already Debug.isDebugBuild
+      RESET ALL / ANALYTICS log viewer)                                    - DevBuild.On
+  [x] Analytics user property "build" = debug on DevBuild.On (your Xcode phone stays out of the player numbers)
   [x] Analytics local log file (telemetry_log.jsonl) + debug panel        - editor / Development builds only
   [x] Pause-menu dev checks, camera snapshot tools                         - isDebugBuild || editor
   [x] SaveSystem: no unlock hard-coded on
@@ -75,14 +78,14 @@ IDs already stored 2026-12-04:
   [x] Placements wired in 3.15 (2026-12-05; table: .claude/skills/ads-release-check/ad-placement-research.md §9):
       revive by video, death x2 coins, shop free coins + 4 video characters, daily x2, restart
       interstitial (tutorial + 5 runs + 5 min first; every 3 runs, >= 120 s), Remove Ads prompt, app-open. NO banners.
-  [ ] Test on a phone with UseGoogleTestUnits = true (Google test ads). NEVER tap real ads on your own phone.
+  [x] Phone test copies (installed from Xcode) get Google TEST ads automatically (DevBuild). NEVER tap real ads on your own phone (TestFlight = real ads).
   [x] UseDebugAds = false (2026-12-05: phones run AdMob with Google TEST units; the editor keeps the fake cards)
   [ ] AdsConfig.AndroidAppOpenId: create an Android app-open unit (test unit used meanwhile)
-  [ ] BEFORE real units: add your own phones to AdsConfig.TestDeviceIds (the id the SDK prints in the Xcode / logcat
+  [ ] OPTIONAL (only if you test via TestFlight, which shows REAL ads): add your phone to AdsConfig.TestDeviceIds (the id the SDK prints in the Xcode / logcat
       console on the first ad request) - they keep getting test ads, so a tap on one never counts as invalid traffic
   [ ] AdMob > Blocking controls: block Gambling, Dating (and anything off-brand); ads are capped at MaxAdContentRating PG
       (AdsConfig.MaxAdRating) - keep it matching the App Store / Play age rating
-  [ ] UseGoogleTestUnits = false   <- ONLY for the store build
+  [x] Real units in the store copy: automatic since 2026-12-07 (UseGoogleTestUnits = DevBuild.On; ForceTestAdsEverywhere must stay false)
   [ ] AdMob: link the app to its store listing after it is published; app-ads.txt on the developer website.
 
 
@@ -168,7 +171,7 @@ IDs already stored 2026-12-04:
 6. STORE BUILD
 ------------------------------------------------
   [ ] Release build (Development Build OFF)
-  [ ] Version bump: bundleVersion (now 0.1), iOS build number (now 0), Android versionCode (now 1) -
+  [x] iOS 2026-12-07: version 1.0 build 1. Later uploads: raise the build number. Android versionCode (now 1) -
       each higher than the last upload
   [ ] iOS: Google Mobile Ads AND Firebase come as Swift packages (open Unity-iPhone.xcodeproj, no pod install; Xcode
       downloads firebase-ios-sdk on the first open - needs internet, a few minutes). If an export ever has pods in

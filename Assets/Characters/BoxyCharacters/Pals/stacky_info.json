@@ -1,0 +1,58 @@
+{
+  "name": "Stacky",
+  "fbx": "stacky.fbx",
+  "tris": 7864,
+  "verts": 4138,
+  "bones": 8,
+  "hair_chains": 0,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.17499999701976776,
+        -0.5199999809265137,
+        0.28999999165534973
+      ],
+      "sphere": [
+        -0.17499999701976776,
+        -0.21235433220863342,
+        0.28999999165534973
+      ],
+      "rc": 0.36264566115702473,
+      "w": 0.125,
+      "h": 0.145
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.17499999701976776,
+        -0.5199999809265137,
+        0.28999999165534973
+      ],
+      "sphere": [
+        0.17499999701976776,
+        -0.21235433220863342,
+        0.28999999165534973
+      ],
+      "rc": 0.36264566115702473,
+      "w": 0.125,
+      "h": 0.145
+    }
+  ],
+  "look": {
+    "side": 0.5,
+    "up": 0.35,
+    "down": 0.35
+  },
+  "mouth_closed": 0.3,
+  "textures": {
+    "albedo": "Textures/Stacky_BaseColor.png",
+    "mask": "Textures/Stacky_Mask.png",
+    "trail": "Trails/Trail_Stacky.png"
+  },
+  "design": "Stacky: a square cheeseburger with a face on the top bun - sesame seeds, melty cheese dripping off the corners, a frilly\nlettuce collar, tomato peeking out and a toothpick flag with an olive that boings on every landing. The squishiest snack.",
+  "juice": {
+    "squish": 0.85
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

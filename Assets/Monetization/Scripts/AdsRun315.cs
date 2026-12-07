@@ -448,6 +448,10 @@ public class AdsRun315 : MonoBehaviour
         Image bar = AdStyle.Pill(c, "Cross", new Color(1f, 0.38f, 0.42f, 1f), 18f);
         AdStyle.Place(bar.rectTransform, new Vector2(0f, 220f), new Vector2(190f, 18f));
         bar.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -38f);
+        // bought right here: the badge turns into a gold crown (YOU'RE PREMIUM)
+        Image crown = AdStyle.Img(c, "Crown", JourneyIcons.Crown, AdStyle.Gold);
+        AdStyle.Place(crown.rectTransform, new Vector2(0f, 226f), new Vector2(124f, 124f));
+        crown.gameObject.SetActive(false);
 
         var title = AdStyle.Text(c, "Title", fTitle, 70f, Color.white);
         AdStyle.Place(title.rectTransform, new Vector2(0f, 60f), new Vector2(800f, 90f));
@@ -473,14 +477,28 @@ public class AdsRun315 : MonoBehaviour
         bb.transition = Selectable.Transition.None;
         bb.onClick.AddListener(() =>
         {
-            if (Store.Busy) return;
+            if (Store.Busy || Ads.Removed) return;
             MenuFeedback.Selection();
             Ads.Offer("remove_ads_prompt", "buy");
             bt.text = "...";
             Store.BuyRemoveAds((ok, msg) =>
             {
-                bt.text = ok ? "AD-FREE!  THANK YOU" : "REMOVE ADS  " + Store.RemoveAdsPrice;
-                if (ok) { Haptics.MediumImpact(); GameAudio.Play(Sfx.Unlock, 0.7f); AdsRunner.After(0.9f, () => done = true); }
+                if (!ok) { bt.text = "REMOVE ADS  " + Store.RemoveAdsPrice; return; }
+                // 2026-12-07: the card says thank you before it goes - crown, YOU'RE PREMIUM, AD-FREE FOREVER
+                if (layer == null) return;
+                disc.color = new Color(AdStyle.Gold.r, AdStyle.Gold.g, AdStyle.Gold.b, 0.16f);
+                vid.gameObject.SetActive(false);
+                bar.gameObject.SetActive(false);
+                crown.gameObject.SetActive(true);
+                title.text = "YOU'RE PREMIUM";
+                title.color = AdStyle.Gold;
+                body.text = "NO MORE ADS BETWEEN RUNS";
+                small.text = "thank you for supporting Bloop!";
+                bt.text = "AD-FREE FOREVER";
+                Transform noThanks = c.Find("NoThanks");
+                if (noThanks != null) noThanks.gameObject.SetActive(false);
+                Haptics.MediumImpact(); GameAudio.Play(Sfx.Unlock, 0.7f);
+                AdsRunner.After(1.8f, () => done = true);
             });
         });
 

@@ -1,0 +1,58 @@
+{
+  "name": "Drako",
+  "fbx": "drako.fbx",
+  "tris": 9208,
+  "verts": 4858,
+  "bones": 15,
+  "hair_chains": 1,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.17499999701976776,
+        -0.5,
+        0.07999999821186066
+      ],
+      "sphere": [
+        -0.17499999701976776,
+        -0.03367665410041809,
+        0.07999999821186066
+      ],
+      "rc": 0.5213233471074379,
+      "w": 0.15,
+      "h": 0.175
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.17499999701976776,
+        -0.5,
+        0.07999999821186066
+      ],
+      "sphere": [
+        0.17499999701976776,
+        -0.03367665410041809,
+        0.07999999821186066
+      ],
+      "rc": 0.5213233471074379,
+      "w": 0.15,
+      "h": 0.175
+    }
+  ],
+  "look": {
+    "side": 0.55,
+    "up": 0.45,
+    "down": 0.4
+  },
+  "mouth_closed": 0.32,
+  "textures": {
+    "albedo": "Textures/Drako_BaseColor.png",
+    "mask": "Textures/Drako_Mask.png",
+    "trail": "Trails/Trail_Drako.png"
+  },
+  "design": "Drako: a jade baby-dragon block with golden belly plates, cream horns, an orange spiked back, little wings that beat,\na spade-tipped tail that wags, tiny fangs and molten-gold eyes. Breathes a puff of smoke now and then.",
+  "juice": {
+    "squish": 0.45
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

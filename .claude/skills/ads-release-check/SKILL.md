@@ -14,7 +14,7 @@ stays because the player chooses it). Everything is **DEBUG** until the user say
 `Assets/Monetization/Scripts/`
 | File | What |
 |---|---|
-| `AdsConfig.cs` | THE switches: `UseDebugAds`, `UseDebugStore` (static readonly bool), AdMob app ids (reference only - real ones live in Google Mobile Ads Settings) + ad unit ids (iOS/Android), `UseGoogleTestUnits` (Google public test units; `GetUnitIds`), `RemoveAdsProductId` (`com.botsie.boxicle.removeads`), fallback price, interstitial pacing (12-05: tutorial done + 5 runs + 5 min, every 3 runs / day 0 every 4, >=120 s apart / day 0 180 s, >=120 s after a rewarded, 6/hour, 20/day), the 3.15 rewarded switches (revive / x2 / shop coins / video characters `AdUnlockSkins` / daily x2) and `AdMobInEditor` (EditorPrefs). Since 2026-12-05 the pacing numbers + app-open switch are properties read through Remote Config (`ads_*` keys, `AppOpenOn` = remote `ads_appOpenEnabled` or the built-in `AppOpenEnabled`); the values in the file are the built-in ones - check `node RemoteConfig/rc.mjs status` for live overrides (skill remote-config) |
+| `AdsConfig.cs` | THE switches: `UseDebugAds`, `UseDebugStore` (static readonly bool), AdMob app ids (reference only - real ones live in Google Mobile Ads Settings) + ad unit ids (iOS/Android), `UseGoogleTestUnits` (**automatic since 2026-12-07 = `DevBuild.On`**: editor + Xcode-installed phones = Google test units, App Store / TestFlight = real units; `ForceTestAdsEverywhere` const must stay false; `GetUnitIds`), `RemoveAdsProductId` (`com.botsie.boxicle.removeads`), fallback price, interstitial pacing (12-05: tutorial done + 5 runs + 5 min, every 3 runs / day 0 every 4, >=120 s apart / day 0 180 s, >=120 s after a rewarded, 6/hour, 20/day), the 3.15 rewarded switches (revive / x2 / shop coins / video characters `AdUnlockSkins` / daily x2) and `AdMobInEditor` (EditorPrefs). Since 2026-12-05 the pacing numbers + app-open switch are properties read through Remote Config (`ads_*` keys, `AppOpenOn` = remote `ads_appOpenEnabled` or the built-in `AppOpenEnabled`); the values in the file are the built-in ones - check `node RemoteConfig/rc.mjs status` for live overrides (skill remote-config) |
 | `Ads.cs` | static front door: `ShowRewarded(placement, earned=>)`, `RunFinished()`, `TryInterstitial(placement, closed)`, `ForceInterstitial`, `Removed`/`SetRemoved`, `RemovedChanged`, `DebugNoFill`, `DebugResetPacing`. Boots itself (RuntimeInitializeOnLoadMethod). Also `DebugAdsBackend`. Mutes AudioListener while an ad shows |
 | `AdMobAdsBackend.cs` | real AdMob code, `#if GOOGLE_MOBILE_ADS`, used only when `UseDebugAds = false`. UMP consent first (GDPR + ATT explainer), then `MobileAds.Initialize`, InterstitialAd/RewardedAd load + show, exponential retry |
 | `Store.cs` | `Store.BuyRemoveAds`, `Store.Restore`, `Store.Grant`, `DebugStoreBackend` (receipt in PlayerPrefs), `AdsRunner` (DontDestroyOnLoad delays). `Store.Init` picks `UnityIapBackend` under `#if UNITY_IAP` when `UseDebugStore = false` (logs an error if the define is missing) |
@@ -54,8 +54,8 @@ Check AdsConfig / TelemetryConfig first and only ask for what is still empty.
 ## Go-live checklist
 
 `GO_LIVE_CHECKLIST.txt` (project root, 2026-12-04) is THE list for "let's make the game live": debug-only features to hide
-(UNLOCK ALL on the difficulty panel + RESET GAME in both menus are NOT gated yet - gate behind Debug.isDebugBuild, never
-delete), ads, Remove Ads, analytics (Crashlytics skipped), privacy, store build. Tick it off and keep it current.
+(2026-12-07: UNLOCK ALL + RESET GAME + every DEBUG row are behind `DevBuild.On` (Assets/Scripts/DevBuild.cs: editor, Development builds, phones installed from Xcode = development profile with get-task-allow; App Store / TestFlight = off). Never delete them; use DevBuild.On for any new debug UI,
+never Debug.isDebugBuild alone), ads, Remove Ads, analytics (Crashlytics skipped), privacy, store build. Tick it off and keep it current.
 
 ## Productionize (only when the user says so)
 
@@ -72,8 +72,8 @@ delete), ads, Remove Ads, analytics (Crashlytics skipped), privacy, store build.
     Analytics (separate switch, `Assets/Analytics/README.md`): config files GoogleService-Info.plist + google-services.json
    into Assets, import FirebaseAnalytics + FirebaseCrashlytics unitypackages, `FIREBASE_SDK` define (iOS + Android),
    `TelemetryConfig.UseDebugAnalytics = false`, check DebugView + a test crash.
-6. Wire the agreed placements. Compile, play-test with `UseGoogleTestUnits = true` (Google test ads; never tap real ads on own phone),
-   then flip `UseGoogleTestUnits = false` only for the store build; sandbox purchase on device.
+6. Wire the agreed placements. Compile, play-test on a phone installed from Xcode (Google test ads automatically; never tap real ads on own phone),
+   the App Store / TestFlight copy of the same export uses the real units by itself (DevBuild); sandbox purchase on device.
 7. Run the release check below, bump build numbers, build.
 
 ## Release check (run for EVERY Xcode / Android build, and when asked "is debug on?")
@@ -84,13 +84,13 @@ bash "C:/Users/Harshil/My project (1)/.claude/skills/ads-release-check/check_rel
 Build path optional: an Xcode export (`Builds/iOS_Xcode_<ver>`), an `.apk`/`.aab`, or a gradle export folder. Read-only.
 It reports: debug ads/store switches, empty ids, Google Mobile Ads plugin / define / Unity IAP presence (WARN if a switch says live but
 the piece is missing), whether ad placements are wired, the debug-UI gates (ALL LEVELS, DEV +1000, REPLAY UNLOCK,
-ALL SKINS, the Remove Ads DEBUG block - all behind `Debug.isDebugBuild`), hard-coded unlocks in SaveSystem,
+ALL SKINS, the Remove Ads DEBUG block - all behind `DevBuild.On`), hard-coded unlocks in SaveSystem,
 NeonIosBuild's BuildOptions, versions/bundle ids, and for an Xcode export `UNITY_DEVELOPER_BUILD`, ATT text,
 SKAdNetwork ids, AdMob app id, Podfile.
 
 Then tell the user plainly, in a short table: **Mode: DEBUG or PRODUCTION**, and each item OK / debug / missing. Rules:
 - **Testing build** (what the user ships to their own phone now): debug ads + debug store are expected; say so.
-- **Store submission build**: every line must be OK - `UseDebugAds`/`UseDebugStore` false, `UseGoogleTestUnits` false, Google Mobile Ads + IAP in, release
+- **Store submission build**: every line must be OK - `UseDebugAds`/`UseDebugStore` false, ad units automatic (`ForceTestAdsEverywhere` false), Google Mobile Ads + IAP in, release
   build (UNITY_DEVELOPER_BUILD 0 -> ALL LEVELS / DEV +1000 hidden), ATT + SKAdNetwork + AdMob id in Info.plist, build
   number higher than the last upload. Do not call a build store-ready with any WARN/DEBUG line.
 - Debug unlock PlayerPrefs (`Debug.UnlockAllLevels`, `Debug.UnlockAllSkins`) are per-device; a fresh install is clean,

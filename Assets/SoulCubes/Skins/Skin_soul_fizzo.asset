@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_soul_fizzo
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: soul_fizzo
+  displayName: Fizzo
+  tagline: Up to something. Always.
+  rarity: 0
+  price: 1800
+  diamondPrice: 0
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 9ede0fe900b334e428a8e80dc1d508a3, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.3, g: 0.64, b: 0.98, a: 1}
+  characterPrefab: {fileID: 6700326181867999094, guid: 3c8f5d30f692f17458e4ad435dfe7af1, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 0.75, g: 0.9, b: 1, a: 1}
+  trailMid: {r: 0.3, g: 0.6, b: 1, a: 1}
+  trailTail: {r: 0.3, g: 0.6, b: 1, a: 0}
+  trailMaterial: {fileID: 0}
+  attachedParticles: {fileID: 0}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 0}

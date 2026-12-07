@@ -1,0 +1,58 @@
+{
+  "name": "Mochi",
+  "fbx": "mochi.fbx",
+  "tris": 8882,
+  "verts": 4690,
+  "bones": 14,
+  "hair_chains": 1,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.17499999701976776,
+        -0.5,
+        0.07999999821186066
+      ],
+      "sphere": [
+        -0.17499999701976776,
+        -0.004337817430496216,
+        0.07999999821186066
+      ],
+      "rc": 0.5506621900826446,
+      "w": 0.15,
+      "h": 0.18
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.17499999701976776,
+        -0.5,
+        0.07999999821186066
+      ],
+      "sphere": [
+        0.17499999701976776,
+        -0.004337817430496216,
+        0.07999999821186066
+      ],
+      "rc": 0.5506621900826446,
+      "w": 0.15,
+      "h": 0.18
+    }
+  ],
+  "look": {
+    "side": 0.55,
+    "up": 0.45,
+    "down": 0.4
+  },
+  "mouth_closed": 0.5,
+  "textures": {
+    "albedo": "Textures/Mochi_BaseColor.png",
+    "mask": "Textures/Mochi_Mask.png",
+    "trail": "Trails/Trail_Mochi.png"
+  },
+  "design": "Mochi: a cream calico cat block with orange and cocoa patches, pointy springy ears, whiskers, emerald eyes, a ':3'\nsmile, a red collar with a golden bell that jingles, and a curly striped tail that wags.",
+  "juice": {
+    "squish": 0.75
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

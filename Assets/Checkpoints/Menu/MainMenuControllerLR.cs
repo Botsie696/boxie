@@ -579,7 +579,7 @@ public class MainMenuControllerLR : MainMenuController
         dimBtn.onClick.AddListener(() => ShowSettings(false));
 
         RectTransform sheet = NewRect(settingsSheet, "Card");
-        Place(sheet, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, Debug.isDebugBuild ? 760f : 580f), new Vector2(0.5f, 0.5f));
+        Place(sheet, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, DevBuild.On ? 760f : 580f), new Vector2(0.5f, 0.5f));
         Image cardBg = sheet.gameObject.AddComponent<Image>();
         cardBg.sprite = MenuIcons.Pill; cardBg.type = Image.Type.Sliced; cardBg.pixelsPerUnitMultiplier = 32f / 36f;
         cardBg.color = new Color(0.07f, 0.09f, 0.18f, 0.98f);
@@ -592,7 +592,7 @@ public class MainMenuControllerLR : MainMenuController
         AddChoiceRow(sheet, "HAPTICS", rowY, "ON", "OFF", () => SaveSystem.Data.settings.haptics, v => { SaveSystem.Data.settings.haptics = v; SaveSystem.MarkDirty(); });
         AddChoiceRow(sheet, "CONTROLS", rowY - 150f, "TAP", "SWIPE", () => ControlSettings.Mode == ControlMode.TapDoubleTap,
                      v => ControlSettings.Mode = v ? ControlMode.TapDoubleTap : ControlMode.Flick);
-        if (Debug.isDebugBuild)
+        if (DevBuild.On)
         {
             Button add = NewButton(sheet, "Dev+1000", MenuIcons.Pill, new Color(1f, 1f, 1f, 0.12f), out RectTransform addRt);
             Place(addRt, new Vector2(0.5f, 1f), new Vector2(-190f, rowY - 320f), new Vector2(340f, 120f), new Vector2(0.5f, 0.5f));

@@ -1,0 +1,58 @@
+{
+  "name": "Kit",
+  "fbx": "kit.fbx",
+  "tris": 7116,
+  "verts": 3757,
+  "bones": 13,
+  "hair_chains": 1,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.17000000178813934,
+        -0.5,
+        0.11999999731779099
+      ],
+      "sphere": [
+        -0.17000000178813934,
+        -0.08987501263618469,
+        0.11999999731779099
+      ],
+      "rc": 0.465125,
+      "w": 0.14,
+      "h": 0.165
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.17000000178813934,
+        -0.5,
+        0.11999999731779099
+      ],
+      "sphere": [
+        0.17000000178813934,
+        -0.08987501263618469,
+        0.11999999731779099
+      ],
+      "rc": 0.465125,
+      "w": 0.14,
+      "h": 0.165
+    }
+  ],
+  "look": {
+    "side": 0.55,
+    "up": 0.45,
+    "down": 0.4
+  },
+  "mouth_closed": 0.3,
+  "textures": {
+    "albedo": "Textures/Kit_BaseColor.png",
+    "mask": "Textures/Kit_Mask.png",
+    "trail": "Trails/Trail_Kit.png"
+  },
+  "design": "Kit: a tangerine fox block with big springy ears tipped in black, a white muzzle with a button nose, amber-bright eyes\nand a huge fluffy white-tipped tail that wags and streams behind.",
+  "juice": {
+    "squish": 0.6
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_pal_twinkle
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: pal_twinkle
+  displayName: Twinkle
+  tagline: Rainbow mane. Sparkle horn. Pure magic.
+  rarity: 3
+  price: 180000
+  diamondPrice: 450
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: c0e4778d0a04ec747af946094f6ac427, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 1, g: 0.4862745, b: 0.7529412, a: 1}
+  characterPrefab: {fileID: 799183096150654143, guid: 8dd0ff720173e654e887e9fcfdb807b4, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 1, b: 1, a: 1}
+  trailMid: {r: 1, g: 0.7882353, b: 0.9019608, a: 1}
+  trailTail: {r: 0.65, g: 0.42, b: 1, a: 0}
+  trailMaterial: {fileID: 2100000, guid: e4687f7db974be14cbbda935d8e004c4, type: 2}
+  attachedParticles: {fileID: 5368043281766848749, guid: 8c01a291613fcda4d9aa0420316e682a, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3939349353406926244, guid: bcaae0d0c06689744b0215dab3bd0efb, type: 3}

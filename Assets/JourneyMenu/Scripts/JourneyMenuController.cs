@@ -219,8 +219,9 @@ public class JourneyMenuController : MainMenuController
 
     // dock: the bottom navigation bar
     RectTransform dock, navBar, playRoot, chalRt, recenterRt, endlessDockRt;
-    TextMeshProUGUI endlessCap, chalBadgeText, recenterText, noAdsCaption;
+    TextMeshProUGUI endlessCap, chalBadgeText, recenterText, noAdsCaption, noAdsMark;
     Image chalGlow, recenterArrow, playGlow, playShine;
+    Image noAdsRing, noAdsSlash, noAdsSlashEdge, noAdsCrown;   // NO ADS slot: struck-through AD, or a gold crown once bought
     RawImage shopRaw;
     Image shopRingImg;
 
@@ -1714,7 +1715,8 @@ public class JourneyMenuController : MainMenuController
         shopBtn.onClick.AddListener(OpenShop);
 
         // NO ADS: an "AD" mark struck through, opening the Remove Ads sheet (RemoveAdsMenuButton sees "RemoveAds" here and
-        // adds no pill of its own). Bought: the caption says AD-FREE and the sheet thanks you (restore, debug tools).
+        // adds no pill of its own). Bought (2026-12-07): a gold crown on a gold ring, caption PREMIUM, and the sheet says
+        // YOU'RE PREMIUM (restore, debug tools) - RefreshNoAds, live on Ads.RemovedChanged.
         RectTransform adIcon = NavSlot("RemoveAds", Mathf.Lerp(leftA, leftB, 0.75f), slotW, "NO ADS", out Button adBtn, out noAdsCaption);
         Image ad0 = NewImage(adIcon, "Disc", MenuIcons.Round, discCol);
         Stretch(ad0.rectTransform);
@@ -1740,6 +1742,10 @@ public class JourneyMenuController : MainMenuController
         Place(slash.rectTransform, mid, Vector2.zero, new Vector2(SlotIcon * 0.66f, 7f), mid);
         slash.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -40f);
         slash.raycastTarget = false;
+        Image crownMark = NewImage(adIcon, "Crown", JourneyIcons.Crown, good);
+        Place(crownMark.rectTransform, mid, new Vector2(0f, 2f), new Vector2(SlotIcon * 0.56f, SlotIcon * 0.56f), mid);
+        crownMark.raycastTarget = false;
+        noAdsMark = adMark; noAdsRing = adRing; noAdsSlash = slash; noAdsSlashEdge = slashEdge; noAdsCrown = crownMark;
         adBtn.onClick.AddListener(() =>
         {
             if (busy || going || Ads.IsShowing) return;
@@ -1926,8 +1932,13 @@ public class JourneyMenuController : MainMenuController
     {
         if (noAdsCaption == null) return;
         bool removed = Ads.Removed;
-        noAdsCaption.text = removed ? "AD-FREE" : "NO ADS";
-        noAdsCaption.color = removed ? new Color(0.6f, 1f, 0.7f, 0.85f) : new Color(1f, 1f, 1f, 0.78f);
+        noAdsCaption.text = removed ? "PREMIUM" : "NO ADS";
+        noAdsCaption.color = removed ? new Color(good.r, good.g, good.b, 0.95f) : new Color(1f, 1f, 1f, 0.78f);
+        if (noAdsMark != null) noAdsMark.gameObject.SetActive(!removed);
+        if (noAdsSlash != null) noAdsSlash.gameObject.SetActive(!removed);
+        if (noAdsSlashEdge != null) noAdsSlashEdge.gameObject.SetActive(!removed);
+        if (noAdsCrown != null) noAdsCrown.gameObject.SetActive(removed);
+        if (noAdsRing != null) noAdsRing.color = removed ? new Color(good.r, good.g, good.b, 0.75f) : new Color(1f, 1f, 1f, 0.32f);
     }
 
     void RefreshDock()
@@ -2240,10 +2251,12 @@ public class JourneyMenuController : MainMenuController
         dimBtn.transition = Selectable.Transition.None;
         dimBtn.onClick.AddListener(() => ShowSettings(false));
 
-        bool dbg = Debug.isDebugBuild;
+        // RESET GAME, UNLOCK ALL and the DEBUG row: editor + phones installed from Xcode only, never in the App Store
+        // build (DevBuild, 2026-12-07 go-live). Store card = the rows + HOW TO PLAY / GAME CENTER + the privacy pills.
+        bool dbg = DevBuild.On;
         RectTransform sheetRt = NewRect(settingsRt, "Card");
         bool rem = Scene315.InBuild;   // + REMINDERS (rows a little closer)
-        float cardH = (dbg ? 1660f : 1470f) + (rem ? 86f : 0f) + PrivacyFootH;   // + the small privacy pills at the foot
+        float cardH = (dbg ? 1660f : 1180f) + (rem ? 86f : 0f) + PrivacyFootH;   // + the small privacy pills at the foot
         Place(sheetRt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, cardH), new Vector2(0.5f, 0.5f));
         if (rem)
         {
@@ -2286,19 +2299,27 @@ public class JourneyMenuController : MainMenuController
                   v => { ControlSettings.Mode = v ? ControlMode.TapDoubleTap : ControlMode.Flick; ControlsHint(); }); y -= 200f;
         DifficultyRow(sheetRt, y); y -= 150f;   // was a pill above PLAY
 
-        WideButton(sheetRt, "HOW TO PLAY", y, new Color(1f, 1f, 1f, 0.12f), Color.white, () => { MenuFeedback.Selection(); GameAudio.Play(Sfx.UiTap); Tut313Replay.Open(); });
+        UnityEngine.Events.UnityAction howToPlay = () => { MenuFeedback.Selection(); GameAudio.Play(Sfx.UiTap); Tut313Replay.Open(); };
+        if (GameCenter315.Available)
+        {
+            // iPhone / iPad: HOW TO PLAY and GAME CENTER (Apple's leaderboards sheet) share the row - the card keeps its size
+            HalfButton(sheetRt, "HOW TO PLAY", -195f, y, new Color(1f, 1f, 1f, 0.12f), Color.white, howToPlay);
+            HalfButton(sheetRt, "GAME CENTER", 195f, y, new Color(0.35f, 0.85f, 0.55f, 0.2f), new Color(0.82f, 1f, 0.88f),
+                       () => { MenuFeedback.Selection(); GameAudio.Play(Sfx.UiTap); GameCenter315.ShowLeaderboards(); });
+        }
+        else WideButton(sheetRt, "HOW TO PLAY", y, new Color(1f, 1f, 1f, 0.12f), Color.white, howToPlay);
         y -= 140f;
-        WideButton(sheetRt, "RESET GAME", y, new Color(danger.r, danger.g, danger.b, 0.22f), new Color(1f, 0.82f, 0.82f), () => ShowResetConfirm(true));
-        y -= 140f;
-        // UNLOCK ALL (debug, shown in every build for now): toggles SaveSystem.UnlockAllDebug - every level + character open.
-        // GO LIVE: remove / gate this together with RESET GAME (GO_LIVE_CHECKLIST.txt).
-        bool unlocked = SaveSystem.UnlockAllDebug;
-        WideButton(sheetRt, unlocked ? "ALL UNLOCKED  ·  TAP TO UNDO" : "UNLOCK ALL", y,
-                   new Color(1f, 0.6f, 0.25f, unlocked ? 0.35f : 0.2f), new Color(1f, 0.88f, 0.75f),
-                   () => { MenuFeedback.Selection(); GameAudio.Play(Sfx.UiTap); SaveSystem.UnlockAllDebug = !SaveSystem.UnlockAllDebug; Reload(); });
-        y -= 150f;
         if (dbg)
         {
+            WideButton(sheetRt, "RESET GAME", y, new Color(danger.r, danger.g, danger.b, 0.22f), new Color(1f, 0.82f, 0.82f), () => ShowResetConfirm(true));
+            y -= 140f;
+            // UNLOCK ALL (debug): toggles SaveSystem.UnlockAllDebug - every level + character open.
+            bool unlocked = SaveSystem.UnlockAllDebug;
+            WideButton(sheetRt, unlocked ? "ALL UNLOCKED  ·  TAP TO UNDO" : "UNLOCK ALL", y,
+                       new Color(1f, 0.6f, 0.25f, unlocked ? 0.35f : 0.2f), new Color(1f, 0.88f, 0.75f),
+                       () => { MenuFeedback.Selection(); GameAudio.Play(Sfx.UiTap); SaveSystem.UnlockAllDebug = !SaveSystem.UnlockAllDebug; Reload(); });
+            y -= 150f;
+
             var tag = NewText(sheetRt, "DebugTag", bodyFont, 22f, new Color(1f, 0.6f, 0.4f, 0.9f), TextAlignmentOptions.Left);
             Place(tag.rectTransform, new Vector2(0f, 1f), new Vector2(72f, y + 40f), new Vector2(500f, 30f), new Vector2(0f, 0.5f));
             tag.text = "DEBUG";
@@ -2438,6 +2459,19 @@ public class JourneyMenuController : MainMenuController
         Stretch(l.rectTransform);
         l.text = label;
         l.characterSpacing = 6f;
+        b.onClick.AddListener(act);
+    }
+
+    // half of a WideButton row (x = centre offset): two side by side fill the same 760 width
+    void HalfButton(RectTransform parent, string label, float x, float y, Color fill, Color text, UnityEngine.Events.UnityAction act)
+    {
+        Button b = NewButton(parent, label, MenuIcons.Pill, fill, out RectTransform rt);
+        Place(rt, new Vector2(0.5f, 1f), new Vector2(x, y), new Vector2(370f, 112f), new Vector2(0.5f, 0.5f));
+        var l = NewText(rt, "L", titleFont, 30f, text, TextAlignmentOptions.Center);
+        Stretch(l.rectTransform);
+        l.text = label;
+        l.characterSpacing = 3f;
+        l.enableAutoSizing = true; l.fontSizeMin = 22f; l.fontSizeMax = 30f;
         b.onClick.AddListener(act);
     }
 
