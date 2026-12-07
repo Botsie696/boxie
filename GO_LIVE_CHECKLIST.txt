@@ -9,7 +9,7 @@ iOS READINESS REVIEW 2026-12-07 (export Builds/iOS_Xcode_3_24 = TEST build)
   iOS 15.0+, iPhone + iPad (targetDevice 2 -> App Store needs iPad screenshots too).
   STILL OPEN for the store build, in order (details in the sections below):
     a. Gate RESET GAME + UNLOCK ALL (journey Settings), RESET GAME (old menu), difficulty-panel UNLOCK ALL   (1)
-    b. Unity IAP install + UNITY_IAP define + UseDebugStore = false + sandbox purchase test                  (3)
+    b. Remove Ads: code DONE on iOS (12-07); still the App Store Connect product + a sandbox purchase test     (3)
     c. Firebase Analytics + Remote Config SDK import, FIREBASE_SDK;FIREBASE_REMOTE_CONFIG, UseDebugAnalytics
        = false (without it the start A/B/C test and remote tuning can't be read or changed)               (4)
     d. Own phones in AdsConfig.TestDeviceIds, then UseGoogleTestUnits = false (store build only)            (2)
@@ -90,9 +90,12 @@ IDs already stored 2026-12-04:
 ------------------------------------------------
   [ ] App Store Connect: Paid Apps agreement + bank + tax done; In-App Purchase "Remove Ads" created, $1.99.
   [ ] Play Console: in-app product com.botsie.boxicle.removeads, $1.99 (needs an uploaded build first).
-  [ ] Install Unity IAP (com.unity.purchasing 5.4+), Scripting Define Symbols iOS + Android: UNITY_IAP,
-      compile + fix UnityIapBackend.cs (written before the package was installed).
-  [ ] UseDebugStore = false
+  [x] iOS 2026-12-07: Unity IAP 5.6.2 installed, UNITY_IAP define on iOS, AdsConfig.UseDebugStore = false on iOS
+      (#if UNITY_IOS). UnityIapBackend compiled clean; editor fake-store test: buy -> granted -> confirmed, restore
+      path OK. The package adds the Xcode In-App Purchase capability itself. Android: still the fake store (no
+      UNITY_IAP define on Android until the Play product exists).
+  [ ] App Store Connect product com.botsie.boxicle.removeads must exist, or the phone shows
+      "STORE NOT AVAILABLE - TRY AGAIN" (the price label falls back to $1.99)
   [ ] Sandbox test on device: buy; delete + reinstall (comes back on launch); RESTORE PURCHASES on a 2nd device.
 
 

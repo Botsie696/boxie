@@ -12,7 +12,13 @@ public static class AdsConfig
 {
     // ---- switches ----
     public static readonly bool UseDebugAds = false;   // false: Google AdMob SDK (needs GOOGLE_MOBILE_ADS) on phones. true: our fake test cards everywhere
-    public static readonly bool UseDebugStore = true;  // true: fake App Store sheet, purchase saved locally only
+#if UNITY_IOS
+    // 2026-12-07: iOS sells Remove Ads for real (Unity IAP 5.6.2, UNITY_IAP define on iOS). Needs the product
+    // com.botsie.boxicle.removeads in App Store Connect; a test phone buys with a Sandbox Apple Account (no money).
+    public static readonly bool UseDebugStore = false;
+#else
+    public static readonly bool UseDebugStore = true;  // Android (until the Play product + UNITY_IAP define): fake store sheet
+#endif
 
     // true: Google's public TEST ad units (safe on any device, never earn). Clicking real ads on your own phone counts
     // as invalid traffic and can get the AdMob account banned, so keep this on until store builds.

@@ -105,7 +105,7 @@ public class UnityIapBackend : IStoreBackend
         restoreDone = done;
         restoreStartedAt = Time.realtimeSinceStartup;
         Debug.Log("[Store] restore");
-#if UNITY_IOS || UNITY_STANDALONE_OSX || UNITY_TVOS || UNITY_VISIONOS
+#if (UNITY_IOS || UNITY_STANDALONE_OSX || UNITY_TVOS || UNITY_VISIONOS) && !UNITY_EDITOR   // the editor's fake store has no restore call
         sc.RestoreTransactions((success, error) =>
         {
             if (!success)

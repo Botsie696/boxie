@@ -25,7 +25,14 @@ echo "== Ads / Remove Ads (Assets/Monetization) =="
 if [ ! -f "$CFG" ]; then wrn "AdsConfig.cs missing - monetization scaffold gone?"; else
   da=$(val 'bool UseDebugAds *='); ds=$(val 'bool UseDebugStore *=')
   [ "$da" = "true" ] && dbg "UseDebugAds = true  (fake TEST AD overlay, no revenue)" || ok "UseDebugAds = false (real Google AdMob)"
-  [ "$ds" = "true" ] && dbg "UseDebugStore = true (fake store sheet, no money)" || ok "UseDebugStore = false (real store)"
+  # 2026-12-07: the store switch can be per platform (#if UNITY_IOS ... false / #else ... true)
+  ds_ios="$ds"; ds_and="$ds"
+  if grep -qE '^#if UNITY_IOS' "$CFG" && [ "$(grep -cE 'bool UseDebugStore *=' "$CFG")" -ge 2 ]; then
+    ds_ios=$(grep -E 'bool UseDebugStore *=' "$CFG" | sed -n 1p | grep -oE '= *(true|false)' | grep -oE 'true|false')
+    ds_and=$(grep -E 'bool UseDebugStore *=' "$CFG" | sed -n 2p | grep -oE '= *(true|false)' | grep -oE 'true|false')
+  fi
+  [ "$ds_ios" = "true" ] && dbg "iPhone: UseDebugStore = true (fake store sheet, no money)" || ok "iPhone: UseDebugStore = false (real App Store)"
+  [ "$ds_and" = "true" ] && dbg "Android: UseDebugStore = true (fake store sheet, no money)" || ok "Android: UseDebugStore = false (real Google Play)"
   tu=$(val 'bool UseGoogleTestUnits *=')
   [ "$tu" = "true" ] && dbg "UseGoogleTestUnits = true (Google test ad units, no revenue - right for testing builds)" || ok "UseGoogleTestUnits = false (real ad units)"
   ao=$(val 'bool AppOpenEnabled *=')
@@ -48,6 +55,7 @@ if grep -q '"com.unity.purchasing"' "$MAN"; then ok "Unity IAP package installed
 if grep -qE '^\s*if \(!AdsConfig.UseDebugStore\) backend = new UnityIapBackend' "$STORE"; then ok "Store uses UnityIapBackend when not debug (buy + launch restore + RESTORE PURCHASES)"; else
   [ "$ds" = "false" ] && wrn "Store.cs still has the UnityIapBackend line commented out -> debug store ships" || todo "UnityIapBackend not written yet"; fi
 for plat in iPhone Android; do
+  [ "$plat" = "iPhone" ] && ds="$ds_ios" || ds="$ds_and"
   line=$(awk '/scriptingDefineSymbols:/{f=1;next} f&&/^  [a-zA-Z]/{f=0} f' "$PS" | grep -m1 "^ *$plat:")
   if echo "$line" | grep -q UNITY_IAP; then ok "UNITY_IAP define on $plat"; else
     [ "$ds" = "false" ] && wrn "UNITY_IAP define missing on $plat (UnityIapBackend not compiled -> FAKE store ships!)" || todo "UNITY_IAP define not on $plat yet"; fi
