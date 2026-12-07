@@ -70,7 +70,15 @@ echo; echo "== Analytics / crashes (Assets/Analytics, Firebase) =="
 TCFG="$A/Analytics/Scripts/TelemetryConfig.cs"
 if [ ! -f "$TCFG" ]; then wrn "TelemetryConfig.cs missing - analytics scaffold gone?"; else
   dan=$(grep -m1 -E 'bool UseDebugAnalytics *=' "$TCFG" | sed -E 's/.*= *([a-z]+);.*/\1/')
-  [ "$dan" = "true" ] && dbg "UseDebugAnalytics = true (console + local file only, nothing reaches Firebase)" || ok "UseDebugAnalytics = false (Firebase Analytics + Crashlytics)"
+  # 2026-12-07: per platform (#if UNITY_IOS && !UNITY_EDITOR false / #else true): iPhone sends, editor + Android stay local
+  dan_ios="$dan"; dan_and="$dan"
+  if [ "$(grep -cE 'bool UseDebugAnalytics *=' "$TCFG")" -ge 2 ]; then
+    dan_ios=$(grep -E 'bool UseDebugAnalytics *=' "$TCFG" | sed -n 1p | grep -oE '= *(true|false)' | grep -oE 'true|false')
+    dan_and=$(grep -E 'bool UseDebugAnalytics *=' "$TCFG" | sed -n 2p | grep -oE '= *(true|false)' | grep -oE 'true|false')
+  fi
+  [ "$dan_ios" = "true" ] && dbg "iPhone: UseDebugAnalytics = true (console + local file only, nothing reaches Firebase)" || ok "iPhone: UseDebugAnalytics = false (Firebase Analytics; Crashlytics skipped)"
+  [ "$dan_and" = "true" ] && dbg "Android: UseDebugAnalytics = true (console + local file only, nothing reaches Firebase)" || ok "Android: UseDebugAnalytics = false (Firebase Analytics)"
+  [ "$dan_ios" = "false" ] || [ "$dan_and" = "false" ] && dan=false
   if [ -d "$A/Firebase" ]; then ok "Firebase Unity SDK imported (Assets/Firebase)"; else
     [ "$dan" = "false" ] && wrn "UseDebugAnalytics=false but the Firebase SDK is NOT imported" || todo "Firebase SDK not imported yet (FirebaseAnalytics + FirebaseCrashlytics)"; fi
   for cf in GoogleService-Info.plist google-services.json; do
@@ -78,11 +86,16 @@ if [ ! -f "$TCFG" ]; then wrn "TelemetryConfig.cs missing - analytics scaffold g
       [ "$dan" = "false" ] && wrn "$cf missing - Firebase cannot start on that platform" || todo "$cf not added yet"; fi
   done
   for plat in iPhone Android; do
+    [ "$plat" = "iPhone" ] && dp="$dan_ios" || dp="$dan_and"
     line=$(awk '/scriptingDefineSymbols:/{f=1;next} f&&/^  [a-zA-Z]/{f=0} f' "$PS" | grep -m1 "^ *$plat:")
     if echo "$line" | grep -q FIREBASE_SDK; then ok "FIREBASE_SDK define on $plat"; else
-      [ "$dan" = "false" ] && wrn "FIREBASE_SDK define missing on $plat (no analytics, no crash reports!)" || todo "FIREBASE_SDK define not on $plat yet"; fi
+      [ "$dp" = "false" ] && wrn "FIREBASE_SDK define missing on $plat (no analytics, no crash reports!)" || todo "FIREBASE_SDK define not on $plat yet"; fi
   done
   [ -f "$A/Analytics/Editor/IosInfoPlistPostBuild.cs" ] && ok "iOS post-build sets ITSAppUsesNonExemptEncryption=NO" || info "no iOS Info.plist post-build"
+  if [ -n "$BUILD" ] && [ -f "$BUILD/Unity-iPhone.xcodeproj/project.pbxproj" ] && grep -q "FIREBASE_SDK" <(awk '/scriptingDefineSymbols:/{f=1;next} f&&/^  [a-zA-Z]/{f=0} f' "$PS" | grep -m1 "^ *iPhone:"); then
+    grep -q "GoogleService-Info.plist" "$BUILD/Unity-iPhone.xcodeproj/project.pbxproj" && [ -f "$BUILD/GoogleService-Info.plist" ] && ok "Xcode export has GoogleService-Info.plist" || wrn "Xcode export has NO GoogleService-Info.plist - Firebase will not start"
+    grep -q "firebase-ios-sdk" "$BUILD/Unity-iPhone.xcodeproj/project.pbxproj" && ok "Xcode export has the firebase-ios-sdk Swift package" || wrn "Xcode export lacks the firebase-ios-sdk Swift package (EDM iOS resolution did not run?)"
+  fi
 fi
 
 echo; echo "== Debug unlocks & tools (shown only in Development builds via Debug.isDebugBuild) =="

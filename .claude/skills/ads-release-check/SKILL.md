@@ -68,7 +68,8 @@ delete), ads, Remove Ads, analytics (Crashlytics skipped), privacy, store build.
    Android**), compile and fix whatever the real package disagrees with in `UnityIapBackend.cs` (written blind).
    Sandbox-test on device: buy, delete + reinstall (launch restore), RESTORE PURCHASES on a second device.
 5. Fill AdsConfig ids, set `UseDebugAds = false`, `UseDebugStore = false`.
-5b. Analytics (separate switch, `Assets/Analytics/README.md`): config files GoogleService-Info.plist + google-services.json
+5b. **iOS DONE 2026-12-07**: Firebase Unity SDK 14.2.0 Analytics + Remote Config (no EDM copy, no Mac/Linux editor libs), FIREBASE_SDK;FIREBASE_REMOTE_CONFIG on iOS, UseDebugAnalytics false on iPhone builds only, plist safety net in IosInfoPlistPostBuild. The checker also verifies an export has GoogleService-Info.plist + the firebase-ios-sdk Swift package. Android still as below.
+    Analytics (separate switch, `Assets/Analytics/README.md`): config files GoogleService-Info.plist + google-services.json
    into Assets, import FirebaseAnalytics + FirebaseCrashlytics unitypackages, `FIREBASE_SDK` define (iOS + Android),
    `TelemetryConfig.UseDebugAnalytics = false`, check DebugView + a test crash.
 6. Wire the agreed placements. Compile, play-test with `UseGoogleTestUnits = true` (Google test ads; never tap real ads on own phone),

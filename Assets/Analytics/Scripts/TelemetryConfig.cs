@@ -2,6 +2,8 @@
 // events go to the Unity console (dev builds / editor) and a local file, nothing leaves the phone.
 // Event list, dashboards and the go-live checklist: Assets/Analytics/README.md.
 //
+// 2026-12-07 LIVE ON iOS: Firebase Unity SDK 14.2.0 (Analytics + Remote Config) in Assets/Firebase, FIREBASE_SDK;
+// FIREBASE_REMOTE_CONFIG on iOS, UseDebugAnalytics false on iPhone builds (below). Android = steps 2-3 still to do.
 // To go live (when the user hands over the Firebase project):
 //   1. Firebase project bloop-ca080: config files in Assets/ServiceKeys/Firebase/iOS/GoogleService-Info.plist (in) and
 //      Assets/ServiceKeys/Firebase/Android/google-services.json (still to come). Map of every key: Assets/ServiceKeys/README.md.
@@ -16,7 +18,13 @@
 public static class TelemetryConfig
 {
     // ---- switches ----
-    public static readonly bool UseDebugAnalytics = true;   // true: console + local file only (no Firebase calls even if the SDK is in)
+#if UNITY_IOS && !UNITY_EDITOR
+    // 2026-12-07: iPhone builds send to Firebase Analytics (SDK 14.2.0 in, FIREBASE_SDK define on iOS). Test builds too:
+    // run with -FIRDebugEnabled in the Xcode scheme to watch them in Firebase > DebugView.
+    public static readonly bool UseDebugAnalytics = false;
+#else
+    public static readonly bool UseDebugAnalytics = true;   // editor + Android: console + local file only (no Firebase calls even if the SDK is in)
+#endif
     public static readonly bool LogToConsole = true;        // [Telemetry] lines in the console - editor / Development builds only
     public static readonly bool WriteLocalFile = true;      // persistentDataPath/telemetry_log.jsonl - editor / Development builds only
 

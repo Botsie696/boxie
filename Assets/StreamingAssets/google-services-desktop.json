@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "766059765027",
+    "project_id": "bloop-ca080",
+    "storage_bucket": "bloop-ca080.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:766059765027:android:500cd298cd282dfceb0096",
+        "android_client_info": {
+          "package_name": "com.Botsie.Boxicle"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDh4_UqTfoc9zffwbDoAt2LIumRBVpgPuw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -10,8 +10,8 @@ iOS READINESS REVIEW 2026-12-07 (export Builds/iOS_Xcode_3_24 = TEST build)
   STILL OPEN for the store build, in order (details in the sections below):
     a. Gate RESET GAME + UNLOCK ALL (journey Settings), RESET GAME (old menu), difficulty-panel UNLOCK ALL   (1)
     b. Remove Ads: code DONE on iOS (12-07); still the App Store Connect product + a sandbox purchase test     (3)
-    c. Firebase Analytics + Remote Config SDK import, FIREBASE_SDK;FIREBASE_REMOTE_CONFIG, UseDebugAnalytics
-       = false (without it the start A/B/C test and remote tuning can't be read or changed)               (4)
+    c. Firebase: SDK + defines DONE on iOS (12-07); still: check events in DebugView on the phone, GA4 custom
+       definitions (rc.mjs ga4-setup) before the first A/B test                                             (4)
     d. Own phones in AdsConfig.TestDeviceIds, then UseGoogleTestUnits = false (store build only)            (2)
     e. Version: bundleVersion 0.1 -> 1.0, iOS build number 0 -> 1                                          (6)
     f. App Store Connect: app record, Remove Ads IAP $1.99, App Privacy answers, age rating, screenshots
@@ -105,14 +105,19 @@ IDs already stored 2026-12-04:
   [x] Assets/ServiceKeys/Firebase/iOS/GoogleService-Info.plist   (com.botsie.boxicle)
   [x] Assets/ServiceKeys/Firebase/Android/google-services.json   (com.Botsie.Boxicle)
   [x] Crashlytics calls in FirebaseTelemetryBackend.cs are behind FIREBASE_CRASHLYTICS (leave it OFF)   (2026-12-05)
-  [ ] Import FirebaseAnalytics.unitypackage + FirebaseRemoteConfig.unitypackage, same version
-      (firebase.google.com/download/unity). NOT Crashlytics.
-  [ ] Scripting Define Symbols iOS + Android: FIREBASE_SDK;FIREBASE_REMOTE_CONFIG
+  [x] 2026-12-07: Firebase Unity SDK 14.2.0 FirebaseAnalytics + FirebaseRemoteConfig copied in from the shell (no
+      Crashlytics). Left out on purpose: the bundled Google EDM 1.2.190 (the project uses Unity's
+      com.unity.external-dependency-manager 2.1.1, which Google now points to), the Mac/Linux EDITOR libraries
+      (FirebaseCppApp-14_2_0.bundle 100 MB / .so 79 MB - re-import from the SDK zip if the editor is ever opened on a
+      Mac) and tvOS. iOS SDK = Swift package firebase-ios-sdk 13.2.0 (FirebaseCore/Analytics/RemoteConfig).
+  [x] Scripting Define Symbols iOS: FIREBASE_SDK;FIREBASE_REMOTE_CONFIG (Android: not yet, like UNITY_IAP)
+  [x] iOS post-build safety net: GoogleService-Info.plist copied into the Xcode export if Firebase's own step skipped it
+      (Firebase warns "iOS builds are not supported on Windows" - that is about CocoaPods)
   [ ] Remote Config tool: service account key in RemoteConfig/secrets/, then  node RemoteConfig/rc.mjs auth  (all OK)
       - see RemoteConfig/README.md "What the user needs to do"
   [ ] node RemoteConfig/rc.mjs status  = nothing changed / only what you meant (players get it on launch)
   [ ] Dev build on a phone: Remove Ads sheet > DEBUG > ANALYTICS shows "remote config ... (Firebase: fetched ...)"
-  [ ] Assets/Analytics/Scripts/TelemetryConfig.cs: UseDebugAnalytics = false
+  [x] TelemetryConfig.UseDebugAnalytics = false on iPhone builds only (editor + Android stay local)   (2026-12-07)
   [ ] Check events arrive in Firebase > DebugView (iOS: -FIRDebugEnabled scheme argument; Android:
       adb shell setprop debug.firebase.analytics.app com.Botsie.Boxicle)
   [ ] GA4 > Admin > Custom definitions: register the parameters listed in Assets/Analytics/README.md
@@ -165,8 +170,9 @@ IDs already stored 2026-12-04:
   [ ] Release build (Development Build OFF)
   [ ] Version bump: bundleVersion (now 0.1), iOS build number (now 0), Android versionCode (now 1) -
       each higher than the last upload
-  [ ] iOS: Google Mobile Ads comes as Swift packages (open Unity-iPhone.xcodeproj, no pod install). Once the Firebase
-      SDK is imported the export may switch to CocoaPods -> then open Unity-iPhone.xcworkspace (check the Podfile)
+  [ ] iOS: Google Mobile Ads AND Firebase come as Swift packages (open Unity-iPhone.xcodeproj, no pod install; Xcode
+      downloads firebase-ios-sdk on the first open - needs internet, a few minutes). If an export ever has pods in
+      its Podfile, run pod install and open Unity-iPhone.xcworkspace instead
   [ ] iOS Info.plist in the export: ATT text, SKAdNetwork ids, GADApplicationIdentifier,
       ITSAppUsesNonExemptEncryption = NO (already automatic)
   [ ] Run the checker on the build folder (section 0) - every line OK

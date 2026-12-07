@@ -32,5 +32,36 @@ public static class IosInfoPlistPostBuild
         plist.WriteToFile(plistPath);
         Debug.Log("[IosInfoPlist] ITSAppUsesNonExemptEncryption = NO, FirebaseAutomaticScreenReportingEnabled = NO");
     }
+
+    // 2026-12-07 (Firebase SDK 14.2.0): Firebase reads GoogleService-Info.plist from the app bundle. Its own editor step
+    // normally adds it, but on Windows it warns "Firebase iOS builds are not supported" (that is about CocoaPods; this
+    // project gets the iOS SDK through Swift packages). Safety net, runs last: if the export has no GoogleService-Info.plist,
+    // copy it in and add it to the app target's resources. Without it Firebase never starts on the phone.
+    const string FirebasePlist = "Assets/ServiceKeys/Firebase/iOS/GoogleService-Info.plist";
+
+    [PostProcessBuild(10000)]
+    public static void EnsureFirebasePlist(BuildTarget target, string path)
+    {
+#if FIREBASE_SDK || FIREBASE_REMOTE_CONFIG
+        if (target != BuildTarget.iOS) return;
+        string projPath = PBXProject.GetPBXProjectPath(path);
+        if (File.ReadAllText(projPath).Contains("GoogleService-Info.plist") && File.Exists(Path.Combine(path, "GoogleService-Info.plist")))
+        {
+            Debug.Log("[Firebase] GoogleService-Info.plist already in the Xcode project");
+            return;
+        }
+        if (!File.Exists(FirebasePlist)) { Debug.LogError("[Firebase] " + FirebasePlist + " missing - Firebase will not start on iOS"); return; }
+        File.Copy(FirebasePlist, Path.Combine(path, "GoogleService-Info.plist"), true);
+        var proj = new PBXProject();
+        proj.ReadFromFile(projPath);
+        if (proj.FindFileGuidByProjectPath("GoogleService-Info.plist") == null)
+        {
+            string fileGuid = proj.AddFile("GoogleService-Info.plist", "GoogleService-Info.plist", PBXSourceTree.Source);
+            proj.AddFileToBuild(proj.GetUnityMainTargetGuid(), fileGuid);
+            proj.WriteToFile(projPath);
+        }
+        Debug.Log("[Firebase] GoogleService-Info.plist added to the Xcode project (Unity-iPhone resources)");
+#endif
+    }
 }
 #endif
