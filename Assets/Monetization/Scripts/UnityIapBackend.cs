@@ -35,16 +35,16 @@ public class UnityIapBackend : IStoreBackend
             {
                 sc = UnityIAPServices.StoreController();
                 sc.OnProductsFetched += OnProductsFetched;
-                sc.OnProductsFetchFailed += f => Debug.LogWarning("[Store] products fetch failed: " + f);
+                sc.OnProductsFetchFailed += f => Store.Log("[Store] products fetch failed: " + f);
                 sc.OnPurchasesFetched += OnPurchasesFetched;
-                sc.OnPurchasesFetchFailed += f => { Debug.LogWarning("[Store] purchases fetch failed: " + f); FinishRestore(); };
+                sc.OnPurchasesFetchFailed += f => { Store.Log("[Store] purchases fetch failed: " + f); FinishRestore(); };
                 sc.OnPurchasePending += OnPurchasePending;
                 sc.OnPurchaseConfirmed += OnPurchaseConfirmed;
                 sc.OnPurchaseFailed += o => OnPurchaseFailed(o.FailureReason.ToString(), "" + o.Details);
                 sc.OnPurchaseDeferred += o => OnPurchaseDeferred();
                 sc.OnStoreDisconnected += d =>
                 {
-                    Debug.LogWarning("[Store] disconnected: " + d);
+                    Store.Log("[Store] disconnected: " + d);
                     connected = false;
                     FailBuy("STORE NOT AVAILABLE - TRY AGAIN");
                     FinishRestore();
@@ -54,12 +54,12 @@ public class UnityIapBackend : IStoreBackend
             if (UnityServices.State == ServicesInitializationState.Uninitialized) await UnityServices.InitializeAsync();
             await sc.Connect();
             connected = true;
-            Debug.Log("[Store] connected, fetching " + AdsConfig.RemoveAdsProductId);
+            Store.Log("[Store] connected, fetching " + AdsConfig.RemoveAdsProductId);
             sc.FetchProducts(new List<ProductDefinition> { new ProductDefinition(AdsConfig.RemoveAdsProductId, ProductType.NonConsumable) });
         }
         catch (Exception e)
         {
-            Debug.LogWarning("[Store] connect failed: " + e.Message);
+            Store.Log("[Store] connect failed: " + e.Message);
             connected = false;
         }
         finally { connecting = false; }
@@ -70,7 +70,7 @@ public class UnityIapBackend : IStoreBackend
         foreach (Product p in products)
             if (p != null && p.definition != null && p.definition.id == AdsConfig.RemoveAdsProductId) removeAds = p;
         productsReady = true;
-        Debug.Log("[Store] products fetched: " + products.Count + (removeAds != null ? ", Remove Ads " + PriceOf(AdsConfig.RemoveAdsProductId) : ", Remove Ads NOT FOUND (check the id in App Store Connect / Play Console)"));
+        Store.Log("[Store] products fetched: " + products.Count + (removeAds != null ? ", Remove Ads " + PriceOf(AdsConfig.RemoveAdsProductId) : ", Remove Ads NOT FOUND (check the id in App Store Connect / Play Console)"));
         sc.FetchPurchases();   // what this account already owns -> grants (launch restore)
     }
 
@@ -90,7 +90,7 @@ public class UnityIapBackend : IStoreBackend
             return;
         }
         buyDone = done;
-        Debug.Log("[Store] purchase " + productId);
+        Store.Log("[Store] purchase " + productId);
         sc.PurchaseProduct(removeAds);
     }
 
@@ -104,13 +104,13 @@ public class UnityIapBackend : IStoreBackend
         }
         restoreDone = done;
         restoreStartedAt = Time.realtimeSinceStartup;
-        Debug.Log("[Store] restore");
+        Store.Log("[Store] restore");
 #if (UNITY_IOS || UNITY_STANDALONE_OSX || UNITY_TVOS || UNITY_VISIONOS) && !UNITY_EDITOR   // the editor's fake store has no restore call
         sc.RestoreTransactions((success, error) =>
         {
             if (!success)
             {
-                Debug.LogWarning("[Store] restore failed: " + error);
+                Store.Log("[Store] restore failed: " + error);
                 CallRestore(false, "RESTORE FAILED - TRY AGAIN");
                 return;
             }
@@ -129,14 +129,14 @@ public class UnityIapBackend : IStoreBackend
         int owned = 0;
         foreach (var o in orders.ConfirmedOrders) owned += GrantAll(o);
         // a pending order is (re)delivered through OnPurchasePending, which grants and confirms it
-        Debug.Log("[Store] purchases fetched: " + owned + " owned Remove Ads order(s)");
+        Store.Log("[Store] purchases fetched: " + owned + " owned Remove Ads order(s)");
         FinishRestore();
     }
 
     void OnPurchasePending(PendingOrder order)
     {
         int n = GrantAll(order);
-        Debug.Log("[Store] purchase pending -> granted " + n + ", confirming");
+        Store.Log("[Store] purchase pending -> granted " + n + ", confirming");
         sc.ConfirmPurchase(order);
         if (n > 0) CallBuy(true, "THANK YOU!  ADS REMOVED");
     }
@@ -144,13 +144,13 @@ public class UnityIapBackend : IStoreBackend
     void OnPurchaseConfirmed(Order order)
     {
         if (order is FailedOrder failed)
-            Debug.LogWarning("[Store] confirm failed: " + failed.FailureReason + " - " + failed.Details + " (entitlement kept; redelivered next launch)");
-        else Debug.Log("[Store] purchase confirmed");
+            Store.Log("[Store] confirm failed: " + failed.FailureReason + " - " + failed.Details + " (entitlement kept; redelivered next launch)");
+        else Store.Log("[Store] purchase confirmed");
     }
 
     void OnPurchaseFailed(string why, string details)
     {
-        Debug.Log("[Store] purchase failed: " + why + " - " + details);
+        Store.Log("[Store] purchase failed: " + why + " - " + details);
         if (why.IndexOf("Cancel", StringComparison.OrdinalIgnoreCase) >= 0) CallBuy(false, "PURCHASE CANCELLED");
         else if (why.IndexOf("Duplicate", StringComparison.OrdinalIgnoreCase) >= 0 || why.IndexOf("AlreadyOwned", StringComparison.OrdinalIgnoreCase) >= 0)
         {
@@ -164,7 +164,7 @@ public class UnityIapBackend : IStoreBackend
     void OnPurchaseDeferred()
     {
         // Ask to Buy / a slow payment: the grant arrives later through OnPurchasePending
-        Debug.Log("[Store] purchase deferred (waiting for approval)");
+        Store.Log("[Store] purchase deferred (waiting for approval)");
         CallBuy(false, "WAITING FOR APPROVAL");
     }
 

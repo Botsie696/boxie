@@ -30,7 +30,7 @@ public static class Store
         if (!AdsConfig.UseDebugStore) Debug.LogError("[Store] UseDebugStore is false but the UNITY_IAP define is missing - the FAKE store is running");
 #endif
         if (backend == null) backend = new DebugStoreBackend();
-        Debug.Log("[Store] backend " + backend.GetType().Name);
+        Log("[Store] backend " + backend.GetType().Name);
         backend.Init();
     }
 
@@ -59,6 +59,14 @@ public static class Store
         if (Busy) { done?.Invoke(false, null); return; }
         Busy = true;
         backend.Restore((ok, msg) => { Busy = false; done?.Invoke(ok, msg); });
+    }
+
+    /// <summary>A [Store] line. Like Ads.Log: release phone builds drop Debug.Log, so test builds (Google test ad units)
+    /// also print it to stdout - it shows in the Xcode console (filter "[Store]"). Store builds print nothing.</summary>
+    public static void Log(string msg)
+    {
+        Debug.Log(msg);
+        if (AdsConfig.FastTestAds && !Debug.isDebugBuild) Console.WriteLine(msg);
     }
 
     // called by a backend for every owned product it learns about (purchase, restore, or a receipt at launch)
