@@ -3,6 +3,23 @@ BLOOP - GO-LIVE CHECKLIST  (live checker + ads checker)
 Created 2026-12-04. CURRENT MODE: DEBUG. Nothing on this list is done yet - do it only when the user says
 "let's make the game live" / "productionize".
 
+iOS READINESS REVIEW 2026-12-07 (export Builds/iOS_Xcode_3_24 = TEST build)
+  Build side OK: release build (no developer panels), Info.plist with AdMob app id + 50 SKAdNetwork ids, no ATT
+  request (no NSUserTrackingUsageDescription), export compliance NO, notification permission not asked at launch,
+  iOS 15.0+, iPhone + iPad (targetDevice 2 -> App Store needs iPad screenshots too).
+  STILL OPEN for the store build, in order (details in the sections below):
+    a. Gate RESET GAME + UNLOCK ALL (journey Settings), RESET GAME (old menu), difficulty-panel UNLOCK ALL   (1)
+    b. Unity IAP install + UNITY_IAP define + UseDebugStore = false + sandbox purchase test                  (3)
+    c. Firebase Analytics + Remote Config SDK import, FIREBASE_SDK;FIREBASE_REMOTE_CONFIG, UseDebugAnalytics
+       = false (without it the start A/B/C test and remote tuning can't be read or changed)               (4)
+    d. Own phones in AdsConfig.TestDeviceIds, then UseGoogleTestUnits = false (store build only)            (2)
+    e. Version: bundleVersion 0.1 -> 1.0, iOS build number 0 -> 1                                          (6)
+    f. App Store Connect: app record, Remove Ads IAP $1.99, App Privacy answers, age rating, screenshots
+       (iPhone + iPad), description, privacy/support URLs; AdMob GDPR message published, IDFA explainer NOT
+       published; privacy policy text fixes                                                                   (5)
+    g. Phone checks of the untested 12-06/12-07 work (FrameGuard, GameAssetPreload, DoorWarmup, splash hearts,
+       tutorial rewind, start A/B/C) on a TestFlight build
+
 GOLDEN RULE: debug tools are NEVER deleted. They are hidden behind  Debug.isDebugBuild  so they still appear in
 Development builds (Build Settings > "Development Build" ticked) and in the Unity editor, and disappear in the
 store build. Want them back on a phone later? Make a Development build.
@@ -50,7 +67,9 @@ IDs already stored 2026-12-04:
   [ ] User confirms both rewarded units show format "Rewarded" (not "Rewarded interstitial") in AdMob.
   [x] Google Mobile Ads Unity plugin v11.7.0 imported 2026-12-05 + External Dependency Manager 2.1.1 (UPM).
   [ ] Android build: Assets > External Dependency Manager > Android Resolver > Force Resolve (once, on the Android target).
-  [x] Assets > Google Mobile Ads > Settings: iOS + Android App IDs (above) + ATT sentence set 2026-12-05;
+  [x] Assets > Google Mobile Ads > Settings: iOS + Android App IDs (above) + ATT sentence set 2026-12-05
+      (2026-12-07: NO ATT prompt at all - AdsConfig.AskForTracking = false, the post-build removes
+      NSUserTrackingUsageDescription);
       SKAdNetwork ids come from the plugin (GoogleMobileAdsSKAdNetworkItems.xml, written at iOS build).
   [x] Scripting Define Symbols, iOS AND Android: GOOGLE_MOBILE_ADS (2026-12-05)
   [x] Placements wired in 3.15 (2026-12-05; table: .claude/skills/ads-release-check/ad-placement-research.md §9):
@@ -100,8 +119,9 @@ IDs already stored 2026-12-04:
       minutes_bucket, minutes (event) + metrics minutes_played, days_since_install, attempts. After launch:
       node RemoteConfig/rc.mjs players --since <live date> [--ab start]  = where players are, time per level,
       average vs top 10% / 1%. level_first_clear now also sends minutes_bucket (TelemetrySession.MinutesBucket).
-  [ ] START-LEVEL A/B (added 2026-12-05, Assets/StartLevelAB): ON in every 3.15 build - new installs 70% A / 30% B (start_bShare 30):
-      A = level 1 Start first, B = Crimson's world first (same difficulty by position, 18 levels).
+  [ ] START-LEVEL A/B/C (2026-12-07, Assets/StartLevelAB): ON in every 3.15 build - new installs 34% A / 33% B / 33% C
+      (start_bShare 33, start_cShare 33): A = Start first, B = Crimson first, C = Overgrown Ruins first with Crimson
+      after Storybook Keep (difficulty by position).
       Players who played before the build are not in it. Write down the date the build goes live, then read it with
       node RemoteConfig/rc.mjs ab report start --since <that date>   and   levels --ab start
       Stop it for new players: node RemoteConfig/rc.mjs set start_bShare 0 (needs the Remote Config SDK build).
@@ -118,11 +138,14 @@ IDs already stored 2026-12-04:
         loads for them): say "removes ads between runs; reward videos you choose to watch stay"
       - mention daily reminders = local notifications, scheduled on the phone, nothing sent (section 7 below)
       - mention Firebase Remote Config / A/B tests (game settings + test group, Firebase installation ID)
-  [ ] AdMob > Privacy & messaging: GDPR message published (both apps) + IDFA explainer published (iOS)
+  [ ] AdMob > Privacy & messaging: GDPR message published (both apps). IDFA explainer must NOT be published
+      (the game never asks for tracking since 2026-12-07)
   [x] app-ads.txt  https://botsie696.github.io/app-ads.txt  = "google.com, pub-9777377149112463, DIRECT,
       f08c47fec0942fa0" (matches the AdMob app ids). Store listings' developer WEBSITE must be exactly
       https://botsie696.github.io (the domain root) or AdMob can't find it.
-  [ ] App Store: App Privacy questionnaire (identifiers, usage data, advertising data, tracking = yes with ads)
+  [ ] App Store: App Privacy questionnaire (identifiers, usage data, advertising data). No ATT prompt, so the app
+      must not "track" in Apple's sense - answer from Google's AdMob App Store data-disclosure guide and check the
+      tracking answer carefully
   [ ] Play Console: Data safety form + "uses Advertising ID: yes"; content rating; target audience (not kids)
   [x] IN THE APP (2026-12-05): two small pills at the foot of the journey menu Settings card -
       PRIVACY POLICY (opens https://botsie696.github.io/privacy.html) for everyone; PRIVACY OPTIONS (Google UMP
@@ -139,7 +162,8 @@ IDs already stored 2026-12-04:
   [ ] Release build (Development Build OFF)
   [ ] Version bump: bundleVersion (now 0.1), iOS build number (now 0), Android versionCode (now 1) -
       each higher than the last upload
-  [ ] iOS: Xcode project now uses CocoaPods (Firebase + Google Mobile Ads) -> open Unity-iPhone.xcworkspace
+  [ ] iOS: Google Mobile Ads comes as Swift packages (open Unity-iPhone.xcodeproj, no pod install). Once the Firebase
+      SDK is imported the export may switch to CocoaPods -> then open Unity-iPhone.xcworkspace (check the Podfile)
   [ ] iOS Info.plist in the export: ATT text, SKAdNetwork ids, GADApplicationIdentifier,
       ITSAppUsesNonExemptEncryption = NO (already automatic)
   [ ] Run the checker on the build folder (section 0) - every line OK
