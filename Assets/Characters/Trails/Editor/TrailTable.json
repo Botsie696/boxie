@@ -1,0 +1,459 @@
+{
+ "rows": [
+  {
+   "id": "soul_parcel",
+   "base": "D9A060",
+   "head": "FFFFFF",
+   "mid": "F2D29A",
+   "glow": 0.25
+  },
+  {
+   "id": "soul_gloop",
+   "base": "9EDB52",
+   "head": "FFFFFF",
+   "mid": "C8FF7A",
+   "glow": 0.3
+  },
+  {
+   "id": "soul_blorp",
+   "base": "FF7FBD",
+   "head": "FFFFFF",
+   "mid": "FFB8DC",
+   "glow": 0.35
+  },
+  {
+   "id": "soul_fuzzo",
+   "base": "FF8C4D",
+   "head": "FFFFFF",
+   "mid": "FFC08A",
+   "glow": 0.3
+  },
+  {
+   "id": "soul_fizzo",
+   "base": "4CA3FA",
+   "head": "FFFFFF",
+   "mid": "DFF4FF",
+   "glow": 0.35
+  },
+  {
+   "id": "soul_pip",
+   "base": "FF9E4D",
+   "head": "FFFFFF",
+   "mid": "FFC890",
+   "glow": 0.25
+  },
+  {
+   "id": "soul_slurp",
+   "base": "4CD6E6",
+   "head": "FFFFFF",
+   "mid": "FF9AC8",
+   "glow": 0.3
+  },
+  {
+   "id": "soul_fuzzle",
+   "base": "B98AF5",
+   "head": "FFFFFF",
+   "mid": "F4EAFF",
+   "glow": 0.3
+  },
+  {
+   "id": "soul_zuri",
+   "base": "F573C7",
+   "head": "FFF6D6",
+   "mid": "FFE680",
+   "glow": 0.45
+  },
+  {
+   "id": "soul_momo",
+   "base": "FF9EB3",
+   "head": "FFFFFF",
+   "mid": "FFFFFF",
+   "glow": 0.3
+  },
+  {
+   "id": "soul_nori",
+   "base": "5A66D8",
+   "head": "FFF6C8",
+   "mid": "C8D0FF",
+   "glow": 0.45
+  },
+  {
+   "id": "soul_heech",
+   "base": "ED6B45",
+   "head": "FFF0C8",
+   "mid": "FFFFFF",
+   "glow": 0.35
+  },
+  {
+   "id": "soul_bloom",
+   "base": "7FE05A",
+   "head": "FFFFFF",
+   "mid": "FFB0D0",
+   "glow": 0.35
+  },
+  {
+   "id": "soul_duo",
+   "base": "2FD3B0",
+   "head": "FFFFFF",
+   "mid": "FF6A3A",
+   "glow": 0.35
+  },
+  {
+   "id": "soul_jinx",
+   "base": "FF6B8C",
+   "head": "FFFFFF",
+   "mid": "3FE8FF",
+   "glow": 0.4
+  },
+  {
+   "id": "soul_solara",
+   "base": "FFC21F",
+   "head": "FFF6C8",
+   "mid": "FF7A1A",
+   "glow": 0.45
+  },
+  {
+   "id": "soul_glacio",
+   "base": "7DCBFF",
+   "head": "FFFFFF",
+   "mid": "E6F8FF",
+   "glow": 0.45
+  },
+  {
+   "id": "hero_grin",
+   "base": "3E3E52",
+   "head": "FFFFFF",
+   "mid": "FFFFFF",
+   "glow": 0.35
+  },
+  {
+   "id": "hero_grump",
+   "base": "EC4472",
+   "head": "FFFFFF",
+   "mid": "FFFFFF",
+   "glow": 0.35
+  },
+  {
+   "id": "hero_squish",
+   "base": "FFE23A",
+   "head": "FFFFFF",
+   "mid": "FF8A1A",
+   "glow": 0.35
+  },
+  {
+   "id": "hero_dozer",
+   "base": "EDB52B",
+   "head": "FFFFFF",
+   "mid": "2A2A34",
+   "glow": 0.25
+  },
+  {
+   "id": "hero_tubey",
+   "base": "2ED3BF",
+   "head": "FFFFFF",
+   "mid": "FFFFFF",
+   "glow": 0.35
+  },
+  {
+   "id": "hero_cotton",
+   "base": "FF8FC7",
+   "head": "FFFFFF",
+   "mid": "9FDFFF",
+   "glow": 0.35
+  },
+  {
+   "id": "hero_funk",
+   "base": "7A2BE3",
+   "head": "FFFFFF",
+   "mid": "FFD21F",
+   "glow": 0.45
+  },
+  {
+   "id": "hero_kasa",
+   "base": "3EC83A",
+   "head": "FFFFFF",
+   "mid": "FF3B4E",
+   "glow": 0.35
+  },
+  {
+   "id": "hero_nyx",
+   "base": "2E1850",
+   "head": "FFE6F2",
+   "mid": "FF4FA3",
+   "glow": 0.5
+  },
+  {
+   "id": "hero_sparta",
+   "base": "C81E3A",
+   "head": "FFFFFF",
+   "mid": "FFD24A",
+   "glow": 0.35
+  },
+  {
+   "id": "hero_jade",
+   "base": "34C02A",
+   "head": "FFFFFF",
+   "mid": "D8FFC0",
+   "glow": 0.35
+  },
+  {
+   "id": "hero_ash",
+   "base": "E6E2EE",
+   "head": "FFFFFF",
+   "mid": "6A6680",
+   "glow": 0.35
+  },
+  {
+   "id": "hero_raijin",
+   "base": "E3AC24",
+   "head": "FFF6C8",
+   "mid": "2A1A4A",
+   "glow": 0.4
+  },
+  {
+   "id": "hero_baron",
+   "base": "3FA9F5",
+   "head": "FFFFFF",
+   "mid": "1A1A24",
+   "glow": 0.3
+  },
+  {
+   "id": "hero_comet",
+   "base": "24308A",
+   "head": "FFFFFF",
+   "mid": "7FE8FF",
+   "glow": 0.5
+  },
+  {
+   "id": "hero_koi",
+   "base": "F89520",
+   "head": "FFFFFF",
+   "mid": "FFD08A",
+   "glow": 0.3
+  },
+  {
+   "id": "hero_volt",
+   "base": "FF40A0",
+   "head": "FFFFFF",
+   "mid": "FFF23A",
+   "glow": 0.5
+  },
+  {
+   "id": "hero_ember",
+   "base": "3A1A10",
+   "head": "FFE680",
+   "mid": "FF7A1A",
+   "glow": 0.6
+  },
+  {
+   "id": "hero_crown",
+   "base": "7A1A5A",
+   "head": "FFF6C8",
+   "mid": "FFD24A",
+   "glow": 0.45
+  },
+  {
+   "id": "hero_scrappy",
+   "base": "EBA51C",
+   "head": "FFFFFF",
+   "mid": "5A5A6A",
+   "glow": 0.3
+  },
+  {
+   "id": "lv_shroom",
+   "base": "FF3B4F",
+   "head": "FFFFFF",
+   "mid": "FFFFFF",
+   "glow": 0.35
+  },
+  {
+   "id": "lv_peeka",
+   "base": "FFD21F",
+   "head": "FFFFFF",
+   "mid": "1E6AFF",
+   "glow": 0.35
+  },
+  {
+   "id": "lv_glim",
+   "base": "2A1A6A",
+   "head": "FFFBD6",
+   "mid": "FFF06A",
+   "glow": 0.6
+  },
+  {
+   "id": "lv_inky",
+   "base": "8A3FFF",
+   "head": "FFFFFF",
+   "mid": "FFB0E0",
+   "glow": 0.35
+  },
+  {
+   "id": "lv_knut",
+   "base": "FF7A1A",
+   "head": "FFFFFF",
+   "mid": "FFD21F",
+   "glow": 0.35
+  },
+  {
+   "id": "lv_mopsy",
+   "base": "5FF2D2",
+   "head": "FFFFFF",
+   "mid": "FFFFFF",
+   "glow": 0.3
+  },
+  {
+   "id": "lv_frizz",
+   "base": "FF3FA4",
+   "head": "FFFFFF",
+   "mid": "FFE14D",
+   "glow": 0.4
+  },
+  {
+   "id": "lv_orbit",
+   "base": "1A2A6A",
+   "head": "FFF2D8",
+   "mid": "FF7A1A",
+   "glow": 0.5
+  },
+  {
+   "id": "computerguy",
+   "base": "4FC3FF",
+   "head": "FFFFFF",
+   "mid": "FFFFFF",
+   "glow": 0.3
+  },
+  {
+   "id": "greenscreen",
+   "base": "06140C",
+   "head": "DFFFE6",
+   "mid": "4CFF7A",
+   "glow": 0.55
+  },
+  {
+   "id": "neonbyte",
+   "base": "2A0A4A",
+   "head": "FFE6FA",
+   "mid": "FF4FD8",
+   "glow": 0.6
+  },
+  {
+   "id": "nova",
+   "base": "0E2A4A",
+   "head": "E6FCFF",
+   "mid": "29E3FF",
+   "glow": 0.5
+  },
+  {
+   "id": "toby",
+   "base": "FF9A1F",
+   "head": "FFFFFF",
+   "mid": "1A1A24",
+   "glow": 0.35
+  },
+  {
+   "id": "f1_blaze",
+   "base": "E3122C",
+   "head": "FFFFFF",
+   "mid": "FFF3C4",
+   "glow": 0.4
+  },
+  {
+   "id": "f1_nitro",
+   "base": "1458FF",
+   "head": "FFFFFF",
+   "mid": "2CE6FF",
+   "glow": 0.45
+  },
+  {
+   "id": "f1_sunset",
+   "base": "FF7A1A",
+   "head": "FFFFFF",
+   "mid": "FFE680",
+   "glow": 0.4
+  },
+  {
+   "id": "f1_viper",
+   "base": "5ACC14",
+   "head": "FFFFFF",
+   "mid": "1A1A24",
+   "glow": 0.35
+  },
+  {
+   "id": "f1_midnight",
+   "base": "1E2650",
+   "head": "FFF3C4",
+   "mid": "FFC21A",
+   "glow": 0.45
+  },
+  {
+   "id": "f1_rosso",
+   "base": "D7141A",
+   "head": "FFFFFF",
+   "mid": "FFD21F",
+   "glow": 0.4
+  },
+  {
+   "id": "moocow",
+   "base": "F6F2F8",
+   "head": "FFFFFF",
+   "mid": "1A1A28",
+   "glow": 0.25
+  },
+  {
+   "id": "lovely",
+   "base": "FF4F8B",
+   "head": "FFFFFF",
+   "mid": "FFFFFF",
+   "glow": 0.4
+  },
+  {
+   "id": "curly",
+   "base": "FF5A2E",
+   "head": "FFFFFF",
+   "mid": "FFD23A",
+   "glow": 0.35
+  },
+  {
+   "id": "dreadeye",
+   "base": "2EE6FF",
+   "head": "E8FFFF",
+   "mid": "3A1E10",
+   "glow": 0.35
+  },
+  {
+   "id": "soul_pomp",
+   "base": "FF4FA8",
+   "head": "FFFFFF",
+   "mid": "FFC0E0",
+   "glow": 0.4
+  },
+  {
+   "id": "soul_zizi",
+   "base": "7FE02A",
+   "head": "FFFFFF",
+   "mid": "C08AFF",
+   "glow": 0.45
+  },
+  {
+   "id": "soul_frosty",
+   "base": "8FD8FF",
+   "head": "FFFFFF",
+   "mid": "FFFFFF",
+   "glow": 0.45
+  },
+  {
+   "id": "soul_sudsy",
+   "base": "FFD21F",
+   "head": "FFFFFF",
+   "mid": "BFF0FF",
+   "glow": 0.45
+  },
+  {
+   "id": "swift_totem",
+   "base": "8A3CFF",
+   "head": "FFFFFF",
+   "mid": "FF6FA8",
+   "glow": 0.5
+  }
+ ]
+}

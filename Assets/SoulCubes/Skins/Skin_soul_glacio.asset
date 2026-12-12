@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Cool head. Cooler crown.
   rarity: 3
   price: 135000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: 02779c202b58cca4cbb1aa597df84b9e, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 1, b: 1, a: 1}
   trailMid: {r: 0.4862745, g: 0.79607844, b: 1, a: 1}
   trailTail: {r: 0.4862745, g: 0.79607844, b: 1, a: 0}
+  trailMaterial: {fileID: 2100000, guid: c6d277c2b362cb6459c022c9c03fe6bf, type: 2}
   attachedParticles: {fileID: 8663630946621818339, guid: 00f68f4cbc153d34ab0b410a06ef709a, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Grows on you. Literally.
   rarity: 3
   price: 110000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: e5da2b682c1b0684eae79117d4512dde, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 0.81960785, b: 0.9019608, a: 1}
   trailMid: {r: 0.49803922, g: 0.8784314, b: 0.3529412, a: 1}
   trailTail: {r: 0.49803922, g: 0.8784314, b: 0.3529412, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 33640d9be9000f544b4143ac5b195237, type: 2}
   attachedParticles: {fileID: 6273736392507426399, guid: e278805945c677f4ca2073c537ee1256, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

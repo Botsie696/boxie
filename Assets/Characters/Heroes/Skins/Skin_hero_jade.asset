@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Locs up. Eyes on the next turn.
   rarity: 2
   price: 48000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: 87f4db857c7968d48a8f0a1a425d8f4e, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 0.84705883, g: 1, b: 0.6039216, a: 1}
   trailMid: {r: 0.36078432, g: 1, b: 0.2901961, a: 1}
   trailTail: {r: 0.36078432, g: 1, b: 0.2901961, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 12796c058017c64478d3a2c25bc46580, type: 2}
   attachedParticles: {fileID: 5797303609904532447, guid: d5446c97cce77c144a9667722c9f43ba, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

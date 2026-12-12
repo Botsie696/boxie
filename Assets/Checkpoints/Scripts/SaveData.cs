@@ -21,6 +21,8 @@ public class SaveData
     public ChallengeSave challenges = new ChallengeSave();
     public DailySave315 daily = new DailySave315();   // 3.15 daily rewards + daily challenges + reminders (Daily315)
     public int starterGift;   // StarterGift315: 0 = not given yet, 1 = Fuzzo granted (card still to show), 2 = card shown
+    public int giftLevel;     // StarterGift315 gift ladder (2026-12-11): the last ladder level whose character was given (0 = none yet)
+    public string giftSkin;   // ... and that character (the card shows it while starterGift == 1)
 }
 
 [System.Serializable]

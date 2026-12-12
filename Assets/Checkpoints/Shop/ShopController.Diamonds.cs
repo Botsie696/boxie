@@ -17,7 +17,9 @@ public partial class ShopController
 
     static bool ForGems(CubeSkin sk) => sk != null && sk.ForDiamonds;
     static int Cost(CubeSkin sk) => ForGems(sk) ? sk.diamondPrice : sk.Price;
-    static int Wallet(CubeSkin sk) => ForGems(sk) ? SaveSystem.Diamonds : SaveSystem.Coins;
+    static int Wallet(CubeSkin sk) => ForGems(sk) ? SaveSystem.Diamonds : (DebugCoins >= 0 ? DebugCoins : SaveSystem.Coins);
+    /// <summary>Tests (ShopGridShots): the cells / goal / button read this many coins (-1 = the real wallet; no save is touched).</summary>
+    public static int DebugCoins = -1;
     static bool CanAfford(CubeSkin sk) => Wallet(sk) >= Cost(sk);
     static Sprite CurrencyIcon(CubeSkin sk) => ForGems(sk) ? CloseCallDiamondUI.SharedGem : MenuIcons.Coin;
 
@@ -28,22 +30,23 @@ public partial class ShopController
         return false;
     }
 
-    /// <summary>Under the coin pill, right-aligned with it.</summary>
-    void BuildGemPill(RectTransform safe, float m)
+    /// <summary>The diamond pill, left of the coin pill in the header row (Layout places it; 2026-12-11 grid shop - was under it).</summary>
+    void BuildGemPill(RectTransform parent, float m)
     {
         if (!AnyGemSkins()) return;
-        Image pill = MainMenuController.NewImage(safe, "Gems", MenuIcons.Pill, Slate);
-        pill.pixelsPerUnitMultiplier = 32f / 46f;
+        Image pill = MainMenuController.NewImage(parent, "Gems", MenuIcons.Pill, Slate);
+        pill.pixelsPerUnitMultiplier = 32f / 44f;
         pill.raycastTarget = false;
-        MainMenuController.Place(pill.rectTransform, new Vector2(1f, 1f), new Vector2(-m, -150f), new Vector2(200f, 70f), new Vector2(1f, 1f));
+        gemPillRt = pill.rectTransform;
+        MainMenuController.Place(gemPillRt, new Vector2(1f, 1f), new Vector2(-m - 360f, -34f), new Vector2(196f, 88f), new Vector2(1f, 1f));
         Image gi = MainMenuController.NewImage(pill.rectTransform, "Icon", CloseCallDiamondUI.SharedGem, Color.white);
-        MainMenuController.Place(gi.rectTransform, new Vector2(0f, 0.5f), new Vector2(12f, 0f), new Vector2(50f, 50f), new Vector2(0f, 0.5f));
+        MainMenuController.Place(gi.rectTransform, new Vector2(0f, 0.5f), new Vector2(14f, 0f), new Vector2(56f, 56f), new Vector2(0f, 0.5f));
         gi.raycastTarget = false;
         gi.preserveAspect = true;
         gemIcon = gi.rectTransform;
-        gemText = menu.NewText(pill.rectTransform, "Count", menu.TitleFont, 38f, Color.white, TextAlignmentOptions.Right);
-        MainMenuController.Place(gemText.rectTransform, new Vector2(1f, 0.5f), new Vector2(-20f, 2f), new Vector2(120f, 60f), new Vector2(1f, 0.5f));
-        gemText.enableAutoSizing = true; gemText.fontSizeMin = 22f; gemText.fontSizeMax = 38f;
+        gemText = menu.NewText(pill.rectTransform, "Count", menu.TitleFont, 44f, Color.white, TextAlignmentOptions.Right);
+        MainMenuController.Place(gemText.rectTransform, new Vector2(1f, 0.5f), new Vector2(-22f, 2f), new Vector2(108f, 76f), new Vector2(1f, 0.5f));
+        gemText.enableAutoSizing = true; gemText.fontSizeMin = 24f; gemText.fontSizeMax = 44f;
         lastGems = int.MinValue;
         TickGems();
     }

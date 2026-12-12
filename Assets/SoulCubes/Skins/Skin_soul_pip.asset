@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Knit hat, big heart, never stops.
   rarity: 0
   price: 2400
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: 69b735d2736c2a0419d37dc4df72c49b, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 0.78, b: 0.38, a: 1}
   trailMid: {r: 1, g: 0.55, b: 0.32, a: 1}
   trailTail: {r: 1, g: 0.55, b: 0.32, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 2087fc1034f9fed42939f6c6dddc93d5, type: 2}
   attachedParticles: {fileID: 5093118917468539485, guid: 80b69d0618a1fcf4f897167c0e587dc6, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

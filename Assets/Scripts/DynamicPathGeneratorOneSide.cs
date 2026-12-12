@@ -121,6 +121,7 @@ public partial class DynamicPathGenerator
 
             if (portalHold || portalExitPending) return false;
             if (boostPlanIndex < boostPlanDirs.Count || slowMoPlanIndex < slowMoPlanDirs.Count) return false;
+            if (slowMoSections && segmentSerial < slowMoEndSerial + 4) return false;   // 2026-12-11: 4 legs clear after a slow-motion section (as obstacle legs keep)
             if (Mathf.Abs(prevDir.y) > 0.9f) return false;
             if (segmentSerial < lastHeavyEndSerial + 4) return false;
             for (int i = allSegments.Count - 1; i >= 0 && i >= allSegments.Count - 4; i--)

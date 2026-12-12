@@ -498,6 +498,9 @@ public class PalJuice : MonoBehaviour
         if (tongueB != null) tongueB.t.localScale = tongueB.scale * 0.001f;
     }
 
+    /// <summary>Where the eyes look this frame (x > 0 = the character's left, y > 0 = up); PalStretch turns a neck's head with it.</summary>
+    public Vector2 GazeNow => gaze;
+
     /// <summary>For tests: a one-line state.</summary>
     public string State() => $"squash {s:0.00} lean {lean:0.0} gaze {gaze.x:0.00},{gaze.y:0.00} mouth {mouthOpen:0.00} coins {coinCount} bones f{flaps.Count} w{wags.Count} s{swings.Count} p{punches.Count} u{pulses.Count} j{jiggles.Count} n{nods.Count}";
 }

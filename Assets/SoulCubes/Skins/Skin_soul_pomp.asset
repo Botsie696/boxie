@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_soul_pomp
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: soul_pomp
+  displayName: Pomp
+  tagline: Pom-pom power. Hugs at full speed.
+  rarity: 0
+  price: 1600
+  diamondPrice: 0
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 606c732b1a3d4f049ab3dea7b28d7539, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 1, g: 0.36, b: 0.66, a: 1}
+  characterPrefab: {fileID: 778505488179883768, guid: fd8048282ab6a914f8e1da34c2ea8bb5, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 0.9, b: 0.5, a: 1}
+  trailMid: {r: 1, g: 0.45, b: 0.72, a: 1}
+  trailTail: {r: 1, g: 0.45, b: 0.72, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 4b11b1af081dbe849adf9f13fd457348, type: 2}
+  attachedParticles: {fileID: 1811315227718528660, guid: c1af6687253c2e54395775f30966c8a2, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 0}

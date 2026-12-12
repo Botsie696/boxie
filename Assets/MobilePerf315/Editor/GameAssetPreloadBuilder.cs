@@ -32,7 +32,7 @@ public class GameAssetPreloadBuilder : IPreprocessBuildWithReport
         var seen = new HashSet<string>();
         foreach (string dep in AssetDatabase.GetDependencies(scenePath, true))
         {
-            if (!seen.Add(dep) || !Wanted(dep)) continue;
+            if (!seen.Add(dep) || !Wanted(dep) || BuildSlim315.Excluded(dep)) continue;   // BuildSlim315: left out of builds
             Object main = AssetDatabase.LoadMainAssetAtPath(dep);
             if (main == null || main is MonoScript || main is SceneAsset || main is DefaultAsset || !RuntimeType(main)) continue;
             if ((main.hideFlags & HideFlags.DontSaveInBuild) != 0) continue;
@@ -83,7 +83,7 @@ public class GameAssetPreloadBuilder : IPreprocessBuildWithReport
         {
             if (!s.enabled || string.IsNullOrEmpty(s.path)) continue;
             string n = Path.GetFileNameWithoutExtension(s.path);
-            if (n == GameLaunchRequest.BranchTestScene) want315 = s.path;
+            if (GameLaunchRequest.Is315Family(n) && (want315 == null || n == GameLaunchRequest.PerfScene)) want315 = s.path;
             else if (n == GameLaunchRequest.GameScene) want312 = s.path;
         }
         string path = want315 ?? want312;

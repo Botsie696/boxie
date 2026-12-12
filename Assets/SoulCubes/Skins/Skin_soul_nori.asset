@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Five more minutes... then runs.
   rarity: 1
   price: 7500
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: 48ef119a636332249af8d94c223562cb, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 0.78, g: 0.8, b: 1, a: 1}
   trailMid: {r: 0.55, g: 0.6, b: 0.95, a: 1}
   trailTail: {r: 0.55, g: 0.6, b: 0.95, a: 0}
+  trailMaterial: {fileID: 2100000, guid: feb5787390b308044bc8cfee55ddbb20, type: 2}
   attachedParticles: {fileID: 1501913060735115304, guid: d8538581259a42a4f918b0ad56c62c84, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

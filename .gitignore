@@ -68,6 +68,9 @@ Thumbs.db
 # Firebase editor regenerates this desktop copy of the keys from the files above on every import (2026-12-07)
 /Assets/StreamingAssets/google-services-desktop.json
 /Assets/StreamingAssets/google-services-desktop.json.meta
+# Android copy of the same keys, generated from google-services.json (2026-12-08, for the Play Store build)
+/Assets/Plugins/Android/FirebaseApp.androidlib/res/values/google-services.xml
+/Assets/Plugins/Android/FirebaseApp.androidlib/res/values/google-services.xml.meta
 
 # Unity build temp (IL2CPP / Bee tools)
 /.utmp/

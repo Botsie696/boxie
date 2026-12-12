@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Hair like a tail of stars.
   rarity: 3
   price: 80000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: 471b92b1a8562ee4f8d7c8290c51d1a9, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 0.9098039, g: 0.9843137, b: 1, a: 1}
   trailMid: {r: 0.24705882, g: 0.8784314, b: 1, a: 1}
   trailTail: {r: 0.5411765, g: 0.29411766, b: 1, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 86c53cb87839da1428f02e4e3e77567e, type: 2}
   attachedParticles: {fileID: 5616544734176767380, guid: 14b0903803153bd47b469de6f900ff38, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

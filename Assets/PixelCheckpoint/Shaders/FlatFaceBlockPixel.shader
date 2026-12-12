@@ -242,6 +242,134 @@ Shader "PixelCheckpoint/FlatFaceBlockPixel"
             // drew no legs. DXC compiles it for Metal; DX11 in the editor is unaffected.
             // Vulkan (Android) too: its default compiler took ~260 s per variant (2026-12-05). GLES3 stays on HLSLcc.
             #pragma use_dxc metal vulkan
+            // 3.16 ANDROID (2026-12-08, Galaxy S25 / Adreno 830): with every level's design in one program the Vulkan fragment
+            // is ~1.4 MB of SPIR-V; the driver works on it for seconds, then fails to link it ("Pipeline create failed") -
+            // no legs at all, stalls, leaked memory. Android builds only LEGSPLIT_ON variants: the base code + toon / pixel /
+            // voxel (small, always in) + design LDA_* and design LDB_* (the two sides of a door wipe; LegDesignKeywords316
+            // picks them from the same look globals the code reads, LegSplitStripper316 keeps the pairs the levels have).
+            // Without LEGSPLIT_ON (iOS, editor, every other platform) the program is exactly as before. (split v2)
+            #pragma multi_compile_fragment _ LEGSPLIT_ON
+            #pragma multi_compile_fragment _ LDA_SB LDA_FL LDA_PC LDA_SP LDA_SR LDA_NLC LDA_NL8 LDA_NL9 LDA_NL10 LDA_NL11 LDA_NL12 LDA_NL13 LDA_NL14 LDA_NL15 LDA_NL16 LDA_NL17 LDA_NL18 LDA_NL19 LDA_NL20
+            #pragma multi_compile_fragment _ LDB_SB LDB_FL LDB_PC LDB_SP LDB_SR LDB_NLC LDB_NL8 LDB_NL9 LDB_NL10 LDB_NL11 LDB_NL12 LDB_NL13 LDB_NL14 LDB_NL15 LDB_NL16 LDB_NL17 LDB_NL18 LDB_NL19 LDB_NL20
+            #if defined(LEGSPLIT_ON)
+                #if defined(LDA_SB) || defined(LDB_SB)
+                    #define LEGF_SB 1
+                #else
+                    #define LEGF_SB 0
+                #endif
+                #if defined(LDA_FL) || defined(LDB_FL)
+                    #define LEGF_FL 1
+                #else
+                    #define LEGF_FL 0
+                #endif
+                #if defined(LDA_PC) || defined(LDB_PC)
+                    #define LEGF_PC 1
+                #else
+                    #define LEGF_PC 0
+                #endif
+                #if defined(LDA_SP) || defined(LDB_SP)
+                    #define LEGF_SP 1
+                #else
+                    #define LEGF_SP 0
+                #endif
+                #if defined(LDA_SR) || defined(LDB_SR)
+                    #define LEGF_SR 1
+                #else
+                    #define LEGF_SR 0
+                #endif
+                #if defined(LDA_NLC) || defined(LDB_NLC)
+                    #define LEGF_NLC 1
+                #else
+                    #define LEGF_NLC 0
+                #endif
+                #if defined(LDA_NL8) || defined(LDB_NL8)
+                    #define LEGF_NL8 1
+                #else
+                    #define LEGF_NL8 0
+                #endif
+                #if defined(LDA_NL9) || defined(LDB_NL9)
+                    #define LEGF_NL9 1
+                #else
+                    #define LEGF_NL9 0
+                #endif
+                #if defined(LDA_NL10) || defined(LDB_NL10)
+                    #define LEGF_NL10 1
+                #else
+                    #define LEGF_NL10 0
+                #endif
+                #if defined(LDA_NL11) || defined(LDB_NL11)
+                    #define LEGF_NL11 1
+                #else
+                    #define LEGF_NL11 0
+                #endif
+                #if defined(LDA_NL12) || defined(LDB_NL12)
+                    #define LEGF_NL12 1
+                #else
+                    #define LEGF_NL12 0
+                #endif
+                #if defined(LDA_NL13) || defined(LDB_NL13)
+                    #define LEGF_NL13 1
+                #else
+                    #define LEGF_NL13 0
+                #endif
+                #if defined(LDA_NL14) || defined(LDB_NL14)
+                    #define LEGF_NL14 1
+                #else
+                    #define LEGF_NL14 0
+                #endif
+                #if defined(LDA_NL15) || defined(LDB_NL15)
+                    #define LEGF_NL15 1
+                #else
+                    #define LEGF_NL15 0
+                #endif
+                #if defined(LDA_NL16) || defined(LDB_NL16)
+                    #define LEGF_NL16 1
+                #else
+                    #define LEGF_NL16 0
+                #endif
+                #if defined(LDA_NL17) || defined(LDB_NL17)
+                    #define LEGF_NL17 1
+                #else
+                    #define LEGF_NL17 0
+                #endif
+                #if defined(LDA_NL18) || defined(LDB_NL18)
+                    #define LEGF_NL18 1
+                #else
+                    #define LEGF_NL18 0
+                #endif
+                #if defined(LDA_NL19) || defined(LDB_NL19)
+                    #define LEGF_NL19 1
+                #else
+                    #define LEGF_NL19 0
+                #endif
+                #if defined(LDA_NL20) || defined(LDB_NL20)
+                    #define LEGF_NL20 1
+                #else
+                    #define LEGF_NL20 0
+                #endif
+                #define LEGF_NL (LEGF_NLC || LEGF_NL8 || LEGF_NL9 || LEGF_NL10 || LEGF_NL11 || LEGF_NL12 || LEGF_NL13 || LEGF_NL14 || LEGF_NL15 || LEGF_NL16 || LEGF_NL17 || LEGF_NL18 || LEGF_NL19 || LEGF_NL20)
+            #else
+                #define LEGF_SB 1
+                #define LEGF_FL 1
+                #define LEGF_PC 1
+                #define LEGF_SP 1
+                #define LEGF_SR 1
+                #define LEGF_NLC 1
+                #define LEGF_NL8 1
+                #define LEGF_NL9 1
+                #define LEGF_NL10 1
+                #define LEGF_NL11 1
+                #define LEGF_NL12 1
+                #define LEGF_NL13 1
+                #define LEGF_NL14 1
+                #define LEGF_NL15 1
+                #define LEGF_NL16 1
+                #define LEGF_NL17 1
+                #define LEGF_NL18 1
+                #define LEGF_NL19 1
+                #define LEGF_NL20 1
+                #define LEGF_NL 1
+            #endif
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             // ChasmFog's backdrop colour and fog layers (all zero / off when the scene has no ChasmFog).
@@ -563,12 +691,12 @@ Shader "PixelCheckpoint/FlatFaceBlockPixel"
 
                 // ---- storybook checkpoint: every leg a pen-and-watercolour building (roof, walls, windows, bridges) ----
                 half sbAmt = SbAt(GetNormalizedScreenSpaceUV(i.positionCS));
-                if (sbAmt > 0.001h && _LTRole < 1.5h)
+                if (LEGF_SB && sbAmt > 0.001h && _LTRole < 1.5h)
                     col = lerp(col, SbLegColor(i.positionOS, i.normalOS, n, i.positionWS, col, lLeft, lRight, tint, _ToonLeg), sbAmt);
 
                 // ---- flower checkpoint: every leg a strip of painted meadow (flowers on top, moss sides, flower drips) ----
                 half flAmt = FlAt(GetNormalizedScreenSpaceUV(i.positionCS));
-                if (flAmt > 0.001h && _LTRole < 1.5h)
+                if (LEGF_FL && flAmt > 0.001h && _LTRole < 1.5h)
                     col = lerp(col, FlLegColor(i.positionOS, i.normalOS, n, i.positionWS, col, lLeft, lRight, tint, _ToonLeg), flAmt);
 
                 // ---- voxel checkpoint: every leg a pixel slab bridge on bricks, the slab dripping over the bricks ----
@@ -578,7 +706,7 @@ Shader "PixelCheckpoint/FlatFaceBlockPixel"
 
                 // ---- pencil checkpoint: every leg drawn in graphite on paper (also the obstacles and the runner cube) ----
                 half pcAmt = PcAt(GetNormalizedScreenSpaceUV(i.positionCS));
-                if (pcAmt > 0.001h)
+                if (LEGF_PC && pcAmt > 0.001h)
                 {
                     half3 pcCol = PcLegColor(i.positionOS, i.normalOS, n, i.positionWS, _ToonLeg, _LTRole);
                     // The obstacle runway (only those legs carry stripes in the pencil level) is a graphite-washed leg, so the
@@ -589,20 +717,20 @@ Shader "PixelCheckpoint/FlatFaceBlockPixel"
 
                 // ---- space checkpoint: every leg a strip of oil-painted spaceship (deck, portholes / glass corridor, engines) ----
                 half spAmt = SpAt(GetNormalizedScreenSpaceUV(i.positionCS));
-                if (spAmt > 0.001h && _LTRole < 1.5h)
+                if (LEGF_SP && spAmt > 0.001h && _LTRole < 1.5h)
                     col = lerp(col, SpLegColor(i.positionOS, i.normalOS, n, i.positionWS, col, lLeft, lRight, tint, _ToonLeg), spAmt);
 
                 // ---- spice route checkpoint: every leg a painted strip of Indian (first half) or Arabian (second half) craft ----
                 half srAmt = SrAt(GetNormalizedScreenSpaceUV(i.positionCS));
-                if (srAmt > 0.001h && _LTRole < 1.5h)
+                if (LEGF_SR && srAmt > 0.001h && _LTRole < 1.5h)
                     col = lerp(col, SrLegColor(i.positionOS, i.normalOS, n, i.positionWS, col, lLeft, lRight, tint, _ToonLeg), srAmt);
 
                 // ---- levels 11-16 (3.12): every leg painted for its level ----
                 float nlLevel;
                 half nlAmt = NlAt(GetNormalizedScreenSpaceUV(i.positionCS), nlLevel);
-                if (nlAmt > 0.001h && _LTRole < 1.5h && nlLevel > 0.5)
+                if (LEGF_NL && nlAmt > 0.001h && _LTRole < 1.5h && nlLevel > 0.5)
                     col = lerp(col, NlLegColor(nlLevel, i.positionOS, i.normalOS, n, i.positionWS, col, lLeft, lRight, tint, _ToonLeg), nlAmt);
-                else if (nlAmt > 0.001h && _LTRole > 2.5h && nlLevel > 0.5)   // the obstacle pillar cap
+                else if (LEGF_NL && nlAmt > 0.001h && _LTRole > 2.5h && nlLevel > 0.5)   // the obstacle pillar cap
                     col = lerp(col, NlObstacle((int)(nlLevel + 0.5), 1, i.positionOS, n), nlAmt);
 
                 // ---- in-level leg stage, after the leg textures: pick one hue band (moss, roofs) and move it; stripes on

@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_swift_totem
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: swift_totem
+  displayName: Swift
+  tagline: No cape. No drag. All eye.
+  rarity: 0
+  price: 900
+  diamondPrice: 0
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: cdffde7143addb1459c610bb1739fa2b, type: 2}
+  keepSceneLook: 1
+  uiColor: {r: 1, g: 0.45, b: 0.65, a: 1}
+  characterPrefab: {fileID: 5541420936910440908, guid: aeba74759208c4945a970db67a495d18, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 0.92, b: 0.96, a: 1}
+  trailMid: {r: 1, g: 0.45, b: 0.65, a: 1}
+  trailTail: {r: 0.55, g: 0.3, b: 0.8, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 0ca34ba556df657499fba206f708625e, type: 2}
+  attachedParticles: {fileID: 1907032994316738007, guid: e0f5dc6ae3a82024ba95c10503632a93, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 0}

@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Push to pass. Then keep pushing.
   rarity: 3
   price: 85000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: 580bbb11cbf1c0f4a9a26700b2b16bd7, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 0.9019608, g: 0.9882353, b: 1, a: 1}
   trailMid: {r: 0.17254902, g: 0.9019608, b: 1, a: 1}
   trailTail: {r: 0.08, g: 0.35, b: 1, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 44a649bf8e71fc748a4d5c0246a27342, type: 2}
   attachedParticles: {fileID: 2685769677299797306, guid: 1727dc7651b71874992c4552b27febab, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

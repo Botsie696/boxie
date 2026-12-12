@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Hat down. Teeth out.
   rarity: 0
   price: 3500
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: 8e5b01689cb2f7b4bb5020497563c05d, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 1, b: 1, a: 1}
   trailMid: {r: 0.72156864, g: 0.72156864, b: 0.76862746, a: 1}
   trailTail: {r: 0.72156864, g: 0.72156864, b: 0.76862746, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 97c975f3f44fdd941aa0037864b83b2d, type: 2}
   attachedParticles: {fileID: 2335647539320983512, guid: 9c13f56a15829a74996c0582027c085e, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

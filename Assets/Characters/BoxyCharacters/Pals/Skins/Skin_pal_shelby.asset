@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_pal_shelby
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: pal_shelby
+  displayName: Shelby
+  tagline: Slow? Not on these rails.
+  rarity: 1
+  price: 2300
+  diamondPrice: 0
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: b584f2830ae52b744a21893cf70e96b7, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.18431373, g: 0.7019608, b: 0.3529412, a: 1}
+  characterPrefab: {fileID: 8975948799022977939, guid: f8516a4adb767da43949aae27447e49b, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 0.9411765, b: 0.627451, a: 1}
+  trailMid: {r: 0.5411765, g: 0.9411765, b: 0.6509804, a: 1}
+  trailTail: {r: 0.05, g: 0.42, b: 0.2, a: 0}
+  trailMaterial: {fileID: 2100000, guid: ee0809be1a456064ab4c8f2e66c82d8f, type: 2}
+  attachedParticles: {fileID: 7048912698768768278, guid: fef1915dd2efba44abffb6bd891b1b7e, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3661600417227964206, guid: 118afd41ef7176d458d2b4adb8474945, type: 3}

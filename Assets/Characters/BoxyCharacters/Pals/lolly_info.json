@@ -1,0 +1,58 @@
+{
+  "name": "Lolly",
+  "fbx": "lolly.fbx",
+  "tris": 15084,
+  "verts": 7802,
+  "bones": 27,
+  "hair_chains": 5,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.11999999731779099,
+        -0.5550000071525574,
+        0.8899999856948853
+      ],
+      "sphere": [
+        -0.11999999731779099,
+        -0.356858491897583,
+        0.8899999856948853
+      ],
+      "rc": 0.2531415289256198,
+      "w": 0.098,
+      "h": 0.12
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.11999999731779099,
+        -0.5550000071525574,
+        0.8899999856948853
+      ],
+      "sphere": [
+        0.11999999731779099,
+        -0.356858491897583,
+        0.8899999856948853
+      ],
+      "rc": 0.2531415289256198,
+      "w": 0.098,
+      "h": 0.12
+    }
+  ],
+  "look": {
+    "side": 0.5,
+    "up": 0.4,
+    "down": 0.35
+  },
+  "mouth_closed": 0.4,
+  "textures": {
+    "albedo": "Textures/Lolly_BaseColor.png",
+    "mask": "Textures/Lolly_Mask.png",
+    "trail": "Trails/Trail_Lolly.png"
+  },
+  "design": "Lolly: a fluffy cream llama block wearing a bright woven blanket with pom-pom tassels that swing, wool puffs, a short\nspringy neck, long banana ears that boing, a fluffy fringe that blows in the wind, big lashy eyes and a buck-tooth grin.",
+  "juice": {
+    "squish": 0.75
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

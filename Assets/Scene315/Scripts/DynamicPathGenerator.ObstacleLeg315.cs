@@ -92,7 +92,7 @@ public partial class DynamicPathGenerator
         verticalTileMesh315.RecalculateBounds();
         return verticalTileMesh315;
     }
-    bool Obstacle315 { get { if (obstacle315Scene < 0) obstacle315Scene = gameObject.scene.name == GameLaunchRequest.BranchTestScene ? 1 : 0; return obstacle315Scene == 1; } }
+    bool Obstacle315 { get { if (obstacle315Scene < 0) obstacle315Scene = GameLaunchRequest.Is315Family(gameObject.scene.name) ? 1 : 0; return obstacle315Scene == 1; } }
 
     int vert315Level = int.MinValue;     // the level the pick below is for
     int vert315Pick = -1;                // which obstacle leg of that level (0-based) goes vertical

@@ -21,7 +21,7 @@ using UnityEngine;
 /// Purely visual: it never touches gameplay, the camera's framing or any asset.
 /// </summary>
 [DefaultExecutionOrder(990)]   // after the flower / storybook / pixel / toon controllers
-public class VoxelCheckpointController : MonoBehaviour
+public class VoxelCheckpointController : MonoBehaviour, ILevelWorld315
 {
     [Header("The voxel look")]
     [Tooltip("Look_Voxel. The checkpoint is wherever this look is in force (or being wiped in).")]
@@ -168,6 +168,7 @@ public class VoxelCheckpointController : MonoBehaviour
 
     void Awake()
     {
+        LevelWorlds315.Register(this);
         if (director == null) director = FindFirstObjectByType<LookTransitionDirector>();
         if (background == null) background = FindFirstObjectByType<PathBackgroundGenerator>();
         if (pathGen == null) pathGen = FindFirstObjectByType<DynamicPathGenerator>();
@@ -185,10 +186,7 @@ public class VoxelCheckpointController : MonoBehaviour
     {
         cam = rig != null && rig.boomCamera != null ? rig.boomCamera : Camera.main;
         if (background != null) originalRocks = PixelCheckpointController.RockLayout.From(background);
-        BuildBackdrop();
-        BuildPropMeshes();
-        BuildCliffs();
-        BuildBits();
+        // 2026-12-08: the world itself is built when its level comes (LevelWorlds315), not in the activation frame
     }
 
     void OnDisable()
@@ -206,6 +204,7 @@ public class VoxelCheckpointController : MonoBehaviour
 
     void OnDestroy()
     {
+        LevelWorlds315.Unregister(this);
         if (backdrop != null) { Destroy(backdrop.GetComponent<MeshFilter>().sharedMesh); Destroy(backdrop); }
         foreach (Mesh m in madeMeshes) if (m != null) Destroy(m);
         if (cliffRoot != null) Destroy(cliffRoot);
@@ -216,6 +215,23 @@ public class VoxelCheckpointController : MonoBehaviour
         if (isActiveAndEnabled) PushPalette();
     }
 
+    // ------------------------------------------------------------------ lazy world (LevelWorlds315, 2026-12-08)
+
+    int worldStep;
+    public bool WorldBuilt => worldStep >= 4;
+    public bool WorldIsFor(AtmosphereLook l) => IsVoxel(l);
+    public void BuildWorldStep()
+    {
+        switch (worldStep++)
+        {
+            case 0: BuildBackdrop(); break;
+            case 1: BuildPropMeshes(); break;
+            case 2: BuildCliffs(); break;
+            case 3: BuildBits(); break;
+        }
+    }
+    void BuildWorldNow() { while (!WorldBuilt) BuildWorldStep(); }
+
     bool IsVoxel(AtmosphereLook l) =>
         l != null && voxelLook != null && (l == voxelLook || (!string.IsNullOrEmpty(voxelLook.sourceScene) && l.sourceScene == voxelLook.sourceScene));
 
@@ -225,6 +241,7 @@ public class VoxelCheckpointController : MonoBehaviour
         AtmosphereLook next = director != null ? director.NextLook : null;
         bool a = IsVoxel(now), b = IsVoxel(next);
         vxOnScreen = alwaysVoxel || a || b;
+        if (!WorldBuilt) { if (!vxOnScreen) return; BuildWorldNow(); }
         bool zone = alwaysVoxel || (next != null ? b : a);
         Shader.SetGlobalVector(LookId, new Vector4(a ? 1f : 0f, b ? 1f : 0f, alwaysVoxel ? 1f : 0f, 0f));
 

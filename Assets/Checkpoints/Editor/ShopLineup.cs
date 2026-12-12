@@ -20,6 +20,10 @@ public static class ShopLineup
         "neon", "glass", "gold", "lava", "ice", "galaxy", "soul_cubert", "soul_bolt",
         // 2026-12-07: dropped from the shop by the user (assets kept)
         "pixel", "hero_boxley", "totem_curly", "totem_lovely", "totem_nova",
+        // 2026-12-11: dropped by the user (Squish -> Sudsy the sponge, a Soul Cube)
+        "soul_momo", "hero_squish", "hero_dozer", "totem_dread", "f1_nitro", "f1_sunset",
+        // 2026-12-11 (later): Swift, the capeless Totem, dropped by the user (asset + trail + aura kept)
+        "swift_totem",
     };
 
     // id -> (price, rarity). The soul builders carry the same numbers so a rebuild keeps them.

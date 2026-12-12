@@ -12,7 +12,7 @@ EditorBuildSettings:
     path: Assets/JourneyMenu/JourneyMenu.unity
     guid: b0d2548f0bb84384e84f66b0639b0bd6
   - enabled: 1
-    path: Assets/MainScene prop camera 3.15.unity
-    guid: 5a978e4c08c945b4b5af83d7fccc561f
+    path: Assets/MainScene prop camera 3.16.unity
+    guid: e00f046aff2632c4fa9c438b35bb3e61
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

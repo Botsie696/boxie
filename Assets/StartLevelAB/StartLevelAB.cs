@@ -49,9 +49,14 @@ public static class StartLevelAB
     public const string ShareKey = "start_bShare";
     /// <summary>Remote Config: % of NEW installs put in C (Overgrown Ruins first). A gets what B and C leave.</summary>
     public const string ShareKeyC = "start_cShare";
-    // 2026-12-07 user: a third each - 34% A (Start first), 33% B (Crimson first), 33% C (Overgrown Ruins first).
+    // 2026-12-08 user: back to A/B only, 50 / 50 - A Start first, B Crimson first ("for a/b lets just do start and level 2
+    // crimson has 50-50"); Overgrown Ruins stays level 3 (A) / level 2 (B). C is no longer rolled for anyone new
+    // (start_cShare is ignored); an install that already rolled C keeps it (its progress is in that order).
+    // (12-07: a third each, 34 / 33 / 33.)
     // (12-05: 50 / 50 A-B, before that 70 / 30.)
-    public const int BuiltInShare = 33, BuiltInShareC = 33;
+    public const int BuiltInShare = 50, BuiltInShareC = 0;
+    /// <summary>New installs may roll group C (12-08: off - A/B only).</summary>
+    public const bool RollsC = false;
     /// <summary>Group C: Crimson (real level 2) plays right after the level with this display name.</summary>
     public const string CrimsonAfterName = "Storybook Keep";
     const int CrimsonOriginal = 2, CrimsonAfterDefault = 5;   // Storybook Keep is real level 5 of the 3.15 set
@@ -120,7 +125,7 @@ public static class StartLevelAB
         if (fresh)
         {
             share = RemoteTuning.Int(ShareKey, BuiltInShare, 0, 100);
-            shareC = Mathf.Min(RemoteTuning.Int(ShareKeyC, BuiltInShareC, 0, 100), 100 - share);
+            shareC = RollsC ? Mathf.Min(RemoteTuning.Int(ShareKeyC, BuiltInShareC, 0, 100), 100 - share) : 0;
             var rng = new System.Random(Guid.NewGuid().GetHashCode());   // never the game's seeded UnityEngine.Random
             int r = rng.Next(0, 100);
             c = r < share ? 'B' : r < share + shareC ? 'C' : 'A';
@@ -179,7 +184,7 @@ public static class StartLevelAB
             {
                 sceneHandle = s.handle;
                 string n = s.name ?? "";
-                sceneShifts = n == GameLaunchRequest.BranchTestScene
+                sceneShifts = GameLaunchRequest.Is315Family(n)
                               || (Scene315.InBuild && !n.StartsWith("MainScene prop camera", StringComparison.Ordinal));
             }
             return sceneShifts ? 1 : 0;
@@ -281,7 +286,7 @@ public static class StartLevelAB
     {
         if (p == null || !Application.isPlaying || !DifficultyFollowsWorld) return p;   // built in: B keeps each position's difficulty
         if (p == profileCopy) return p;
-        if (Group != 'B' || scene.name != GameLaunchRequest.BranchTestScene) return p;
+        if (Group != 'B' || !GameLaunchRequest.Is315Family(scene.name)) return p;
         return p is Scene311DifficultyProfile sp ? ProfileCopy(sp) : p;
     }
 

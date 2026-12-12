@@ -106,7 +106,7 @@ public partial class DynamicPathGenerator
     {
         get
         {
-            if (forkSceneState < 0) forkSceneState = gameObject.scene.name == GameLaunchRequest.BranchTestScene ? 1 : 0;
+            if (forkSceneState < 0) forkSceneState = GameLaunchRequest.Is315Family(gameObject.scene.name) ? 1 : 0;
             return forkBranches && forkSceneState == 1;
         }
     }

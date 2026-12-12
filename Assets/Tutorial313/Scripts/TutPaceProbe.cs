@@ -82,7 +82,7 @@ public class TutPaceProbe : MonoBehaviour
         PlayerPrefs.DeleteKey(TutorialManager.PrefKey);
         Time.timeScale = 1f;
         GameLaunchRequest.Set(1);
-        UnityEngine.SceneManagement.SceneManager.LoadScene(GameLaunchRequest.BranchTestScene);
+        UnityEngine.SceneManagement.SceneManager.LoadScene(GameLaunchRequest.Is315Family(GameLaunchRequest.PlayScene) ? GameLaunchRequest.PlayScene : GameLaunchRequest.BranchTestScene);
     }
 
     static void OnLoaded(UnityEngine.SceneManagement.Scene s, UnityEngine.SceneManagement.LoadSceneMode m)

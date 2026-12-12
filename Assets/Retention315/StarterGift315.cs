@@ -20,19 +20,79 @@ using UnityEngine.UI;
 /// kill can never lose it). While the card (or the level card before it) is up, a tap never restarts (RunnerHUD asks
 /// BlocksRestart). Shown once per save (SaveData.starterGift 0 -> 1 granted -> 2 shown); skipped when Fuzzo is already owned.
 /// The level card (LevelUnlockedUI) plays first; it shortens its hold while a gift is waiting (Pending).
+/// 2026-12-11 GIFT LADDER (user: "give free characters after every 2 levels unlocked, starting from level 2"): the same card
+/// now comes for every second level - level 2 Fuzzo, then Ladder. A gift the player already owns is swapped for the first
+/// Spare they do not own (none left: that step is skipped). One card per death screen at most, so a save that is already far
+/// ahead catches up one gift per death. State: SaveData.giftLevel (last ladder level given), giftSkin (its character) and
+/// starterGift (1 = card still to show, 2 = shown); old saves with Fuzzo handled count as giftLevel 2 (Migrate).
 /// </summary>
 [DefaultExecutionOrder(1215)]
 public class StarterGift315 : MonoBehaviour
 {
-    public const string GiftSkin = "soul_fuzzo";
+    public const string GiftSkin = "soul_fuzzo";   // the first gift (level 2)
+
+    /// <summary>Level reached -> the character given (every second level from 2).</summary>
+    public static readonly (int level, string skin)[] Ladder =
+    {
+        (2, "soul_fuzzo"), (4, "pal_raffi"), (6, "soul_pomp"), (8, "pal_hammer"), (10, "pal_nessa"), (12, "soul_sudsy"),
+        (14, "pal_iggy"), (16, "soul_zizi"), (18, "pal_plume"), (20, "soul_frosty"), (22, "pal_duchess"), (24, "pal_toasty"),
+        (26, "pal_lolly"), (28, "pal_flossy"), (30, "pal_stompy"),
+    };
+
+    /// <summary>Given instead when the player already owns a step's character (the first one they do not own).</summary>
+    static readonly string[] Spares = { "pal_melon", "pal_swirl", "pal_shelby", "soul_blorp", "soul_fizzo", "pal_stacky", "pal_chirp", "pal_kit" };
+
+    /// <summary>The character the current card shows (the last one granted).</summary>
+    public static string CardSkin => string.IsNullOrEmpty(SaveSystem.Data.giftSkin) ? GiftSkin : SaveSystem.Data.giftSkin;
+
+    /// <summary>Daily / other giveaways: keep this character back - it is a ladder gift still to come, or the card not yet shown.</summary>
+    public static bool Reserved(string id)
+    {
+        if (string.IsNullOrEmpty(id)) return false;
+        SaveData d = SaveSystem.Data;
+        Migrate(d);
+        if (d.starterGift == 1 && id == CardSkin) return true;
+        foreach (var step in Ladder)
+            if (step.skin == id && step.level > d.giftLevel) return true;
+        return false;
+    }
+
+    /// <summary>The ladder level whose gift is still to come at or after `level` and its character (0 / null = none).</summary>
+    public static (int level, string skin) NextGift()
+    {
+        SaveData d = SaveSystem.Data;
+        Migrate(d);
+        foreach (var step in Ladder)
+            if (step.level > d.giftLevel) return step;
+        return (0, null);
+    }
+
+    static void Migrate(SaveData d)
+    {
+        if (d.giftLevel == 0 && d.starterGift >= 1)   // a save from before the ladder: Fuzzo's step was already handled
+        {
+            d.giftLevel = 2;
+            if (string.IsNullOrEmpty(d.giftSkin)) d.giftSkin = GiftSkin;
+        }
+    }
+
+    static string Pick(SkinCatalog cat, string preferred)
+    {
+        if (cat.Find(preferred) != null && !SaveSystem.ReallyOwns(preferred)) return preferred;
+        foreach (string s in Spares)
+            if (cat.Find(s) != null && !SaveSystem.ReallyOwns(s)) return s;
+        return null;
+    }
 
     static StarterGift315 live;
 
     /// <summary>A gift was granted and its card is still to be shown (the level card shortens its hold).</summary>
     public static bool Pending => SaveSystem.Data.starterGift == 1;
 
-    /// <summary>RunnerHUD: no tap-to-restart now (the gift card is up, or about to come after the level card).</summary>
-    public static bool BlocksRestart => live != null && (live.seq != null || live.waiting || Time.unscaledTime < live.blockUntil);
+    /// <summary>RunnerHUD: no tap-to-restart now (the gift card is up, or about to come after the level card). A gift held
+    /// up longer than MaxTapHold never keeps the restart locked: it simply tries again on the next death screen.</summary>
+    public static bool BlocksRestart => live != null && (live.seq != null || (live.waiting && live.waitT < MaxTapHold) || Time.unscaledTime < live.blockUntil);
+    const float MaxTapHold = 9f;
 
     CubeRailRunner runner;
     RunnerHUD hud;
@@ -41,7 +101,7 @@ public class StarterGift315 : MonoBehaviour
     TMP_FontAsset fTitle, fBody;
     RectTransform root;
     Coroutine seq;
-    bool panelWas, waiting, chosen, equipChosen;
+    bool panelWas, waiting, chosen, equipChosen, noted, shownHere;
     float waitT, blockUntil;
     Stage stage;
 
@@ -84,50 +144,82 @@ public class StarterGift315 : MonoBehaviour
     bool PanelUp => hud.GameOverPanelRect != null && hud.GameOverPanelRect.gameObject.activeInHierarchy;
 
     /// <summary>Is a gift due at this death screen? Grants it on the spot (state 1) so it can never be lost.</summary>
-    static bool GiftDue()
+    /// allowNew false = only a card already granted (one new gift per death screen).
+    static bool GiftDue(bool allowNew = true)
     {
         SaveData d = SaveSystem.Data;
-        if (d.starterGift >= 2 || EndlessRun.Active || SaveSystem.RealHighestCheckpoint < 2) return false;
-        if (d.starterGift == 0)
+        if (EndlessRun.Active || SaveSystem.RealHighestCheckpoint < 2) return false;
+        Migrate(d);
+        if (d.starterGift == 1) return true;   // granted, its card still to show
+        if (!allowNew) return false;
+        int high = SaveSystem.RealHighestCheckpoint;
+        SkinCatalog cat = null;
+        foreach (var step in Ladder)
         {
-            SkinCatalog cat = SkinCatalog.Load();
-            if (cat == null || cat.Find(GiftSkin) == null) return false;
-            if (SaveSystem.ReallyOwns(GiftSkin)) { d.starterGift = 2; SaveSystem.MarkDirty(); return false; }   // bought / won already
-            SaveSystem.GrantSkin(GiftSkin);
+            if (step.level <= d.giftLevel) continue;
+            if (step.level > high) return false;
+            if (cat == null) cat = SkinCatalog.Load();
+            if (cat == null) return false;
+            string skin = Pick(cat, step.skin);
+            d.giftLevel = step.level;
+            if (skin == null) { d.starterGift = 2; SaveSystem.MarkDirty(); continue; }   // owns all of them: nothing to give at this step
+            SaveSystem.GrantSkin(skin);
+            d.giftSkin = skin;
             d.starterGift = 1;
             SaveSystem.MarkDirty();
-            Telemetry.Event("starter_gift", ("skin", GiftSkin), ("step", "granted"), ("level", SaveSystem.RealHighestCheckpoint));
+            Debug.Log("[StarterGift] level " + step.level + " gift " + skin + " granted (highest level " + high + "), card due on this death screen");
+            Telemetry.Event("starter_gift", ("skin", skin), ("step", "granted"), ("level", high), ("gift_level", step.level));
+            return true;
         }
-        return true;
+        return false;
     }
 
+    // 2026-12-07 fix ("if they don't die in level 2 and make it to 3 or 4 it never comes"): the gift used to be decided only
+    // on the one frame the death screen came up, and was given up for that screen after 12 s. Now every frame of the death
+    // screen asks again (cheap: a save field once it is shown) and nothing gives up while the screen is up - whichever level
+    // the first death after level 1 is in, the card comes; only the restart lock lets go after MaxTapHold.
     void Update()
     {
         if (hud == null) return;
         bool up = PanelUp;
-        if (up && !panelWas && seq == null) { waiting = GiftDue(); waitT = 0f; }
-        if (!up && panelWas && seq == null) waiting = false;   // restarted / left before it showed: it waits for the next death screen
-        panelWas = up;
-
-        if (waiting && seq == null && up)
+        if (up && !panelWas) { waitT = 0f; noted = false; shownHere = false; }
+        if (!up)
         {
-            waitT += Time.unscaledDeltaTime;
-            bool levelCardDone = levelUI == null || !levelUI.Busy || levelUI.InHold || waitT > 8f;   // (failsafe: never lock the restart)
-            bool reviveUp = revive != null && revive.Offering;
-            if (levelCardDone && !reviveUp && !MenuLoader.Busy && waitT > 0.35f)
-            {
-                waiting = false;
-                seq = StartCoroutine(Show());
-            }
-            else if (waitT > 12f) waiting = false;   // something holds it up (a revive card left open ...): next death screen
+            if (panelWas && waiting && seq == null)
+                Debug.Log("[StarterGift] death screen left before the card showed: it comes on the next one");
+            waiting = false;   // restarted / left before it showed: Pending stays, the next death screen shows it
+            panelWas = false;
+            return;
+        }
+        panelWas = true;
+        if (seq != null) return;
+
+        waiting = GiftDue(!shownHere);
+        if (!waiting) return;
+        waitT += Time.unscaledDeltaTime;
+        bool levelCardDone = levelUI == null || !levelUI.Busy || levelUI.InHold || waitT > 8f;   // (failsafe: never wait on it for long)
+        bool reviveUp = revive != null && revive.Offering;
+        if (levelCardDone && !reviveUp && !MenuLoader.Busy && waitT > 0.35f)
+        {
+            waiting = false;
+            shownHere = true;
+            seq = StartCoroutine(Show());
+            return;
+        }
+        if (!noted && waitT > MaxTapHold)
+        {
+            noted = true;
+            Debug.Log("[StarterGift] still held up after " + MaxTapHold + " s (level card " + (levelUI != null && levelUI.Busy)
+                      + ", revive " + reviveUp + ", menu load " + MenuLoader.Busy + "): restart is free again, the card keeps waiting");
         }
     }
 
-    /// <summary>Dev check: shows the card now (grants Fuzzo for real; the save's starterGift goes to 2).</summary>
+    /// <summary>Dev check: shows the card now for the current gift (Fuzzo on a fresh save), granting it for real; the save's
+    /// starterGift goes to 2.</summary>
     public void DebugShow()
     {
         if (seq != null) return;
-        SaveSystem.GrantSkin(GiftSkin);
+        SaveSystem.GrantSkin(CardSkin);
         seq = StartCoroutine(Show());
     }
 
@@ -138,8 +230,9 @@ public class StarterGift315 : MonoBehaviour
     IEnumerator Show()
     {
         SkinCatalog cat = SkinCatalog.Load();
-        CubeSkin sk = cat != null ? cat.Find(GiftSkin) : null;
-        if (sk == null) { seq = null; yield break; }
+        string gift = CardSkin;
+        CubeSkin sk = cat != null ? cat.Find(gift) : null;
+        if (sk == null) { SaveSystem.Data.starterGift = 2; SaveSystem.MarkDirty(); seq = null; yield break; }   // (benched meanwhile: drop the card)
         SaveSystem.Data.starterGift = 2;
         SaveSystem.MarkDirty();
         chosen = equipChosen = false;
@@ -301,7 +394,7 @@ public class StarterGift315 : MonoBehaviour
                     GameAudio.Play(Sfx.Unlock);
                     StartCoroutine(Confetti(body, hero, accent, 46));
                     Sparkles(body, hero, accentHi, 20, 420f);
-                    Telemetry.Event("starter_gift", ("skin", GiftSkin), ("step", "shown"));
+                    Telemetry.Event("starter_gift", ("skin", gift), ("step", "shown"));
                 }
             }
             else
@@ -360,10 +453,10 @@ public class StarterGift315 : MonoBehaviour
         if (equipChosen)
         {
             CubeSkin was = SkinCatalog.Load() != null ? SkinCatalog.Load().Equipped : null;
-            SaveSystem.Equip(GiftSkin);
+            SaveSystem.Equip(gift);
             var applier = FindFirstObjectByType<SkinApplier>();
             bool now = applier != null && applier.SwitchTo(sk);
-            Telemetry.Event("starter_gift", ("skin", GiftSkin), ("step", "equip"), ("live", now ? 1 : 0), ("from", was != null ? was.id : ""));
+            Telemetry.Event("starter_gift", ("skin", gift), ("step", "equip"), ("live", now ? 1 : 0), ("from", was != null ? was.id : ""));
             Haptics.MediumImpact();
             GameAudio.Play(Sfx.Equip);
             equipT.text = "EQUIPPED!";
@@ -384,7 +477,7 @@ public class StarterGift315 : MonoBehaviour
         }
         else
         {
-            Telemetry.Event("starter_gift", ("skin", GiftSkin), ("step", "later"));
+            Telemetry.Event("starter_gift", ("skin", gift), ("step", "later"));
             GameAudio.Play(Sfx.UiBack);
         }
 

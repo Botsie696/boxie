@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Fun guy. Spotted at top speed.
   rarity: 2
   price: 32000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: a729de6de5aa608438a66f9249c2db9d, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 1, b: 1, a: 1}
   trailMid: {r: 1, g: 0.23137255, b: 0.30588236, a: 1}
   trailTail: {r: 0.43, g: 1, b: 0.91, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 12c27589a0068074aaf44dfd55fa2352, type: 2}
   attachedParticles: {fileID: 3340340893393205861, guid: fccb6ff0e1a007343b4470ab09aacdc8, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

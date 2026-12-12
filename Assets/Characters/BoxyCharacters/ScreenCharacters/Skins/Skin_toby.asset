@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: One lens. Zero blind spots.
   rarity: 3
   price: 115000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: c805a375a2d253b498c49f7344da9e01, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 0.94509804, b: 0.8627451, a: 1}
   trailMid: {r: 1, g: 0.6039216, b: 0.12156863, a: 1}
   trailTail: {r: 0.35, g: 0.15, b: 0.05, a: 0}
+  trailMaterial: {fileID: 2100000, guid: c1fd648140eea884f9d2f5df679606a8, type: 2}
   attachedParticles: {fileID: 1442418864008596032, guid: 0dd457adabb00d547ad76a654fc3575a, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

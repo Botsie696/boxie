@@ -43,7 +43,7 @@ public class RunwayTileOverlay : MonoBehaviour
         if (visual != null && visualRenderer != null && visualRenderer.enabled)
         {
             if (cubeBlock == null) cubeBlock = new MaterialPropertyBlock();
-            visualRenderer.GetPropertyBlock(cubeBlock);
+            LegBatch316.ReadBlock(visualRenderer, cubeBlock);   // = GetPropertyBlock (3.16: incl. what moved to its copy)
             Color c = cubeBlock.isEmpty ? Color.white : cubeBlock.GetColor(BaseColorId);
             if (c.a > 0.02f)
             {

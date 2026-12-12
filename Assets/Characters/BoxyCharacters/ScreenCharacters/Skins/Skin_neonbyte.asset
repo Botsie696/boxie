@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Synthwave at full speed.
   rarity: 3
   price: 90000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: 6a3b053d6710201478fc6a27b812a685, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 0.9019608, b: 0.98039216, a: 1}
   trailMid: {r: 1, g: 0.30980393, b: 0.84705883, a: 1}
   trailTail: {r: 0.3, g: 0.9, b: 1, a: 0}
+  trailMaterial: {fileID: 2100000, guid: cb586d6fbf035534e881ef526866dda7, type: 2}
   attachedParticles: {fileID: 514095523624647945, guid: a8e9bb9d15150c04d80d5f6bff9172a1, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

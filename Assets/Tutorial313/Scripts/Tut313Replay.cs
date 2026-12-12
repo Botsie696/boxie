@@ -22,7 +22,7 @@ public static class Tut313Replay
     {
         requested = true;
         TimeScaleMixer.ResetAll();   // never carry a frozen or slowed time into the tutorial
-        if (GameLaunchRequest.PlayScene == GameLaunchRequest.BranchTestScene) { GameLaunchRequest.LoadGame(1); return; }
+        if (GameLaunchRequest.Is315Family(GameLaunchRequest.PlayScene)) { GameLaunchRequest.LoadGame(1); return; }
         SceneManager.LoadSceneAsync(Scene);
     }
 

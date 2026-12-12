@@ -1,0 +1,58 @@
+{
+  "name": "Swirl",
+  "fbx": "swirl.fbx",
+  "tris": 6944,
+  "verts": 3665,
+  "bones": 12,
+  "hair_chains": 0,
+  "eyes": [
+    {
+      "side": "L",
+      "centre": [
+        0.20999999344348907,
+        -0.5849999785423279,
+        0.47999998927116394
+      ],
+      "sphere": [
+        0.20999999344348907,
+        -0.37885844707489014,
+        0.47999998927116394
+      ],
+      "rc": 0.2611415289256198,
+      "w": 0.112,
+      "h": 0.122
+    },
+    {
+      "side": "R",
+      "centre": [
+        -0.20999999344348907,
+        -0.5849999785423279,
+        0.47999998927116394
+      ],
+      "sphere": [
+        -0.20999999344348907,
+        -0.37885844707489014,
+        0.47999998927116394
+      ],
+      "rc": 0.2611415289256198,
+      "w": 0.112,
+      "h": 0.122
+    }
+  ],
+  "look": {
+    "side": 0.5,
+    "up": 0.4,
+    "down": 0.35
+  },
+  "mouth_closed": 0.36,
+  "textures": {
+    "albedo": "Textures/Swirl_BaseColor.png",
+    "mask": "Textures/Swirl_Mask.png",
+    "trail": "Trails/Trail_Swirl.png"
+  },
+  "design": "Swirl: a minty snail with its eyes up on two bendy stalks (springy Neck_ chains that wobble on their own and droop on a\ncrash), a candy-pink boxy shell with a raised white swirl on each side that boings on landings, a wide happy grin and\nblushing cheeks.",
+  "juice": {
+    "squish": 0.9
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

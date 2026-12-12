@@ -48,6 +48,7 @@ public static class GameAssetPreload
     {
         request = null; held = null;
         prioritySaved = hurried = lowMemory = false;
+        savedUploadSlice = -1;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -68,6 +69,7 @@ public static class GameAssetPreload
         request = null;
         hurried = false;
         RestorePriority();
+        RestoreUploads();
         if (s.name == GameLaunchRequest.MenuScene)
         {
             var go = new GameObject("GameAssetPreload (starter)");
@@ -110,10 +112,32 @@ public static class GameAssetPreload
     /// picture or black). Restored when the next scene is loaded.</summary>
     public static void Hurry(ThreadPriority priority, bool evenIfIdle = false)
     {
+        WidenUploads(priority);
         if (!Running && !evenIfIdle) return;   // nothing ahead in the queue: the scene load keeps the game's usual priority
         SavePriority();
         hurried = true;
         if (Application.backgroundLoadingPriority < priority) Application.backgroundLoadingPriority = priority;
+    }
+
+    // 3.16 (2026-12-08, Android level loads): a scene's textures and meshes reach the GPU through the async upload queue,
+    // 2 ms a frame (QualitySettings). While a game scene loads under the menu's held picture / the splash, that is the
+    // only work there is, so it may take a bigger slice (4 ms under an animation, 8 ms under a still picture). No extra
+    // memory (the buffer size is unchanged). Put back when the scene is in. 3.15 builds: untouched.
+    static int savedUploadSlice = -1;
+
+    public static void WidenUploads(ThreadPriority priority)
+    {
+        if (!Scene316.InBuild) return;
+        int want = priority >= ThreadPriority.High ? 8 : 4;
+        if (savedUploadSlice < 0) savedUploadSlice = QualitySettings.asyncUploadTimeSlice;
+        if (QualitySettings.asyncUploadTimeSlice < want) QualitySettings.asyncUploadTimeSlice = want;
+    }
+
+    static void RestoreUploads()
+    {
+        if (savedUploadSlice < 0) return;
+        QualitySettings.asyncUploadTimeSlice = savedUploadSlice;
+        savedUploadSlice = -1;
     }
 
     static void SavePriority()

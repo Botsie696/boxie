@@ -28,23 +28,38 @@ public static class BuildScenes315
         "Assets/MainScene prop camera 3.15.unity",
     };
 
+    /// <summary>2026-12-08: the 3.16 build (the mobile performance copy of 3.15) - the same list with 3.16 as the game.
+    /// GameLaunchRequest.PlayScene picks 3.16 whenever it is in the list.</summary>
+    public static readonly string[] Set316 =
+    {
+        "Assets/BossSplash/BossSplash.unity",
+        "Assets/JourneyMenu/JourneyMenu.unity",
+        "Assets/MainScene prop camera 3.16.unity",
+    };
+
+    [MenuItem("Tools/Build Scenes/Use 3.16 Set (Splash + Journey Menu + 3.16)")]
+    static void Use316Menu() => Debug.Log("[BuildScenes315] " + Use316());
+
     [MenuItem("Tools/Build Scenes/Use 3.15 Set (Splash + Journey Menu + 3.15)")]
     static void Use315Menu() => Debug.Log("[BuildScenes315] " + Use315());
 
     [MenuItem("Tools/Build Scenes/Restore Saved List")]
     static void RestoreMenu() => Debug.Log("[BuildScenes315] " + Restore());
 
-    public static string Use315()
+    public static string Use315() => UseSet(Set315, "3.15");
+    public static string Use316() => UseSet(Set316, "3.16");
+
+    static string UseSet(string[] set, string label)
     {
-        foreach (string p in Set315) if (!File.Exists(p)) return "NOT switched: missing " + p;
+        foreach (string p in set) if (!File.Exists(p)) return "NOT switched: missing " + p;
         EditorBuildSettingsScene[] now = EditorBuildSettings.scenes;
-        if (now.Length == Set315.Length && now.Select(s => s.path).SequenceEqual(Set315) && now.All(s => s.enabled))
-            return "already the 3.15 set";
+        if (now.Length == set.Length && now.Select(s => s.path).SequenceEqual(set) && now.All(s => s.enabled))
+            return "already the " + label + " set";
         // Keep the FIRST list (the normal one): a second switch never overwrites it.
         if (!File.Exists(SavedFile)) File.WriteAllLines(SavedFile, now.Select(s => (s.enabled ? "1 " : "0 ") + s.path));
-        EditorBuildSettings.scenes = Set315.Select(p => new EditorBuildSettingsScene(p, true)).ToArray();
+        EditorBuildSettings.scenes = set.Select(p => new EditorBuildSettingsScene(p, true)).ToArray();
         AssetDatabase.SaveAssets();
-        return "build scenes = " + string.Join(" | ", Set315) + "; the list before is in " + SavedFile;
+        return "build scenes = " + string.Join(" | ", set) + "; the list before is in " + SavedFile;
     }
 
     public static string Restore()

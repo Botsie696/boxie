@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Small step for a cube. Giant run.
   rarity: 3
   price: 170000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: 3dbf4692df689f14b9271d5f85a46f4d, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 1, b: 1, a: 1}
   trailMid: {r: 0.40392157, g: 0.9098039, b: 0.9764706, a: 1}
   trailTail: {r: 1, g: 0.48, b: 0.1, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 0db222403dd70fd46b01db0bc6430245, type: 2}
   attachedParticles: {fileID: 4980498755755580563, guid: a00161daebe4434459e8606aada1c0b1, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

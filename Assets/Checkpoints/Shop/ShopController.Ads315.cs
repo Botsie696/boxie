@@ -28,7 +28,7 @@ public partial class ShopController
     void EnsureSkinAd()
     {
         if (skinAd != null) return;
-        skinAd = AdButton.Create(primaryRt, "VideoUnlock", new Vector2(660f, PrimaryH), menu.TitleFont, menu.BodyFont, "UNLOCK FREE");
+        skinAd = AdButton.Create(primaryRt, "VideoUnlock", new Vector2(PrimaryW, PrimaryH), menu.TitleFont, menu.BodyFont, "UNLOCK FREE");
         skinAd.Rect.anchorMin = skinAd.Rect.anchorMax = new Vector2(0.5f, 0.5f);
         skinAd.Rect.anchoredPosition = Vector2.zero;
         skinAd.Breathe = false;   // the primary button breathes already
@@ -74,7 +74,7 @@ public partial class ShopController
         }
         float pipsW = n * size + (n - 1) * gap + 40f + 16f;
         float textX = PrimaryH * 0.16f + PrimaryH * 0.74f + 14f;
-        float w = 660f - textX - 24f - pipsW;
+        float w = PrimaryW - textX - 24f - pipsW;
         skinAd.Label.rectTransform.sizeDelta = new Vector2(w, skinAd.Label.rectTransform.sizeDelta.y);
         skinAd.Sub.rectTransform.sizeDelta = new Vector2(w, skinAd.Sub.rectTransform.sizeDelta.y);
     }

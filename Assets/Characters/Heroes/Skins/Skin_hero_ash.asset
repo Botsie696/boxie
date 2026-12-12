@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Calm as smoke.
   rarity: 2
   price: 55000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: d86b55b1d27e43240864f2ef75c46cbf, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 1, b: 1, a: 1}
   trailMid: {r: 0.9490196, g: 0.5411765, b: 0.101960786, a: 1}
   trailTail: {r: 0.9490196, g: 0.5411765, b: 0.101960786, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 00954908df3c88e4192f69f458a91ff0, type: 2}
   attachedParticles: {fileID: 1317672514044053768, guid: 7ae958e393be92341bf674b76cf6d3cb, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

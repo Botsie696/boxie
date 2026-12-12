@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Smiles at you. Smirks behind you.
   rarity: 3
   price: 185000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: fe078fa48e2e0e042b3f23a60b021bbc, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 0.49411765, g: 0.9764706, b: 1, a: 1}
   trailMid: {r: 1, g: 0.30980393, b: 0.72156864, a: 1}
   trailTail: {r: 1, g: 0.30980393, b: 0.72156864, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 861bef7a1bbe9c843a3a4021f942c218, type: 2}
   attachedParticles: {fileID: 9126931836179356096, guid: 4edb9181b3e4e554292d494f01c1a2b5, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

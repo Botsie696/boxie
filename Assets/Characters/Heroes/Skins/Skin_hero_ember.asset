@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Runs hot. Always.
   rarity: 3
   price: 125000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: 46d018b1a2df62144b20e4409fd5c3e7, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 0.8862745, b: 0.22745098, a: 1}
   trailMid: {r: 1, g: 0.47843137, b: 0.101960786, a: 1}
   trailTail: {r: 1, g: 0.22745098, b: 0.101960786, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 1f22d5dc89b554b4eb0e417a8c33eee1, type: 2}
   attachedParticles: {fileID: 6701764596094752270, guid: f3369cd0c6faf7f4aa53496d6e42eb95, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

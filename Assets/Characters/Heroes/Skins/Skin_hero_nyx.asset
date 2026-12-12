@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Nine lives. One eye on you.
   rarity: 2
   price: 36000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: e513ec65de594524082c848e1b54c0cf, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 0.7607843, b: 0.8862745, a: 1}
   trailMid: {r: 1, g: 0.30980393, b: 0.6392157, a: 1}
   trailTail: {r: 0.3529412, g: 0.16862746, b: 0.8862745, a: 0}
+  trailMaterial: {fileID: 2100000, guid: d2b1053602ab03e4d979ea5d3285d46c, type: 2}
   attachedParticles: {fileID: 1725529534033100944, guid: cd273231c28d04145a98451eff8874a8, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

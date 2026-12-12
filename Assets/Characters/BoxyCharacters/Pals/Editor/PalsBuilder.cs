@@ -34,6 +34,7 @@ namespace Pals.Build
             public float camShare = 0.78f, maxYaw = 130f;
             public string trailTint;   // optional: GradientTint
             public bool lockTurn;      // the body does not turn to the camera in a run (Stormhammer flies head-first)
+            public float floppy = 0.6f; // PalStretch: how loose a neck / stalk swings (0 = stiff, 1 = noodle)
         }
 
         static Color C(float r, float g, float b, float a = 0f) => new Color(r, g, b, a);
@@ -87,7 +88,7 @@ namespace Pals.Build
                       ui = "FFA514", trailHead = "FFFFFF", trailMid = "FFE08A", trailTail = C(0.85f, 0.35f, 0.05f), burst = "Burst_gold" },
             new Def { name = "Shinobi", id = "pal_shinobi", scale = 1.10f, display = "Shinobi", tagline = "You never saw it turn.", rarity = SkinRarity.Epic, price = 26000,
                       ui = "E8213A", trailHead = "FFFFFF", trailMid = "FF8A9A", trailTail = C(0.16f, 0.18f, 0.28f), burst = "Burst_neon" },
-            new Def { name = "Hammer", id = "pal_hammer", scale = 1.06f, display = "Stormhammer", tagline = "Only the worthy run with it.", rarity = SkinRarity.Epic, price = 40000,
+            new Def { name = "Hammer", id = "pal_hammer", scale = 1.06f, display = "Stormhammer", tagline = "Only the worthy run with it.", rarity = SkinRarity.Rare, price = 1800,   // moved early (user, 2026-12-11; was 40k)
                       ui = "4F86D6", trailHead = "BFF8FF", trailMid = "7FB2F0", trailTail = C(0.32f, 0.3f, 0.45f), burst = "Burst_neon", beat = 0.6f, lockTurn = true },
             new Def { name = "Zip", id = "pal_zip", scale = 1.08f, display = "Zip", tagline = "Pal Squad. Already there.", rarity = SkinRarity.Epic, price = 42000,
                       ui = "FF5A6A", trailHead = "FFFFFF", trailMid = "7BFFD8", trailTail = C(1f, 0.3f, 0.4f), burst = "Burst_neon" },
@@ -106,6 +107,34 @@ namespace Pals.Build
                       ui = "14C4C8", trailHead = "FFF2A8", trailMid = "FF9A2A", trailTail = C(0.05f, 0.6f, 0.62f), burst = "Burst_gold", beat = 0.7f },
             new Def { name = "Rumble", id = "pal_rumble", display = "Rumble", tagline = "Big wheels. Bigger grin.", rarity = SkinRarity.Legendary, price = 160000, diamonds = 300,
                       ui = "8A3CFF", trailHead = "FFFFFF", trailMid = "B4FF2A", trailTail = C(0.45f, 0.2f, 0.9f), burst = "Burst_galaxy", beat = 0.6f },
+            // ---- round 4 (2026-12-11): cheap early buddies with moving parts - necks that swing and follow the eyes (PalStretch Neck_),
+            // a turtle head that peeks out (Poke_), toast that pops on a coin (Pop_), snail eye stalks
+            new Def { name = "Melon", id = "pal_melon", scale = 1.07f, display = "Melon", tagline = "One in a melon.", rarity = SkinRarity.Common, price = 700,
+                      ui = "FF3B55", trailHead = "FFFFFF", trailMid = "FF9AA8", trailTail = C(0.12f, 0.6f, 0.23f), burst = "Burst_glass" },
+            new Def { name = "Swirl", id = "pal_swirl", scale = 1.12f, display = "Swirl", tagline = "Leaves a sparkle wherever it slides.", rarity = SkinRarity.Common, price = 1100,
+                      ui = "39D6C0", trailHead = "FFFFFF", trailMid = "FF9AD0", trailTail = C(0.22f, 0.84f, 0.75f), burst = "Burst_galaxy", floppy = 0.85f },
+            new Def { name = "Raffi", id = "pal_raffi", scale = 1.13f, display = "Raffi", tagline = "Head in the clouds. Eyes on the coins.", rarity = SkinRarity.Common, price = 1600,
+                      ui = "FFC21F", trailHead = "FFFFFF", trailMid = "FFE08A", trailTail = C(0.7f, 0.35f, 0.07f), burst = "Burst_gold", floppy = 0.55f },
+            new Def { name = "Toasty", id = "pal_toasty", scale = 1.20f, display = "Toasty", tagline = "Pops up when the coins come in.", rarity = SkinRarity.Common, price = 1900,
+                      ui = "2FD4C4", trailHead = "FFF2C8", trailMid = "FFC870", trailTail = C(0.78f, 0.47f, 0.16f), burst = "Burst_gold" },
+            new Def { name = "Shelby", id = "pal_shelby", scale = 1.20f, display = "Shelby", tagline = "Slow? Not on these rails.", rarity = SkinRarity.Rare, price = 2300,
+                      ui = "2FB35A", trailHead = "FFF0A0", trailMid = "8AF0A6", trailTail = C(0.05f, 0.42f, 0.2f), burst = "Burst_glass" },
+            new Def { name = "Stompy", id = "pal_stompy", scale = 1.18f, display = "Stompy", tagline = "Tiny arms. Huge stomps.", rarity = SkinRarity.Rare, price = 2700,
+                      ui = "5ED13A", trailHead = "FFFFFF", trailMid = "C8FF8A", trailTail = C(0.12f, 0.55f, 0.16f), burst = "Burst_pixel", floppy = 0.5f },
+            new Def { name = "Flossy", id = "pal_flossy", scale = 1.17f, display = "Flossy", tagline = "Stands on one leg. Runs on two.", rarity = SkinRarity.Rare, price = 3200,
+                      ui = "FF5FA2", trailHead = "FFFFFF", trailMid = "FFC2DC", trailTail = C(1f, 0.3f, 0.55f), burst = "Burst_glass", flapHz = 2.4f, floppy = 0.75f },
+            new Def { name = "Lolly", id = "pal_lolly", scale = 1.17f, display = "Lolly", tagline = "Fluffy coat. Fancy blanket. Zero drama.", rarity = SkinRarity.Rare, price = 3800,
+                      ui = "FF4F7A", trailHead = "FFFFFF", trailMid = "FFE14D", trailTail = C(0.55f, 0.25f, 1f), burst = "Burst_pixel", floppy = 0.65f },
+            // ---- round 5 (2026-12-11 pm): three more long necks on one seamless skinned tube (smooth_neck) + Iggy, a big-eyed
+            // hair-mop buddy (hair chains). Scales from Sheet (area vs the totem); several are gift-ladder characters (StarterGift315).
+            new Def { name = "Iggy", id = "pal_iggy", scale = 1.04f, display = "Iggy", tagline = "Big eye. Bigger hair.", rarity = SkinRarity.Common, price = 1400,
+                      ui = "2F7BFF", trailHead = "FFFFFF", trailMid = "FF8AC8", trailTail = C(0.18f, 0.48f, 1f), burst = "Burst_galaxy" },
+            new Def { name = "Nessa", id = "pal_nessa", scale = 1.15f, display = "Nessa", tagline = "Lake legend. Loves a good splash.", rarity = SkinRarity.Common, price = 2000,
+                      ui = "12B8B0", trailHead = "FFFFFF", trailMid = "BFFFF6", trailTail = C(0.04f, 0.55f, 0.52f), burst = "Burst_ice", floppy = 0.6f },
+            new Def { name = "Plume", id = "pal_plume", scale = 1.15f, display = "Plume", tagline = "All neck. All fluff. All speed.", rarity = SkinRarity.Rare, price = 2500,
+                      ui = "8A5CFF", trailHead = "FFFFFF", trailMid = "FFC0D2", trailTail = C(0.42f, 0.24f, 0.95f), burst = "Burst_glass", flapHz = 2.6f, floppy = 0.8f },
+            new Def { name = "Duchess", id = "pal_duchess", scale = 1.20f, display = "Duchess", tagline = "Graceful. Royal. Slightly smug.", rarity = SkinRarity.Rare, price = 3400,
+                      ui = "8FC8FF", trailHead = "FFFFFF", trailMid = "FFE680", trailTail = C(0.55f, 0.72f, 1f), burst = "Burst_gold", flapHz = 2.0f, floppy = 0.7f },
             // diamonds only (the coin price only sorts them in the shop)
             new Def { name = "Twinkle", scale = 1.13f, id = "pal_twinkle", display = "Twinkle", tagline = "Rainbow mane. Sparkle horn. Pure magic.", rarity = SkinRarity.Legendary, price = 180000, diamonds = 450,
                       ui = "FF7CC0", trailHead = "FFFFFF", trailMid = "FFC9E6", trailTail = C(0.65f, 0.42f, 1f), burst = "Burst_galaxy" },
@@ -355,6 +384,15 @@ namespace Pals.Build
             juice.flapHz = d.flapHz;
             juice.emitFlicker = d.flicker;
             juice.emitBeat = d.beat;
+
+            // round 4: necks / eye stalks (Neck_), a peeking head (Poke_), pop-up toast (Pop_) - PalStretch finds the bones itself
+            foreach (Transform t in inst.GetComponentsInChildren<Transform>(true))
+                if (t.name.StartsWith("Neck_") || t.name.StartsWith("Poke_") || t.name.StartsWith("Pop_"))
+                {
+                    var st = root.AddComponent<PalStretch>();
+                    st.juice = juice; st.jelly = jelly; st.floppy = d.floppy;
+                    break;
+                }
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath(d));
             Object.DestroyImmediate(root);

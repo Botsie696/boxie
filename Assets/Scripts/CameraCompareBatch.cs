@@ -1,4 +1,4 @@
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR   // uses AutoPlayHotkey (editor-only); was "|| DEVELOPMENT_BUILD", which broke Development player builds
 using System.Collections;
 using UnityEngine;
 

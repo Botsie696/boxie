@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Low, loud and venomously quick.
   rarity: 3
   price: 85000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: c24d1812a790b9441b4f4ad7d0f66454, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 0.9490196, g: 1, b: 0.8392157, a: 1}
   trailMid: {r: 0.43529412, g: 0.8784314, b: 0.11764706, a: 1}
   trailTail: {r: 1, g: 0.17, b: 0.84, a: 0}
+  trailMaterial: {fileID: 2100000, guid: b4b26adc86351f245a794e3c0f54fa47, type: 2}
   attachedParticles: {fileID: 7109003794550452768, guid: 332021e1a0b997f429a145dde1b181ed, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

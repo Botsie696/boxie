@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Brings the sunrise to every corner.
   rarity: 3
   price: 155000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: 8c316fcb3f9eb1048871b5048d678f00, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 0.9529412, b: 0.6901961, a: 1}
   trailMid: {r: 1, g: 0.5411765, b: 0.12156863, a: 1}
   trailTail: {r: 1, g: 0.5411765, b: 0.12156863, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 0e40d3e9b4dd1f64b810facc9de9d6ae, type: 2}
   attachedParticles: {fileID: 734710484062669211, guid: 900be233e271722409a89d57b37a9cf8, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

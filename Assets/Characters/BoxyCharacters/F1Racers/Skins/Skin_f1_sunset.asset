@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Last lap, golden hour, flat out.
   rarity: 3
   price: 85000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: 34bfa509b9b909b45b02843e2b0db49b, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 0.9411765, b: 0.8392157, a: 1}
   trailMid: {r: 1, g: 0.47843137, b: 0.101960786, a: 1}
   trailTail: {r: 0.55, g: 0.17, b: 1, a: 0}
+  trailMaterial: {fileID: 2100000, guid: e536d9dad2f777b45b221ca70918a882, type: 2}
   attachedParticles: {fileID: 2254305253226790477, guid: bc956e74e5b433c41bf20e78aa5c0484, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

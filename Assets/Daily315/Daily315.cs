@@ -15,14 +15,42 @@ public static class Scene315
         get
         {
             Scene s = SceneManager.GetActiveScene();
-            if (s.handle != cachedHandle) { cachedHandle = s.handle; cached = s.name == GameLaunchRequest.BranchTestScene; }
+            if (s.handle != cachedHandle) { cachedHandle = s.handle; cached = GameLaunchRequest.Is315Family(s.name); }
             return cached;
         }
     }
 
-    /// <summary>The build plays 3.15 (it is in the scene list): the menu shows the 3.15 features. Taking 3.15 out of the
-    /// list (Tools > Build Scenes > Restore Saved List) turns them all off again.</summary>
-    public static bool InBuild => GameLaunchRequest.PlayScene == GameLaunchRequest.BranchTestScene;
+    /// <summary>The build plays 3.15 or its 3.16 copy (it is in the scene list): the menu shows the 3.15 features. Taking
+    /// it out of the list (Tools > Build Scenes > Restore Saved List) turns them all off again.</summary>
+    public static bool InBuild => GameLaunchRequest.Is315Family(GameLaunchRequest.PlayScene);
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics() { cachedHandle = -1; cached = false; }
+}
+
+/// <summary>3.16 switches (2026-12-08 mobile performance pass): the 3.16 copy is the active scene, or the build plays it.
+/// Every 3.16 change is gated here, so 3.15 runs exactly as before.</summary>
+public static class Scene316
+{
+    static int cachedHandle = -1;
+    static bool cached;
+
+    /// <summary>MainScene prop camera 3.16 is the active scene (cached per scene; no allocation).</summary>
+    public static bool Active
+    {
+        get
+        {
+            Scene s = SceneManager.GetActiveScene();
+            if (s.handle != cachedHandle) { cachedHandle = s.handle; cached = s.name == GameLaunchRequest.PerfScene; }
+            return cached;
+        }
+    }
+
+    /// <summary>The build plays 3.16: the menu / splash use the 3.16 loading paths too.</summary>
+    public static bool InBuild => GameLaunchRequest.PlayScene == GameLaunchRequest.PerfScene;
+
+    /// <summary>3.16 rules apply right now: playing 3.16, or in the splash / menu of a build that plays it.</summary>
+    public static bool On => Active || (InBuild && !SceneManager.GetActiveScene().name.StartsWith("MainScene prop camera", StringComparison.Ordinal));
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() { cachedHandle = -1; cached = false; }
@@ -83,18 +111,18 @@ public static class Daily315
     public static readonly DayReward[] Calendar =
     {
         new DayReward { coins = 1500 },
-        new DayReward { gems = 25 },
+        new DayReward { gems = 5 },                  // 2026-12-11 gems cut (were 25/40/20/60/100): revives lean on videos
         new DayReward { coins = 2500 },
-        new DayReward { gems = 40 },
-        new DayReward { coins = 4000, gems = 20 },
-        new DayReward { gems = 60 },
-        new DayReward { gems = 100, character = true },
+        new DayReward { gems = 8 },
+        new DayReward { coins = 4000, gems = 5 },
+        new DayReward { gems = 10 },
+        new DayReward { gems = 20, character = true },
     };
     public const int Day7FallbackCoins = 8000;   // every cheap character owned
     public const int ComebackCoins = 2000;       // back after 3+ days away
     public static readonly int[] TierCoins = { 1500, 2500, 3500 };
-    public static readonly int[] TierGems = { 20, 30, 50 };
-    public const int BonusCoins = 3000, BonusGems = 50;
+    public static readonly int[] TierGems = { 3, 5, 8 };     // were 20/30/50 (2026-12-11)
+    public const int BonusCoins = 3000, BonusGems = 10;     // was 50
     public const int LowEndMaxPrice = 3000;      // "low end": the shop's cheaper characters
     public const float CharacterDayChance = 0.35f;
 
@@ -237,6 +265,7 @@ public static class Daily315
             if (sk == null || sk.id == SaveSystem.DefaultSkin || sk.id == avoid || sk.sceneCharacter) continue;
             int p = sk.Price;
             if (p <= 0 || p > LowEndMaxPrice || SaveSystem.ReallyOwns(sk.id)) continue;
+            if (StarterGift315.Reserved(sk.id)) continue;   // kept for a level gift card (the gift ladder)
             pool.Add(sk);
         }
         if (pool.Count == 0) return null;
@@ -421,7 +450,9 @@ public static class Daily315
             s.bonusSeenDeath = s.bonusSeenHub = false;
             s.setsDone++;
             string skin = s.bonusSkin;
-            if (!string.IsNullOrEmpty(skin) && SaveSystem.ReallyOwns(skin)) skin = PickLowEnd(s.challengeDay * 17 + 1);   // bought it meanwhile
+            if (!string.IsNullOrEmpty(skin) && (SaveSystem.ReallyOwns(skin)   // bought it meanwhile, a level gift's, or left the shop
+                || StarterGift315.Reserved(skin) || SkinCatalog.Load() == null || SkinCatalog.Load().Find(skin) == null))
+                skin = PickLowEnd(s.challengeDay * 17 + 1);
             if (!string.IsNullOrEmpty(skin))
             {
                 SaveSystem.GrantSkin(skin);

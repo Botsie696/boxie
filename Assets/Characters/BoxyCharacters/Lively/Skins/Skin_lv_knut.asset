@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Braids out. Horns up. Valhalla-bound.
   rarity: 3
   price: 105000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: 8e7ffb2d1cfdb3f46b17340cc8db6e5d, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 0.94509804, b: 0.8156863, a: 1}
   trailMid: {r: 1, g: 0.78431374, b: 0.22745098, a: 1}
   trailTail: {r: 0.91, g: 0.2, b: 0.23, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 630bbdde3bc1c62478e5e0497a8fdb12, type: 2}
   attachedParticles: {fileID: 4451088977094203254, guid: c278f73a1ceac004bb3593d7b2d230fe, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

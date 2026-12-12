@@ -231,7 +231,7 @@ public class PathGateGuard : MonoBehaviour
             if (host == null) return;
         }
         Material m = host.sharedMaterial;
-        host.GetPropertyBlock(mpb);
+        LegBatch316.ReadBlock(host, mpb);   // = host.GetPropertyBlock (3.16: incl. what moved to its copy)
         foreach (MeshRenderer p in cubeParts)
         {
             if (p.sharedMaterial != m) p.sharedMaterial = m;

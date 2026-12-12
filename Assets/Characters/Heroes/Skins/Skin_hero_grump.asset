@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Not mad. Just focused. Okay, mad.
   rarity: 1
   price: 6000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: 4227817e478f8ab47a94bc2462e6e587, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 0.7607843, b: 0.8235294, a: 1}
   trailMid: {r: 0.9254902, g: 0.26666668, b: 0.44705883, a: 1}
   trailTail: {r: 0.72156864, g: 0.15294118, b: 0.36078432, a: 0}
+  trailMaterial: {fileID: 2100000, guid: c363e67c129f7ae49845302dd508a1df, type: 2}
   attachedParticles: {fileID: 6082903485626779395, guid: a87126a30708bcf41a83818ef7a89399, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

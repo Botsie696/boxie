@@ -1402,6 +1402,805 @@ def build_hotshot():
     return c.finish_pal(build_hotshot.__doc__, juice=dict(squish=0.55))
 
 
+# ============================================================================================ round 4 (2026-12-11)
+# Cheap early buddies, several with NECKS (Unity's PalStretch springs Neck_* chains: bob to the stride, lag behind turns,
+# gulp on coins, the head follows the eyes), a turtle head on Poke_1 and toast on Pop_1. Faces on a neck's head: the eye /
+# mouth bones are re-parented from Head to the neck's top bone with reparent().
+
+def reparent(c, names, parent):
+    for n in names:
+        if n in c.bones:
+            c.bones[n]["parent"] = parent
+
+
+def seg_frame(p0, p1):
+    """matrix that puts a part built round the origin along +Z between p0 and p1 (minimal twist), and the length."""
+    p0, p1 = Vector(p0), Vector(p1)
+    d = p1 - p0
+    q = Vector((0, 0, 1)).rotation_difference(d.normalized())
+    return Matrix.Translation((p0 + p1) / 2) @ q.to_matrix().to_4x4(), d.length
+
+
+def xf(bm, M):
+    bmesh.ops.transform(bm, matrix=M, verts=bm.verts[:])
+    return bm
+
+
+def neck_chain(c, pts, prefix="Neck_", parent="Head"):
+    """bones Neck_1..N through pts (root -> tip). Returns the names."""
+    names = []
+    par = parent
+    for i in range(len(pts) - 1):
+        n = "%s%d" % (prefix, i + 1)
+        c.bone(n, Vector(pts[i]), Vector(pts[i + 1]), par)
+        names.append(n); par = n
+    return names
+
+
+def neck_box(c, bone, p0, p1, w, d, col, r=0.08, taper=0.94, over=0.07, name="Neck", spots=None, spot_col=None, seed=1):
+    """one boxy neck segment between p0 and p1 on `bone` (+ optional giraffe patches on its sides / front)."""
+    M, L = seg_frame(p0, p1)
+    c.add(xf(soft_box((w, d, L + over), r, nr=2, nf=1, taper=taper), M), col, bone=bone, name=name, smooth=0.55)
+    if spots:
+        for k, (face, u, v, rr) in enumerate(spots):
+            if face == "front":
+                fwd, right, at0 = (0, -1, 0), (1, 0, 0), V3(u, -d / 2, v)
+            else:
+                sgn = 1 if face == "left" else -1
+                fwd, right, at0 = (sgn, 0, 0), side_right(sgn), V3(sgn * w / 2 * (1 - 0.06 * (v + L / 2) / L), u, v)
+            bm = sticker(blob(rr, 10, seed + k, 0.22), 0.012, fwd, right, at0, 2, 0.025)
+            c.add(xf(bm, M), spot_col, bone=bone, name="Patch", smooth=0.5)
+
+
+def round_neck(c, bone, p0, p1, rad, col, joint=True, name="Neck"):
+    """a round neck piece (flamingo / snail stalk) with a ball at its root hiding the bend."""
+    bm, _ = tube([Vector(p0), (Vector(p0) + Vector(p1)) / 2, Vector(p1)], [rad, rad * 0.97, rad * 0.94], sides=10, tip=False)
+    c.add(bm, col, bone=bone, name=name, smooth=0.6)
+    if joint:
+        c.ball(rad * 1.04, col, pos=p0, bone=bone, segs=12, rings=8, name=name + "Joint", smooth=0.6)
+
+
+# ---- seamless necks (2026-12-11 pm, user: "ensure necks is seamless"): ONE tube per neck, skinned across the whole chain
+def spine_at(P, s):
+    """Catmull-Rom point at s (segment units: 0 = P[0], 1 = P[1] ...), straight-line beyond both ends."""
+    n = len(P)
+    if s <= 0:
+        return P[0] + (P[1] - P[0]) * s
+    if s >= n - 1:
+        return P[-1] + (P[-1] - P[-2]) * (s - (n - 1))
+    i = int(s); t = s - i
+    p0, p1, p2, p3 = P[max(i - 1, 0)], P[i], P[i + 1], P[min(i + 2, n - 1)]
+    t2 = t * t; t3 = t2 * t
+    return 0.5 * ((2.0 * p1) + (p2 - p0) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (3.0 * p1 - p0 - 3.0 * p2 + p3) * t3)
+
+
+def spine_frame(P, s):
+    """centre, tangent, side (the character's +X / left, kept level) and front (-Y-ish) of the neck at s."""
+    C = spine_at(P, s)
+    T = (spine_at(P, s + 0.02) - spine_at(P, s - 0.02)).normalized()
+    X = Vector((1, 0, 0))
+    S = X - T * X.dot(T)
+    if S.length < 1e-4:
+        S = Vector((0, -1, 0)).cross(T)
+    S.normalize()
+    return C, T, S, S.cross(T)
+
+
+def spine_weights(ob, pts, bones, root="Head"):
+    """re-skins a part over a neck chain: linear-blend (tent) weights by where each vertex sits along the bone polyline,
+    the root bone below the first joint - neighbouring segments share every vertex near a joint, so it bends like a hose."""
+    P = [Vector(p) for p in pts]; N = len(bones)
+    for g in list(ob.vertex_groups):
+        ob.vertex_groups.remove(g)
+    names = [root] + list(bones)
+    G = {n: ob.vertex_groups.new(name=n) for n in names}
+    for v in ob.data.vertices:
+        p = v.co; best = None
+        for i in range(N):
+            a, b = P[i], P[i + 1]; d = b - a
+            u = (p - a).dot(d) / max(d.length_squared, 1e-9)
+            uc = min(1.0, max(0.0, u))
+            dist = (p - (a + d * uc)).length
+            if i == 0 and u < 0:
+                uc = u
+            if i == N - 1 and u > 1:
+                uc = u
+            if best is None or dist < best[0] - 1e-6:
+                best = (dist, i + uc)
+        f = best[1]
+        ws = []
+        for k in range(-1, N):
+            w = max(0.0, 1.0 - abs(f - (k + 0.5)))
+            if k == -1 and f < -0.5:
+                w = 1.0
+            if k == N - 1 and f > N - 0.5:
+                w = 1.0
+            ws.append(w)
+        tot = sum(ws) or 1.0
+        for k, w in enumerate(ws):
+            if w > 1e-3:
+                G[names[k]].add([v.index], w / tot, 'REPLACE')
+    return ob
+
+
+def smooth_neck(c, pts, bones, hw, hd, col, s0=-0.4, s1=None, per=6, sides=20, ex=4.0, root="Head", name="Neck", smooth=0.6):
+    """ONE continuous neck through the bone points (Catmull-Rom), skinned across the chain (spine_weights): the springy
+    Neck_ segments bend it like a hose - no seams or gaps at the joints. hw / hd: half width / depth as (root, tip);
+    ex 2 = round, 4 = soft box. s0 < 0 sinks the root into the body; s1 (default N - 0.55) ends well inside the head on the
+    top bone. Returns (object, size_at(s) -> (half width, half depth))."""
+    P = [Vector(p) for p in pts]; N = len(bones)
+    if s1 is None:
+        s1 = N - 0.55
+    nr = max(4, int(round((s1 - s0) * per)))
+    sq = squircle(ex)
+
+    def size_at(s):
+        f = min(1.0, max(0.0, (s - s0) / (s1 - s0)))
+        return hw[0] + (hw[1] - hw[0]) * f, hd[0] + (hd[1] - hd[0]) * f
+
+    bm = bmesh.new(); rings = []
+    for k in range(nr + 1):
+        s = s0 + (s1 - s0) * k / nr
+        C, T, S, F = spine_frame(P, s)
+        w, d = size_at(s)
+        ring = []
+        for j in range(sides):
+            a = TAU * j / sides
+            r = sq(a)
+            ring.append(bm.verts.new(C + S * (math.cos(a) * r * w) + F * (math.sin(a) * r * d)))
+        rings.append(ring)
+    for k in range(nr):
+        A, B = rings[k], rings[k + 1]
+        for j in range(sides):
+            bm.faces.new((A[j], A[(j + 1) % sides], B[(j + 1) % sides], B[j]))
+    bm.faces.new(list(reversed(rings[0])))
+    bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    ob = c.add(bm, col, bone=bones[0], name=name, smooth=smooth)
+    spine_weights(ob, pts, bones, root)
+    return ob, size_at
+
+
+def neck_stick(c, pts, bones, size_at, s, side, shape, col, lat=0.0, depth=0.012, root="Head", name="Patch", smooth=0.5, out=0.003):
+    """a sticker on a smooth neck at s: side 1 / -1 = the character's left / right flank, 0 = the front, 2 = the back.
+    lat slides it sideways (front / back) or along the neck (flanks). Skinned like the neck."""
+    P = [Vector(p) for p in pts]
+    C, T, S, F = spine_frame(P, s)
+    w, d = size_at(s)
+    if side in (1, -1):
+        fwd = S * side; at0 = C + S * side * (w + out) + T * lat
+    else:
+        sg = 1 if side == 0 else -1
+        fwd = F * sg; at0 = C + F * sg * (d + out) + S * lat
+    ob = c.add(sticker(shape, depth, tuple(fwd), tuple(T), at0, 2, 0.025), col, bone=bones[0], name=name, smooth=smooth)
+    return spine_weights(ob, pts, bones, root)
+
+
+def on_neck(c, ob, pts, bones, root="Head"):
+    """an extra part (mane tuft, puff, pearl) riding the neck: skinned like it."""
+    return spine_weights(ob, pts, bones, root)
+
+
+def neck_point(pts, size_at, s, side=0, extra=0.0):
+    """a point on the neck surface at s (side: 0 front, 2 back, 1 / -1 flanks), extra = further out."""
+    P = [Vector(p) for p in pts]
+    C, T, S, F = spine_frame(P, s)
+    w, d = size_at(s)
+    if side in (1, -1):
+        return C + S * side * (w + extra)
+    return C + F * (1 if side == 0 else -1) * (d + extra)
+
+
+def face_stick(c, pts, col, y, x, z, bone, depth=0.01, name="sticker", smooth=0.4, centre=None):
+    c.add(sticker(pts, depth, (0, -1, 0), (1, 0, 0), V3(x, y, z), 2, 0.02, centre=centre), col, bone=bone, name=name, smooth=smooth)
+
+
+def side_stick(c, pts, col, sgn, x, y, z, bone="Head", depth=0.012, name="sticker", smooth=0.5):
+    c.add(sticker(pts, depth, (sgn, 0, 0), side_right(sgn), V3(x, y, z), 2, 0.02), col, bone=bone, name=name, smooth=smooth)
+
+
+def top_stick(c, pts, col, x, y, z, bone="Head", depth=0.012, name="sticker", smooth=0.5):
+    c.add(sticker(pts, depth, (0, 0, 1), (1, 0, 0), V3(x, y, z), 2, 0.02), col, bone=bone, name=name, smooth=smooth)
+
+
+def stubby_legs(c, col, hoof, xs=(-0.28, 0.28), ys=(-0.26, 0.3), top=-0.34, w=0.19):
+    h = top + 0.5
+    for x in xs:
+        for y in ys:
+            c.box((w, w, h + 0.02), 0.05, col, pos=(x, y, -0.5 + h / 2 + 0.01), name="Leg")
+            c.box((w + 0.02, w + 0.02, 0.06), 0.025, hoof, pos=(x, y, -0.5 + 0.03), name="Hoof")
+
+
+# ============================================================================================ Raffi - the giraffe
+@pal
+def build_raffi():
+    """Raffi: a sunny giraffe block on four stubby legs with chocolate patches, a long boxy neck (four springy Neck_ segments
+    that bob to the stride, swing out on every turn and gulp on coins), a big friendly head with lashes, a cream muzzle and a
+    grin, ossicones and ears that boing, a brown mane down the neck and a tufted tail that wags."""
+    c = Pal("Raffi")
+    Y, P, M = "FFAE0A>FFE04A", "8E420C>B45E1A", "FFE2A0>FFF4D6"
+    c.body(Y, size=(0.94, 0.94, 0.6), pos=(0, 0.05, -0.06), r=0.15)
+    stubby_legs(c, "FFB21A>FFD23A", "6A2E08", ys=(-0.25, 0.32), top=-0.33)
+    for sgn in (-1, 1):
+        for k, (y, z, rr) in enumerate(((-0.22, -0.02, 0.09), (0.08, -0.08, 0.1), (0.3, 0.04, 0.07))):
+            side_stick(c, blob(rr, 10, 3 + k + (5 if sgn > 0 else 0), 0.22), P, sgn, 0.47 * sgn, y + 0.05, z, name="Patch")
+    for k, (x, y, rr) in enumerate(((-0.2, 0.0, 0.09), (0.16, 0.18, 0.1), (-0.05, 0.3, 0.07), (0.2, -0.12, 0.06))):
+        top_stick(c, blob(rr, 10, 20 + k, 0.22), P, x, y + 0.05, 0.24, name="Patch")
+    for k, (x, z, rr) in enumerate(((-0.24, -0.1, 0.07), (0.24, 0.0, 0.06))):
+        face_stick(c, blob(rr, 10, 30 + k, 0.22), P, -0.42, x, z, "Head", name="Patch")
+    # the neck: four segments, the last one carries the head
+    pts = [V3(0, -0.2, 0.14), V3(0, -0.22, 0.38), V3(0, -0.25, 0.6), V3(0, -0.28, 0.82), V3(0, -0.3, 1.12)]
+    N = neck_chain(c, pts)
+    _, nsz = smooth_neck(c, pts, N, (0.165, 0.142), (0.157, 0.135), Y)   # one seamless neck (2026-12-11 pm)
+    for k, s in enumerate((0.3, 0.95, 1.6, 2.25, 2.85)):
+        rr = 0.072 - 0.005 * k
+        for sgn in (-1, 1):
+            neck_stick(c, pts, N, nsz, s, sgn, blob(rr, 10, 40 + 7 * k + (3 if sgn > 0 else 0), 0.22), P, lat=0.03 * sgn * (1 - 2 * (k % 2)))
+        if s + 0.3 < 2.9:
+            neck_stick(c, pts, N, nsz, s + 0.3, 0, blob(rr * 0.8, 10, 90 + k, 0.22), P, lat=0.045 * (1 - 2 * (k % 2)))
+    for k in range(9):
+        on_neck(c, c.box((0.075, 0.07, 0.12), 0.03, "7A3408>A8521A", pos=neck_point(pts, nsz, 0.05 + 0.33 * k, side=2, extra=-0.01), name="Mane"), pts, N)
+    H = N[-1]
+    c.box((0.54, 0.48, 0.46), 0.11, Y, pos=(0, -0.34, 1.06), bone=H, name="HeadBox")
+    c.box((0.4, 0.2, 0.22), 0.05, M, pos=(0, -0.62, 0.91), bone=H, name="Muzzle")
+    for x in (-0.075, 0.075):
+        face_stick(c, oval(0.022, 0.016, 10), "6A2E08", -0.722, x, 0.955, H, name="Nostril")
+    c.mouth(dmouth(0.08, 0.045, smile=0.5), col="5A1A0A", tongue="FF6F91", pos=(0, -0.722, 0.9), closed=0.32)
+    c.eyes(xs=(-0.125, 0.125), z=1.13, face_d=0.585, w=0.1, h=0.118, outline="7A3408", ow=0.024, pupil=PUPIL, gaze=(0.04, 0.2),
+           lashes="3A1606", look=(0.5, 0.4, 0.35))
+    reparent(c, ["Blink_L", "Blink_R", "Mouth"], H)
+    for k, (x, y, rr) in enumerate(((-0.06, -0.17, 0.045), (0.05, -0.42, 0.05))):
+        top_stick(c, blob(rr, 10, 60 + k, 0.2), P, x, y, 1.29, bone=H, name="Patch")
+    # ossicones + ears (Jiggle_1..4 on the head)
+    for sgn, jn in ((1, "Jiggle_1"), (-1, "Jiggle_2")):
+        base = V3(0.11 * sgn, -0.26, 1.28)
+        c.bone(jn, base, base + V3(0.02 * sgn, 0, 0.2), H)
+        st, _ = tube([base, base + V3(0.015 * sgn, 0, 0.09), base + V3(0.03 * sgn, 0, 0.17)], [0.04, 0.036, 0.033], sides=8, tip=False)
+        c.add(st, "FFB21A>FFD23A", bone=jn, name="Ossicone")
+        c.ball(0.062, "7A3408>A8521A", pos=base + V3(0.03 * sgn, 0, 0.2), bone=jn, segs=12, rings=8, name="Knob", smooth=0.7)
+    for sgn, jn in ((1, "Jiggle_3"), (-1, "Jiggle_4")):
+        root = V3(0.27 * sgn, -0.3, 1.16)
+        c.bone(jn, root, root + V3(0.18 * sgn, 0, 0.02), H)
+        c.box((0.2, 0.07, 0.1), 0.035, Y, pos=root + V3(0.09 * sgn, 0, 0.01), rot=(0, -18 * sgn, 0), bone=jn, name="Ear")
+        c.box((0.12, 0.02, 0.055), 0.02, "FF9AB5", pos=root + V3(0.1 * sgn, -0.035, 0.01), rot=(0, -18 * sgn, 0), bone=jn, name="EarIn")
+    # tail
+    root = V3(0, 0.5, 0.1)
+    c.bone("Wag_1", root, root + V3(0, 0.15, -0.1), "Head")
+    tl, _ = tube([root, V3(0, 0.6, 0.02), V3(0, 0.64, -0.1)], [0.03, 0.028, 0.026], sides=7, tip=False)
+    c.add(tl, "FFB21A>FFD23A", bone="Wag_1", name="Tail")
+    c.ball(0.07, "7A3408>A8521A", pos=V3(0, 0.65, -0.15), scale=(0.9, 0.9, 1.3), bone="Wag_1", name="Tuft", segs=10, rings=7)
+    return c.finish_pal(build_raffi.__doc__, juice=dict(squish=0.6))
+
+
+# ============================================================================================ Stompy - the long-neck dino
+@pal
+def build_stompy():
+    """Stompy: a lime baby long-neck dino - chunky body on stompy legs, orange back plates that boing, freckles, a neck that
+    arcs forward in four springy segments to a big round-cornered head with a huge grin and little horn nubs, and a long tail
+    that swishes behind."""
+    c = Pal("Stompy")
+    G, D, O = "2CB83A>86F25A", "1E8A2A>3CBF4A", "FF7A1A>FFC04A"
+    c.body(G, size=(0.96, 0.98, 0.62), pos=(0, 0.06, -0.07), r=0.16)
+    face_stick(c, rrect(0.26, 0.12, 4.0, 28), "CFFF9A>F2FFD0", -0.43, 0, -0.1, "Head", depth=0.014, name="Belly")
+    stubby_legs(c, "34C040>7AE65A", "F2FFE6", ys=(-0.24, 0.34), top=-0.34, w=0.21)
+    for k, (x, y) in enumerate(((-0.25, 0.0), (0.22, 0.2), (0.05, 0.4), (-0.3, 0.3), (0.3, -0.1))):
+        top_stick(c, oval(0.045, 0.045, 12), D, x, y, 0.245, name="Freckle")
+    for sgn in (-1, 1):
+        for k, (y, z) in enumerate(((-0.15, 0.05), (0.15, -0.12), (0.32, 0.08))):
+            side_stick(c, oval(0.05, 0.05, 12), D, sgn, 0.48 * sgn, y, z, name="Freckle")
+    # back plates on three springs
+    for i, (y, s) in enumerate(((0.08, 0.17), (0.26, 0.2), (0.44, 0.16))):
+        jn = "Jiggle_%d" % (i + 1)
+        c.bone(jn, V3(0, y, 0.22), V3(0, y, 0.45), "Head")
+        pts = [(-0.5, 0.0), (-0.38, 0.45), (0.0, 1.0), (0.38, 0.45), (0.5, 0.0)]
+        c.add(slab([(p[0] * s, p[1] * s) for p in pts], 0.05, fwd=(1, 0, 0), right=(0, 1, 0), at_=V3(0, y, 0.2)), O, bone=jn, name="Plate", smooth=0.6)
+    pts = [V3(0, -0.2, 0.1), V3(0, -0.25, 0.34), V3(0, -0.32, 0.55), V3(0, -0.4, 0.72), V3(0, -0.47, 0.98)]
+    N = neck_chain(c, pts)
+    _, nsz = smooth_neck(c, pts, N, (0.16, 0.135), (0.154, 0.13), G)   # one seamless neck (2026-12-11 pm)
+    for k, s in enumerate((0.45, 1.2, 1.95, 2.65)):
+        Ck, Tk, Sk, Fk = spine_frame([Vector(q) for q in pts], s)
+        sz = 0.12 - 0.015 * k
+        pl = [(-0.5, 0.0), (-0.38, 0.45), (0.0, 1.0), (0.38, 0.45), (0.5, 0.0)]
+        plate = c.add(slab([(q[0] * sz, q[1] * sz) for q in pl], 0.04, fwd=(1, 0, 0), right=tuple(-Tk), at_=neck_point(pts, nsz, s, side=2, extra=-0.02)),
+                      O, name="NeckPlate", smooth=0.6)
+        on_neck(c, plate, pts, N)
+    H = N[-1]
+    c.box((0.52, 0.48, 0.46), 0.11, G, pos=(0, -0.5, 0.9), bone=H, name="HeadBox")
+    c.eyes(xs=(-0.125, 0.125), z=0.96, face_d=0.74, w=0.1, h=0.112, outline="146A1E", ow=0.026, pupil=PUPIL, gaze=(0.05, 0.2),
+           look=(0.5, 0.4, 0.35))
+    c.mouth(dmouth(0.15, 0.06, smile=0.8), col="0E3A12", tongue="FF6F91", pos=(0, -0.742, 0.79), closed=0.38)
+    for x in (-0.205, 0.205):
+        face_stick(c, oval(0.04, 0.026, 14), "FF7FA0", -0.742, x, 0.8, H, name="Cheek", smooth=0.3)
+    for x in (-0.06, 0.06):
+        c.add(xf(cone(0.05, 0.015, 0.08, 8), Matrix.Translation(V3(x * 2.2, -0.42, 1.15))), O, bone=H, name="Horn", smooth=0.6)
+    reparent(c, ["Blink_L", "Blink_R", "Mouth"], H)
+    # tail: Wag_1 + a hair chain, tapering, with little plates
+    root = V3(0, 0.5, -0.12)
+    c.bone("Wag_1", root, root + V3(0, 0.15, 0), "Head")
+    tp = [root + V3(0, -0.04, 0), V3(0.03, 0.78, -0.24), V3(0.1, 1.02, -0.3)]
+    P = polyline(*tp, n=7)
+    bm, ts = tube(P, [0.2, 0.17, 0.14, 0.11, 0.085, 0.06, 0.04], sides=9, flat=0.8)
+    names = c.chain(tp, "Wag_1")
+    c.add(bm, G, chain=names, ts=ts, name="Tail")
+    return c.finish_pal(build_stompy.__doc__, juice=dict(squish=0.55))
+
+
+# ============================================================================================ Flossy - the flamingo
+@pal
+def build_flossy():
+    """Flossy: a hot-pink flamingo block with a noodly S-neck (four springy segments - the floppiest neck of the lot), a round
+    head with long lashes, a bent beak dipped in black that snaps on coins, a feather tuft that streams in the wind, layered
+    wings that flap and tail feathers."""
+    c = Pal("Flossy")
+    PK, PD = "FF3F8E>FF9AC8", "E8337E>FF6FAE"
+    c.body(PK, size=(0.92, 0.96, 0.7), pos=(0, 0.06, -0.15), r=0.22, bulge=0.012)
+    face_stick(c, oval(0.24, 0.11, 26), "FFC6DE>FFE8F2", -0.43, 0, -0.17, "Head", depth=0.012, name="Bib")
+    for sgn in (-1, 1):
+        c.bone("Flap_%s_1" % ("L" if sgn > 0 else "R"), V3(0.48 * sgn, 0.05, 0.08), V3(0.56 * sgn, 0.1, -0.12), "Head")
+        fb = "Flap_%s_1" % ("L" if sgn > 0 else "R")
+        c.box((0.07, 0.5, 0.34), 0.06, PD, pos=(0.5 * sgn, 0.08, -0.08), rot=(10, 8 * sgn, 0), bone=fb, name="Wing")
+        c.box((0.078, 0.26, 0.14), 0.05, "C8206A>E8337E", pos=(0.5 * sgn, 0.2, -0.17), rot=(10, 8 * sgn, 0), bone=fb, name="WingTip")
+        c.box((0.17, 0.2, 0.05), 0.022, "FF7A3A>FFA05A", pos=(0.16 * sgn, -0.34, -0.475), name="Foot")
+    for k, (fan, ln) in enumerate(((-28, 0.3), (0, 0.36), (28, 0.3))):
+        base = V3(0, 0.48, 0.0)
+        Mx = Matrix.Translation(base) @ Matrix.Rotation(math.radians(fan), 4, 'Y') @ Matrix.Rotation(math.radians(30), 4, 'X')
+        bm = leaf(ln, 0.1, 6, curl=0.05)
+        bmesh.ops.transform(bm, matrix=Mx, verts=bm.verts[:])
+        c.chain_part(bm, PD, [Mx @ V3(0, 0, 0), Mx @ V3(0, ln * 0.5, 0), Mx @ V3(0, ln, 0)], name="TailFeather", smooth=0.6)
+    pts = [V3(0, -0.18, 0.16), V3(0, -0.08, 0.38), V3(0, -0.07, 0.58), V3(0, -0.2, 0.76), V3(0, -0.28, 0.98)]
+    N = neck_chain(c, pts)
+    smooth_neck(c, pts, N, (0.105, 0.088), (0.105, 0.088), PK, ex=2.0, sides=16)   # one seamless neck (2026-12-11 pm)
+    H = N[-1]
+    c.box((0.46, 0.4, 0.37), 0.1, PK, pos=(0, -0.29, 0.98), bone=H, name="HeadBox")
+    c.eyes(xs=(-0.1, 0.1), z=1.04, face_d=0.49, w=0.088, h=0.108, outline="B8155E", ow=0.022, pupil=PUPIL, gaze=(0.05, 0.22),
+           lashes="2A0A1A", look=(0.5, 0.4, 0.35))
+    for x in (-0.15, 0.15):
+        face_stick(c, oval(0.035, 0.024, 14), "FF5F8F", -0.49, x, 0.95, H, name="Cheek", smooth=0.3)
+    # the beak: a pale base, bent down to a black tip; the lower half on the Jaw
+    c.box((0.16, 0.16, 0.1), 0.045, "FFE6F0>FFFFFF", pos=(0, -0.55, 0.92), rot=(-12, 0, 0), bone=H, name="Beak")
+    c.box((0.13, 0.13, 0.12), 0.045, "1A1A24>3A3A4A", pos=(0, -0.64, 0.86), rot=(-40, 0, 0), bone=H, name="BeakTip")
+    c.bone("Jaw", V3(0, -0.5, 0.88), V3(0, -0.62, 0.86), H, roll=(0, 0, 1))
+    c.box((0.12, 0.13, 0.05), 0.02, "FFC6DE>FFE8F2", pos=(0, -0.56, 0.86), rot=(-12, 0, 0), bone="Jaw", name="BeakLow")
+    # head tuft (hair chain, wind)
+    for k, (fan, ln) in enumerate(((-20, 0.2), (14, 0.24))):
+        base = V3(0, -0.24, 1.15)
+        Mx = Matrix.Translation(base) @ Matrix.Rotation(math.radians(fan), 4, 'Y') @ Matrix.Rotation(math.radians(70), 4, 'X')
+        bm = leaf(ln, 0.07, 5, curl=0.04)
+        bmesh.ops.transform(bm, matrix=Mx, verts=bm.verts[:])
+        c.chain_part(bm, "FF6FAE>FFC6DE", [Mx @ V3(0, 0, 0), Mx @ V3(0, ln * 0.5, 0), Mx @ V3(0, ln, 0)], parent=H, name="Tuft", smooth=0.6)
+    return c.finish_pal(build_flossy.__doc__, juice=dict(squish=0.7))
+
+
+# ============================================================================================ Lolly - the llama
+@pal
+def build_lolly():
+    """Lolly: a fluffy cream llama block wearing a bright woven blanket with pom-pom tassels that swing, wool puffs, a short
+    springy neck, long banana ears that boing, a fluffy fringe that blows in the wind, big lashy eyes and a buck-tooth grin."""
+    c = Pal("Lolly")
+    W, WD = "EADCC6>FFFAF0", "DCCBB0>F2E6D2"
+    c.body(W, size=(0.94, 0.96, 0.62), pos=(0, 0.06, -0.06), r=0.14)
+    stubby_legs(c, "E2D2BA>FFF6E8", "6A4A3A", ys=(-0.24, 0.34), top=-0.33, w=0.18)
+    for k, (x, y, z, r) in enumerate(((-0.4, -0.32, 0.2, 0.1), (0.4, -0.3, 0.18, 0.09), (-0.42, 0.42, 0.18, 0.09), (0.4, 0.44, 0.2, 0.1),
+                                      (0.0, 0.48, 0.1, 0.1))):
+        c.ball(r, W, pos=(x, y, z), name="Puff", segs=12, rings=8, smooth=0.4)
+    # blanket: top + hanging sides, stripes, pom-poms
+    c.box((1.0, 0.46, 0.05), 0.02, "FF2F5A>FF5A7A", pos=(0, 0.14, 0.255), name="Blanket")
+    for sgn in (-1, 1):
+        c.box((0.05, 0.46, 0.3), 0.02, "FF2F5A>FF5A7A", pos=(0.495 * sgn, 0.14, 0.1), name="Blanket")
+        for (z, col) in ((0.17, "FFD21F="), (0.08, "18C2C2="), (0.0, "8A3CFF=")):
+            c.box((0.03, 0.48, 0.035), 0.012, col, pos=(0.52 * sgn, 0.14, z), name="Stripe")
+    for (y, col) in ((0.0, "FFD21F="), (0.14, "18C2C2="), (0.28, "8A3CFF=")):
+        c.box((1.02, 0.035, 0.03), 0.012, col, pos=(0, y, 0.285), name="Stripe")
+    for i, (sgn, y, col) in enumerate(((1, -0.06, "FFD21F>FFF06A"), (1, 0.34, "18C2C2>7FF0F0"), (-1, -0.06, "8A3CFF>C49BFF"), (-1, 0.34, "FF8A1A>FFC04A"))):
+        top0 = V3(0.52 * sgn, y, -0.05)
+        names = c.chain([top0, top0 + V3(0.01 * sgn, 0, -0.07), top0 + V3(0.02 * sgn, 0, -0.14)])
+        st, ts = tube([top0, top0 + V3(0.01 * sgn, 0, -0.1)], [0.014, 0.014], sides=5, tip=False)
+        c.add(st, "FFFFFF", chain=names, ts=ts, name="Cord")
+        bm = sphere(0.055, 10, 7); at(bm, top0 + V3(0.02 * sgn, 0, -0.14))
+        c.add(bm, col, chain=names, ts=1.0, name="PomPom", smooth=0.3)
+    pts = [V3(0, -0.2, 0.14), V3(0, -0.23, 0.4), V3(0, -0.26, 0.62), V3(0, -0.3, 0.92)]
+    N = neck_chain(c, pts)
+    _, nsz = smooth_neck(c, pts, N, (0.17, 0.152), (0.162, 0.145), W)   # one seamless neck (2026-12-11 pm)
+    for s in (0.3, 0.95, 1.6):
+        for side, ex_, ds in ((0, -0.03, 0.0), (1, -0.035, 0.3), (-1, -0.035, 0.3)):
+            on_neck(c, c.ball(0.075, W, pos=neck_point(pts, nsz, s + ds, side, ex_), name="Puff", segs=10, rings=7, smooth=0.4), pts, N)
+    H = N[-1]
+    c.box((0.48, 0.46, 0.44), 0.11, W, pos=(0, -0.32, 0.81), bone=H, name="HeadBox")
+    c.box((0.32, 0.16, 0.18), 0.05, "F6EEE2>FFFFFF", pos=(0, -0.58, 0.68), bone=H, name="Muzzle")
+    face_stick(c, oval(0.03, 0.022, 12), "5A3A2A", -0.662, 0, 0.735, H, name="Nose")
+    c.mouth(dmouth(0.07, 0.03, smile=0.6), col="4A1A1A", tongue=None, pos=(0, -0.662, 0.67), closed=0.4)
+    c.box((0.07, 0.03, 0.05), 0.012, "FFFFFF=", pos=(0, -0.664, 0.655), bone="Mouth", name="Teeth")
+    c.eyes(xs=(-0.12, 0.12), z=0.89, face_d=0.555, w=0.098, h=0.12, outline="6A4A3A", ow=0.022, pupil=PUPIL, gaze=(0.04, 0.2),
+           lashes="2A1A12", look=(0.5, 0.4, 0.35))
+    reparent(c, ["Blink_L", "Blink_R", "Mouth"], H)
+    for sgn, jn in ((1, "Jiggle_1"), (-1, "Jiggle_2")):
+        c.bone(jn, V3(0.17 * sgn, -0.28, 1.0), V3(0.2 * sgn, -0.28, 1.3), H)
+        taper_ear(c, (0.17 * sgn, -0.28, 0.99), (0.11, 0.09, 0.3), W, inner="FFB0C8>FFD6E2", bone=jn, lean=(-14 * sgn, 0), taper=0.45, r=0.04)
+    # fringe: three puffs on a hair chain (wind + gravity)
+    fp = [V3(0, -0.3, 1.04), V3(0, -0.42, 1.1), V3(0, -0.52, 1.08)]
+    names = c.chain(fp, H)
+    for k, (t, rr) in enumerate(((0.0, 0.1), (0.45, 0.09), (0.9, 0.075))):
+        bm = sphere(rr, 12, 8); at(bm, polyline(*fp, n=11)[int(t * 10)])
+        c.add(bm, "F6EEE2>FFFFFF", chain=names, ts=t, name="Fringe", smooth=0.4)
+    return c.finish_pal(build_lolly.__doc__, juice=dict(squish=0.75))
+
+
+# ============================================================================================ Shelby - the turtle
+@pal
+def build_shelby():
+    """Shelby: a little turtle whose shell IS the block - green hex plates, a sunny rim, a flower that boings on top - and a
+    round head on a Poke_ bone that pops out on every coin, ducks in on a close call and hides in the shell on a crash. Big
+    shiny eyes, a toothless grin, stubby legs and a tiny tail."""
+    c = Pal("Shelby")
+    c.body("1FA85A>5CD87A", size=(1.0, 1.0, 0.64), pos=(0, 0.04, -0.07), r=0.2, bulge=0.03)
+    c.add(at(ring(z=-0.26, height=0.09, thick=0.05, body_r=0.2, half=0.5, half_z=0.32, grow=0.02), (0, 0.04, -0.07)), "FFD23A>FFF0A0", name="Rim", smooth=0.6)
+    for (x, y) in [(0.0, 0.0)] + [(0.19 * math.cos(math.radians(30 + 60 * k)), 0.19 * math.sin(math.radians(30 + 60 * k))) for k in range(6)]:
+        kk = (1 - (x / 0.5) ** 2) * (1 - (y / 0.5) ** 2)
+        top_stick(c, ngon(0.1, 6, 0.0), "137A3E>1E9A52", x, y + 0.04, 0.25 + 0.03 * kk, name="Plate")
+        top_stick(c, ngon(0.068, 6, 0.0), "4CD87A>8CF29A", x, y + 0.04, 0.262 + 0.03 * kk, name="PlateIn")
+    for sgn in (-1, 1):
+        for y in (-0.16, 0.2):
+            side_stick(c, ngon(0.1, 6, 0.0), "137A3E>1E9A52", sgn, 0.522 * sgn, y + 0.04, -0.07, name="Plate")
+    stubby_legs(c, "8CE070>C2FF9A", "6AC850", ys=(-0.26, 0.34), top=-0.36, w=0.2)
+    c.bone("Wag_1", V3(0, 0.5, -0.25), V3(0, 0.66, -0.28), "Head")
+    c.add(xf(cone(0.07, 0.01, 0.16, 8), Matrix.Translation(V3(0, 0.6, -0.27)) @ Matrix.Rotation(math.radians(-80), 4, 'X')), "8CE070>C2FF9A",
+          bone="Wag_1", name="Tail")
+    c.bone("Jiggle_1", V3(0.18, 0.2, 0.27), V3(0.18, 0.2, 0.47), "Head")
+    st, _ = tube([V3(0.18, 0.2, 0.26), V3(0.19, 0.2, 0.38)], [0.022, 0.02], sides=6, tip=False)
+    c.add(st, "2FB83A", bone="Jiggle_1", name="Stem")
+    for k in range(5):
+        a = 2 * math.pi * k / 5
+        c.ball(0.05, "FF6FA8>FFB0D0", pos=V3(0.19 + 0.05 * math.cos(a), 0.2 + 0.05 * math.sin(a), 0.4), scale=(1, 1, 0.5), bone="Jiggle_1", name="Petal", segs=8, rings=6)
+    c.ball(0.035, "FFD21F=", pos=V3(0.19, 0.2, 0.415), bone="Jiggle_1", name="FlowerEye", segs=8, rings=6)
+    # head on Poke_1: slides along the front
+    c.bone("Poke_1", V3(0, -0.4, -0.06), V3(0, -0.6, -0.06), "Head", roll=(0, 0, 1))
+    nk, _ = tube([V3(0, -0.3, -0.1), V3(0, -0.52, -0.08)], [0.15, 0.15], sides=12, tip=False)
+    c.add(nk, "8CE070>C2FF9A", bone="Poke_1", name="Neck")
+    c.box((0.5, 0.44, 0.46), 0.12, "8CE070>C8FF9A", pos=(0, -0.66, 0.0), bone="Poke_1", name="HeadBox")
+    c.eyes(xs=(-0.115, 0.115), z=0.05, face_d=0.88, w=0.1, h=0.12, outline="2E8A2A", ow=0.024, pupil=PUPIL, gaze=(0.04, 0.22),
+           look=(0.5, 0.4, 0.35))
+    c.mouth(dmouth(0.1, 0.04, smile=0.8), col="1E4A12", tongue="FF6F91", pos=(0, -0.882, -0.1), closed=0.35)
+    for x in (-0.17, 0.17):
+        face_stick(c, oval(0.038, 0.026, 14), "FF7FA0", -0.882, x, -0.06, "Poke_1", name="Cheek", smooth=0.3)
+    reparent(c, ["Blink_L", "Blink_R", "Mouth"], "Poke_1")
+    return c.finish_pal(build_shelby.__doc__, juice=dict(squish=0.5))
+
+
+# ============================================================================================ Swirl - the snail
+@pal
+def build_swirl():
+    """Swirl: a minty snail with its eyes up on two bendy stalks (springy Neck_ chains that wobble on their own and droop on a
+    crash), a candy-pink boxy shell with a raised white swirl on each side that boings on landings, a wide happy grin and
+    blushing cheeks."""
+    c = Pal("Swirl")
+    c.body("2EC8B4>8CF2DE", size=(0.94, 1.04, 0.42), pos=(0, 0.0, -0.29), r=0.12)
+    c.cheeks("FF7FA8", xs=(-0.3, 0.3), z=-0.29, w=0.06, h=0.035)
+    c.mouth(dmouth(0.16, 0.06, smile=0.9), col="0E4A42", tongue="FF6F91", pos=(0, None, -0.27), closed=0.36)
+    # shell on Jiggle_1 (springs on landings)
+    c.bone("Jiggle_1", V3(0, 0.12, -0.1), V3(0, 0.12, 0.25), "Head")
+    c.box((0.8, 0.82, 0.8), 0.26, "FF4F9E>FFA8D2", pos=(0, 0.14, 0.29), bone="Jiggle_1", name="Shell", nr=3, nf=1)
+
+    def shell_x(y, z, R=0.26):
+        dy = max(0.0, abs(y - 0.14) - (0.41 - R)); dz = max(0.0, abs(z - 0.29) - (0.4 - R))
+        return (0.4 - R) + math.sqrt(max(0.0, R * R - dy * dy - dz * dz))
+    for sgn in (-1, 1):
+        sp = []
+        for i in range(64):
+            th = 3.3 * math.pi * i / 63
+            r = 0.035 + 0.215 * th / (3.3 * math.pi)
+            y, z = 0.14 + r * math.cos(th) * sgn, 0.29 + r * math.sin(th)
+            sp.append(V3((shell_x(y, z) + 0.004) * sgn, y, z))
+        bm, _ = tube(sp, [0.028] * 64, sides=6, flat=0.6)
+        c.add(bm, "FFFFFF>FFF2FA", bone="Jiggle_1", name="Swirl", smooth=0.8)
+    for (x, y) in ((-0.1, 0.0), (0.1, 0.18), (0.04, -0.12)):
+        top_stick(c, star(0.05, 0.022, 4, rot=45), "FFF06A!0.4", x, y + 0.14, 0.69, bone="Jiggle_1", name="Sparkle")
+    # eye stalks: two Neck_ chains, an eyeball + Paper eye on top of each
+    for sgn, tag in ((1, "L"), (-1, "R")):
+        p = [V3(0.17 * sgn, -0.36, -0.1), V3(0.19 * sgn, -0.4, 0.14), V3(0.21 * sgn, -0.43, 0.38)]
+        N = neck_chain(c, p, prefix="Neck_%s" % tag)
+        smooth_neck(c, p, N, (0.056, 0.047), (0.056, 0.047), "2EC8B4>8CF2DE", ex=2.0, sides=12, s0=-0.3, s1=2.25, name="Stalk")
+        c.ball(0.16, "2EC8B4>8CF2DE", pos=p[2] + V3(0, -0.02, 0.1), bone=N[1], segs=16, rings=10, name="EyeBall")
+        c.eyes(xs=(0.21 * sgn,), z=0.48, face_d=0.585, w=0.112, h=0.122, outline="0E7A6A", ow=0.024, pupil=PUPIL, gaze=(0.0, 0.2),
+               look=(0.5, 0.4, 0.35))
+        reparent(c, ["Blink_%s" % tag], N[1])
+    return c.finish_pal(build_swirl.__doc__, juice=dict(squish=0.9))
+
+
+# ============================================================================================ Melon - the watermelon
+@pal
+def build_melon():
+    """Melon: a watermelon cube sliced open at the front - striped green rind all round, a juicy red face with a pale rind
+    frame and seeds, big glossy eyes, a chomping grin, and a curly vine with a leaf that blows in the wind."""
+    c = Pal("Melon")
+    c.body("17913A>4CCB5A", r=0.1)
+    for sgn in (-1, 1):
+        for y in (-0.26, 0.0, 0.26):
+            side_stick(c, rrect(0.045, 0.38, 3.0, 20), "0B6A28>16883A", sgn, 0.5 * sgn, y, 0.0, name="Stripe")
+    for x in (-0.26, 0.0, 0.26):
+        top_stick(c, rrect(0.045, 0.38, 3.0, 20), "0B6A28>16883A", x, 0.02, 0.5, name="Stripe")
+        c.add(sticker(rrect(0.045, 0.38, 3.0, 20), 0.012, (0, 1, 0), (-1, 0, 0), V3(x, 0.5, 0.0), 2, 0.02), "0B6A28>16883A", name="Stripe")
+    face_stick(c, rrect(0.47, 0.47, 5.0, 40), "E8FFD6>FFFFFF", -0.5, 0, 0, "Head", depth=0.012, name="RindBand")
+    face_stick(c, rrect(0.41, 0.41, 5.0, 40), "FF2848>FF6A7C", -0.512, 0, 0, "Head", depth=0.014, name="Flesh")
+    seed = [(0.0, 0.03), (0.018, 0.005), (0.016, -0.02), (0.0, -0.03), (-0.016, -0.02), (-0.018, 0.005)]
+    for (x, z, a) in ((0.3, 0.3, -20), (-0.33, -0.08, 10), (0.33, -0.1, -10), (-0.18, -0.33, 30), (0.2, -0.33, -30), (0.0, 0.34, 0)):
+        pts = [(p[0] * math.cos(math.radians(a)) - p[1] * math.sin(math.radians(a)), p[0] * math.sin(math.radians(a)) + p[1] * math.cos(math.radians(a))) for p in seed]
+        face_stick(c, [(q[0] * 1.3, q[1] * 1.3) for q in pts], "1A0E10>3A2228", -0.526, x, z, "Head", depth=0.008, name="Seed", smooth=0.8)
+    c.eyes(xs=(-0.17, 0.17), z=0.06, w=0.13, h=0.155, outline="A8102A", ow=0.028, pupil=PUPIL, gaze=(0.05, 0.22), face_d=0.515)
+    c.mouth(dmouth(0.11, 0.07, smile=0.5), col="5A0A1A", tongue="FF8FAA", pos=(0, -0.527, -0.2), closed=0.3)
+    c.cheeks("FF9AB8", xs=(-0.31, 0.31), z=-0.14, w=0.05, h=0.03, face_y=-0.527)
+    shine(c, x=-0.3, z=0.3, face_y=-0.528, w=0.03, h=0.045)
+    # stem, leaf and a curly tendril (hair chains)
+    c.box((0.07, 0.07, 0.1), 0.02, "6A4A1A>8A6A2A", pos=(0.02, 0.05, 0.53), name="Stem")
+    lp = [V3(0.04, 0.05, 0.56), V3(0.2, 0.08, 0.66), V3(0.34, 0.12, 0.7)]
+    bm = leaf(0.36, 0.13, 7, curl=0.06)
+    Mx = Matrix.Translation(lp[0]) @ Matrix.Rotation(math.radians(-70), 4, 'Z') @ Matrix.Rotation(math.radians(20), 4, 'Y')
+    bmesh.ops.transform(bm, matrix=Mx, verts=bm.verts[:])
+    c.chain_part(bm, "2FB83A>7AE65A", [Mx @ V3(0, 0, 0), Mx @ V3(0, 0.18, 0), Mx @ V3(0, 0.36, 0)], name="Leaf", smooth=0.6)
+    tp = helix(polyline(V3(0.0, 0.05, 0.56), V3(-0.12, 0.0, 0.7), V3(-0.22, -0.06, 0.82), n=26), 0.045, 3.0)
+    bm, ts = tube(tp, [0.018] * 25 + [0.012], sides=5)
+    names = c.chain([tp[0], tp[13], tp[-1]])
+    c.add(bm, "2FB83A>7AE65A", chain=names, ts=ts, name="Tendril")
+    return c.finish_pal(build_melon.__doc__, juice=dict(squish=0.8))
+
+
+# ============================================================================================ Toasty - the toaster
+@pal
+def build_toasty():
+    """Toasty: a retro teal toaster with two slices of golden toast (on a Pop_ bone) that pop up on every coin and drop back
+    with a bounce, glowing slots, a chrome base, a springy lever, a dial, big glossy eyes and a proud little grin."""
+    c = Pal("Toasty")
+    c.body("12B4A8>5CEBDC", size=(1.0, 0.84, 0.86), pos=(0, 0.0, -0.07), r=0.2)
+    c.box((1.02, 0.86, 0.08), 0.04, "C8D2E6>FFFFFF", pos=(0, 0, -0.44), metal=0.85, name="Chrome", smooth=0.9)
+    for y in (-0.11, 0.13):
+        top_stick(c, rrect(0.3, 0.055, 5.0, 24), "2A1A12>FF7A1A!0.9", 0, y, 0.36, name="Slot", depth=0.006)
+    c.bone("Pop_1", V3(0, 0.0, 0.3), V3(0, 0.0, 0.6), "Head")
+    for y in (-0.11, 0.13):
+        c.box((0.38, 0.085, 0.42), 0.05, "B8641E>E09A48", pos=(0, y, 0.38), bone="Pop_1", name="Crust")
+        for sgn in (-1, 1):
+            c.ball(0.1, "B8641E>E09A48", pos=(0.12 * sgn, y, 0.58), scale=(1, 0.42, 0.8), bone="Pop_1", name="CrustTop", segs=12, rings=7)
+        c.add(sticker(rrect(0.16, 0.16, 4.0, 24), 0.012, (0, -1, 0), (1, 0, 0), V3(0, y - 0.043, 0.45), 2, 0.02), "FFD58A>FFEFC0",
+              bone="Pop_1", name="Crumb", smooth=0.3)
+    c.box((0.14, 0.12, 0.045), 0.02, "FFE14D>FFF6A8", pos=(0.06, -0.11, 0.6), rot=(0, 0, 18), bone="Pop_1", name="Butter", smooth=0.8)
+    c.bone("Jiggle_1", V3(-0.5, 0.0, 0.0), V3(-0.62, 0.0, 0.0), "Head")
+    c.box((0.05, 0.08, 0.3), 0.02, "C8D2E6>FFFFFF", pos=(-0.515, 0.0, 0.04), bone="Jiggle_1", metal=0.85, name="Track", smooth=0.9)
+    c.box((0.12, 0.14, 0.07), 0.03, "1A1A24>3A3A4A", pos=(-0.56, 0.0, 0.14), bone="Jiggle_1", name="Lever")
+    side_stick(c, ngon(0.08, 16), "C8D2E6>FFFFFF", 1, 0.5, 0.0, 0.0, name="Dial")
+    side_stick(c, rrect(0.016, 0.06, 4.0, 12), "1A1A24", 1, 0.516, 0.0, 0.02, name="DialMark", depth=0.008)
+    c.eyes(xs=(-0.18, 0.18), z=0.02, w=0.13, h=0.14, outline="0A6A64", ow=0.028, pupil=PUPIL, gaze=(0.05, 0.22))
+    c.mouth(dmouth(0.09, 0.055, smile=0.6), col="0A3A36", tongue="FF6F91", pos=(0, None, -0.19), closed=0.32)
+    c.cheeks("FF8FA8", xs=(-0.3, 0.3), z=-0.13, w=0.05, h=0.032)
+    shine(c, x=-0.33, z=0.24, w=0.035, h=0.05)
+    for x in (-0.36, 0.36):
+        for y in (-0.28, 0.28):
+            c.box((0.1, 0.1, 0.05), 0.02, "C8D2E6>FFFFFF", pos=(x, y, -0.495), metal=0.85, name="Foot", smooth=0.9)
+    return c.finish_pal(build_toasty.__doc__, juice=dict(squish=0.6))
+
+
+# ============================================================================================ round 5 (2026-12-11 pm)
+# Three more long necks on the seamless smooth_neck (Nessa, Plume, Duchess) and Iggy, a big-eyed hair-mop buddy.
+
+@pal
+def build_nessa():
+    """Nessa: a friendly teal lake serpent - a chubby spotted block with a cream belly and two humps that boing on its back,
+    a long seamless neck arching forward with cream belly scales, a round-snouted head with big lashy eyes, gold horn nubs
+    and coral fin ears that flutter, front flippers that paddle and a tail that swishes."""
+    c = Pal("Nessa")
+    T_, TD, CR, CO = "0FB2AA>5EEAD8", "0A8A84>1AAFA6", "FFF2B8>FFFBE0", "FF6F7F>FFA8B0"
+    c.body(T_, size=(0.94, 0.98, 0.6), pos=(0, 0.07, -0.1), r=0.2, bulge=0.01)
+    face_stick(c, oval(0.3, 0.13, 28), CR, -0.43, 0, -0.2, "Head", depth=0.012, name="Belly")
+    for sgn in (-1, 1):
+        for k, (y, z, rr) in enumerate(((-0.18, 0.0, 0.07), (0.12, -0.12, 0.085), (0.36, 0.04, 0.06))):
+            side_stick(c, blob(rr, 10, 5 + k + (4 if sgn > 0 else 0), 0.25), TD, sgn, 0.47 * sgn, y + 0.07, z, name="Spot")
+    for k, (x, y, rr) in enumerate(((-0.25, 0.05, 0.06), (0.24, 0.12, 0.055), (0.3, -0.2, 0.05))):
+        top_stick(c, blob(rr, 10, 30 + k, 0.25), TD, x, y, 0.2, name="Spot")
+    for i, (y, r) in enumerate(((0.22, 0.15), (0.44, 0.12))):
+        jn = "Jiggle_%d" % (i + 1)
+        c.bone(jn, V3(0, y, 0.12), V3(0, y, 0.38), "Head")
+        c.ball(r, T_, pos=(0, y, 0.17), scale=(1.15, 1, 1), bone=jn, segs=14, rings=9, name="Hump")
+        c.ball(r * 0.4, TD, pos=(0.0, y, 0.17 + r * 0.93), scale=(1, 1, 0.45), bone=jn, name="HumpSpot", segs=10, rings=6)
+    for sgn, sd in ((1, "L"), (-1, "R")):
+        fb = "Flap_%s_1" % sd
+        c.bone(fb, V3(0.46 * sgn, -0.2, -0.22), V3(0.62 * sgn, -0.26, -0.36), "Head")
+        c.ball(0.15, CO, pos=(0.56 * sgn, -0.22, -0.3), scale=(1.0, 0.7, 0.32), rot=(0, 25 * sgn, -20 * sgn), bone=fb, name="Flipper", segs=12, rings=8)
+        c.ball(0.11, CO, pos=(0.53 * sgn, 0.36, -0.36), scale=(1.0, 0.7, 0.3), rot=(0, 20 * sgn, 25 * sgn), name="BackFlipper", segs=10, rings=7)
+    # the neck: one seamless tube on four springy bones
+    pts = [V3(0, -0.18, 0.06), V3(0, -0.21, 0.32), V3(0, -0.29, 0.56), V3(0, -0.39, 0.76), V3(0, -0.47, 0.98)]
+    N = neck_chain(c, pts)
+    _, nsz = smooth_neck(c, pts, N, (0.14, 0.115), (0.13, 0.108), T_, ex=2.6, sides=18)
+    for k in range(6):
+        neck_stick(c, pts, N, nsz, 0.15 + 0.45 * k, 0, oval(0.05, 0.085, 14), CR, name="BellyScale")
+    for k, s in enumerate((0.6, 1.5, 2.3)):
+        for sgn in (-1, 1):
+            neck_stick(c, pts, N, nsz, s, sgn, blob(0.045, 10, 60 + k + (3 if sgn > 0 else 0), 0.25), TD, lat=0.04 * sgn, name="Spot")
+    H = N[-1]
+    c.box((0.48, 0.46, 0.44), 0.15, T_, pos=(0, -0.5, 1.02), bone=H, name="HeadBox")
+    c.box((0.36, 0.2, 0.2), 0.09, T_, pos=(0, -0.76, 0.9), bone=H, name="Snout")
+    for x in (-0.07, 0.07):
+        face_stick(c, oval(0.018, 0.013, 10), "0A5A56", -0.862, x, 0.95, H, name="Nostril")
+    c.mouth(dmouth(0.1, 0.05, smile=0.6), col="0A3A3A", tongue="FF6F91", pos=(0, -0.862, 0.86), closed=0.35)
+    c.eyes(xs=(-0.12, 0.12), z=1.12, face_d=0.73, w=0.1, h=0.1, outline="0A6A66", ow=0.024, pupil=PUPIL, gaze=(0.04, 0.2),
+           lashes="0A3A3A", look=(0.5, 0.4, 0.35))
+    for x in (-0.2, 0.2):
+        face_stick(c, oval(0.032, 0.022, 14), "FF8FA0", -0.732, x, 1.02, H, name="Cheek", smooth=0.3)
+    reparent(c, ["Blink_L", "Blink_R", "Mouth"], H)
+    for sgn, jn in ((1, "Jiggle_3"), (-1, "Jiggle_4")):
+        base = V3(0.12 * sgn, -0.45, 1.22)
+        c.bone(jn, base, base + V3(0, 0, 0.15), H)
+        c.add(xf(cone(0.045, 0.02, 0.12, 8), Matrix.Translation(base + V3(0, 0, 0.05))), "FFC21F>FFE680", bone=jn, name="Horn", smooth=0.6)
+        c.ball(0.03, "FFE680", pos=base + V3(0, 0, 0.12), bone=jn, name="HornTip", segs=8, rings=6)
+    for sgn, jn in ((1, "Jiggle_5"), (-1, "Jiggle_6")):
+        root = V3(0.235 * sgn, -0.44, 1.1)
+        c.bone(jn, root, root + V3(0.15 * sgn, 0.05, 0.05), H)
+        fin = [(0.0, -0.04), (0.04, 0.08), (0.12, 0.13), (0.2, 0.06), (0.17, -0.03), (0.08, -0.06)]
+        c.add(slab(fin, 0.03, fwd=(0, -1, 0), right=(sgn, 0.3, 0), at_=root), CO, bone=jn, name="Fin", smooth=0.6)
+    root = V3(0, 0.55, -0.15)
+    c.bone("Wag_1", root, root + V3(0, 0.15, 0), "Head")
+    tp = [root + V3(0, -0.06, 0), V3(0.06, 0.8, -0.22), V3(0.16, 1.0, -0.18)]
+    bm, ts = tube(polyline(*tp, n=7), [0.16, 0.13, 0.11, 0.085, 0.065, 0.045, 0.03], sides=9, flat=0.75)
+    names = c.chain(tp, "Wag_1")
+    c.add(bm, T_, chain=names, ts=ts, name="Tail")
+    bm = sphere(0.06, 10, 7, (1.6, 0.4, 1.0)); at(bm, tp[2])
+    c.add(bm, CO, chain=names, ts=1.0, name="TailFin", smooth=0.6)
+    return c.finish_pal(build_nessa.__doc__, juice=dict(squish=0.65))
+
+
+@pal
+def build_plume():
+    """Plume: a fluffy violet ostrich block - a body of feather puffs, a long thin seamless peachy neck that sways and
+    follows its eyes, a feather collar, a big head with huge lashy eyes and a wide sunny beak that snaps on coins, a wispy
+    crest and white tail plumes that stream in the wind, fluffy wings that flap and two chunky pink legs."""
+    c = Pal("Plume")
+    V, VL, PE, PK, WH = "6A3CF0>9A7AFF", "9A7AFF>C8B4FF", "FFB59A>FFD8C8", "FF8FB0>FFC0D2", "FFFFFF>EDE6FF"
+    c.body(V, size=(0.96, 0.98, 0.62), pos=(0, 0.06, -0.02), r=0.24, bulge=0.012)
+    for i, (x, y) in enumerate([(x, y) for y in (-0.12, 0.16, 0.42) for x in (-0.3, 0.0, 0.3)]):
+        c.ball(0.13, VL if i % 2 else V, pos=(x, y, 0.27), scale=(1, 1, 0.55), name="Puff", segs=10, rings=7, smooth=0.4)
+    for sgn in (-1, 1):
+        for k, (y, z) in enumerate(((-0.24, 0.08), (0.36, 0.14), (0.42, -0.14))):
+            c.ball(0.11, VL if k % 2 else V, pos=(0.47 * sgn, y, z), scale=(0.5, 1, 1), name="Puff", segs=10, rings=7, smooth=0.4)
+    face_stick(c, oval(0.28, 0.12, 26), "C8B4FF>EDE6FF", -0.43, 0, -0.16, "Head", depth=0.012, name="Bib")
+    for sgn, sd in ((1, "L"), (-1, "R")):
+        fb = "Flap_%s_1" % sd
+        c.bone(fb, V3(0.48 * sgn, 0.08, 0.12), V3(0.6 * sgn, 0.14, -0.05), "Head")
+        for k, (y, z, r) in enumerate(((0.0, 0.02, 0.13), (0.16, -0.02, 0.12), (0.3, 0.04, 0.1))):
+            c.ball(r, WH if k == 2 else VL, pos=(0.53 * sgn, y + 0.04, z), scale=(0.45, 1, 1), bone=fb, name="Wing", segs=10, rings=7)
+    for x in (-0.2, 0.2):
+        c.box((0.13, 0.13, 0.2), 0.05, PK, pos=(x, 0.04, -0.4), name="Leg")
+        c.box((0.2, 0.24, 0.06), 0.025, "FF7A9A>FFA0B8", pos=(x, -0.02, -0.47), name="Foot")
+    for k, (fan, ln) in enumerate(((-30, 0.34), (0, 0.42), (30, 0.34))):
+        base = V3(0, 0.5, 0.12)
+        Mx = Matrix.Translation(base) @ Matrix.Rotation(math.radians(fan), 4, 'Y') @ Matrix.Rotation(math.radians(55), 4, 'X')
+        bm = leaf(ln, 0.15, 7, curl=0.06)
+        bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.025)
+        bmesh.ops.transform(bm, matrix=Mx, verts=bm.verts[:])
+        c.chain_part(bm, WH, [Mx @ V3(0, 0, 0), Mx @ V3(0, ln * 0.5, 0), Mx @ V3(0, ln, 0)], name="Plume", smooth=0.6)
+    pts = [V3(0, -0.2, 0.16), V3(0, -0.22, 0.42), V3(0, -0.2, 0.68), V3(0, -0.24, 0.92), V3(0, -0.3, 1.16)]
+    N = neck_chain(c, pts)
+    smooth_neck(c, pts, N, (0.088, 0.075), (0.085, 0.072), PE, ex=2.0, sides=16)
+    for k in range(8):
+        a = TAU * k / 8
+        c.ball(0.09, VL if k % 2 else WH, pos=V3(0.13 * math.cos(a), -0.2 + 0.11 * math.sin(a), 0.3), scale=(1, 1, 0.8), name="Collar",
+               segs=10, rings=7, smooth=0.4)
+    H = N[-1]
+    c.box((0.44, 0.4, 0.4), 0.15, PE, pos=(0, -0.34, 1.25), bone=H, name="HeadBox")
+    c.eyes(xs=(-0.11, 0.11), z=1.29, face_d=0.54, w=0.1, h=0.11, outline="8A3A5A", ow=0.024, pupil=PUPIL, gaze=(0.04, 0.2),
+           lashes="2A0A2A", look=(0.5, 0.4, 0.35))
+    for x in (-0.16, 0.16):
+        face_stick(c, oval(0.035, 0.024, 14), "FF7FA0", -0.542, x, 1.15, H, name="Cheek", smooth=0.3)
+    c.box((0.26, 0.18, 0.07), 0.03, "FFA21A>FFD04A", pos=(0, -0.6, 1.13), bone=H, name="Beak")
+    c.bone("Jaw", V3(0, -0.52, 1.1), V3(0, -0.66, 1.1), H, roll=(0, 0, 1))
+    c.box((0.22, 0.15, 0.05), 0.022, "FF8A1A>FFB43A", pos=(0, -0.6, 1.08), bone="Jaw", name="BeakLow")
+    reparent(c, ["Blink_L", "Blink_R"], H)
+    for k, (fan, ln) in enumerate(((-24, 0.2), (0, 0.26), (24, 0.2))):
+        base = V3(0, -0.3, 1.43)
+        Mx = Matrix.Translation(base) @ Matrix.Rotation(math.radians(fan), 4, 'Y') @ Matrix.Rotation(math.radians(80), 4, 'X')
+        bm = leaf(ln, 0.06, 5, curl=0.05)
+        bmesh.ops.transform(bm, matrix=Mx, verts=bm.verts[:])
+        c.chain_part(bm, "4A1AB0>8A5AFF", [Mx @ V3(0, 0, 0), Mx @ V3(0, ln * 0.5, 0), Mx @ V3(0, ln, 0)], parent=H, name="Crest", smooth=0.6)
+    return c.finish_pal(build_plume.__doc__, juice=dict(squish=0.75))
+
+
+@pal
+def build_duchess():
+    """Duchess: a snow-white swan block with a tiny gold crown that wobbles, a seamless S-neck (the most graceful sway), a
+    pearl necklace, an orange beak with a black knob that snaps on coins, long lashes and rosy cheeks, layered wings with
+    lilac tips that flap, an upturned tail and orange feet."""
+    c = Pal("Duchess")
+    W, WS, LI, OR, G = "DDE6FF>FFFFFF", "C8D2F2>EEF2FF", "B9A2FF>DCCFFF", "FF8A1A>FFB347", "FFC21F>FFE680"
+    c.body(W, size=(0.92, 0.98, 0.64), pos=(0, 0.06, -0.12), r=0.24, bulge=0.012)
+    for sgn, sd in ((1, "L"), (-1, "R")):
+        fb = "Flap_%s_1" % sd
+        c.bone(fb, V3(0.46 * sgn, -0.05, 0.12), V3(0.56 * sgn, 0.05, -0.1), "Head")
+        c.box((0.07, 0.56, 0.36), 0.08, WS, pos=(0.5 * sgn, 0.12, -0.04), rot=(14, 6 * sgn, 0), bone=fb, name="Wing")
+        for k in range(3):
+            c.box((0.076, 0.12, 0.08), 0.035, LI, pos=(0.505 * sgn, 0.14 + 0.1 * k, -0.15 + 0.02 * k), rot=(14, 6 * sgn, 0), bone=fb, name="WingTip")
+        c.box((0.17, 0.2, 0.05), 0.022, OR, pos=(0.17 * sgn, -0.32, -0.475), name="Foot")
+    for k, (fan, ln) in enumerate(((-24, 0.24), (0, 0.3), (24, 0.24))):
+        base = V3(0, 0.5, 0.02)
+        Mx = Matrix.Translation(base) @ Matrix.Rotation(math.radians(fan), 4, 'Y') @ Matrix.Rotation(math.radians(48), 4, 'X')
+        bm = leaf(ln, 0.11, 6, curl=0.05)
+        bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.02)
+        bmesh.ops.transform(bm, matrix=Mx, verts=bm.verts[:])
+        c.chain_part(bm, W, [Mx @ V3(0, 0, 0), Mx @ V3(0, ln * 0.5, 0), Mx @ V3(0, ln, 0)], name="TailFeather", smooth=0.6)
+    pts = [V3(0, -0.16, 0.1), V3(0, -0.05, 0.34), V3(0, -0.04, 0.56), V3(0, -0.16, 0.78), V3(0, -0.26, 1.0)]
+    N = neck_chain(c, pts)
+    _, nsz = smooth_neck(c, pts, N, (0.105, 0.085), (0.1, 0.082), W, ex=2.0, sides=16)
+    P0 = [Vector(p) for p in pts]
+    C0, T0, S0, F0 = spine_frame(P0, 0.4)
+    w0, d0 = nsz(0.4)
+    for k in range(12):
+        a = TAU * k / 12
+        q = C0 + S0 * math.cos(a) * (w0 + 0.01) + F0 * math.sin(a) * (d0 + 0.01)
+        on_neck(c, c.ball(0.024, "FFFFFF>F2EEFF", pos=q, name="Pearl", segs=8, rings=6, smooth=0.9), pts, N)
+    H = N[-1]
+    c.box((0.42, 0.4, 0.36), 0.14, W, pos=(0, -0.3, 1.0), bone=H, name="HeadBox")
+    c.eyes(xs=(-0.1, 0.1), z=1.05, face_d=0.5, w=0.088, h=0.105, outline="6A5AB0", ow=0.022, pupil=PUPIL, gaze=(0.05, 0.22),
+           lashes="2A1A4A", look=(0.5, 0.4, 0.35))
+    for x in (-0.15, 0.15):
+        face_stick(c, oval(0.035, 0.024, 14), "FF8FB0", -0.502, x, 0.95, H, name="Cheek", smooth=0.3)
+    c.box((0.12, 0.06, 0.08), 0.03, "1A1A24>3A3A4A", pos=(0, -0.52, 0.965), bone=H, name="Knob")
+    c.box((0.15, 0.2, 0.08), 0.04, OR, pos=(0, -0.6, 0.93), rot=(-10, 0, 0), bone=H, name="Beak")
+    c.bone("Jaw", V3(0, -0.52, 0.9), V3(0, -0.66, 0.88), H, roll=(0, 0, 1))
+    c.box((0.12, 0.16, 0.04), 0.018, "E86A0A>FF9A2A", pos=(0, -0.6, 0.885), rot=(-10, 0, 0), bone="Jaw", name="BeakLow")
+    reparent(c, ["Blink_L", "Blink_R"], H)
+    cr = V3(0.05, -0.3, 1.18)
+    c.bone("Jiggle_1", cr, cr + V3(0, 0, 0.22), H)
+    c.add(at(cone(0.095, 0.1, 0.07, 14), cr + V3(0, 0, 0.035)), G, bone="Jiggle_1", name="Crown", smooth=0.85, metal=0.6)
+    for k in range(5):
+        a = TAU * k / 5 + math.pi / 2
+        p = cr + V3(0.085 * math.cos(a), 0.085 * math.sin(a), 0.1)
+        c.add(at(cone(0.028, 0.004, 0.07, 6), p), G, bone="Jiggle_1", name="CrownPoint", smooth=0.85, metal=0.6)
+        c.ball(0.018, "FFFFFF", pos=p + V3(0, 0, 0.04), bone="Jiggle_1", name="CrownPearl", segs=6, rings=5)
+    c.ball(0.026, "FF2F6A>FF7AA0", pos=cr + V3(0, -0.1, 0.035), bone="Jiggle_1", name="Gem", segs=8, rings=6)
+    return c.finish_pal(build_duchess.__doc__, juice=dict(squish=0.6))
+
+
+@pal
+def build_iggy():
+    """Iggy: a bubblegum-blue block with ONE enormous lashy eye that darts about, a wild hot-pink hair mop - fat springy
+    strands on hair chains (bangs over the brow, side locks, back locks and a top curl that boings) under a star clip -
+    freckles, a gap-tooth grin, stubby arms that wave and little feet."""
+    c = Pal("Iggy")
+    B, HP = "2F7BFF>7FB4FF", "FF2F9A>FF8AC8"
+    c.body(B, r=0.24, bulge=0.016)
+    c.eyes(xs=(0.0,), z=0.0, w=0.245, h=0.25, outline="12308A", ow=0.042, pupil="B03CFF>3A0A6A", pw=0.56, ph=0.6, gaze=(0.0, 0.2),
+           lashes="0E1A4A", look=(0.55, 0.4, 0.4))
+    for (x, z) in ((-0.34, -0.2), (-0.29, -0.25), (-0.38, -0.27), (0.34, -0.2), (0.29, -0.25), (0.38, -0.27)):
+        c.stick(oval(0.016, 0.016, 10), "1A3A9A", depth=0.006, at_=(x, None, z), name="Freckle")
+    c.cheeks("FF7FB0", xs=(-0.36, 0.36), z=-0.14, w=0.055, h=0.035)
+    c.mouth(dmouth(0.12, 0.06, smile=0.6), col="2A0A2A", tongue="FF6F91", pos=(0, None, -0.35), closed=0.3)
+    for x in (-0.032, 0.032):
+        c.box((0.045, 0.03, 0.045), 0.01, "FFFFFF=", pos=(x, c.fy - 0.012, -0.31), bone="Mouth", name="Tooth")
+    side_flaps(c, "2A6AEE>5A9AFF", size=(0.07, 0.22, 0.26), z=-0.12)
+    feet(c, "1A4ACF")
+    # the hair: a fluffy mop of puffs on top + fat tapered locks on hair chains (gravity, wind, the turns): a big quiff
+    # curling forward, spikes sweeping back, bangs over the brow and side locks
+    HL = "FF5FB4>FFB0DA"
+    for i, (x, y) in enumerate([(x, y) for y in (-0.28, 0.0, 0.28) for x in (-0.3, 0.0, 0.3)]):
+        c.ball(0.2, HP if i % 2 else HL, pos=(x, y, 0.5), scale=(1, 1, 0.55), name="HairPuff", segs=12, rings=8, smooth=0.5)
+    for sgn in (-1, 1):
+        for y in (-0.25, 0.05, 0.32):
+            c.ball(0.13, HP, pos=(0.47 * sgn, y, 0.4), scale=(0.55, 1, 1), name="HairPuff", segs=10, rings=7, smooth=0.5)
+
+    def lock(pts, r0, r1, col, n=7):
+        names = c.chain(pts, "Head")
+        P = polyline(*pts, n=n)
+        bm, ts = tube(P, [r0 + (r1 - r0) * i / (n - 1) for i in range(n)], sides=9, flat=0.85)
+        c.add(bm, col, chain=names, ts=ts, name="Hair", smooth=0.6)
+
+    lock([V3(0.02, -0.2, 0.6), V3(0.04, -0.46, 0.82), V3(0.06, -0.62, 0.72)], 0.13, 0.04, HL)            # the quiff
+    for (x, y, dx) in ((-0.26, -0.02, -0.12), (0.26, 0.0, 0.12), (-0.1, 0.24, -0.05), (0.14, 0.26, 0.06)):
+        lock([V3(x, y, 0.6), V3(x + dx * 0.6, y + 0.16, 0.86), V3(x + dx * 1.4, y + 0.42, 0.94)], 0.11, 0.025, HP)   # spikes back
+    for k, x in enumerate((-0.28, -0.1, 0.1, 0.28)):
+        lock([V3(x, -0.4, 0.5), V3(x + 0.05, -0.56, 0.44), V3(x + 0.1, -0.6, 0.33)], 0.075, 0.03, HP if k % 2 else HL)   # bangs
+    for sgn in (-1, 1):
+        lock([V3(0.5 * sgn, -0.2, 0.42), V3(0.6 * sgn, -0.24, 0.22), V3(0.6 * sgn, -0.2, 0.0)], 0.08, 0.03, HP)   # side locks
+    c.bone("Jiggle_1", V3(0.34, -0.5, 0.5), V3(0.34, -0.5, 0.7), "Head")
+    c.add(slab(star(0.075, 0.034, 5), 0.035, fwd=(0, -1, 0), right=(1, 0, 0), at_=V3(0.36, -0.62, 0.52)), "FFD21F>FFF06A", bone="Jiggle_1",
+          name="Clip", smooth=0.7)
+    return c.finish_pal(build_iggy.__doc__, juice=dict(squish=0.85))
+
+
+
 # ============================================================================================ build
 def build(names=None, export_too=False, x0=40.0, step=2.6):
     out = {}

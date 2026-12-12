@@ -33,6 +33,7 @@ const GROUPS = {
   ads: 'Ads pacing',
   ab: 'A/B tests',
   start: 'Start level A/B (3.15)',
+  perf: 'Performance switches (3.16)',
   rc: 'Tool',
 };
 
@@ -335,7 +336,7 @@ async function cmdAbStart() {
   const name = pos[2];
   if (!name) die('usage: ab start <name> <key>=<value> [...] [--a key=value ...] [--split 50] [--new-users] [--note "..."] [--dry]');
   if (name === 'start') die('"start" is the start-level A/B/C built into the app (new installs: A = Start first, B = Crimson first, C = Overgrown Ruins first): no template test needed.\n' +
-    'Change the shares of new players with: set start_bShare <0-100> / set start_cShare <0-100> (A gets the rest). Read it with: ab report start --since <release date>.');
+    'Change the shares of new players with: set start_bShare <0-100> (A gets the rest; C is no longer rolled since 2026-12-08). Read it with: ab report start --since <release date>.');
   const { seed, condB, condA, label } = testParts(name);
   const bVals = pos.slice(3).map(s => s.split('='));
   if (!bVals.length || bVals.some(x => x.length !== 2)) die('give the B values as key=value');
@@ -457,13 +458,15 @@ async function cmdAbReport() {
   const dateRanges = [{ startDate: since, endDate: 'today' }];
   const group = v => (v.split(',').map(s => s.split('=')).find(([n]) => n === name) || [])[1];
 
+  // 2026-12-08: testers + debug builds (your own Xcode-installed phone) left out, like `players` (--testers keeps them)
   const users = await ga4({ dateRanges, dimensions: [{ name: 'customUser:ab' }],
-    metrics: [{ name: 'totalUsers' }, { name: 'newUsers' }, { name: 'sessions' }, { name: 'userEngagementDuration' }] });
+    metrics: [{ name: 'totalUsers' }, { name: 'newUsers' }, { name: 'sessions' }, { name: 'userEngagementDuration' }],
+    dimensionFilter: realOnly(null) });
   // "new players" = started the tutorial while in the test (first_open itself comes before the game sets "ab")
   const events = ['tutorial_begin', 'retention_d1', 'retention_d3', 'retention_d7', 'run_start', 'level_first_clear', 'quit_after_death', 'tutorial_complete', 'run_end'];
   const ev = await ga4({ dateRanges, dimensions: [{ name: 'customUser:ab' }, { name: 'eventName' }],
     metrics: [{ name: 'totalUsers' }, { name: 'eventCount' }],
-    dimensionFilter: { filter: { fieldName: 'eventName', inListFilter: { values: events } } } });
+    dimensionFilter: realOnly({ filter: { fieldName: 'eventName', inListFilter: { values: events } } }) });
 
   const G = {};
   const g = k => (G[k] ??= { users: 0, newUsers: 0, sessions: 0, engage: 0, ev: {} });
@@ -580,7 +583,7 @@ async function levelFunnel(dateRanges, split, freshOf) {
   const dims = [{ name: 'eventName' }, { name: 'customEvent:level' }, { name: 'customEvent:world' }];
   if (split) dims.unshift({ name: 'customUser:ab' });
   const rows = await ga4Soft({ dateRanges, dimensions: dims, metrics: [{ name: 'totalUsers' }, { name: 'eventCount' }], limit: 10000,
-    dimensionFilter: { filter: { fieldName: 'eventName', inListFilter: { values: ['level_start', 'level_first_clear', 'quit_after_death'] } } } },
+    dimensionFilter: realOnly({ filter: { fieldName: 'eventName', inListFilter: { values: ['level_start', 'level_first_clear', 'quit_after_death'] } } }) },
     'level funnel');
   if (!rows) return;
   const B = {};   // group -> "level|world" -> counts

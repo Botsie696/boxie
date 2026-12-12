@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: The crest never bows.
   rarity: 2
   price: 42000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: a25dabdabfab83941953d4979ea66554, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 0.8156863, b: 0.627451, a: 1}
   trailMid: {r: 0.8156863, g: 0.13333334, b: 0.24313726, a: 1}
   trailTail: {r: 0.8156863, g: 0.13333334, b: 0.24313726, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 0e2338bd3255eee42996e37ec21d1fbd, type: 2}
   attachedParticles: {fileID: 5214433855991835648, guid: 6326c14f4298a01489eb32bd84c8bef3, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

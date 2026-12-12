@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: All eye. All moustache.
   rarity: 2
   price: 70000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: 0a0d4177d72893e46984084da097c22c, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 1, b: 1, a: 1}
   trailMid: {r: 0.24705882, g: 0.6627451, b: 0.9607843, a: 1}
   trailTail: {r: 1, g: 0.78431374, b: 0.22745098, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 8aba44d95d12f1440830db798d0bb25b, type: 2}
   attachedParticles: {fileID: 8757013327370467336, guid: 02a45bedefe3026459fe1ba1e917912d, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

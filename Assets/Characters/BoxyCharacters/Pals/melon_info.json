@@ -1,0 +1,58 @@
+{
+  "name": "Melon",
+  "fbx": "melon.fbx",
+  "tris": 5980,
+  "verts": 3372,
+  "bones": 13,
+  "hair_chains": 2,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.17000000178813934,
+        -0.5149999856948853,
+        0.05999999865889549
+      ],
+      "sphere": [
+        -0.17000000178813934,
+        -0.15776753425598145,
+        0.05999999865889549
+      ],
+      "rc": 0.4122324380165289,
+      "w": 0.13,
+      "h": 0.155
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.17000000178813934,
+        -0.5149999856948853,
+        0.05999999865889549
+      ],
+      "sphere": [
+        0.17000000178813934,
+        -0.15776753425598145,
+        0.05999999865889549
+      ],
+      "rc": 0.4122324380165289,
+      "w": 0.13,
+      "h": 0.155
+    }
+  ],
+  "look": {
+    "side": 0.55,
+    "up": 0.45,
+    "down": 0.4
+  },
+  "mouth_closed": 0.3,
+  "textures": {
+    "albedo": "Textures/Melon_BaseColor.png",
+    "mask": "Textures/Melon_Mask.png",
+    "trail": "Trails/Trail_Melon.png"
+  },
+  "design": "Melon: a watermelon cube sliced open at the front - striped green rind all round, a juicy red face with a pale rind\nframe and seeds, big glossy eyes, a chomping grin, and a curly vine with a leaf that blows in the wind.",
+  "juice": {
+    "squish": 0.8
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

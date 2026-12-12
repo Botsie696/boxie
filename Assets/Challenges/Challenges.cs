@@ -65,8 +65,9 @@ public static class ChallengeSystem
 {
     public const int SetSize = 5;
     const int SetsVersion = 2;
-    public const int BonusDiamonds = 200, BonusCoins = 10000;
-    static readonly int[] TierDiamonds = { 50, 75, 100 };
+    // 2026-12-11: diamonds cut ~10x (were 50/75/100 + 200 set bonus = a free revive per challenge) so revives lean on videos.
+    public const int BonusDiamonds = 20, BonusCoins = 10000;
+    static readonly int[] TierDiamonds = { 5, 8, 10 };
 
     /// <summary>2026-12-07 user: "dont give any diamonds when unlocking new levels, only challenges or daily rewards". The
     /// challenges that complete ON a door crossing (unlock N levels, clear level N, N levels in one run) made every new
@@ -75,12 +76,17 @@ public static class ChallengeSystem
     public static bool PaysDiamonds(ChallengeKind k) =>
         k != ChallengeKind.LevelsTotal && k != ChallengeKind.ClearLevel && k != ChallengeKind.LevelsInRun;
 
-    /// <summary>Saves from before 12-07: a door challenge not completed yet loses its diamonds (paid ones stay paid).</summary>
+    /// <summary>Old saves: a challenge not completed yet drops to today's diamonds - 0 for a door challenge (12-07), the
+    /// cut tier value for the rest (12-11, was 50-100). Paid ones stay paid.</summary>
     static bool DropDoorDiamonds(List<ChallengeState> l)
     {
         bool changed = false;
         foreach (var c in l)
-            if (c != null && !c.done && c.rewardDiamonds > 0 && !PaysDiamonds((ChallengeKind)c.kind)) { c.rewardDiamonds = 0; changed = true; }
+        {
+            if (c == null || c.done || c.rewardDiamonds <= 0) continue;
+            int want = PaysDiamonds((ChallengeKind)c.kind) ? TierDiamonds[Mathf.Clamp(c.tier, 0, TierDiamonds.Length - 1)] : 0;
+            if (c.rewardDiamonds > want) { c.rewardDiamonds = want; changed = true; }
+        }
         return changed;
     }
     static readonly int[] TierCoins = { 2000, 3500, 5000 };
@@ -337,7 +343,7 @@ public static class ChallengeSystem
             case ChallengeKind.EndlessScoreOnLevel: return "Tap ENDLESS (the infinity sign) on that level";
             case ChallengeKind.EndlessScore: case ChallengeKind.EndlessCoins: case ChallengeKind.EndlessRuns: return "Any level - tap ENDLESS (the infinity sign)";
             case ChallengeKind.StarsTotal: return "Endless runs win stars - tap ENDLESS on a level";
-            case ChallengeKind.LevelPercent: return "The % shows when a run ends";
+            case ChallengeKind.LevelPercent: return Scene316.Active ? "The % shows at the top as you run" : "The % shows when a run ends";
             case ChallengeKind.NewRecord: return "Get further than ever on your journey";
             case ChallengeKind.CloseCallsTotal: return "Pass obstacles as late as you dare";
             default: return "";

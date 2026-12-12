@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Target locked.
   rarity: 3
   price: 135000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: dbc4f77063a03174c85367ff20017230, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 0.9019608, g: 0.9882353, b: 1, a: 1}
   trailMid: {r: 0.16078432, g: 0.8901961, b: 1, a: 1}
   trailTail: {r: 0.15, g: 0.2, b: 0.6, a: 0}
+  trailMaterial: {fileID: 2100000, guid: d49a2c6203bcabd41aa95c7aff3db47a, type: 2}
   attachedParticles: {fileID: 6371579006678412291, guid: 58b7256ed8a9ede428458e17ed2c8971, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

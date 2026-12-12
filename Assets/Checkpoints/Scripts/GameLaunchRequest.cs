@@ -15,21 +15,28 @@ public static class GameLaunchRequest
     /// <summary>3.15 = a copy of 3.14 for the branching path (DynamicPathGenerator.Fork315.cs). Like 3.14: not in the menu,
     /// played from the editor, and treated as the game scene everywhere 3.14 is.</summary>
     public const string BranchTestScene = "MainScene prop camera 3.15";
-    /// <summary>True for the editor-only copies of the game scene (3.14 camera, 3.15 branches).</summary>
-    public static bool IsTestCopy(string sceneName) => sceneName == CameraTestScene || sceneName == BranchTestScene;
-    /// <summary>True for the game scene and its 3.14 / 3.15 test copies.</summary>
+    /// <summary>3.16 = a copy of 3.15 for the mobile performance pass (2026-12-08, Android focus: loading, frame rate,
+    /// look parity with iPhone). It IS 3.15 in every rule (Is315Family): same levels, forks, tutorial, saves, A/B, ads.
+    /// Only the performance work is gated on it (Scene316.Active), so 3.15 stays exactly as it was.</summary>
+    public const string PerfScene = "MainScene prop camera 3.16";
+    /// <summary>3.15 or its 3.16 performance copy: every 3.15 rule applies to both.</summary>
+    public static bool Is315Family(string sceneName) => sceneName == BranchTestScene || sceneName == PerfScene;
+    /// <summary>True for the editor-only copies of the game scene (3.14 camera, 3.15 branches, 3.16 performance).</summary>
+    public static bool IsTestCopy(string sceneName) => sceneName == CameraTestScene || Is315Family(sceneName);
+    /// <summary>True for the game scene and its 3.14 / 3.15 / 3.16 copies.</summary>
     public static bool IsGameScene(string sceneName) => sceneName == GameScene || IsTestCopy(sceneName);
 
     /// <summary>
-    /// The gameplay scene the menu and the tutorial launch: 3.15 (branches) when it is in the build's scene list, else the
-    /// 3.12 game scene. The scene list is the switch - Tools > Build Scenes > Restore Saved List takes 3.15 out again and
-    /// everything launches 3.12 as before.
+    /// The gameplay scene the menu and the tutorial launch: 3.16 (performance copy of 3.15) when it is in the build's scene
+    /// list, else 3.15 (branches) when it is, else the 3.12 game scene. The scene list is the switch - Tools > Build Scenes
+    /// (Use 3.16 Set / Use 3.15 Set / Restore Saved List).
     /// </summary>
-    public static string PlayScene => Application.CanStreamedLevelBeLoaded(BranchTestScene) ? BranchTestScene : GameScene;
+    public static string PlayScene => Application.CanStreamedLevelBeLoaded(PerfScene) ? PerfScene
+        : Application.CanStreamedLevelBeLoaded(BranchTestScene) ? BranchTestScene : GameScene;
 
-    /// <summary>The scene name saves are kept under (bests, endless bests, journey progress): 3.15 plays on 3.12's saves,
-    /// so the journey map, stars and records carry straight across (and back, if 3.12 is launched again).</summary>
-    public static string SaveScene(string sceneName) => sceneName == BranchTestScene ? GameScene : sceneName;
+    /// <summary>The scene name saves are kept under (bests, endless bests, journey progress): 3.15 / 3.16 play on 3.12's
+    /// saves, so the journey map, stars and records carry straight across (and back, if 3.12 is launched again).</summary>
+    public static string SaveScene(string sceneName) => Is315Family(sceneName) ? GameScene : sceneName;
     public const string MenuScene = "JourneyMenu";   // the journey map (was "MainUi", still in the build list)
 
     static int checkpointIndex;

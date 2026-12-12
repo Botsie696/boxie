@@ -27,7 +27,7 @@ using UnityEngine.Rendering.Universal;
 /// Purely visual: it never touches gameplay or the camera's framing; everything it changes is put back on disable.
 /// </summary>
 [DefaultExecutionOrder(1020)]   // after the space / pencil / voxel / flower / storybook / pixel / toon controllers
-public class SpiceRouteCheckpointController : MonoBehaviour
+public class SpiceRouteCheckpointController : MonoBehaviour, ILevelWorld315
 {
     [Header("The spice look")]
     [Tooltip("Look_SpiceRoute. The checkpoint is wherever this look is in force (or being wiped in).")]
@@ -197,6 +197,7 @@ public class SpiceRouteCheckpointController : MonoBehaviour
 
     void Awake()
     {
+        LevelWorlds315.Register(this);
         if (director == null) director = FindFirstObjectByType<LookTransitionDirector>();
         if (background == null) background = FindFirstObjectByType<PathBackgroundGenerator>();
         if (pathGen == null) pathGen = FindFirstObjectByType<DynamicPathGenerator>();
@@ -223,9 +224,7 @@ public class SpiceRouteCheckpointController : MonoBehaviour
         if (cam != null) camData = cam.GetComponent<UniversalAdditionalCameraData>();
         if (background != null) { originalRocks = PixelCheckpointController.RockLayout.From(background); originalMaxStack = background.wallMaxStack; }
         CollectRunner();
-        BuildBackdrop();
-        BuildPropKits();
-        BuildCliffs();
+        // 2026-12-08: the world itself is built when its level comes (LevelWorlds315), not in the activation frame
     }
 
     void OnDisable()
@@ -249,10 +248,27 @@ public class SpiceRouteCheckpointController : MonoBehaviour
 
     void OnDestroy()
     {
+        LevelWorlds315.Unregister(this);
         if (backdrop != null) { Destroy(backdrop.GetComponent<MeshFilter>().sharedMesh); Destroy(backdrop); }
         foreach (Mesh m in madeMeshes) if (m != null) Destroy(m);
         if (cliffRoot != null) Destroy(cliffRoot);
     }
+
+    // ------------------------------------------------------------------ lazy world (LevelWorlds315, 2026-12-08)
+
+    int worldStep;
+    // Spice Route is the heaviest world (30 MB of procedural props): its kits and cliffs are built a few per step.
+    const int KitParts = 7, CliffParts = 6;
+    public bool WorldBuilt => worldStep >= 1 + KitParts + CliffParts;
+    public bool WorldIsFor(AtmosphereLook l) => IsSpice(l);
+    public void BuildWorldStep()
+    {
+        int s = worldStep++;
+        if (s == 0) BuildBackdrop();
+        else if (s <= KitParts) BuildPropKitsPart(s - 1);
+        else if (s <= KitParts + CliffParts) BuildCliffPart(s - 1 - KitParts);
+    }
+    void BuildWorldNow() { while (!WorldBuilt) BuildWorldStep(); }
 
     bool IsSpice(AtmosphereLook l) =>
         l != null && spiceLook != null && (l == spiceLook || (!string.IsNullOrEmpty(spiceLook.sourceScene) && l.sourceScene == spiceLook.sourceScene));
@@ -263,6 +279,7 @@ public class SpiceRouteCheckpointController : MonoBehaviour
         AtmosphereLook next = director != null ? director.NextLook : null;
         bool a = IsSpice(now), b = IsSpice(next);
         srOnScreen = alwaysSpice || a || b;
+        if (!WorldBuilt) { if (!srOnScreen) return; BuildWorldNow(); }
         bool inForce = alwaysSpice || (a && next == null);
         bool zone = alwaysSpice || (next != null ? b : a);
         Shader.SetGlobalVector(LookId, new Vector4(a ? 1f : 0f, b ? 1f : 0f, alwaysSpice ? 1f : 0f, 0f));
@@ -571,17 +588,25 @@ public class SpiceRouteCheckpointController : MonoBehaviour
 
     Mesh Keep(Mesh m) { madeMeshes.Add(m); return m; }
 
-    void BuildCliffs()
+    void BuildCliffs() { for (int k = 0; k < CliffParts; k++) BuildCliffPart(k); }
+
+    bool noCliffs;
+
+    // One cliff (and the root first): part k of BuildCliffs (LevelWorlds315 builds them one per step).
+    void BuildCliffPart(int k)
     {
-        if (!ownCliffs || background == null || propMaterial == null) return;
-        cliffRoot = new GameObject("SpiceCliffTemplates");
-        cliffRoot.SetActive(false);
-        cliffRoot.transform.SetParent(transform, false);
-        const int count = 6;
-        cliffTemplates = new GameObject[count];
-        cliffs = new SpiceProps.Cliff[count];
-        arabCliffMeshes = new Mesh[count];
-        for (int k = 0; k < count; k++)
+        if (k == 0)
+        {
+            noCliffs = !ownCliffs || background == null || propMaterial == null;
+            if (noCliffs) return;
+            cliffRoot = new GameObject("SpiceCliffTemplates");
+            cliffRoot.SetActive(false);
+            cliffRoot.transform.SetParent(transform, false);
+            cliffTemplates = new GameObject[CliffParts];
+            cliffs = new SpiceProps.Cliff[CliffParts];
+            arabCliffMeshes = new Mesh[CliffParts];
+        }
+        if (noCliffs || cliffRoot == null || k < 0 || k >= CliffParts) return;
         {
             bool pedestal = k >= 4;
             float h = pedestal ? 3.3f : 3.0f + 0.15f * k;
@@ -612,26 +637,53 @@ public class SpiceRouteCheckpointController : MonoBehaviour
     void BuildPropKits()
     {
         if (ganeshas != null) return;
-        var rng = new System.Random(57);
+        for (int p = 0; p < KitParts; p++) BuildPropKitsPart(p);
+    }
+
+    System.Random kitRng;
+
+    // Part p of the prop kits, in the original order on one random stream (the same props as one BuildPropKits call).
+    void BuildPropKitsPart(int part)
+    {
+        if (part == 0) kitRng = new System.Random(57);
+        System.Random rng = kitRng ?? (kitRng = new System.Random(57));
         Prop[] Many(int n, System.Func<SpiceMesh> make) { var a = new Prop[n]; for (int i = 0; i < n; i++) a[i] = P(make()); return a; }
-        ganeshas = new[] { P(SpiceProps.Ganesha(0)), P(SpiceProps.Ganesha(1)), P(SpiceProps.Ganesha(2)) };
-        temples = Many(3, () => SpiceProps.NagaraTemple(rng));
-        palaces = Many(2, () => SpiceProps.RajputPalace(rng));
-        gopurams = Many(2, () => SpiceProps.Gopuram(rng));
-        chhatris = Many(2, () => SpiceProps.Chhatri(rng));
-        shrines = Many(3, () => SpiceProps.WhiteShrine(rng));
-        elephants = Many(2, () => SpiceProps.Elephant(rng));
-        peacocks = Many(2, () => SpiceProps.Peacock(rng));
-        palms = Many(3, () => SpiceProps.Palm(rng, false));
-        banyans = Many(2, () => SpiceProps.Banyan(rng));
-        buntings = Many(2, () => SpiceProps.Bunting(rng));
-        mosques = Many(3, () => SpiceProps.Mosque(rng));
-        onionPalaces = Many(2, () => SpiceProps.OnionPalace(rng));
-        houses = Many(8, () => SpiceProps.House(rng));
-        towers = Many(3, () => SpiceProps.SandTower(rng));
-        cypresses = Many(3, () => SpiceProps.Cypress(rng));
-        datePalms = Many(2, () => SpiceProps.Palm(rng, true));
-        lanterns = Many(2, () => SpiceProps.Lantern(rng));
+        switch (part)
+        {
+            case 0:
+                ganeshas = new[] { P(SpiceProps.Ganesha(0)), P(SpiceProps.Ganesha(1)), P(SpiceProps.Ganesha(2)) };
+                break;
+            case 1:
+                temples = Many(3, () => SpiceProps.NagaraTemple(rng));
+                palaces = Many(2, () => SpiceProps.RajputPalace(rng));
+                break;
+            case 2:
+                gopurams = Many(2, () => SpiceProps.Gopuram(rng));
+                chhatris = Many(2, () => SpiceProps.Chhatri(rng));
+                shrines = Many(3, () => SpiceProps.WhiteShrine(rng));
+                break;
+            case 3:
+                elephants = Many(2, () => SpiceProps.Elephant(rng));
+                peacocks = Many(2, () => SpiceProps.Peacock(rng));
+                palms = Many(3, () => SpiceProps.Palm(rng, false));
+                break;
+            case 4:
+                banyans = Many(2, () => SpiceProps.Banyan(rng));
+                buntings = Many(2, () => SpiceProps.Bunting(rng));
+                mosques = Many(3, () => SpiceProps.Mosque(rng));
+                break;
+            case 5:
+                onionPalaces = Many(2, () => SpiceProps.OnionPalace(rng));
+                houses = Many(8, () => SpiceProps.House(rng));
+                break;
+            case 6:
+                towers = Many(3, () => SpiceProps.SandTower(rng));
+                cypresses = Many(3, () => SpiceProps.Cypress(rng));
+                datePalms = Many(2, () => SpiceProps.Palm(rng, true));
+                lanterns = Many(2, () => SpiceProps.Lantern(rng));
+                kitRng = null;
+                break;
+        }
     }
 
     int TemplateIndex(string name)

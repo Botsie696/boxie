@@ -185,7 +185,9 @@ Shader "Custom/PixelCheckpoint/PixelRockLit"
         #pragma vertex ShadowPassVertex
         #pragma fragment ShadowPassFragment
 
-        #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+        // 2026-12-08 (3.16 perf): the SAME per-material buffer as ForwardLit (PBLitInput, a copy of LitInput + height fog) so
+        // the rocks are SRP Batcher compatible (URP LitInput here = a different UnityPerMaterial layout = every rock drawn alone).
+        #include "Assets/POLYBOX/Polyquest_Worlds_Full_Pack_Vol.1/shaders/URP_Shaders/PBLitInput.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/Shaders/ShadowCasterPass.hlsl"
         ENDHLSL
     }
@@ -218,7 +220,9 @@ Shader "Custom/PixelCheckpoint/PixelRockLit"
         #pragma multi_compile_instancing
         #pragma multi_compile _ DOTS_INSTANCING_ON
 
-        #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+        // 2026-12-08 (3.16 perf): the SAME per-material buffer as ForwardLit (PBLitInput, a copy of LitInput + height fog) so
+        // the rocks are SRP Batcher compatible (URP LitInput here = a different UnityPerMaterial layout = every rock drawn alone).
+        #include "Assets/POLYBOX/Polyquest_Worlds_Full_Pack_Vol.1/shaders/URP_Shaders/PBLitInput.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthOnlyPass.hlsl"
         ENDHLSL
     }
@@ -250,7 +254,9 @@ Shader "Custom/PixelCheckpoint/PixelRockLit"
         #pragma multi_compile_instancing
         #pragma multi_compile _ DOTS_INSTANCING_ON
 
-        #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+        // 2026-12-08 (3.16 perf): the SAME per-material buffer as ForwardLit (PBLitInput, a copy of LitInput + height fog) so
+        // the rocks are SRP Batcher compatible (URP LitInput here = a different UnityPerMaterial layout = every rock drawn alone).
+        #include "Assets/POLYBOX/Polyquest_Worlds_Full_Pack_Vol.1/shaders/URP_Shaders/PBLitInput.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthNormalsPass.hlsl"
         ENDHLSL
     }
@@ -279,7 +285,7 @@ Shader "Custom/PixelCheckpoint/PixelRockLit"
 
             #pragma shader_feature_local_fragment _SPECGLOSSMAP
 
-            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+            #include "Assets/POLYBOX/Polyquest_Worlds_Full_Pack_Vol.1/shaders/URP_Shaders/PBLitInput.hlsl"   // 3.16: same UnityPerMaterial as every other pass (SRP Batcher)
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitMetaPass.hlsl"
 
             ENDHLSL
@@ -302,7 +308,7 @@ Shader "Custom/PixelCheckpoint/PixelRockLit"
             #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma shader_feature_local_fragment _ALPHAPREMULTIPLY_ON
 
-            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+            #include "Assets/POLYBOX/Polyquest_Worlds_Full_Pack_Vol.1/shaders/URP_Shaders/PBLitInput.hlsl"   // 3.16: same UnityPerMaterial as every other pass (SRP Batcher)
             #include "Packages/com.unity.render-pipelines.universal/Shaders/Utils/Universal2D.hlsl"
             ENDHLSL
         }
@@ -415,7 +421,9 @@ Shader "Custom/PixelCheckpoint/PixelRockLit"
         #pragma vertex ShadowPassVertex
         #pragma fragment ShadowPassFragment
 
-        #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+        // 2026-12-08 (3.16 perf): the SAME per-material buffer as ForwardLit (PBLitInput, a copy of LitInput + height fog) so
+        // the rocks are SRP Batcher compatible (URP LitInput here = a different UnityPerMaterial layout = every rock drawn alone).
+        #include "Assets/POLYBOX/Polyquest_Worlds_Full_Pack_Vol.1/shaders/URP_Shaders/PBLitInput.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/Shaders/ShadowCasterPass.hlsl"
         ENDHLSL
     }
@@ -445,7 +453,9 @@ Shader "Custom/PixelCheckpoint/PixelRockLit"
         #pragma shader_feature_local_fragment _ALPHATEST_ON
         #pragma shader_feature_local_fragment _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A
 
-        #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+        // 2026-12-08 (3.16 perf): the SAME per-material buffer as ForwardLit (PBLitInput, a copy of LitInput + height fog) so
+        // the rocks are SRP Batcher compatible (URP LitInput here = a different UnityPerMaterial layout = every rock drawn alone).
+        #include "Assets/POLYBOX/Polyquest_Worlds_Full_Pack_Vol.1/shaders/URP_Shaders/PBLitInput.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthOnlyPass.hlsl"
         ENDHLSL
     }
@@ -476,7 +486,9 @@ Shader "Custom/PixelCheckpoint/PixelRockLit"
         // GPU Instancing
         #pragma multi_compile_instancing
 
-        #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+        // 2026-12-08 (3.16 perf): the SAME per-material buffer as ForwardLit (PBLitInput, a copy of LitInput + height fog) so
+        // the rocks are SRP Batcher compatible (URP LitInput here = a different UnityPerMaterial layout = every rock drawn alone).
+        #include "Assets/POLYBOX/Polyquest_Worlds_Full_Pack_Vol.1/shaders/URP_Shaders/PBLitInput.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthNormalsPass.hlsl"
         ENDHLSL
     }
@@ -505,7 +517,7 @@ Shader "Custom/PixelCheckpoint/PixelRockLit"
 
             #pragma shader_feature_local_fragment _SPECGLOSSMAP
 
-            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+            #include "Assets/POLYBOX/Polyquest_Worlds_Full_Pack_Vol.1/shaders/URP_Shaders/PBLitInput.hlsl"   // 3.16: same UnityPerMaterial as every other pass (SRP Batcher)
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitMetaPass.hlsl"
 
             ENDHLSL
@@ -528,7 +540,7 @@ Shader "Custom/PixelCheckpoint/PixelRockLit"
             #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma shader_feature_local_fragment _ALPHAPREMULTIPLY_ON
 
-            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+            #include "Assets/POLYBOX/Polyquest_Worlds_Full_Pack_Vol.1/shaders/URP_Shaders/PBLitInput.hlsl"   // 3.16: same UnityPerMaterial as every other pass (SRP Batcher)
             #include "Packages/com.unity.render-pipelines.universal/Shaders/Utils/Universal2D.hlsl"
             ENDHLSL
         }

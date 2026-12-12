@@ -1,0 +1,58 @@
+{
+  "name": "Toasty",
+  "fbx": "toasty.fbx",
+  "tris": 7756,
+  "verts": 4152,
+  "bones": 9,
+  "hair_chains": 0,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.18000000715255737,
+        -0.41999998688697815,
+        0.019999999552965164
+      ],
+      "sphere": [
+        -0.18000000715255737,
+        -0.13590803742408752,
+        0.019999999552965164
+      ],
+      "rc": 0.3390919421487604,
+      "w": 0.13,
+      "h": 0.14
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.18000000715255737,
+        -0.41999998688697815,
+        0.019999999552965164
+      ],
+      "sphere": [
+        0.18000000715255737,
+        -0.13590803742408752,
+        0.019999999552965164
+      ],
+      "rc": 0.3390919421487604,
+      "w": 0.13,
+      "h": 0.14
+    }
+  ],
+  "look": {
+    "side": 0.55,
+    "up": 0.45,
+    "down": 0.4
+  },
+  "mouth_closed": 0.32,
+  "textures": {
+    "albedo": "Textures/Toasty_BaseColor.png",
+    "mask": "Textures/Toasty_Mask.png",
+    "trail": "Trails/Trail_Toasty.png"
+  },
+  "design": "Toasty: a retro teal toaster with two slices of golden toast (on a Pop_ bone) that pop up on every coin and drop back\nwith a bounce, glowing slots, a chrome base, a springy lever, a dial, big glossy eyes and a proud little grin.",
+  "juice": {
+    "squish": 0.6
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

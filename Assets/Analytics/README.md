@@ -22,7 +22,7 @@ Monetization events come from `Assets/Monetization` (Ads, Remove Ads sheet, AdMo
 ## What I need from you
 
 1. A Firebase project (console.firebase.google.com), Analytics on (link a Google Analytics account).
-2. In it: an **iOS app** with bundle id `com.botsie.boxicle` and an **Android app** with package `com.Botsie.Boxicle`
+2. In it: an **iOS app** with bundle id `com.botsie.boxicle` and an **Android app** with package `com.botsie.boxicle` (lowercase since 2026-12-08, the Play Console app id; the old `com.Botsie.Boxicle` Firebase app stays but is unused)
    (as in Player Settings now; change them first if the store ids will differ).
 3. The two config files: **GoogleService-Info.plist** (iOS) - received 2026-12-02 - and **google-services.json** (Android) - received 2026-12-04.
 Analytics linked 2026-12-04: GA4 property 567046339 (2 app streams).
@@ -41,7 +41,7 @@ Analytics linked 2026-12-04: GA4 property 567046339 (2 app streams).
 4. `TelemetryConfig.UseDebugAnalytics = false`.
 5. Build to a phone, open it, then check **Firebase > DebugView**:
    - iOS: Xcode > Product > Scheme > Edit Scheme > Run > Arguments: add `-FIRDebugEnabled`
-   - Android: `adb shell setprop debug.firebase.analytics.app com.Botsie.Boxicle`
+   - Android: `adb shell setprop debug.firebase.analytics.app com.botsie.boxicle`
 6. Crashlytics: force one test crash in a Development build, reopen the app, see it in the console (takes a few minutes).
 7. GA4 > Admin > Custom definitions: register the parameters below (otherwise they are only in DebugView / BigQuery).
 8. Optional but strongly advised for soft launch: Firebase > Project settings > Integrations > **BigQuery** (raw events,

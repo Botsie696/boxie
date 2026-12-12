@@ -142,6 +142,12 @@ public partial class DynamicPathGenerator
             if (portalHold || portalExitPending) return false;
             if (ForkHoldsSlowMo315) return false;                                          // 3.15: keep clear of a fork (false elsewhere)
             if (boostPlanIndex < boostPlanDirs.Count) return false;                        // let a boost finish first
+            // 2026-12-11 (user: "endless, around 60, a small gap, the player always dies - the first endless run"): never
+            // cut into a ONE-SIDE section. In an endless run both sections run on their own timers (one-side 35-50 legs,
+            // slow motion 40-55, both counted from the run's start), so the first ones often met; slow motion took over
+            // mid-section and the rest of the one-side plan, laid out from where the track had been, came back after the
+            // exit leg straight on (one cube gap) or backwards. Same rule as the obstacle legs: wait, then 4 legs clear.
+            if (OneSideActive || segmentSerial < oneSideEndSerial + 4) return false;
             if (Mathf.Abs(prevDir.y) > 0.9f) return false;
             if (segmentSerial < lastHeavyEndSerial + 5) return false;                       // not right after a boost
             for (int i = allSegments.Count - 1; i >= 0 && i >= allSegments.Count - 4; i--)  // ... nor an obstacle leg

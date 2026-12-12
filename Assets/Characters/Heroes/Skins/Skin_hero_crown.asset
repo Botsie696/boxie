@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Born to rule the rail.
   rarity: 3
   price: 140000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: 35209f66a01731143a51bb7aaacd2aa0, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 0.9490196, b: 0.7529412, a: 1}
   trailMid: {r: 1, g: 0.78431374, b: 0.22745098, a: 1}
   trailTail: {r: 0.8, g: 0.13333334, b: 0.2509804, a: 0}
+  trailMaterial: {fileID: 2100000, guid: d46d58ff468ecbd46ac4b09408d590fd, type: 2}
   attachedParticles: {fileID: 828000713798647478, guid: ec44733855c702e41894757a4e68f63a, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

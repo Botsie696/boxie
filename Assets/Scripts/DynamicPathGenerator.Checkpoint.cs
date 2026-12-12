@@ -48,6 +48,12 @@ public partial class DynamicPathGenerator
     /// ends - every door from portal N on is pushed out of reach, so no door is laid and every "is this leg inside level N"
     /// test (themes, leg stages) stays true. The score on screen counts from 0 (<see cref="ScoreBase"/>).</summary>
     [System.NonSerialized] public int endlessLevel;
+
+    /// <summary>Test tools: bring the next door to at most legsAhead legs past the newest laid leg.</summary>
+    public void DebugPullDoor(int legsAhead)
+    {
+        if (nextPortalSerial > segmentSerial + legsAhead) nextPortalSerial = segmentSerial + legsAhead;
+    }
     const int EndlessLegs = 1000000;
     /// <summary>Legs subtracted from the score on screen (an endless run on level N starts at that level's entry leg).</summary>
     public int ScoreBase { get; private set; }

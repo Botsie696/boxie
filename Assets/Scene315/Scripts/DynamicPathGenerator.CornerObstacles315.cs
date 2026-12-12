@@ -33,7 +33,7 @@ public partial class DynamicPathGenerator
     {
         get
         {
-            if (cornerObs315Scene < 0) cornerObs315Scene = gameObject.scene.name == GameLaunchRequest.BranchTestScene ? 1 : 0;
+            if (cornerObs315Scene < 0) cornerObs315Scene = GameLaunchRequest.Is315Family(gameObject.scene.name) ? 1 : 0;
             return cornerObstacles315 && cornerObs315Scene == 1 && obstacleDesigns312;
         }
     }

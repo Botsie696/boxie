@@ -12,12 +12,14 @@ public static class AdsConfig
 {
     // ---- switches ----
     public static readonly bool UseDebugAds = false;   // false: Google AdMob SDK (needs GOOGLE_MOBILE_ADS) on phones. true: our fake test cards everywhere
-#if UNITY_IOS
+#if UNITY_IOS || UNITY_ANDROID
     // 2026-12-07: iOS sells Remove Ads for real (Unity IAP 5.6.2, UNITY_IAP define on iOS). Needs the product
     // com.botsie.boxicle.removeads in App Store Connect; a test phone buys with a Sandbox Apple Account (no money).
+    // 2026-12-08: Android too (Google Play Billing through Unity IAP, UNITY_IAP on Android): needs the one-time product
+    // com.botsie.boxicle.removeads in Play Console > Monetize > In-app products; testers buy as License testers.
     public static readonly bool UseDebugStore = false;
 #else
-    public static readonly bool UseDebugStore = true;  // Android (until the Play product + UNITY_IAP define): fake store sheet
+    public static readonly bool UseDebugStore = true;  // other platforms: fake store sheet
 #endif
 
     // Google's public TEST ad units (safe on any device, never earn) or the real units above. Clicking real ads on your own
@@ -160,6 +162,8 @@ public static class AdsConfig
     // REVIVE: the SECOND CHANCE card. Short of diamonds -> REVIVE FREE (video) only. Able to pay -> always both choices,
     // REVIVE FREE (video) OR REVIVE (diamonds) - user 2026-12-05. No video loaded -> diamonds only, as before.
     public static bool ReviveAdOn => RemoteTuning.Bool("ads_reviveAdOn", true);
+    // 2026-12-11: able to pay AND a video loaded -> this share of offers is video only (no diamond choice), the rest both.
+    public static float ReviveVideoOnlyChance => RemoteTuning.Float("ads_reviveVideoOnlyChance", 0.5f, 0f, 1f);
     // DOUBLE COINS: the death screen's "x2 COINS" button, every run that picked up at least this many coins
     // (never when the diamond 2x COINS doubler ran - no double doubling).
     public static bool DoubleCoinsOn => RemoteTuning.Bool("ads_doubleCoinsOn", true);

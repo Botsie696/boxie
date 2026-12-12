@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Eight arms. One eye. Zero brakes.
   rarity: 3
   price: 88000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: f779bff7af81f2b4d8fe98a5c9e272bd, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 0.9019608, b: 1, a: 1}
   trailMid: {r: 0.76862746, g: 0.60784316, b: 1, a: 1}
   trailTail: {r: 0.17, g: 0.42, b: 1, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 9f8bf7ccc8673f6448ff8e9d589d5e4c, type: 2}
   attachedParticles: {fileID: 7787053890769915575, guid: 860da46293ac54c4e9d7037354ae7cb6, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

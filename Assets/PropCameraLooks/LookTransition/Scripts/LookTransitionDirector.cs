@@ -158,6 +158,12 @@ public class LookTransitionDirector : MonoBehaviour
     public AtmosphereLook CurrentLook => current;
     /// <summary>The look a transition in flight is wiping in, or null when none is playing.</summary>
     public AtmosphereLook NextLook => active ? next : null;
+    /// <summary>The look door `portal` brings (null when that door changes nothing). LevelWorlds315 builds its world ahead.</summary>
+    public AtmosphereLook LookAtPortal(int portal)
+    {
+        CheckpointLookSequence.Entry e = sequence != null ? sequence.Find(portal) : null;
+        return e != null ? e.look : null;
+    }
     /// <summary>Diagnostic: managed bytes this component allocated in frames where a transition or the cinematic was running, and how many such frames.</summary>
     public long TransitionAllocatedBytes { get; private set; }
     public int TransitionFrames { get; private set; }

@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Two faces. Zero blind spots.
   rarity: 3
   price: 220000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: 06baf8fdeec6d864c973b0e56eecadde, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 0.72156864, g: 1, b: 0.9411765, a: 1}
   trailMid: {r: 0.18431373, g: 0.827451, b: 0.6901961, a: 1}
   trailTail: {r: 0.18431373, g: 0.827451, b: 0.6901961, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 865360bc244166948980ce61570e1808, type: 2}
   attachedParticles: {fileID: 775616998569129872, guid: cc4c3b6f4e15acb42860b92dfb114ab7, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

@@ -1,0 +1,58 @@
+{
+  "name": "Raffi",
+  "fbx": "raffi.fbx",
+  "tris": 13258,
+  "verts": 7025,
+  "bones": 16,
+  "hair_chains": 0,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.125,
+        -0.5849999785423279,
+        1.1299999952316284
+      ],
+      "sphere": [
+        -0.125,
+        -0.3947262167930603,
+        1.1299999952316284
+      ],
+      "rc": 0.2452737603305785,
+      "w": 0.1,
+      "h": 0.118
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.125,
+        -0.5849999785423279,
+        1.1299999952316284
+      ],
+      "sphere": [
+        0.125,
+        -0.3947262167930603,
+        1.1299999952316284
+      ],
+      "rc": 0.2452737603305785,
+      "w": 0.1,
+      "h": 0.118
+    }
+  ],
+  "look": {
+    "side": 0.5,
+    "up": 0.4,
+    "down": 0.35
+  },
+  "mouth_closed": 0.32,
+  "textures": {
+    "albedo": "Textures/Raffi_BaseColor.png",
+    "mask": "Textures/Raffi_Mask.png",
+    "trail": "Trails/Trail_Raffi.png"
+  },
+  "design": "Raffi: a sunny giraffe block on four stubby legs with chocolate patches, a long boxy neck (four springy Neck_ segments\nthat bob to the stride, swing out on every turn and gulp on coins), a big friendly head with lashes, a cream muzzle and a\ngrin, ossicones and ears that boing, a brown mane down the neck and a tufted tail that wags.",
+  "juice": {
+    "squish": 0.6
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

@@ -1,0 +1,58 @@
+{
+  "name": "Duchess",
+  "fbx": "duchess.fbx",
+  "tris": 10004,
+  "verts": 5236,
+  "bones": 23,
+  "hair_chains": 3,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.10000000149011612,
+        -0.5,
+        1.0499999523162842
+      ],
+      "sphere": [
+        -0.10000000149011612,
+        -0.35764360427856445,
+        1.0499999523162842
+      ],
+      "rc": 0.19735640495867765,
+      "w": 0.088,
+      "h": 0.105
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.10000000149011612,
+        -0.5,
+        1.0499999523162842
+      ],
+      "sphere": [
+        0.10000000149011612,
+        -0.35764360427856445,
+        1.0499999523162842
+      ],
+      "rc": 0.19735640495867765,
+      "w": 0.088,
+      "h": 0.105
+    }
+  ],
+  "look": {
+    "side": 0.5,
+    "up": 0.4,
+    "down": 0.35
+  },
+  "mouth_closed": null,
+  "textures": {
+    "albedo": "Textures/Duchess_BaseColor.png",
+    "mask": "Textures/Duchess_Mask.png",
+    "trail": "Trails/Trail_Duchess.png"
+  },
+  "design": "Duchess: a snow-white swan block with a tiny gold crown that wobbles, a seamless S-neck (the most graceful sway), a\npearl necklace, an orange beak with a black knob that snaps on coins, long lashes and rosy cheeks, layered wings with\nlilac tips that flap, an upturned tail and orange feet.",
+  "juice": {
+    "squish": 0.6
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

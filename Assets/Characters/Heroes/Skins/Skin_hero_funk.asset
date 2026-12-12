@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: The afro arrives first.
   rarity: 2
   price: 24000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: c56c322f0a496ae48b8ebf2edb58467d, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 0.9137255, b: 0.627451, a: 1}
   trailMid: {r: 1, g: 0.78431374, b: 0.22745098, a: 1}
   trailTail: {r: 0.47843137, g: 0.16862746, b: 0.8862745, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 25c41879bbf34564484e0b9cdb650318, type: 2}
   attachedParticles: {fileID: 4251673999056897430, guid: 6a11f1e8b9af0ad4196725f06b372721, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

@@ -49,7 +49,7 @@ CONTENTS
 =====================================================================================================
 NAME
 - Product name in Unity: "Bloop.io". The in-game title and menu say BLOOP ("CONTINUE TO BLOOP").
-- Company: Botsie. Bundle ids: iOS com.botsie.boxicle, Android com.Botsie.Boxicle. The old working
+- Company: Botsie. Bundle ids: iOS com.botsie.boxicle, Android com.botsie.boxicle (same, lowercase, since 2026-12-08). The old working
   name was "Boxicle". Do not use it in store text.
 - Remove Ads product id: com.botsie.boxicle.removeads ($1.99, one-time).
 - NAME CLASH: the App Store already has several games called "Bloop": "Bloop." (a colour-matching

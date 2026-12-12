@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: One eye. All teeth. Zero chill.
   rarity: 2
   price: 26000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: e4da4f16fbf45fa499f436bcf0fa838d, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 0.66, b: 0.38, a: 1}
   trailMid: {r: 0.95, g: 0.42, b: 0.24, a: 1}
   trailTail: {r: 0.95, g: 0.42, b: 0.24, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 4238e59f5ac4b3c42bfd5525ee6c5ac6, type: 2}
   attachedParticles: {fileID: 7815957534536029200, guid: c88e20d6da75ca0498330ed4e430f813, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

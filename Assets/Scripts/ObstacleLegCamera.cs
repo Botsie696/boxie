@@ -267,7 +267,7 @@ public class ObstacleLegCamera : MonoBehaviour
     float preL, preYaw, preOrtho, preX, preY;   // its arming distance to the corner, and the next leg's chase pick
     float preShownU, preShownYaw, preShownOrtho, preShownX, preShownY;   // what was shown last frame
     int scene315 = -1;
-    bool Is315 { get { if (scene315 < 0) scene315 = gameObject.scene.name == GameLaunchRequest.BranchTestScene ? 1 : 0; return scene315 == 1; } }
+    bool Is315 { get { if (scene315 < 0) scene315 = GameLaunchRequest.Is315Family(gameObject.scene.name) ? 1 : 0; return scene315 == 1; } }
 
     bool PreTurnTick(CameraParentRotator r, DynamicPathGenerator.Segment s, CameraModeMProfile M, float along, float d)
     {

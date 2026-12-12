@@ -146,7 +146,7 @@ public static class RemoteTuning
     /// <summary>Difficulty312.Awake: AutoTuning312 before Auto is built from it.</summary>
     public static void ApplyAuto(AutoTuning312 tuning, Scene scene)
     {
-        if (tuning == null || scene.name != GameScene) return;
+        if (tuning == null || !GameLaunchRequest.Is315Family(scene.name)) return;
         Lock();
         Apply(tuning, "auto_", null, null);
     }
@@ -154,7 +154,7 @@ public static class RemoteTuning
     // sceneLoaded comes after the scene's Awakes and before its Starts (the first path is laid in Start).
     static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (scene.name != GameScene) return;
+        if (!GameLaunchRequest.Is315Family(scene.name)) return;
         var gen = UnityEngine.Object.FindFirstObjectByType<DynamicPathGenerator>();
         if (gen == null) return;
         Lock();

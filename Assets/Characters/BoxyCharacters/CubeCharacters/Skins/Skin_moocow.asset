@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Spots on. Hooves down. Udderly fast.
   rarity: 3
   price: 100000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: f2371cb4b812efc43ba1a855ca7898cb, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 1, b: 1, a: 1}
   trailMid: {r: 0.9490196, g: 0.654902, b: 0.7647059, a: 1}
   trailTail: {r: 0.25, g: 0.2, b: 0.22, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 32a4a6973e532e443b39a944db1cbea9, type: 2}
   attachedParticles: {fileID: 4541984515010172252, guid: 99bb3d295ed35ed47bea806d62a23b27, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

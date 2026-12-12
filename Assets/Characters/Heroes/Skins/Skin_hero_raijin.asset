@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Thunder in a gold box.
   rarity: 2
   price: 62000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: 46f0362f36589654aa193d11e14c63cb, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 0.9647059, b: 0.7529412, a: 1}
   trailMid: {r: 1, g: 0.6901961, b: 0.1254902, a: 1}
   trailTail: {r: 1, g: 0.22745098, b: 0.41568628, a: 0}
+  trailMaterial: {fileID: 2100000, guid: fd7e778235bb69c47a513807be808d29, type: 2}
   attachedParticles: {fileID: 8131402549298143238, guid: f6960bf9ce177dd408e00233599cc5f3, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

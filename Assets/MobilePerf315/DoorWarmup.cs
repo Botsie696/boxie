@@ -40,6 +40,9 @@ public class DoorWarmup : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() { done.Clear(); Drawn = 0; }
 
+    /// <summary>Editor tests only: no DoorWarmup / AheadWarmup in the next game scenes.</summary>
+    public static bool OffForTest;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Hook()
     {
@@ -55,13 +58,28 @@ public class DoorWarmup : MonoBehaviour
     {
         if (mode != LoadSceneMode.Single) return;
         if (!GameLaunchRequest.IsGameScene(scene.name) && scene.name != GameLaunchRequest.BranchTestScene) return;
+        if (OffForTest) return;   // editor probes: what a level draws for the first time with no warm-up at all
         if (FindFirstObjectByType<DoorWarmup>() != null) return;
         var go = new GameObject("DoorWarmup");
         SceneManager.MoveGameObjectToScene(go, scene);
+        go.AddComponent<AheadWarmup>();   // 12-08: worker-thread warm-up of everything coming (first: its Awake)
         go.AddComponent<DoorWarmup>();
     }
 
-    struct Item { public Mesh mesh; public Material mat; public bool shadows; public int level; public string key; }
+    struct Item { public Mesh mesh; public int sub; public Material mat; public bool shadows, owned; public int level; public string key; public float queuedAt; }
+
+    /// <summary>Look-list set-ups wait this long on straights for AheadWarmup's workers (still screens draw at once).</summary>
+    public static float HoldForWorkers = 4f;
+    static DoorWarmup instance;
+
+    /// <summary>12-08: a renderer AheadWarmup warmed on worker threads, not seen yet: drawn once sub-pixel on a straight
+    /// (or a still screen) so not even the last step lands on a corner or an obstacle leg.</summary>
+    public static void AddExtra(Mesh mesh, int submesh, Material mat, bool shadows)
+    {
+        if (instance == null || mesh == null || mat == null) return;
+        instance.extras.Add(new Item { mesh = mesh, sub = submesh, mat = mat, shadows = shadows, owned = false, level = 0, key = null });
+    }
+    readonly List<Item> extras = new List<Item>();
     readonly HashSet<int> queuedArt = new HashSet<int>();
     readonly HashSet<string> queuedKeys = new HashSet<string>();
     Camera cam;
@@ -75,6 +93,8 @@ public class DoorWarmup : MonoBehaviour
     int level = -1;
     float nextTrickle;
     int drawnStill, drawnStraight;
+
+    void Awake() { instance = this; }
 
     void Start()
     {
@@ -104,7 +124,8 @@ public class DoorWarmup : MonoBehaviour
             string lk = string.Join(",", s.layout);
             if (!meshes.TryGetValue(lk, out Mesh mesh)) meshes[lk] = mesh = FirstSightWarmup.TriangleWith(s.layout);
             if (mesh == null) { Destroy(mat); continue; }
-            pending.Add(new Item { mesh = mesh, mat = mat, shadows = s.castShadows, level = lvl, key = key });
+            pending.Add(new Item { mesh = mesh, mat = mat, shadows = s.castShadows, owned = true, level = lvl, key = key, queuedAt = Time.unscaledTime });
+            AheadWarmup.Offer(mat, mesh, 0, null, s.castShadows);
             added++;
         }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -127,22 +148,47 @@ public class DoorWarmup : MonoBehaviour
             {
                 Queue(level);
                 Queue(level + 1);
-                ShaderWarmup.Warm(level + 1);   // the phone's learned collection, on worker threads
+                ShaderWarmup.Warm(level + 1);   // shipped + learned collections, on worker threads
+                ShaderWarmup.Warm(level + 2);   // 12-08: two levels ahead (async, nothing on the main thread)
             }
         }
-        if (pending.Count == 0) return;
+        if (pending.Count == 0 && extras.Count == 0) return;
 
         if (Still())
         {
-            int n = Mathf.Min(StillPerFrame, pending.Count);
-            for (int i = 0; i < n; i++) DrawNext();
+            // 12-08: under the first launch's logo only the start level (the tutorial starts sooner); the next level is
+            // warmed by AheadWarmup's workers meanwhile and drawn later on straights
+            bool splash = SplashGate.Holding;
+            int n = 0;
+            for (; n < StillPerFrame; n++)
+            {
+                if (!splash && extras.Count > 0) DrawExtra();
+                else if (pending.Count > 0 && (!splash || pending[0].level <= level)) DrawNext();
+                else break;
+            }
             drawnStill += n;
             return;
         }
-        if (Time.unscaledTime < nextTrickle || !Trickling() || !OnStraight()) return;
+        if (Time.unscaledTime < nextTrickle || !OnStraight()) return;
+        if (extras.Count > 0) DrawExtra();   // the coming world first: it is laid ahead and will be seen soonest
+        else if (pending.Count > 0 && Trickling() && (Time.unscaledTime - pending[0].queuedAt >= HoldForWorkers || AheadWarmup.Idle || DoorNear())) DrawNext();
+        else return;
         nextTrickle = Time.unscaledTime + TrickleEvery;
-        DrawNext();
         drawnStraight++;
+    }
+
+    bool DoorNear()
+    {
+        int to = gen.CheckpointLeg(level);
+        return to > 0 && to - gen.PlayerSerial <= 8;
+    }
+
+    void DrawExtra()
+    {
+        Item it = extras[0];
+        extras.RemoveAt(0);
+        if (it.mesh == null || it.mat == null) return;
+        Draw(it);
     }
 
     bool Still()
@@ -182,8 +228,21 @@ public class DoorWarmup : MonoBehaviour
     {
         Item it = pending[0];   // the level being played first, then the next one
         pending.RemoveAt(0);
+        if (it.mat == null) return;
+        if (!Draw(it)) { Destroy(it.mat); return; }
+        retire.Add((it.mat, Time.frameCount));
+        done.Add(it.key);
+        Drawn++;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (pending.Count == 0)
+            Debug.Log("[DoorWarmup] all queued set-ups drawn (level " + level + "): " + drawnStill + " on still screens, " + drawnStraight + " on straights");
+#endif
+    }
+
+    bool Draw(Item it)
+    {
         if (cam == null || !cam.isActiveAndEnabled) cam = GameCamera();
-        if (cam == null || it.mat == null) { if (it.mat != null) Destroy(it.mat); return; }
+        if (cam == null) return false;
         int layer = 0;
         for (int l = 0; l < 32; l++) if ((cam.cullingMask & (1 << l)) != 0) { layer = l; break; }
         Transform ct = cam.transform;
@@ -198,14 +257,8 @@ public class DoorWarmup : MonoBehaviour
             shadowCastingMode = it.shadows ? ShadowCastingMode.On : ShadowCastingMode.Off,
             receiveShadows = true,
         };
-        Graphics.RenderMesh(rp, it.mesh, 0, m);
-        retire.Add((it.mat, Time.frameCount));
-        done.Add(it.key);
-        Drawn++;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-        if (pending.Count == 0)
-            Debug.Log("[DoorWarmup] all queued set-ups drawn (level " + level + "): " + drawnStill + " on still screens, " + drawnStraight + " on straights");
-#endif
+        Graphics.RenderMesh(rp, it.mesh, Mathf.Clamp(it.sub, 0, Mathf.Max(0, it.mesh.subMeshCount - 1)), m);
+        return true;
     }
 
     Camera GameCamera()
@@ -216,7 +269,9 @@ public class DoorWarmup : MonoBehaviour
 
     void OnDestroy()
     {
-        foreach (var it in pending) if (it.mat != null) Destroy(it.mat);
+        if (instance == this) instance = null;
+        extras.Clear();
+        foreach (var it in pending) if (it.owned && it.mat != null) Destroy(it.mat);
         foreach (var r in retire) if (r.mat != null) Destroy(r.mat);
         foreach (var kv in meshes) if (kv.Value != null) Destroy(kv.Value);
         pending.Clear(); retire.Clear(); meshes.Clear();

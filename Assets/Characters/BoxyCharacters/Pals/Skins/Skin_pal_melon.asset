@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_pal_melon
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: pal_melon
+  displayName: Melon
+  tagline: One in a melon.
+  rarity: 0
+  price: 700
+  diamondPrice: 0
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 80cd25f58f4544641b3892a1a991dbfd, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 1, g: 0.23137255, b: 0.33333334, a: 1}
+  characterPrefab: {fileID: 5501047444363591177, guid: 9ce6190a9ebef6944b4fc33eb3581b28, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 1, b: 1, a: 1}
+  trailMid: {r: 1, g: 0.6039216, b: 0.65882355, a: 1}
+  trailTail: {r: 0.12, g: 0.6, b: 0.23, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 90ce757b98451164fa1c98640cd78d82, type: 2}
+  attachedParticles: {fileID: 3979058265104369592, guid: 61394f426f105514abb91cbaf0b3482c, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3661600417227964206, guid: 118afd41ef7176d458d2b4adb8474945, type: 3}

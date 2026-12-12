@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Big hair. Bigger energy.
   rarity: 3
   price: 145000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: c94e001c20158294db1487a98d921ffd, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 1, b: 1, a: 1}
   trailMid: {r: 1, g: 0.6039216, b: 0.8352941, a: 1}
   trailTail: {r: 0.56, g: 0.85, b: 1, a: 0}
+  trailMaterial: {fileID: 2100000, guid: ba2c6dddb055a1b4f80e80e2a0904bb8, type: 2}
   attachedParticles: {fileID: 1924482228764567600, guid: 3c9f8aab74de8234ca4d8b3f54c4236c, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

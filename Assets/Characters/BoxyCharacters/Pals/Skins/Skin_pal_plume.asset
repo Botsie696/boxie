@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_pal_plume
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: pal_plume
+  displayName: Plume
+  tagline: All neck. All fluff. All speed.
+  rarity: 1
+  price: 2500
+  diamondPrice: 0
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 00f163110f12c354e91382479ee72f90, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.5411765, g: 0.36078432, b: 1, a: 1}
+  characterPrefab: {fileID: 7858244034441248852, guid: 938e50e4280117f4fac0a1918370bd7c, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 1, b: 1, a: 1}
+  trailMid: {r: 1, g: 0.7529412, b: 0.8235294, a: 1}
+  trailTail: {r: 0.42, g: 0.24, b: 0.95, a: 0}
+  trailMaterial: {fileID: 2100000, guid: b7dbefd41905c084890b01b523af7b38, type: 2}
+  attachedParticles: {fileID: 83753827965475160, guid: 767ac6738d4d03c48967297af02341da, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3661600417227964206, guid: 118afd41ef7176d458d2b4adb8474945, type: 3}

@@ -48,8 +48,8 @@ public class FaceHuggingTrail : MonoBehaviour
     [Header("Fade with the track")]
     [Tooltip("The trail goes see-through with the cubes it lies on (PathDepthShading): a leg left behind fades to a ghost and its trail fades with it, and where the track is gone the trail is gone. Off = full strength all the way back.")]
     public bool fadeWithTrack = true;
-    [Tooltip("Under 1 keeps the trail on a ghost leg a little stronger than the leg itself (a leg drawn at 0.22 -> trail ~0.3 at 0.8).")]
-    [Range(0.3f, 1.5f)] public float trackFadePower = 0.8f;
+    [Tooltip("How much faster than its leg the trail fades (trail opacity = leg opacity ^ this). A bright painted trail at the leg's own opacity still stands out on a grey see-through ghost leg, so it has to go sooner: a crossed leg drawn at 0.22 -> trail 0.01 at 3 (gone), while legs kept solid (crossedAlpha 1) keep their trail. Under 1 = the trail outlasts the leg.")]
+    [Range(0.3f, 4f)] public float trackFadePower = 3f;
 
     /// <summary>MainScene prop camera 3.7 DepthCueController: softens the ribbon toward a lighter tint. 0 / 1 = untouched.</summary>
     [System.NonSerialized] public Color tint = Color.white;
@@ -330,6 +330,9 @@ public class FaceHuggingTrail : MonoBehaviour
     {
         fades.Clear();
         bool use = fadeWithTrack && depth != null && depth.isActiveAndEnabled;
+        // Neighbouring samples nearly always lie on the same cube: look each cube up once, not once per sample.
+        GameObject lastCube = null;
+        float lastF = 1f;
         for (int i = 0; i < count; i++)
         {
             float f = 1f;
@@ -337,7 +340,15 @@ public class FaceHuggingTrail : MonoBehaviour
             if (use && s.onCube)
             {
                 if (s.cube == null) f = 0f;
-                else if (depth.TryDrawnAlpha(s.cube, out float a)) f = a <= 0f ? 0f : Mathf.Pow(Mathf.Clamp01(a), trackFadePower);
+                else
+                {
+                    if (!ReferenceEquals(s.cube, lastCube))
+                    {
+                        lastCube = s.cube;
+                        lastF = !depth.TryDrawnAlpha(s.cube, out float a) ? 1f : a <= 0.001f ? 0f : Mathf.Pow(Mathf.Clamp01(a), trackFadePower);
+                    }
+                    f = lastF;
+                }
             }
             fades.Add(f);
         }
@@ -429,6 +440,8 @@ public class FaceHuggingTrail : MonoBehaviour
             for (int i = 0; i < count - 1; i++)
             {
                 if (samples[count - 1 - i].start) continue;
+                // faded out with its leg at both ends: not drawn at all (no see-through overdraw for nothing)
+                if (fades[count - 1 - i] < 0.004f && fades[count - 2 - i] < 0.004f) continue;
                 int a = offset + i * 2;
                 tris.Add(a); tris.Add(a + 2); tris.Add(a + 1);
                 tris.Add(a + 1); tris.Add(a + 2); tris.Add(a + 3);

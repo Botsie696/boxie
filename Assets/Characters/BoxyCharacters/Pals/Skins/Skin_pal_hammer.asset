@@ -15,8 +15,8 @@ MonoBehaviour:
   id: pal_hammer
   displayName: Stormhammer
   tagline: Only the worthy run with it.
-  rarity: 2
-  price: 40000
+  rarity: 1
+  price: 1800
   diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: d8ed9d86f4e6fd841ae9328903cb1152, type: 2}

@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_soul_sudsy
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: soul_sudsy
+  displayName: Sudsy
+  tagline: Soaks up every coin.
+  rarity: 0
+  price: 1300
+  diamondPrice: 0
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: a97e0e55654faa348a94843a12d3d044, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 1, g: 0.82, b: 0.15, a: 1}
+  characterPrefab: {fileID: 629353465078328331, guid: 301fc7af33b44e54fa49c41aa394e6be, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 0.85, g: 0.97, b: 1, a: 1}
+  trailMid: {r: 1, g: 0.85, b: 0.25, a: 1}
+  trailTail: {r: 1, g: 0.85, b: 0.25, a: 0}
+  trailMaterial: {fileID: 2100000, guid: b38fe993cdc7e7f47be1f3b9419b62f5, type: 2}
+  attachedParticles: {fileID: 7012925408179742508, guid: 464289e60ab812e409f5f373d2a981a4, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 0}

@@ -1,0 +1,58 @@
+{
+  "name": "Flossy",
+  "fbx": "flossy.fbx",
+  "tris": 7398,
+  "verts": 3889,
+  "bones": 28,
+  "hair_chains": 5,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.10000000149011612,
+        -0.49000000953674316,
+        1.0399999618530273
+      ],
+      "sphere": [
+        -0.10000000149011612,
+        -0.3370816111564636,
+        1.0399999618530273
+      ],
+      "rc": 0.20791838842975205,
+      "w": 0.088,
+      "h": 0.108
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.10000000149011612,
+        -0.49000000953674316,
+        1.0399999618530273
+      ],
+      "sphere": [
+        0.10000000149011612,
+        -0.3370816111564636,
+        1.0399999618530273
+      ],
+      "rc": 0.20791838842975205,
+      "w": 0.088,
+      "h": 0.108
+    }
+  ],
+  "look": {
+    "side": 0.5,
+    "up": 0.4,
+    "down": 0.35
+  },
+  "mouth_closed": null,
+  "textures": {
+    "albedo": "Textures/Flossy_BaseColor.png",
+    "mask": "Textures/Flossy_Mask.png",
+    "trail": "Trails/Trail_Flossy.png"
+  },
+  "design": "Flossy: a hot-pink flamingo block with a noodly S-neck (four springy segments - the floppiest neck of the lot), a round\nhead with long lashes, a bent beak dipped in black that snaps on coins, a feather tuft that streams in the wind, layered\nwings that flap and tail feathers.",
+  "juice": {
+    "squish": 0.7
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

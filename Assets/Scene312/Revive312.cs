@@ -64,7 +64,8 @@ public class Revive312 : MonoBehaviour
     int price;
 
     // 3.15 ads: what this offer takes - diamonds (as before), a free video (short of diamonds), or both side by side
-    // (able to pay + a video loaded = always both choices, side by side in weight: REVIVE FREE  OR  REVIVE (gem) 75)
+    // (able to pay + a video loaded = both side by side: REVIVE FREE  OR  REVIVE (gem) 75 - or, ReviveVideoOnlyChance of the
+    // time, the video alone)
     enum Pay { Diamonds, Video, Both }
     /// <summary>Tests: offer a revive on every death that has a way to pay (even before the 3.15 40% mark) / force how it is paid:
     /// -1 = the dice, 0 = diamonds, 1 = free video only, 2 = both side by side.</summary>
@@ -179,7 +180,9 @@ public class Revive312 : MonoBehaviour
         if (DebugAlways) roll = true;
         offeredLastDeath = roll;
         if (!roll) return;
-        pay = !canPay ? Pay.Video : canVideo ? Pay.Both : Pay.Diamonds;   // able to pay: always both choices
+        pay = !canPay ? Pay.Video : canVideo ? Pay.Both : Pay.Diamonds;
+        // able to pay + a video loaded: sometimes video only (AdsConfig.ReviveVideoOnlyChance, 50%), else both (12-11)
+        if (pay == Pay.Both && Random.value < AdsConfig.ReviveVideoOnlyChance) pay = Pay.Video;
         if (DebugPay == 1 && canVideo) pay = Pay.Video;
         else if (DebugPay == 2 && canVideo && canPay) pay = Pay.Both;
         else if (DebugPay == 0 && canPay) pay = Pay.Diamonds;

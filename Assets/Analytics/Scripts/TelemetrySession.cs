@@ -285,7 +285,7 @@ public class TelemetrySession : MonoBehaviour
     {
         if (scene == GameLaunchRequest.MenuScene) return "menu";
         if (scene == GameLaunchRequest.GameScene) return "game";
-        if (scene == GameLaunchRequest.BranchTestScene) return "game";   // 3.15 ships as the game scene when it is in the build
+        if (GameLaunchRequest.Is315Family(scene)) return "game";   // 3.15 ships as the game scene when it is in the build
         if (scene == GameLaunchRequest.CameraTestScene) return "game_314";
         if (scene == "MainUi") return "menu_classic";
         return Telemetry.Clean(scene);

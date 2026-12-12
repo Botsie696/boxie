@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: One eye. Forty-three locks. Zero brakes.
   rarity: 3
   price: 175000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: fac30aac53b448346bcbbfaa32b98e33, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 0.9098039, g: 1, b: 1, a: 1}
   trailMid: {r: 0.18039216, g: 0.9019608, b: 1, a: 1}
   trailTail: {r: 0.55, g: 0.3, b: 1, a: 0}
+  trailMaterial: {fileID: 2100000, guid: f47816dee852dd14795497ebe51eeea2, type: 2}
   attachedParticles: {fileID: 9166658183486204546, guid: b8fb4612a37ebb245b9a68e26981f5e2, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

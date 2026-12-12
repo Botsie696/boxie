@@ -102,6 +102,9 @@ public class TurnFaceArrows : MonoBehaviour
     private readonly List<Hint> hints = new List<Hint>();
     private readonly Collider[] overlap = new Collider[4];
     private readonly List<Vector3> verts = new List<Vector3>();
+    // 2026-12-08 perf: reused by Rebuild (it built two lists and an array per quad every rebuild, ~1.5 KB a frame)
+    private readonly List<Vector2> rebuildUvs = new List<Vector2>();
+    private readonly List<int> rebuildTris = new List<int>();
     private static readonly List<Renderer> perfRenderers = new List<Renderer>();   // MobilePerf312 (3.12 only)
     private int builtCount = -1;
 
@@ -516,8 +519,10 @@ public class TurnFaceArrows : MonoBehaviour
     void Rebuild(Hint h, float cubeInUnits)
     {
         verts.Clear();
-        var uvs = new List<Vector2>();
-        var tris = new List<int>();
+        var uvs = rebuildUvs;
+        var tris = rebuildTris;
+        uvs.Clear();
+        tris.Clear();
         for (int i = 0; i < QuadCount; i++)   // TUTORIAL ADDITION: QuadCount == chevronCount outside the tutorial
         {
             // the first set stacks back from the corner (-y), the next one forward from the leg start (+y)
@@ -527,7 +532,7 @@ public class TurnFaceArrows : MonoBehaviour
             verts.Add(new Vector3(0.5f, top - 1f));  uvs.Add(new Vector2(1f, 0f));
             verts.Add(new Vector3(0.5f, top));       uvs.Add(new Vector2(1f, 1f));
             verts.Add(new Vector3(-0.5f, top));      uvs.Add(new Vector2(0f, 1f));
-            tris.AddRange(new[] { b, b + 2, b + 1, b, b + 3, b + 2 });
+            tris.Add(b); tris.Add(b + 2); tris.Add(b + 1); tris.Add(b); tris.Add(b + 3); tris.Add(b + 2);
         }
         h.mesh.Clear();
         h.mesh.SetVertices(verts);

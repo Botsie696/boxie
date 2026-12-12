@@ -50,7 +50,7 @@ public class PathForkMirror315 : MonoBehaviour
             Renderer t = Match(r, from.transform, to.transform, i);
             if (t == null) continue;
             if (t.sharedMaterial != r.sharedMaterial) t.sharedMaterial = r.sharedMaterial;
-            r.GetPropertyBlock(block);
+            LegBatch316.ReadBlock(r, block);   // = r.GetPropertyBlock (3.16: incl. what moved to its copy)
             t.SetPropertyBlock(block);
             if (t.enabled != r.enabled) t.enabled = r.enabled;
             if (r.transform != from.transform && t.transform != to.transform)

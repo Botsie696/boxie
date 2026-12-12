@@ -3653,18 +3653,33 @@ public class JourneyMenuController : MainMenuController
         // the Single load's forced GC, every level controller's Start: ~1 s in the editor) froze on the world view, and a
         // frozen picture reads as a stuck app. Now the view dives into its world and goes black (0.2 s), the long frame
         // happens on black, and SceneCurtain fades the game in once it runs smoothly - as game -> menu does (MenuLoader).
-        const float Dive = 0.2f;
-        for (float t = 0f; t < Dive; t += Mathf.Min(Time.unscaledDeltaTime, 1f / 30f))
+        // 12-08 (iPhone: "black for like 3-4 seconds ... for some scenes", wants it instant, no loading screen): the black
+        // covered the activation AND a never-played level's first-draw shader compiles. Now the frame on screen is held
+        // (LaunchFreeze) and keeps zooming into the world until the game runs smoothly, then dissolves into play - on iPhone
+        // in Core Animation, so it moves even while Unity is busy. The black dive stays as the fallback.
+        RenderTexture held = LaunchFreeze.Begin(world.texture, world.uvRect);
+        if (held != null)
         {
-            float k = Smooth(t / Dive);
-            wr.localScale = Vector3.one * (1f + 0.08f * k);
-            flashImg.color = new Color(0f, 0f, 0f, k);
-            if (n != null) rig.Request(n.index, 1, true);
-            yield return null;
+            world.texture = held;   // the screen shows exactly the held frame (no jump when the native picture goes up)
+            world.uvRect = new Rect(0f, 0f, 1f, 1f);
+            for (int f = 0; f < 15 && LaunchFreeze.Pending; f++) yield return null;   // GPU read-back, 1-3 frames
         }
-        flashImg.color = Color.black;
+        if (!LaunchFreeze.Showing)
+        {
+            LaunchFreeze.End(0f);
+            const float Dive = 0.2f;
+            for (float t = 0f; t < Dive; t += Mathf.Min(Time.unscaledDeltaTime, 1f / 30f))
+            {
+                float k = Smooth(t / Dive);
+                wr.localScale = Vector3.one * (1f + 0.08f * k);
+                flashImg.color = new Color(0f, 0f, 0f, k);
+                if (n != null) rig.Request(n.index, 1, true);
+                yield return null;
+            }
+            flashImg.color = Color.black;
+        }
         SceneCurtain.HoldBlack();
-        yield return null;   // one fully black frame on screen before the long activation frame
+        yield return null;   // one fully covered frame on screen (black, or the held picture committed) before the long activation frame
         if (op != null) op.allowSceneActivation = true;
     }
 

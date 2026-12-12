@@ -11,6 +11,51 @@
 //   6 Valley    tops: lush grass with flowers; sides: brush-stroked slate with moss and ferns
 // Emissive parts are added after the face shading (values over 1 feed the bloom).
 
+// 3.16 Android split (FlatFaceBlockPixel LEGSPLIT_ON): LEGF_NL<level> / LEGF_NLC say which levels this variant holds.
+// Defined by the leg shader; anything else that includes this file gets every level.
+#ifndef LEGF_NLC
+#define LEGF_NLC 1
+#endif
+#ifndef LEGF_NL8
+#define LEGF_NL8 1
+#endif
+#ifndef LEGF_NL9
+#define LEGF_NL9 1
+#endif
+#ifndef LEGF_NL10
+#define LEGF_NL10 1
+#endif
+#ifndef LEGF_NL11
+#define LEGF_NL11 1
+#endif
+#ifndef LEGF_NL12
+#define LEGF_NL12 1
+#endif
+#ifndef LEGF_NL13
+#define LEGF_NL13 1
+#endif
+#ifndef LEGF_NL14
+#define LEGF_NL14 1
+#endif
+#ifndef LEGF_NL15
+#define LEGF_NL15 1
+#endif
+#ifndef LEGF_NL16
+#define LEGF_NL16 1
+#endif
+#ifndef LEGF_NL17
+#define LEGF_NL17 1
+#endif
+#ifndef LEGF_NL18
+#define LEGF_NL18 1
+#endif
+#ifndef LEGF_NL19
+#define LEGF_NL19 1
+#endif
+#ifndef LEGF_NL20
+#define LEGF_NL20 1
+#endif
+
 #include "Assets/NeonCheckpoints/Shaders/NeonCommon.hlsl"
 #include "Assets/FinaleCheckpoint/Shaders/FinaleLeg.hlsl"   // 8 = level 16, the grand finale "Neo Edo" (three acts)
 #include "Assets/TsukiyoCheckpoint/Shaders/TsukiyoLeg.hlsl"  // 9 = level 17 "Tsukiyo" (moonlit hometown fronts)
@@ -433,19 +478,20 @@ void NlSide(int L, float x, float y, float serial, float key, int kind, float aa
 half3 NlLegColor(float level, float3 posOS, float3 nOS, float3 nWS, float3 wp, half3 col, half3 lLeft, half3 lRight, half3 tint, float4 leg)
 {
     int L = (int)(level + 0.5);
-    if (L == 8) return FnLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);
-    if (L == 9) return TyLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);   // Tsukiyo
-    if (L == 10) return MoLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // The Mooooo
-    if (L == 11) return ApLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Apocalypse
-    if (L == 12) return LpLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Lantern Peaks
-    if (L == 14) return UwLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Atlantis
-    if (L == 13) return CyLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Cyber City
-    if (L == 15) return VsLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Verdant Spires
-    if (L == 16) return NfLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // New Friend
-    if (L == 17) return OdLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Ocean Drive
-    if (L == 18) return ChLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Chicago
-    if (L == 19) return VgLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Las Vegas
-    if (L == 20) return SmLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Smoke Show
+    if (LEGF_NL8 && L == 8) return FnLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);
+    if (LEGF_NL9 && L == 9) return TyLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);   // Tsukiyo
+    if (LEGF_NL10 && L == 10) return MoLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // The Mooooo
+    if (LEGF_NL11 && L == 11) return ApLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Apocalypse
+    if (LEGF_NL12 && L == 12) return LpLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Lantern Peaks
+    if (LEGF_NL14 && L == 14) return UwLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Atlantis
+    if (LEGF_NL13 && L == 13) return CyLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Cyber City
+    if (LEGF_NL15 && L == 15) return VsLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Verdant Spires
+    if (LEGF_NL16 && L == 16) return NfLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // New Friend
+    if (LEGF_NL17 && L == 17) return OdLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Ocean Drive
+    if (LEGF_NL18 && L == 18) return ChLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Chicago
+    if (LEGF_NL19 && L == 19) return VgLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Las Vegas
+    if (LEGF_NL20 && L == 20) return SmLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Smoke Show
+    if (!LEGF_NLC) return col;   // classic levels 1-7 not in this variant (never reached: the keywords follow the globals)
     half tintMax = max(max(tint.r, tint.g), max(tint.b, 1e-3h));
     float aa = max(length(fwidth(wp)) * 0.75, 1e-4);
     float t = _NlBackdrop.y;

@@ -557,7 +557,7 @@ def export_pal(name):
 
 
 # ============================================================================================ preview renders
-def preview(names, path, views=("front", "three", "top"), cell=360, spacing=2.4):
+def preview(names, path, views=("front", "three", "top"), cell=360, spacing=2.4, ortho=2.25, aim_z=0.12):
     """renders each pal (rows) from a few views (columns) into one PNG. Standard view transform, flat world."""
     sc = bpy.context.scene
     sc.view_settings.view_transform = 'Standard'
@@ -569,7 +569,7 @@ def preview(names, path, views=("front", "three", "top"), cell=360, spacing=2.4)
     cam = bpy.data.objects.get("_PalCam")
     if cam is None:
         cam = bpy.data.objects.new("_PalCam", bpy.data.cameras.new("_PalCam")); coll("_Preview").objects.link(cam)
-    cam.data.type = 'ORTHO'; cam.data.ortho_scale = 2.25
+    cam.data.type = 'ORTHO'; cam.data.ortho_scale = ortho
     sun = bpy.data.objects.get("_PalSun")
     if sun is None:
         sun = bpy.data.objects.new("_PalSun", bpy.data.lights.new("_PalSun", 'SUN')); coll("_Preview").objects.link(sun)
@@ -594,7 +594,7 @@ def preview(names, path, views=("front", "three", "top"), cell=360, spacing=2.4)
         row = []
         for v in views:
             d = dirs[v].normalized()
-            cam.location = Vector((0, 0, 0.12)) + d * 10
+            cam.location = Vector((0, 0, aim_z)) + d * 10
             cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
             sc.render.filepath = tmp
             bpy.ops.render.render(write_still=True)

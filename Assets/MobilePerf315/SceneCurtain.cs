@@ -21,6 +21,9 @@ public class SceneCurtain : MonoBehaviour
     public static float FadeSeconds = 0.3f;
     const int CalmFrames = 2;
     const float CalmDt = 1f / 25f, MaxWait = 0.6f, Abandon = 15f;
+    /// <summary>12-08: while LaunchFreeze's native picture keeps zooming on its own (iPhone), the game's first rough frames
+    /// cannot be seen, so the reveal may wait a little longer for calm ones.</summary>
+    const float MaxWaitMoving = 1.0f;
 
     static SceneCurtain instance;
     public static bool Up => instance != null;
@@ -64,6 +67,7 @@ public class SceneCurtain : MonoBehaviour
     {
         SceneManager.sceneLoaded -= OnLoaded;
         if (instance == this) instance = null;
+        LaunchFreeze.End(0.2f);   // never left over the game (a no-op once handed over)
     }
 
     void OnLoaded(Scene s, LoadSceneMode m) { if (m == LoadSceneMode.Single) loaded = true; }
@@ -77,10 +81,19 @@ public class SceneCurtain : MonoBehaviour
         yield return null;   // the long activation frame's dt lands here
         float at = Time.realtimeSinceStartup;
         int calm = 0;
-        while (calm < CalmFrames && Time.realtimeSinceStartup - at < MaxWait)
+        while (calm < CalmFrames && Time.realtimeSinceStartup - at < (LaunchFreeze.MovesOnItsOwn ? MaxWaitMoving : MaxWait))
         {
             yield return null;
             calm = Time.unscaledDeltaTime <= CalmDt ? calm + 1 : 0;
+        }
+        // 12-08: the level's held picture (LaunchFreeze) is over this black: it dissolves straight into the game instead.
+        if (LaunchFreeze.Showing)
+        {
+            group.alpha = 0f;
+            group.blocksRaycasts = false;
+            LaunchFreeze.End(FadeSeconds);
+            Destroy(gameObject);
+            yield break;
         }
         for (float t = 0f; t < FadeSeconds; t += Mathf.Min(Time.unscaledDeltaTime, 1f / 30f))
         {

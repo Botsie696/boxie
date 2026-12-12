@@ -28,7 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 0.8, b: 0.92, a: 1}
   trailMid: {r: 1, g: 0.45, b: 0.7, a: 1}
   trailTail: {r: 1, g: 0.45, b: 0.7, a: 0}
-  trailMaterial: {fileID: 0}
+  trailMaterial: {fileID: 2100000, guid: f61eadb247f30a546966dfe5ca3cae92, type: 2}
   attachedParticles: {fileID: 0}
   rollSfx: {fileID: 0}
   landingSquash: 0

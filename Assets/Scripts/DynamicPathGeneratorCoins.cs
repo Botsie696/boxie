@@ -541,14 +541,27 @@ public partial class DynamicPathGenerator
     // (one SRP batch) once it is near.
     private Material[] coinFadeMaterials;
     private MaterialPropertyBlock coinFadeBlock;
+    // 2026-12-08 perf: r.sharedMaterials copies the array on every read (~800 B a frame with coins in view); the same
+    // first-material check, read into a reused list.
+    static readonly List<Material> coinMatProbe = new List<Material>(4);
+
+    static Material FirstSharedMaterial(Renderer r, out bool any)
+    {
+        r.GetSharedMaterials(coinMatProbe);
+        any = coinMatProbe.Count > 0;
+        Material m = any ? coinMatProbe[0] : null;
+        coinMatProbe.Clear();
+        return m;
+    }
 
     void ApplyCoinFade(MeshRenderer r, float alpha)
     {
         if (r == null || coinRuntimeMaterials == null) return;
         bool fading = alpha < 0.995f;
+        Material first = FirstSharedMaterial(r, out bool hasMaterials);
         if (!fading)
         {
-            if (r.sharedMaterials.Length > 0 && r.sharedMaterials[0] != coinRuntimeMaterials[0])
+            if (hasMaterials && first != coinRuntimeMaterials[0])
             {
                 r.sharedMaterials = coinRuntimeMaterials;
                 r.SetPropertyBlock(null);
@@ -567,7 +580,7 @@ public partial class DynamicPathGenerator
             }
             coinFadeBlock = new MaterialPropertyBlock();
         }
-        if (r.sharedMaterials.Length > 0 && r.sharedMaterials[0] != coinFadeMaterials[0]) r.sharedMaterials = coinFadeMaterials;
+        if (hasMaterials && first != coinFadeMaterials[0]) r.sharedMaterials = coinFadeMaterials;
         for (int i = 0; i < coinFadeMaterials.Length; i++)
         {
             Material m = coinFadeMaterials[i];

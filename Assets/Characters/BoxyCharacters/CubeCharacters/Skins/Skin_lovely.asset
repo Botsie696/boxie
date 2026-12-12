@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: All heart, no brakes.
   rarity: 3
   price: 160000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: 9d3a039ca2cc720449de669e14bbcb41, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 0.9019608, b: 0.9411765, a: 1}
   trailMid: {r: 1, g: 0.30980393, b: 0.54509807, a: 1}
   trailTail: {r: 0.65, g: 0.35, b: 1, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 50831b23befc6824c83c85fead3f2b6f, type: 2}
   attachedParticles: {fileID: 2643081725139606097, guid: 82bfda6ef6aa4a94cb4e8884e541a7df, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

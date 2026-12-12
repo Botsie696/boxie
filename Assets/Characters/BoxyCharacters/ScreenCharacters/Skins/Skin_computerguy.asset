@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Eyes on the screen. Cables in the wind.
   rarity: 2
   price: 60000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: 96098c9377fcfad4d992aa78779e03eb, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 0.9019608, g: 0.972549, b: 1, a: 1}
   trailMid: {r: 0.30980393, g: 0.7647059, b: 1, a: 1}
   trailTail: {r: 0.1, g: 0.3, b: 0.6, a: 0}
+  trailMaterial: {fileID: 2100000, guid: cc1f21a5dd13dfc4583a5b713d5767eb, type: 2}
   attachedParticles: {fileID: 2542646864871959678, guid: dbc6365c1cb104e48b37485c68ae0a88, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

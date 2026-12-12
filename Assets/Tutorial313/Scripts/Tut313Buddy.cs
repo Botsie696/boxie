@@ -227,7 +227,7 @@ public class Tut313Buddy : MonoBehaviour
     [Range(0, 30)] public int forgivingLegs = 10;
 
     /// <summary>Game scenes that get this guide at run time, when a player still has the tutorial to do (AutoAdd).</summary>
-    public static readonly string[] AutoScenes = { GameLaunchRequest.CameraTestScene, GameLaunchRequest.BranchTestScene };
+    public static readonly string[] AutoScenes = { GameLaunchRequest.CameraTestScene, GameLaunchRequest.BranchTestScene, GameLaunchRequest.PerfScene };
     /// <summary>Added by AutoAdd (not a scene object): no 3.12 parity switches, no menu replay.</summary>
     [System.NonSerialized] public bool autoAdded;
     /// <summary>Added at run time to 3.15 (the game scene): the starter bridge, the first run's end in the menu, How to play
@@ -333,7 +333,7 @@ public class Tut313Buddy : MonoBehaviour
     public static void AutoAdd(Scene s)
     {
         if (System.Array.IndexOf(AutoScenes, s.name) < 0) return;
-        bool in315 = s.name == GameLaunchRequest.BranchTestScene;
+        bool in315 = GameLaunchRequest.Is315Family(s.name);
         // 3.15: the menu's "?" (How to play) loads level 1 here and asks for the lessons whatever the saved flag says.
         bool howToPlay = in315 && Tut313Replay.Consume();
         if (TutorialManager.Completed && !howToPlay) return;

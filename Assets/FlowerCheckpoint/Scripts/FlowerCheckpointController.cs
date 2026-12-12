@@ -25,7 +25,7 @@ using UnityEngine.Rendering.Universal;
 /// put back on disable).
 /// </summary>
 [DefaultExecutionOrder(980)]   // after Storybook / Pixel / Toon controllers: its renderer wins while on screen
-public class FlowerCheckpointController : MonoBehaviour
+public class FlowerCheckpointController : MonoBehaviour, ILevelWorld315
 {
     [Header("The flower look")]
     [Tooltip("Look_Flower. The checkpoint is wherever this look is in force (or being wiped in).")]
@@ -192,6 +192,7 @@ public class FlowerCheckpointController : MonoBehaviour
 
     void Awake()
     {
+        LevelWorlds315.Register(this);
         if (director == null) director = FindFirstObjectByType<LookTransitionDirector>();
         if (background == null) background = FindFirstObjectByType<PathBackgroundGenerator>();
         if (pathGen == null) pathGen = FindFirstObjectByType<DynamicPathGenerator>();
@@ -216,10 +217,7 @@ public class FlowerCheckpointController : MonoBehaviour
         cam = rig != null && rig.boomCamera != null ? rig.boomCamera : Camera.main;
         if (cam != null) camData = cam.GetComponent<UniversalAdditionalCameraData>();
         if (background != null) originalRocks = PixelCheckpointController.RockLayout.From(background);
-        BuildBackdrop();
-        BuildPropMeshes();
-        BuildCliffs();
-        BuildPetals();
+        // 2026-12-08: the world itself is built when its level comes (LevelWorlds315), not in the activation frame
     }
 
     void OnDisable()
@@ -240,6 +238,7 @@ public class FlowerCheckpointController : MonoBehaviour
 
     void OnDestroy()
     {
+        LevelWorlds315.Unregister(this);
         if (backdrop != null) { Destroy(backdrop.GetComponent<MeshFilter>().sharedMesh); Destroy(backdrop); }
         foreach (Mesh m in madeMeshes) if (m != null) Destroy(m);
         if (cliffRoot != null) Destroy(cliffRoot);
@@ -248,6 +247,37 @@ public class FlowerCheckpointController : MonoBehaviour
     void OnValidate()
     {
         if (isActiveAndEnabled) PushPalette();
+    }
+
+    // ------------------------------------------------------------------ lazy world (LevelWorlds315, 2026-12-08)
+
+    int worldStep;
+    public bool WorldBuilt => worldStep >= 4;
+    public bool WorldIsFor(AtmosphereLook l) => IsFlower(l);
+    public void BuildWorldStep()
+    {
+        switch (worldStep++)
+        {
+            case 0: BuildBackdrop(); break;
+            case 1: BuildPropMeshes(); break;
+            case 2: BuildCliffs(); break;
+            case 3: BuildPetals(); break;
+        }
+    }
+    void BuildWorldNow() { while (!WorldBuilt) BuildWorldStep(); }
+
+    float lazyScan;
+
+    // Not built yet: is a leg of this level laid already (its vines are hung as legs are laid, before the look is on)?
+    bool FlowerLegLaid()
+    {
+        if (!hangingVines || pathGen == null || Time.time < lazyScan) return false;
+        lazyScan = Time.time + scanInterval;
+        var zones = pathGen.Zones;
+        for (int z = 0; z < zones.Count; z++)
+            foreach (DynamicPathGenerator.Segment seg in zones[z].segments)
+                if (seg != null && seg.serial >= 0 && FlowerLeg(seg.serial)) return true;
+        return false;
     }
 
     bool IsFlower(AtmosphereLook l) =>
@@ -259,6 +289,7 @@ public class FlowerCheckpointController : MonoBehaviour
         AtmosphereLook next = director != null ? director.NextLook : null;
         bool a = IsFlower(now), b = IsFlower(next);
         flOnScreen = alwaysFlower || a || b;
+        if (!WorldBuilt) { if (!flOnScreen && !FlowerLegLaid()) return; BuildWorldNow(); }
         bool zone = alwaysFlower || (next != null ? b : a);
         Shader.SetGlobalVector(LookId, new Vector4(a ? 1f : 0f, b ? 1f : 0f, alwaysFlower ? 1f : 0f, 0f));
 

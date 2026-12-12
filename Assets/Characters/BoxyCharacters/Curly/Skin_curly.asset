@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Locs in the wind. Eye on the next turn.
   rarity: 3
   price: 150000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: fec407f1db3965a4eb59005d2ea46d2a, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 0.94509804, b: 0.8392157, a: 1}
   trailMid: {r: 1, g: 0.3529412, b: 0.18039216, a: 1}
   trailTail: {r: 0.72, g: 0.78, b: 0.58, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 7d09ab49ee28e434b90776f6d5530fe9, type: 2}
   attachedParticles: {fileID: 3392709188143580557, guid: ddefd722ba9697746b4d4759b2c3dd22, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

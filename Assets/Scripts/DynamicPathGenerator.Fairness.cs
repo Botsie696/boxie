@@ -40,12 +40,12 @@ public partial class DynamicPathGenerator
     /// <summary>Diamonds the last close call paid (what the +N popup shows).</summary>
     public int LastCloseCallDiamonds { get; private set; }
 
-    // 3.15 (GameLaunchRequest.BranchTestScene) pays a flat 1 per close call, 2 from the 3rd in a row on.
+    // 3.15 / 3.16 pay a flat 1 per close call, streak or not (2026-12-11: was 2 from the 3rd in a row - too many diamonds).
     int closeCallPay315Scene = -1;
-    bool CloseCallPay315 { get { if (closeCallPay315Scene < 0) closeCallPay315Scene = gameObject.scene.name == GameLaunchRequest.BranchTestScene ? 1 : 0; return closeCallPay315Scene == 1; } }
+    bool CloseCallPay315 { get { if (closeCallPay315Scene < 0) closeCallPay315Scene = GameLaunchRequest.Is315Family(gameObject.scene.name) ? 1 : 0; return closeCallPay315Scene == 1; } }
 
-    /// <summary>Diamonds a close call pays at this streak: 3.15 = 1, 1, then 2 each; other scenes = the streak (1, 2, 3 ...).</summary>
-    int CloseCallPay(int streak) => CloseCallPay315 ? (streak > 2 ? 2 : 1) : streak;
+    /// <summary>Diamonds a close call pays at this streak: 3.15 / 3.16 = always 1; other scenes = the streak (1, 2, 3 ...).</summary>
+    int CloseCallPay(int streak) => CloseCallPay315 ? 1 : streak;
 
     /// <summary>A close call pays diamonds (CloseCallPay). Not added to the score.</summary>
     public void AwardCloseCall()

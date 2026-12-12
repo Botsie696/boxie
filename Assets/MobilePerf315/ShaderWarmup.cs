@@ -32,19 +32,36 @@ using UnityEngine.SceneManagement;
 ///   later launch finds it warm. Also warmed: the menu's likely level on every menu visit, and the level a menu tap
 ///   launches (started at the tap, while the iris opens and the scene loads).
 /// </summary>
+///
+/// 2026-12-08 (user: fresh install "looks like its stuck", door Crimson -> Overgrown "screen gets stuck ... needs to be
+///   seamless both across IOS and android"): shipped collections now carry their graphics API in the name -
+///   Level_NN_Metal (iPhone / iPad), Level_NN_Vulkan (Android) - plus Tutorial_<API> for the first-run lessons (none
+///   shipped yet: the phone's own learned collections are used). A new player's warm-up starts at launch
+///   (tutorial + levels 1-3, on worker threads while the splash plays); every level start / door warms two levels ahead.
+///   The splash waits under its moving picture until the first level's collections are warm (BossSplash).
 public static class ShaderWarmup
 {
     public const string ResourceFolder = "ShaderWarmup";
     public static string FileName(int level) => "Level_" + StartLevelAB.ArtLevel(level).ToString("00");   // B: the level made for the position
 
+    public const string TutorialName = "Tutorial";
+    /// <summary>The graphics API tag of shipped collections: Metal, Vulkan ...</summary>
+    public static string ApiTag => SystemInfo.graphicsDeviceType.ToString();
     static readonly HashSet<int> warmed = new HashSet<int>();
+    static readonly HashSet<string> warmedNames = new HashSet<string>();
     static readonly List<GraphicsStateCollection> running = new List<GraphicsStateCollection>();   // kept loaded until warm
+    static readonly List<GraphicsStateCollection> templateSources = new List<GraphicsStateCollection>();
+    /// <summary>Collections recorded on this phone that were loaded this launch (AheadWarmup's templates).</summary>
+    public static IReadOnlyList<GraphicsStateCollection> TemplateSources => templateSources;
 
     /// <summary>Levels whose warm-up was started this launch (for tests / the recorder's report).</summary>
     public static IReadOnlyCollection<int> Warmed => warmed;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() { warmed.Clear(); running.Clear(); }
+    static void ResetStatics() { warmed.Clear(); warmedNames.Clear(); running.Clear(); templateSources.Clear(); }
+
+    /// <summary>A started collection is still compiling on worker threads.</summary>
+    public static bool Warming { get { PruneFinished(); return running.Count > 0; } }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Hook()
@@ -58,9 +75,20 @@ public static class ShaderWarmup
         if (mode != LoadSceneMode.Single) return;
         if (scene.name == BossSplash.SceneName || scene.name == GameLaunchRequest.MenuScene)   // the menu: after a run too (once per launch per level)
         {
-            int level = LikelyLevel();
-            Warm(level);
-            Warm(level + 1);
+            if (!TutorialManager.Completed)
+            {
+                WarmTutorial();   // a new player: the lessons, then the first levels of their start group
+                Warm(1);
+                Warm(2);
+                Warm(3);
+            }
+            else
+            {
+                int level = LikelyLevel();
+                Warm(level);
+                Warm(level + 1);
+                Warm(level + 2);
+            }
         }
         else if (GameLaunchRequest.IsGameScene(scene.name) || scene.name == GameLaunchRequest.BranchTestScene)
         {
@@ -83,15 +111,25 @@ public static class ShaderWarmup
     /// phone has learned (ShaderWarmupRecorder). False if there is neither for this device's API.</summary>
     public static bool Warm(int level)
     {
-        PruneFinished();
-        if (level < 1 || warmed.Contains(level)) return false;
+        if (level < 1) return false;
         warmed.Add(level);
-        bool any = Start(Resources.Load<GraphicsStateCollection>(ResourceFolder + "/" + FileName(level)));
+        return WarmNamed(FileName(level));
+    }
+
+    /// <summary>The 3.15 tutorial's own collection (its lessons' bridge, arrows, coach), whatever start level it plays on.</summary>
+    public static bool WarmTutorial() => WarmNamed(TutorialName);
+
+    static bool WarmNamed(string name)
+    {
+        PruneFinished();
+        if (!warmedNames.Add(name)) return false;
+        bool any = Start(Resources.Load<GraphicsStateCollection>(ResourceFolder + "/" + name + "_" + ApiTag));
+        if (!any) any = Start(Resources.Load<GraphicsStateCollection>(ResourceFolder + "/" + name));   // an older file without the API tag
         if (!Application.isEditor)
         {
             try
             {
-                string p = ShaderWarmupRecorder.PathFor(level);
+                string p = ShaderWarmupRecorder.PathFor(name);
                 if (File.Exists(p))
                 {
                     var learned = new GraphicsStateCollection();
@@ -99,7 +137,7 @@ public static class ShaderWarmup
                     any |= Start(learned);
                 }
             }
-            catch (System.Exception e) { Debug.LogWarning("[ShaderWarmup] learned collection of level " + level + ": " + e.Message); }
+            catch (System.Exception e) { Debug.LogWarning("[ShaderWarmup] learned collection " + name + ": " + e.Message); }
         }
         return any;
     }
@@ -111,6 +149,7 @@ public static class ShaderWarmup
         if (c.totalGraphicsStateCount <= 0) return false;
         c.WarmUp();   // worker threads; the returned job is not waited on
         running.Add(c);
+        if (templateSources.Count < 4) templateSources.Add(c);
         return true;
     }
 
@@ -128,8 +167,10 @@ public class ShaderWarmupGameStart : MonoBehaviour
     {
         var ctl = FindFirstObjectByType<CheckpointRunController>();
         int start = ctl != null ? Mathf.Max(1, ctl.StartCheckpoint) : 1;
+        if (TutorialManager.Running) ShaderWarmup.WarmTutorial();
         ShaderWarmup.Warm(start);
         ShaderWarmup.Warm(start + 1);
+        ShaderWarmup.Warm(start + 2);
         if (ShaderWarmupRecorder.Enabled) gameObject.AddComponent<ShaderWarmupRecorder>().Begin(start);
         else Destroy(this);
     }
@@ -151,12 +192,19 @@ public class ShaderWarmupRecorder : MonoBehaviour
     public static float RecordSecondsPerLevel = 240f;
 
     static string Folder => Path.Combine(Application.persistentDataPath, ShaderWarmup.ResourceFolder);
-    public static string PathFor(int level) => Path.Combine(Folder, ShaderWarmup.FileName(level) + ".graphicsstate");
-    static string SecondsKey(int level) => "ShaderWarmup.Traced." + ShaderWarmup.FileName(level);
-    static bool Capped(int level) => !Debug.isDebugBuild && PlayerPrefs.GetFloat(SecondsKey(level), 0f) >= RecordSecondsPerLevel;
+    public static string PathFor(int level) => PathFor(ShaderWarmup.FileName(level));
+    public static string PathFor(string name) => Path.Combine(Folder, name + ".graphicsstate");
+    public static string FolderPath => Folder;
+    static string SecondsKey(string name) => "ShaderWarmup.Traced." + name;
+    static bool Capped(string name) => !Debug.isDebugBuild && PlayerPrefs.GetFloat(SecondsKey(name), 0f) >= RecordSecondsPerLevel;
+    public static ShaderWarmupRecorder Instance { get; private set; }
+    /// <summary>The collection being traced now (AheadWarmup reads its render-target set-ups), or null.</summary>
+    public GraphicsStateCollection Tracing => tracing;
+    bool inTutorial;
+    string current;
     float tracedSeconds;
 
-    readonly Dictionary<int, GraphicsStateCollection> byLevel = new Dictionary<int, GraphicsStateCollection>();
+    readonly Dictionary<string, GraphicsStateCollection> byName = new Dictionary<string, GraphicsStateCollection>();
     GraphicsStateCollection tracing;
     int level, startLevel;
     PortalZoneController zones;
@@ -166,44 +214,60 @@ public class ShaderWarmupRecorder : MonoBehaviour
         startLevel = start;
         zones = FindFirstObjectByType<PortalZoneController>();
         if (zones != null) { zones.DoorCrossed += OnDoor; zones.OpeningRestored += OnRestart; }
-        Switch(start);
-        Debug.Log("[ShaderWarmup] recording, level " + start + " -> " + Folder);
+        Instance = this;
+        level = start;
+        // 12-08: the first-run lessons get their own collection (Tutorial), then level 1 carries on in the level's own
+        if (TutorialManager.Running) { inTutorial = true; SwitchName(ShaderWarmup.TutorialName); }
+        else Switch(start);
+        Debug.Log("[ShaderWarmup] recording, level " + start + (inTutorial ? " (tutorial)" : "") + " -> " + Folder);
     }
 
-    void OnDoor(int portal) => Switch(portal + 1);   // crossing door N starts level N + 1
-    void OnRestart() => Switch(startLevel);
+    void OnDoor(int portal)   // crossing door N starts level N + 1
+    {
+        inTutorial = false;
+        Switch(portal + 1);
+    }
+    void OnRestart() { inTutorial = false; Switch(startLevel); }
 
     void Switch(int to)
     {
-        if (to == level && tracing != null) return;
+        level = to;
+        SwitchName(ShaderWarmup.FileName(to));
+    }
+
+    void SwitchName(string name)
+    {
+        if (name == current && tracing != null) return;
         if (tracing != null) tracing.EndTrace();
         FlushSeconds();
-        level = to;
+        current = name;
         tracing = null;
-        if (Capped(to)) return;   // this level has been traced enough on this phone
-        if (!byLevel.TryGetValue(to, out tracing))
+        if (Capped(name)) return;   // traced enough on this phone
+        if (!byName.TryGetValue(name, out tracing))
         {
             tracing = new GraphicsStateCollection();
-            string p = PathFor(to);
+            string p = PathFor(name);
             if (File.Exists(p)) tracing.LoadFromFile(p);   // add to what earlier sessions recorded
-            byLevel[to] = tracing;
+            byName[name] = tracing;
         }
         tracing.BeginTrace();
     }
 
+
     void Update()
     {
+        if (inTutorial && !TutorialManager.Running) { inTutorial = false; Switch(level); }   // YOU'RE READY: level 1 carries on
         if (tracing == null) return;
         tracedSeconds += Mathf.Min(Time.unscaledDeltaTime, 0.1f);
         if (tracedSeconds < 5f) return;
         FlushSeconds();
-        if (Capped(level)) { tracing.EndTrace(); tracing = null; }   // stays in byLevel: saved with the rest
+        if (Capped(current)) { tracing.EndTrace(); tracing = null; }   // stays in byName: saved with the rest
     }
 
     void FlushSeconds()
     {
-        if (tracedSeconds <= 0f || level < 1) return;
-        string k = SecondsKey(level);
+        if (tracedSeconds <= 0f || string.IsNullOrEmpty(current)) return;
+        string k = SecondsKey(current);
         PlayerPrefs.SetFloat(k, PlayerPrefs.GetFloat(k, 0f) + tracedSeconds);
         tracedSeconds = 0f;
     }
@@ -211,17 +275,17 @@ public class ShaderWarmupRecorder : MonoBehaviour
     void SaveAll()
     {
         FlushSeconds();
-        if (byLevel.Count == 0) return;
+        if (byName.Count == 0) return;
         if (tracing != null) tracing.EndTrace();
         Directory.CreateDirectory(Folder);
         bool editor = Debug.isDebugBuild && UnityEngine.Networking.PlayerConnection.PlayerConnection.instance.isConnected;
-        foreach (var kv in byLevel)
+        foreach (var kv in byName)
         {
             if (kv.Value.totalGraphicsStateCount <= 0) continue;
             try { kv.Value.SaveToFile(PathFor(kv.Key)); }
             catch (System.Exception e) { Debug.LogWarning("[ShaderWarmup] save level " + kv.Key + ": " + e.Message); continue; }
-            if (editor) kv.Value.SendToEditor(ShaderWarmup.FileName(kv.Key));
-            Debug.Log("[ShaderWarmup] saved level " + kv.Key + ": " + kv.Value.variantCount + " variants, "
+            if (editor) kv.Value.SendToEditor(kv.Key);
+            Debug.Log("[ShaderWarmup] saved " + kv.Key + ": " + kv.Value.variantCount + " variants, "
                       + kv.Value.totalGraphicsStateCount + " states");
         }
         if (tracing != null) tracing.BeginTrace();
@@ -232,6 +296,7 @@ public class ShaderWarmupRecorder : MonoBehaviour
     void OnDestroy()
     {
         if (zones != null) { zones.DoorCrossed -= OnDoor; zones.OpeningRestored -= OnRestart; }
+        if (Instance == this) Instance = null;
         SaveAll();
         if (tracing != null) tracing.EndTrace();
         tracing = null;

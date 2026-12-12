@@ -18,6 +18,15 @@ public static class NeonIosBuild
         EditorApplication.delayCall += Run;
     }
 
+    /// <summary>Builds right away (for tools whose call does not return to the editor loop, where Schedule's delayCall
+    /// may never fire). Drops a pending Schedule so it cannot build a second time.</summary>
+    public static void RunNow()
+    {
+        EditorApplication.delayCall -= Run;
+        if (System.IO.File.Exists(ResultFile)) System.IO.File.Delete(ResultFile);
+        Run();
+    }
+
     /// <summary>Compiles the leg shader's ForwardLit fragment for Metal (~5 s). Returns null if it compiles, else the reason.
     /// Guards against a repeat of 3_15 / 3_16: Metal timed out on this shader, the build cache then reported 0 errors and
     /// the device drew no legs.</summary>

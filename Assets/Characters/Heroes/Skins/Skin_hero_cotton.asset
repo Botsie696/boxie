@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Two puffs of pure sugar.
   rarity: 1
   price: 18000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: 622db9a02ece57d498cb55516f9837fc, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 1, b: 1, a: 1}
   trailMid: {r: 1, g: 0.56078434, b: 0.78039217, a: 1}
   trailTail: {r: 0.49803922, g: 0.83137256, b: 1, a: 0}
+  trailMaterial: {fileID: 2100000, guid: aaaea816c59bf3449915a9c20bfbd0be, type: 2}
   attachedParticles: {fileID: 3649266449155140935, guid: 18510e9a3015a294ea3e9e5deae5baa5, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

@@ -30,6 +30,8 @@ if [ ! -f "$CFG" ]; then wrn "AdsConfig.cs missing - monetization scaffold gone?
   if grep -qE '^#if UNITY_IOS' "$CFG" && [ "$(grep -cE 'bool UseDebugStore *=' "$CFG")" -ge 2 ]; then
     ds_ios=$(grep -E 'bool UseDebugStore *=' "$CFG" | sed -n 1p | grep -oE '= *(true|false)' | grep -oE 'true|false')
     ds_and=$(grep -E 'bool UseDebugStore *=' "$CFG" | sed -n 2p | grep -oE '= *(true|false)' | grep -oE 'true|false')
+    # 2026-12-08: "#if UNITY_IOS || UNITY_ANDROID" = both phones share the first value (the #else is other platforms)
+    awk '/^#if/{l=$0} /bool UseDebugStore *=/{print l; exit}' "$CFG" | grep -q 'UNITY_ANDROID' && ds_and="$ds_ios"
   fi
   [ "$ds_ios" = "true" ] && dbg "iPhone: UseDebugStore = true (fake store sheet, no money)" || ok "iPhone: UseDebugStore = false (real App Store)"
   [ "$ds_and" = "true" ] && dbg "Android: UseDebugStore = true (fake store sheet, no money)" || ok "Android: UseDebugStore = false (real Google Play)"
@@ -83,6 +85,8 @@ if [ ! -f "$TCFG" ]; then wrn "TelemetryConfig.cs missing - analytics scaffold g
   if [ "$(grep -cE 'bool UseDebugAnalytics *=' "$TCFG")" -ge 2 ]; then
     dan_ios=$(grep -E 'bool UseDebugAnalytics *=' "$TCFG" | sed -n 1p | grep -oE '= *(true|false)' | grep -oE 'true|false')
     dan_and=$(grep -E 'bool UseDebugAnalytics *=' "$TCFG" | sed -n 2p | grep -oE '= *(true|false)' | grep -oE 'true|false')
+    # 2026-12-08: "#if (UNITY_IOS || UNITY_ANDROID) && !UNITY_EDITOR" = both phones send (the #else is the editor)
+    awk '/^#if/{l=$0} /bool UseDebugAnalytics *=/{print l; exit}' "$TCFG" | grep -q 'UNITY_ANDROID' && dan_and="$dan_ios"
   fi
   [ "$dan_ios" = "true" ] && dbg "iPhone: UseDebugAnalytics = true (console + local file only, nothing reaches Firebase)" || ok "iPhone: UseDebugAnalytics = false (Firebase Analytics; Crashlytics skipped)"
   [ "$dan_and" = "true" ] && dbg "Android: UseDebugAnalytics = true (console + local file only, nothing reaches Firebase)" || ok "Android: UseDebugAnalytics = false (Firebase Analytics)"
@@ -155,8 +159,28 @@ if [ -n "$BUILD" ]; then
     tmp=$(mktemp -d); unzip -q -o "$BUILD" 'AndroidManifest.xml' 'base/manifest/*' 'assets/bin/Data/boot.config' 'base/assets/bin/Data/boot.config' -d "$tmp" 2>/dev/null
     bc=$(find "$tmp" -name boot.config | head -1)
     [ -n "$bc" ] && info "boot.config: $(tr '\n' ' ' < "$bc")" && grep -q "player-connection" "$bc" && dbg "looks like a DEVELOPMENT build (player-connection in boot.config)"
-    unzip -l "$BUILD" | grep -qi "gms/ads|play-services-ads|google/android/gms/ads" && ok "Google Mobile Ads packaged" || { [ "$da" = "false" ] && wrn "no Google Mobile Ads in the package"; }
-    info "binary manifest: check APPLICATION_ID (AdMob) with 'bundletool dump manifest' if real ads are on"
+    # 2026-12-08: look inside the compiled code (classes*.dex; base/dex/ in an .aab) - file names never show the SDK
+    dexhas() { for d in $(unzip -l "$BUILD" | awk '{print $4}' | grep -E '^(base/dex/)?classes[0-9]*.dex$'); do unzip -p "$BUILD" "$d" | grep -aq "$1" && return 0; done; return 1; }
+    dexhas 'Lcom/google/android/gms/ads/MobileAds;' && ok "Google Mobile Ads packaged (SDK in the dex)" || { [ "$da" = "false" ] && wrn "no Google Mobile Ads in the package"; }
+    dexhas 'Lcom/google/firebase/analytics/FirebaseAnalytics;' && ok "Firebase Analytics packaged" || { [ "$dan_and" = "false" ] && wrn "no Firebase Analytics in the package"; }
+    dexhas 'Lcom/android/billingclient/api/BillingClient;' && ok "Google Play Billing packaged" || { [ "$ds_and" = "false" ] && wrn "no Google Play Billing in the package"; }
+    if echo "$BUILD" | grep -qi '.aab$'; then
+      BT=$(ls "C:/Program Files/Unity/Hub/Editor/"*/Editor/Data/PlaybackEngines/AndroidPlayer/Tools/bundletool-all-*.jar 2>/dev/null | tail -1)
+      JV=$(dirname "$(dirname "$BT")")/OpenJDK/bin/java.exe
+      if [ -n "$BT" ] && [ -x "$JV" ]; then
+        man=$("$JV" -jar "$BT" dump manifest --bundle "$BUILD" 2>/dev/null)
+        echo "$man" | grep -q 'gms.ads.APPLICATION_ID" android:value="ca-app-pub-' && ok "AdMob APPLICATION_ID in the manifest" || wrn "no AdMob APPLICATION_ID in the manifest (crash at launch)"
+        echo "$man" | grep -q 'debuggable="true"' && dbg "android:debuggable = true (Play rejects it)" || ok "not debuggable"
+        info "$(echo "$man" | grep -oE 'versionCode="[0-9]+"|versionName="[^"]*"|targetSdkVersion="[0-9]+"' | tr '
+' ' ')"
+        fb=$("$JV" -jar "$BT" dump resources --bundle "$BUILD" --resource string/google_app_id --values 2>/dev/null | grep -a 'STR')
+        [ -n "$fb" ] && ok "Firebase google_app_id in the bundle (google-services.xml)" || { [ "$dan_and" = "false" ] && wrn "no google_app_id: Firebase cannot start on Android (FirebaseApp.androidlib/res/values/google-services.xml missing)"; }
+      fi
+      KT=$(dirname "$JV")/keytool.exe
+      [ -x "$KT" ] && { own=$("$KT" -printcert -jarfile "$BUILD" 2>/dev/null | grep -m1 'Owner'); echo "$own" | grep -qi 'Android Debug' && wrn "signed with the DEBUG key (Play rejects it)" || info "signed by: ${own:-unsigned?}"; }
+    else
+      info "binary manifest: check APPLICATION_ID (AdMob) with 'bundletool dump manifest' if real ads are on"
+    fi
     rm -rf "$tmp"
   elif [ -d "$BUILD" ]; then
     m=$(find "$BUILD" -name AndroidManifest.xml | head -3)

@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Dipped in lightning.
   rarity: 3
   price: 110000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: 10349652e82c7c443b36535833e9dd05, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 0.9607843, b: 0.6039216, a: 1}
   trailMid: {r: 1, g: 0.24705882, b: 0.627451, a: 1}
   trailTail: {r: 0.5411765, g: 0.16862746, b: 0.8862745, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 638d3f69fdde6fc4793432e4e6945f29, type: 2}
   attachedParticles: {fileID: 5975845111641690215, guid: 6996d2fb4cff06b4abf3d7e138779a1f, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

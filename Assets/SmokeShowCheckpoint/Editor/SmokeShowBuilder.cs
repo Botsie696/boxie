@@ -25,6 +25,13 @@ public static class SmokeShowBuilder
     public const string Root = "Assets/SmokeShowCheckpoint";
     public const int Design = 19;          // NeonLevelsBuilder.Defs index (shader id 20)
     public const int Level = 20;           // in 3.15: after Ocean Drive
+    /// <summary>2026-12-11 (user: "remove the last level, the car one, from 3.16 ... store the information, but dont
+    /// include in next build ... ocean drive is the last level for now"): BENCHED. AppendIn takes it OUT of a line-up (so
+    /// ChicagoBuilder's set refresh keeps it out) and BuildSlim315 leaves its scene object + art out of builds. Assets,
+    /// profile CP27_SmokeShow, the scene's SmokeShowController and the looks / cue / leg shader all stay. To bring it back:
+    /// false here, then Tools > Neon Levels > Smoke Show > Build + wire 3.15 (and move Benched/Level_20.png +
+    /// Benched/Look_L20.asset back to JourneyMenu/Resources/JourneyPostcards and Resources/ShaderWarmup).</summary>
+    public static readonly bool Benched = true;
     public const string CarsPath = Root + "/Textures/SmCars.png";
     const string ProfileFile = NeonLevelsBuilder.Root + "/Profiles/CP27_SmokeShow.asset";
 
@@ -214,6 +221,7 @@ public static class SmokeShowBuilder
         CheckpointProfile smoke = NeonLevelsBuilder.ProfileOf(Design);
         if (smoke == null) return false;
         list.RemoveAll(x => x == smoke);
+        if (Benched) return false;   // benched: left out (see Benched)
         CheckpointProfile ocean = NeonLevelsBuilder.ProfileOf(OceanDriveBuilder.Design);
         int at = ocean != null ? list.IndexOf(ocean) + 1 : 0;
         if (at <= 0) at = list.Count;

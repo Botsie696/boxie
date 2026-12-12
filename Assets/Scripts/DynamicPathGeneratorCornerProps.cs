@@ -504,7 +504,7 @@ public partial class DynamicPathGenerator
             // fading at the edges of the drawn window, see-through once the runner has left the leg) in _BaseColor
             // and shrinks its cross-section (the visual child's x scale). The prop and its tile take both, so they
             // appear, thin out, go see-through and disappear exactly with the legs.
-            host.GetPropertyBlock(cornerTileBlock);
+            LegBatch316.ReadBlock(host, cornerTileBlock);   // = host.GetPropertyBlock (3.16: incl. what moved to its copy)
             float alpha = shaded && !cornerTileBlock.isEmpty ? cornerTileBlock.GetColor(CornerBaseColorId).a : shown;
             float thick = host.transform != p.cube.transform ? Mathf.Max(0.0001f, host.transform.localScale.x) : 1f;
             if (p.prefab == null)

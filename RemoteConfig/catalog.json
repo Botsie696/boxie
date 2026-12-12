@@ -7,7 +7,8 @@
     "fork": "3.15 two-way forks in the path",
     "ads": "Ad pacing (AdsConfig)",
     "ab": "A/B test labels (written by rc.mjs ab start, never by hand)",
-    "start": "Start-level A/B (3.15 builds, built into the app): new installs start at level 1 (A) or level 2 (B)"
+    "start": "Start-level A/B (3.15 builds, built into the app): new installs start at level 1 (A) or level 2 (B)",
+    "perf": "Performance switches (3.16 builds)"
   },
   "keys": {
     "diff_firstLevelEaseFrom315":   { "type": "int",   "builtIn": 10,   "min": 0,    "max": 30,   "what": "Level 1 gets gentler from this leg on (the tutorial is legs 0-9). 0 = off." },
@@ -112,7 +113,8 @@
     "ads_dailyDoubleOn":             { "type": "bool",  "builtIn": true,                             "what": "Daily calendar: DOUBLE TODAY'S REWARD video after the claim." },
     "ads_removeAdsPromptAfter":      { "type": "int",  "builtIn": 5,    "min": 1,    "max": 100,   "what": "Remove Ads soft prompt only after this many interstitials in total." },
     "ads_removeAdsPromptEveryDays":  { "type": "float","builtIn": 3,    "min": 0.5,  "max": 60,    "what": "Days between two Remove Ads prompts." },
-    "start_bShare":                 { "type": "int",   "builtIn": 33,   "min": 0,    "max": 100,  "what": "% of NEW installs in group B: Crimson's world first (Start skipped). Read once when a new player's group is rolled; groups already given never change. A (Start first) gets 100 - B - C. 2026-12-07: a third each (34 A / 33 B / 33 C)." },
-    "start_cShare":                 { "type": "int",   "builtIn": 33,   "min": 0,    "max": 100,  "what": "% of NEW installs in group C: Overgrown Ruins first, Crimson moved to right after Storybook Keep (Start skipped). Capped at 100 - start_bShare. 0 = no new player gets C." }
+    "start_bShare":                 { "type": "int",   "builtIn": 50,   "min": 0,    "max": 100,  "what": "% of NEW installs in group B: Crimson's world first (Start skipped). Read once when a new player's group is rolled; groups already given never change. A (Start first) gets the rest. 2026-12-08: 50 A / 50 B (C no longer rolled)." },
+    "start_cShare":                 { "type": "int",   "builtIn": 0,    "min": 0,    "max": 100,  "what": "% of NEW installs in group C: Overgrown Ruins first, Crimson moved to right after Storybook Keep (Start skipped). IGNORED since 2026-12-08 (StartLevelAB.RollsC = false): no new player gets C; installs that already rolled C keep it." },
+    "perf_legBatch316":             { "type": "bool",  "builtIn": true, "what": "3.16 builds: leg cubes drawn by the SRP Batcher (LegBatch316: per-cube material copies instead of property blocks - same look, far fewer draw-state changes). false = the 3.15 drawing path (kill switch). Read when a level scene starts." }
   }
 }

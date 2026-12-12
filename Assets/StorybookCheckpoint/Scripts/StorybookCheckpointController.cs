@@ -22,7 +22,7 @@ using UnityEngine.Rendering.Universal;
 /// Purely visual: it never touches gameplay, the camera's framing or any asset.
 /// </summary>
 [DefaultExecutionOrder(975)]   // after PixelCheckpointController / ToonCheckpointController: its renderer wins while on screen
-public class StorybookCheckpointController : MonoBehaviour
+public class StorybookCheckpointController : MonoBehaviour, ILevelWorld315
 {
     [Header("The storybook look")]
     [Tooltip("Look_Storybook. The checkpoint is wherever this look is in force (or being wiped in).")]
@@ -169,6 +169,7 @@ public class StorybookCheckpointController : MonoBehaviour
 
     void Awake()
     {
+        LevelWorlds315.Register(this);
         if (director == null) director = FindFirstObjectByType<LookTransitionDirector>();
         if (background == null) background = FindFirstObjectByType<PathBackgroundGenerator>();
         if (pathGen == null) pathGen = FindFirstObjectByType<DynamicPathGenerator>();
@@ -185,9 +186,7 @@ public class StorybookCheckpointController : MonoBehaviour
         cam = rig != null && rig.boomCamera != null ? rig.boomCamera : Camera.main;
         if (cam != null) camData = cam.GetComponent<UniversalAdditionalCameraData>();
         if (background != null) originalRocks = PixelCheckpointController.RockLayout.From(background);
-        BuildBackdrop();
-        BuildPropMeshes();
-        BuildCliffs();
+        // 2026-12-08: the world itself is built when its level comes (LevelWorlds315), not in the activation frame
     }
 
     void OnDisable()
@@ -207,6 +206,7 @@ public class StorybookCheckpointController : MonoBehaviour
 
     void OnDestroy()
     {
+        LevelWorlds315.Unregister(this);
         if (backdrop != null) { Destroy(backdrop.GetComponent<MeshFilter>().sharedMesh); Destroy(backdrop); }
         foreach (Mesh m in madeMeshes) if (m != null) Destroy(m);
         if (cliffRoot != null) Destroy(cliffRoot);
@@ -217,6 +217,22 @@ public class StorybookCheckpointController : MonoBehaviour
         if (isActiveAndEnabled) PushPalette();
     }
 
+    // ------------------------------------------------------------------ lazy world (LevelWorlds315, 2026-12-08)
+
+    int worldStep;
+    public bool WorldBuilt => worldStep >= 3;
+    public bool WorldIsFor(AtmosphereLook l) => IsStory(l);
+    public void BuildWorldStep()
+    {
+        switch (worldStep++)
+        {
+            case 0: BuildBackdrop(); break;
+            case 1: BuildPropMeshes(); break;
+            case 2: BuildCliffs(); break;
+        }
+    }
+    void BuildWorldNow() { while (!WorldBuilt) BuildWorldStep(); }
+
     bool IsStory(AtmosphereLook l) =>
         l != null && storyLook != null && (l == storyLook || (!string.IsNullOrEmpty(storyLook.sourceScene) && l.sourceScene == storyLook.sourceScene));
 
@@ -226,6 +242,7 @@ public class StorybookCheckpointController : MonoBehaviour
         AtmosphereLook next = director != null ? director.NextLook : null;
         bool a = IsStory(now), b = IsStory(next);
         sbOnScreen = alwaysStory || a || b;
+        if (!WorldBuilt) { if (!sbOnScreen) return; BuildWorldNow(); }
         bool zone = alwaysStory || (next != null ? b : a);
         Shader.SetGlobalVector(LookId, new Vector4(a ? 1f : 0f, b ? 1f : 0f, alwaysStory ? 1f : 0f, 0f));
 

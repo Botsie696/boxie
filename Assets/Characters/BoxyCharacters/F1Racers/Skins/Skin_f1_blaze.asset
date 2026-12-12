@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Red mist. Green light. Gone.
   rarity: 3
   price: 85000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: 98ae8a2ea579a24458a32c1f701f4630, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 0.9529412, b: 0.76862746, a: 1}
   trailMid: {r: 1, g: 0.2901961, b: 0.101960786, a: 1}
   trailTail: {r: 0.9, g: 0.1, b: 0.05, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 602f4441558e90240ad2c3dee0c4b832, type: 2}
   attachedParticles: {fileID: 2769519415389263906, guid: 3a7ad9dd621e3f6489d350a235a49053, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

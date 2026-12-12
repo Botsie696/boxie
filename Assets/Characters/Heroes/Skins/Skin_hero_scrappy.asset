@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: The last little robot. Still tidying.
   rarity: 3
   price: 200000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: c4222c29ee76f4e4d895a692ab866551, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 0.9137255, b: 0.627451, a: 1}
   trailMid: {r: 1, g: 0.6901961, b: 0.22745098, a: 1}
   trailTail: {r: 0.42352942, g: 1, b: 0.41568628, a: 0}
+  trailMaterial: {fileID: 2100000, guid: f30d97feea95c2f4da15a3a4671bc826, type: 2}
   attachedParticles: {fileID: 6665235802245365884, guid: 03ff801f8316e81499ff0a704c4dd3ec, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

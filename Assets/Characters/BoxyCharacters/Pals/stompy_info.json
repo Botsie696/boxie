@@ -1,0 +1,58 @@
+{
+  "name": "Stompy",
+  "fbx": "stompy.fbx",
+  "tris": 8082,
+  "verts": 4333,
+  "bones": 18,
+  "hair_chains": 1,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.125,
+        -0.7400000095367432,
+        0.9599999785423279
+      ],
+      "sphere": [
+        -0.125,
+        -0.5725361704826355,
+        0.9599999785423279
+      ],
+      "rc": 0.22246384297520663,
+      "w": 0.1,
+      "h": 0.112
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.125,
+        -0.7400000095367432,
+        0.9599999785423279
+      ],
+      "sphere": [
+        0.125,
+        -0.5725361704826355,
+        0.9599999785423279
+      ],
+      "rc": 0.22246384297520663,
+      "w": 0.1,
+      "h": 0.112
+    }
+  ],
+  "look": {
+    "side": 0.5,
+    "up": 0.4,
+    "down": 0.35
+  },
+  "mouth_closed": 0.38,
+  "textures": {
+    "albedo": "Textures/Stompy_BaseColor.png",
+    "mask": "Textures/Stompy_Mask.png",
+    "trail": "Trails/Trail_Stompy.png"
+  },
+  "design": "Stompy: a lime baby long-neck dino - chunky body on stompy legs, orange back plates that boing, freckles, a neck that\narcs forward in four springy segments to a big round-cornered head with a huge grin and little horn nubs, and a long tail\nthat swishes behind.",
+  "juice": {
+    "squish": 0.55
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

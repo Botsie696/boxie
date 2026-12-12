@@ -273,6 +273,36 @@ public class PathDepthShading : MonoBehaviour
         block = new MaterialPropertyBlock();
     }
 
+    // 3.16 perf: leg cubes drawn by the SRP Batcher (LegBatch316 - per-cube material copies instead of property blocks,
+    // same look). Off in every other scene.
+    bool legBatch;
+
+    void OnEnable()
+    {
+        legBatch = LegBatch316.Wanted;
+        if (!legBatch) return;
+        LegBatch316.Begin();
+        RenderPipelineManager.beginContextRendering += SyncLegBatch;
+    }
+
+    static readonly Unity.Profiling.ProfilerMarker SyncMarker = new Unity.Profiling.ProfilerMarker("LegBatch316.Sync");
+
+    // After every painter (all of Update / LateUpdate), before anything is drawn. Shown cubes wear their copy; a cube that
+    // is hidden again (crossed legs) hands its copy back.
+    void SyncLegBatch(ScriptableRenderContext ctx, List<Camera> cams)
+    {
+        if (!LegBatch316.On || LegBatch316.DebugHold) return;
+        using (SyncMarker.Auto())
+        {
+            foreach (Entry e in entries.Values)
+            {
+                if (e.visual == null || e.renderer == null) continue;
+                if (e.renderer.enabled) LegBatch316.Sync(e.renderer);
+                else if (LegBatch316.Holds(e.renderer)) LegBatch316.Release(e.renderer);
+            }
+        }
+    }
+
     void LateUpdate()
     {
         if (pathGen == null) return;
@@ -439,7 +469,12 @@ public class PathDepthShading : MonoBehaviour
         dead.Clear();
         foreach (var kv in entries)
             if (kv.Key == null || kv.Value.seenFrame != frame) dead.Add(kv.Key);
-        foreach (GameObject g in dead) entries.Remove(g);
+        foreach (GameObject g in dead)
+        {
+            // (the cube may be destroyed already - and its visual child with it - so not "!= null")
+            if (legBatch && entries.TryGetValue(g, out Entry de) && !ReferenceEquals(de.visual, null)) LegBatch316.Release(de.renderer);
+            entries.Remove(g);
+        }
     }
 
     // ---- 3.15 branches (DynamicPathGenerator.Fork315.cs; nothing is ever dying in any other scene) ----
@@ -457,7 +492,7 @@ public class PathDepthShading : MonoBehaviour
         {
             e.dying = true;
             // The colour on screen right now (level paint included), so nothing pops as the branch starts to go.
-            e.renderer.GetPropertyBlock(block);
+            LegBatch316.ReadBlock(e.renderer, block);
             Color now = block.HasColor(BaseColorId) ? block.GetColor(BaseColorId) : e.shown;
             e.dieColor = now;
             e.dieAlpha = e.initialised ? Mathf.Min(e.shown.a, now.a) : 0f;
@@ -505,6 +540,11 @@ public class PathDepthShading : MonoBehaviour
 
     void OnDisable()
     {
+        if (legBatch)
+        {
+            RenderPipelineManager.beginContextRendering -= SyncLegBatch;
+            foreach (Entry e in entries.Values) if (!ReferenceEquals(e.visual, null)) LegBatch316.Release(e.renderer);
+        }
         if (runnerTrail != null && runnerTrailTime0 > 0f) runnerTrail.time = runnerTrailTime0;
         // Leave every cube solid, full size and in its own material.
         foreach (Entry e in entries.Values)
@@ -517,6 +557,7 @@ public class PathDepthShading : MonoBehaviour
             e.renderer.SetPropertyBlock(null);
         }
         entries.Clear();
+        if (legBatch) { LegBatch316.End(); legBatch = false; }
     }
 
     void OnDestroy()
@@ -673,7 +714,7 @@ public class PathDepthShading : MonoBehaviour
         {
             // Beams get their own copy of the cube material with emission switched on, so the
             // shared asset is never edited. The un-proxied firstCube keeps its own material.
-            e.opaque = e.visual != null ? LitMaterialFor(e.renderer.sharedMaterial) : e.renderer.sharedMaterial;
+            e.opaque = e.visual != null ? LitMaterialFor(LegBatch316.Unwrap(e.renderer.sharedMaterial)) : e.renderer.sharedMaterial;
             if (e.visual != null) e.renderer.sharedMaterial = e.opaque;
             e.shadowMode = e.renderer.shadowCastingMode;
         }

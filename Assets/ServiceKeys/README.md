@@ -9,7 +9,7 @@ Remove Ads purchase). The go-live steps are in `Assets/Analytics/README.md` and 
 | **AdMob App ID** (`ca-app-pub-...~...`) | `AdsConfig.IosAdMobAppId` (reference) + Google Mobile Ads Settings | `AdsConfig.AndroidAdMobAppId` (reference) + Google Mobile Ads Settings | ids stored 2026-12-04 (all 4 units + 2 app ids in AdsConfig) |
 | **AdMob ad units** (`ca-app-pub-.../...`) | `AdsConfig.IosInterstitialId`, `IosRewardedId` | `AdsConfig.AndroidInterstitialId`, `AndroidRewardedId` | ids stored 2026-12-04 (all 4 units + 2 app ids in AdsConfig) |
 | **Remove Ads product id** | `AdsConfig.RemoveAdsProductId` = `com.botsie.boxicle.removeads` (App Store Connect, non-consumable $1.99) | same id in Play Console | create in both stores |
-| App ids the files must match | bundle `com.botsie.boxicle` | package `com.Botsie.Boxicle` (exact case) | - |
+| App ids the files must match | bundle `com.botsie.boxicle` | package `com.botsie.boxicle` (all lowercase since 2026-12-08 = Play Console; NOT the old `com.Botsie.Boxicle`) | - |
 
 `AdsConfig` = `Assets/Monetization/Scripts/AdsConfig.cs`. The AdMob App IDs must ALSO go into
 Assets > Google Mobile Ads > Settings once that plugin is imported (that is what the build reads).

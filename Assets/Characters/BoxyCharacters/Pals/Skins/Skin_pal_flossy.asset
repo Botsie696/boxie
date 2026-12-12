@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_pal_flossy
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: pal_flossy
+  displayName: Flossy
+  tagline: Stands on one leg. Runs on two.
+  rarity: 1
+  price: 3200
+  diamondPrice: 0
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 253a8d2c4097c4845ad72c468c9d9d9f, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 1, g: 0.37254903, b: 0.63529414, a: 1}
+  characterPrefab: {fileID: 269151190840683270, guid: fa536fc0486a40c44b8f071eb840c6cd, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 1, b: 1, a: 1}
+  trailMid: {r: 1, g: 0.7607843, b: 0.8627451, a: 1}
+  trailTail: {r: 1, g: 0.3, b: 0.55, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 78d5ddc162bb0b148b9f897ec3f38670, type: 2}
+  attachedParticles: {fileID: 8123386895910763210, guid: 2c2a02c0cc06f764ba95e67669b1e545, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3661600417227964206, guid: 118afd41ef7176d458d2b4adb8474945, type: 3}

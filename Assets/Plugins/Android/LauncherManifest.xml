@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest android:installLocation="preferExternal" xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+  <!-- 2026-12-08 (Play Store build): Unity's own launcher manifest, plus two removals. Google's Play Asset Delivery
+       library (pulled in because the game data ships as an install-time asset pack, "Split Application Binary") declares a
+       dataSync foreground service for downloading fast-follow / on-demand packs. Bloop has only the install-time pack,
+       which Google Play installs with the app, so that service is never used - and declaring it makes Play Console ask
+       for a foreground-service declaration (with a video). Plain FOREGROUND_SERVICE stays (WorkManager). -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" tools:node="remove" />
+  <application android:icon="@mipmap/app_icon" android:label="@string/app_name" android:roundIcon="@mipmap/app_icon_round">
+    <service android:name="com.google.android.play.core.assetpacks.ExtractionForegroundService" tools:node="remove" />
+  </application>
+  <supports-screens android:smallScreens="true" android:normalScreens="true" android:largeScreens="true" android:xlargeScreens="true" android:anyDensity="true" />
+</manifest>

@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: C:\> RUN.EXE
   rarity: 2
   price: 70000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: 06b85c3393c77ee4fb38cc035c903911, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 0.9098039, g: 1, b: 0.9098039, a: 1}
   trailMid: {r: 0.29803923, g: 1, b: 0.47843137, a: 1}
   trailTail: {r: 0.1, g: 0.4, b: 0.15, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 67ea26ee995e91f43945f8da9b5dc161, type: 2}
   attachedParticles: {fileID: 7253363953401701021, guid: 476b51396cb69734fa791044b481293e, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

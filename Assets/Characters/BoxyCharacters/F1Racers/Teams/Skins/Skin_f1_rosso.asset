@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Born red. Built to win.
   rarity: 3
   price: 120000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: a738d2378bd78774da3973bf63f323aa, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 1, b: 1, a: 1}
   trailMid: {r: 1, g: 0.16470589, b: 0.16470589, a: 1}
   trailTail: {r: 1, g: 0.82, b: 0.12, a: 0}
+  trailMaterial: {fileID: 2100000, guid: ea55a22a4e7c4e94d81f8f756a0312d0, type: 2}
   attachedParticles: {fileID: 5905679822447765519, guid: ea794b2765d7a144cbdbb47f423b252a, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

@@ -1,0 +1,58 @@
+{
+  "name": "Nessa",
+  "fbx": "nessa.fbx",
+  "tris": 8036,
+  "verts": 4393,
+  "bones": 23,
+  "hair_chains": 1,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.11999999731779099,
+        -0.7300000190734863,
+        1.1200000047683716
+      ],
+      "sphere": [
+        -0.11999999731779099,
+        -0.6045857667922974,
+        1.1200000047683716
+      ],
+      "rc": 0.18041425619834714,
+      "w": 0.1,
+      "h": 0.1
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.11999999731779099,
+        -0.7300000190734863,
+        1.1200000047683716
+      ],
+      "sphere": [
+        0.11999999731779099,
+        -0.6045857667922974,
+        1.1200000047683716
+      ],
+      "rc": 0.18041425619834714,
+      "w": 0.1,
+      "h": 0.1
+    }
+  ],
+  "look": {
+    "side": 0.5,
+    "up": 0.4,
+    "down": 0.35
+  },
+  "mouth_closed": 0.35,
+  "textures": {
+    "albedo": "Textures/Nessa_BaseColor.png",
+    "mask": "Textures/Nessa_Mask.png",
+    "trail": "Trails/Trail_Nessa.png"
+  },
+  "design": "Nessa: a friendly teal lake serpent - a chubby spotted block with a cream belly and two humps that boing on its back,\na long seamless neck arching forward with cream belly scales, a round-snouted head with big lashy eyes, gold horn nubs\nand coral fin ears that flutter, front flippers that paddle and a tail that swishes.",
+  "juice": {
+    "squish": 0.65
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

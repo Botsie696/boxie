@@ -18,7 +18,7 @@ using UnityEngine;
 /// Purely visual: never touches gameplay or the camera. Everything it changes is put back on disable.
 /// </summary>
 [DefaultExecutionOrder(1053)]   // after NeonLevelsController (1030) and the other level controllers
-public class ChicagoController : MonoBehaviour
+public class ChicagoController : MonoBehaviour, ILevelWorld315
 {
     public const int Design = 18;
 
@@ -159,6 +159,7 @@ public class ChicagoController : MonoBehaviour
 
     void Awake()
     {
+        LevelWorlds315.Register(this);
         if (pathGen == null) pathGen = FindFirstObjectByType<DynamicPathGenerator>();
         if (rig == null) rig = FindFirstObjectByType<CameraParentRotator>();
         if (neon == null) neon = FindFirstObjectByType<NeonLevelsController>();
@@ -178,8 +179,7 @@ public class ChicagoController : MonoBehaviour
         cam = rig != null && rig.boomCamera != null ? rig.boomCamera : Camera.main;
         if (background != null) originalRocks = PixelCheckpointController.RockLayout.From(background);
         BlocksOn = blocks;
-        BuildBackdrop();
-        if (blocks) BuildBlocks();
+        // 2026-12-08: the world itself is built when its level comes (LevelWorlds315), not in the activation frame
     }
 
     void OnDisable()
@@ -201,11 +201,28 @@ public class ChicagoController : MonoBehaviour
 
     void OnDestroy()
     {
+        LevelWorlds315.Unregister(this);
         if (backdropMesh != null) Destroy(backdropMesh);
         if (backdropRenderer != null) Destroy(backdropRenderer.gameObject);
         foreach (Mesh m in madeMeshes) if (m != null) Destroy(m);
         if (blockRoot != null) Destroy(blockRoot);
     }
+
+    // ------------------------------------------------------------------ lazy world (LevelWorlds315, 2026-12-08)
+
+    int worldStep;
+    public bool WorldBuilt => worldStep >= 2;
+    public bool WorldIsFor(AtmosphereLook l) =>
+        l != null && look != null && (l == look || (!string.IsNullOrEmpty(look.sourceScene) && l.sourceScene == look.sourceScene));
+    public void BuildWorldStep()
+    {
+        switch (worldStep++)
+        {
+            case 0: BuildBackdrop(); break;
+            case 1: if (blocks) BuildBlocks(); break;
+        }
+    }
+    void BuildWorldNow() { while (!WorldBuilt) BuildWorldStep(); }
 
     void LateUpdate()
     {
@@ -213,6 +230,7 @@ public class ChicagoController : MonoBehaviour
         OnScreen = Mathf.Abs(lk.x - Design) < 0.5f || Mathf.Abs(lk.y - Design) < 0.5f;
         bool zone = neon != null && neon.ZoneLevel == Design;
         bool here = OnScreen || zone;
+        if (!WorldBuilt) { if (!here) return; BuildWorldNow(); }
 
         UpdateRocks(zone);
         UpdateFog(OnScreen);

@@ -93,3 +93,22 @@ g["build"](None, export_too=True)            # exports Assets/Characters/BoxyCha
   - `LivelyEye` turns the EyeSwivel toward the camera (orthographic: -cam.forward), with smoothing, wander and an occasional glance down the track, and blinks on a big swing.
   - `LivelySpin` spins the `Prop` bone.
   - HeroCharacter's `turretLockedInRun` keeps the body still.
+
+## Pals and painted trails (Paper.io-style)
+- Pals: exec `lively_kit.py`, `pals_kit.py`, `pals_chars.py`, `pals_trails.py` (namespace kept in `bpy.app.driver_namespace["pals"]`).
+  `build("Raffi,Toasty", export_too)`, `export_pal(name)`, `preview(names, png, views, cell, ortho=3.0, aim_z=0.42)` (wider framing for long necks).
+  Unity: `Pals.Build.PalsBuilder.BuildAll("Name,...")`, then `Sheet(png, names)` for size (area ~22k = totem; Def.scale = sqrt(22000/area at scale 1)).
+- Moving-part bones (runtime `PalStretch`, added by PalsBuilder when present): `Neck_1..N` springy neck whose top follows the eyes
+  (giraffe, dino, flamingo, llama; `Neck_L1/L2` snail eye stalks), `Poke_*` slides out the front (turtle head: out on a coin, ducks on
+  a close call), `Pop_*` slides up (toast pops on a coin). Def.floppy = how loose the neck swings.
+- Necks must be SEAMLESS (user, 2026-12-11): build them with `N = neck_chain(c, pts)` + `smooth_neck(c, pts, N, (w0, w1), (d0, d1),
+  col, ex=4 squircle / 2 round)` = one tube on a Catmull-Rom spine from inside the body to inside the head, skinned with 2-bone
+  tent weights. Spots / manes / puffs / pearls go on with `neck_stick(c, pts, N, size_at, s, side, shape, col)` or
+  `on_neck(c, part, pts, N)` + `neck_point(pts, size_at, s, side, extra)` so they bend with it. Never stack per-bone neck boxes
+  (they split at the joints when the neck swings). Check with a hard pose: rotate the Neck_ pose bones ~15-18 deg and preview.
+- Trail tiles: 256 x 128, x = along the trail (wraps), y = across; alpha 0.62 = paint, 1.0 = motif (glows / twinkles in Pals/PaperTrail).
+  Pals: `@trail t_<name>` in pals_trails.py + BASES colour, `paint_trails("Name", sheet=png)`.
+  Every other shop character: `char_trails.py` (exec after pals_trails.py), `@ct("<skin id>", base, mid, head, glow)`,
+  `paint_char_trails("soul_fuzzo,...", sheet=png)` -> `Assets/Characters/Trails/Tiles` + `Editor/TrailTable.json`; then Unity
+  `CharacterTrails.Build.CharacterTrailBuilder.BuildAll("id,...")` (Tools > Characters > Trails) and `Missing()`.
+- The Totem and its hair variants keep the scene's own ribbon trail (user, 2026-12-11). Never give them a painted tile.

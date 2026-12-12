@@ -106,7 +106,7 @@ IDs already stored 2026-12-04:
 ------------------------------------------------
   [x] Firebase project bloop-ca080; GA4 property 567046339 linked
   [x] Assets/ServiceKeys/Firebase/iOS/GoogleService-Info.plist   (com.botsie.boxicle)
-  [x] Assets/ServiceKeys/Firebase/Android/google-services.json   (com.Botsie.Boxicle)
+  [x] Assets/ServiceKeys/Firebase/Android/google-services.json   (com.botsie.boxicle since 12-08; also still lists the old com.Botsie.Boxicle)
   [x] Crashlytics calls in FirebaseTelemetryBackend.cs are behind FIREBASE_CRASHLYTICS (leave it OFF)   (2026-12-05)
   [x] 2026-12-07: Firebase Unity SDK 14.2.0 FirebaseAnalytics + FirebaseRemoteConfig copied in from the shell (no
       Crashlytics). Left out on purpose: the bundled Google EDM 1.2.190 (the project uses Unity's
@@ -122,7 +122,7 @@ IDs already stored 2026-12-04:
   [ ] Dev build on a phone: Remove Ads sheet > DEBUG > ANALYTICS shows "remote config ... (Firebase: fetched ...)"
   [x] TelemetryConfig.UseDebugAnalytics = false on iPhone builds only (editor + Android stay local)   (2026-12-07)
   [ ] Check events arrive in Firebase > DebugView (iOS: -FIRDebugEnabled scheme argument; Android:
-      adb shell setprop debug.firebase.analytics.app com.Botsie.Boxicle)
+      adb shell setprop debug.firebase.analytics.app com.botsie.boxicle)
   [ ] GA4 > Admin > Custom definitions: register the parameters listed in Assets/Analytics/README.md
       + the user property "ab" (node RemoteConfig/rc.mjs ga4-setup) BEFORE the first A/B test
   [ ] Later: link AdMob to Firebase (AdMob > Settings > Linked services) for ad revenue.
@@ -239,3 +239,27 @@ Apple: over 200 MB the iPhone asks before downloading on mobile data (a prompt, 
   [ ] D. NOT chosen (leave as is): LZ4HC data compression (on-phone size only), any character / audio / texture cut.
   [ ] E. Measure after the upload: App Store Connect > TestFlight > build > App Store File Sizes; Play Console >
          App bundle explorer. Expected download ~150-170 MB each.
+
+9. FIRST STORE BUILD  (2026-12-07)
+------------------------------------------------
+  [x] Builds/iOS_Xcode_3_25 (+ .zip 388 MB): version 1.0 build 1, release, checker 0 warnings on the export.
+      Only BossSplash + JourneyMenu + 3.15 + Resources ship. BuildSlim315 (Assets/MobilePerf315/Editor) leaves out, in
+      player builds only, the benched Tsukiyo level object (~6 MB art) and the unused Post Processing v2 components
+      (~2.7 MB) - nothing deleted, scene file untouched. Undo: BuildSlim315.Enabled = false.
+  [x] 2026-12-08: Builds/iOS_Xcode_3_26 (+ .zip) = v1.0 BUILD 2, adds LaunchFreeze (menu->level zoom, native plugin). Next upload = build 3.
+  [x] 2026-12-07: Builds/iOS_Xcode_3_27 (+ .zip) = v1.0 BUILD 3: moving logo on first launch (native hold over the splash), level worlds built lazily (LevelWorlds315). Editor-tested only. Next upload = build 4.
+  [x] 2026-12-08: Builds/iOS_Xcode_3_28 = build 4 test (RECORD GPU) - WITHDRAWN + deleted, never upload build 4.
+  [x] 2026-12-08: Builds/iOS_Xcode_3_29 (+ .zip) = v1.0 BUILD 5 STORE BUILD: AheadWarmup (on-phone background shader warm-up: obstacle legs, doors, new worlds), livelier native first-launch loading screen (loading bar, shine, breathing logo), tutorial starts sooner, RECORD GPU removed. check_release 0 warnings. Next upload = build 6.
+  [ ] Phone (run from Xcode): debug tools visible + "Test Ad" labels; Firebase DebugView with -FIRDebugEnabled;
+      sandbox Remove Ads buy -> PREMIUM; Game Center sheet. Then Archive + upload.
+  [x] 2026-12-08: GOOGLE PLAY STORE BUILD Builds/Android_Store_1_0/Bloop-1.0-2.aab (v1.0, versionCode 2 - the code 1 bundle with a split
+      binary crashed at launch, never upload it; no split now, 197 MB download vs 200 MB limit; Bloop.apk beside it = same build for adb; target API 36,
+      IL2CPP ARM64, Vulkan only, release). Tools > Neon Levels > Build Google Play Store Bundle (NeonAndroidBuild
+      .BuildPlayStoreBundle: switch, EDM resolve, Firebase xml, signed .aab, back to iOS). LIVE: real AdMob units, Google
+      Play Billing (UNITY_IAP), Firebase Analytics + Remote Config (FIREBASE_SDK defines on Android). check_release: 0 warnings.
+      Signed with the UPLOAD KEY C:UsersHarshilBloopKeystoreloop-upload.keystore (passwords in KEYSTORE_INFO.txt
+      next to it, nothing in the project) - back that folder up. UPLOAD Bloop-1.0-10.aab (versionCode 10, package com.botsie.boxicle; Play had already used code 2). Next Android upload: versionCode 11 or higher.
+      Play Console still to do: Remove Ads product com.botsie.boxicle.removeads ($1.99), Data safety (ads + analytics +
+      advertising ID), Ads = yes, privacy policy URL, content rating, target audience 13+ (kids = Families rules for ads),
+      AdMob GDPR message for the Android app, Android app-open ad unit (AndroidAppOpenId empty = no app-open on Android).
+      Untested on a phone - install from Play internal testing first.

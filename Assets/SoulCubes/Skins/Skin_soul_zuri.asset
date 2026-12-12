@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Knows exactly how good she looks.
   rarity: 1
   price: 4500
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: a140a7f0511f0574ea6ad4a5bf356910, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 0.98, g: 0.55, b: 0.82, a: 1}
   trailMid: {r: 0.3, g: 0.8, b: 0.76, a: 1}
   trailTail: {r: 0.3, g: 0.8, b: 0.76, a: 0}
+  trailMaterial: {fileID: 2100000, guid: f13da133b59b83747804f9d55eabc9e5, type: 2}
   attachedParticles: {fileID: 4107299691320337900, guid: 52a75d00ab1091548baf28e12904b787, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

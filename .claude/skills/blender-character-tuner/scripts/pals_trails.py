@@ -550,3 +550,138 @@ def paint_trails(names=None, sheet=None):
             rows.append(np.concatenate([img, np.tile(bg, (6, TW * 2, 1))], 0))
         save_png(np.concatenate(rows[::-1], 0), sheet, True)
     return out
+
+
+# ---- round 4 (2026-12-11): the early buddies (necks, shell, stalks, toast)
+@trail
+def t_raffi(t):      # the giraffe's own coat: Voronoi patches (two browns) with sunny cracks between
+    t.a[:] = BASE_A + 0.1
+    pts = t.scatter(15, 4, 34)
+    d1 = np.full(t.x.shape, 1e9, np.float32); d2 = d1.copy(); idx = np.zeros(t.x.shape, np.int32)
+    for i, (px, py) in enumerate(pts):
+        d = np.hypot(t._dx(px), t.y - py)
+        closer = d < d1
+        d2 = np.where(closer, d1, np.minimum(d2, d)); idx = np.where(closer, i, idx); d1 = np.minimum(d1, d)
+    gap = 5.0 - (d2 - d1) * 0.5
+    t.put(np.where(idx % 3 == 0, gap, 99.0), "B4601C", a=0.7, soft=1.4)
+    t.put(np.where(idx % 3 != 0, gap, 99.0), "8E420C", a=0.7, soft=1.4)
+    edges(t, "FFF2B0")
+
+
+@trail
+def t_stompy(t):     # three-toed dino tracks stomping along + fern fronds between them
+    for k in range(4):
+        x = 30 + k * TW / 4; y = 88 if k % 2 == 0 else 40
+        t.ellipse(x - 2, y, 11, 12.5, "1E8A2A")
+        for ang in (-0.62, 0.0, 0.62):
+            t.capsule(x + 13 * math.cos(ang), y + 13 * math.sin(ang), 8, 4.4, "1E8A2A", rot=ang)
+        fx, fy = x + 32, 64
+        rot = 0.5 if k % 2 else -0.5
+        c, s = math.cos(rot), math.sin(rot)
+        t.line([(fx - 15 * c, fy - 15 * s), (fx + 15 * c, fy + 15 * s)], 2.2, "FFFFFF", a=0.95)
+        for j in range(5):
+            q = -12 + 6 * j
+            for side in (-1, 1):
+                ang = rot + side * 1.0
+                ln = 7.5 - abs(j - 2) * 1.2
+                t.ellipse(fx + q * c + math.cos(ang) * ln * 0.6, fy + q * s + math.sin(ang) * ln * 0.6, ln * 0.6, 2.2, "FFFFFF", rot=ang, a=0.95)
+    edges(t, "D8FFB0")
+
+
+@trail
+def t_flossy(t):     # tropical: pink hibiscus, palm fronds and floating feathers
+    for k in range(3):
+        x = 40 + k * TW / 3; y = 38 if k % 2 else 90
+        for i in range(5):
+            a = i * 2 * math.pi / 5 + 0.3
+            t.ellipse(x + 9 * math.cos(a), y + 9 * math.sin(a), 9.5, 6.5, "FFFFFF" if k == 1 else "FF2F7A", rot=a)
+        t.disc(x, y, 4.5, "FFD21F")
+        fx, fy = x + 43, 128 - y
+        rot = 0.35 if k % 2 else -0.35
+        c, s = math.cos(rot), math.sin(rot)
+        t.line([(fx - 20 * c, fy - 20 * s), (fx + 20 * c, fy + 20 * s)], 2.4, "13A85A")
+        for j in range(7):
+            q = -16 + 5.5 * j
+            for side in (-1, 1):
+                ang = rot + side * 1.1
+                t.ellipse(fx + q * c + math.cos(ang) * 7, fy + q * s + math.sin(ang) * 7, 7.5, 2.4, "1FC46A", rot=ang)
+    for (x, y) in t.scatter(4, 16, 46):
+        r = float(t.rnd.uniform(-0.6, 0.6))
+        t.ellipse(x, y, 9, 3.6, "FFE0EE", rot=r, a=0.9)
+        t.line([(x - 10 * math.cos(r), y - 10 * math.sin(r)), (x + 8 * math.cos(r), y + 8 * math.sin(r))], 1.2, "FF8AB8")
+    edges(t, "FFD0E6")
+
+
+@trail
+def t_lolly(t):      # a woven Andean blanket: bands, zig-zags and a row of diamonds
+    t.a[:] = BASE_A + 0.12
+    for (y, h, c) in ((12, 9, "FFD21F"), (116, 9, "FFD21F"), (25, 5, "18C2C2"), (103, 5, "18C2C2")):
+        t.box(TW / 2, y, TW, h / 2, c)
+    for yy in (40, 88):
+        t.line([(x, yy + (6 if i % 2 else -6)) for i, x in enumerate(range(0, TW + 1, 16))], 4, "FFFFFF")
+    for k in range(8):
+        x = 16 + 32 * k
+        t.poly([(0, 1), (0.75, 0), (0, -1), (-0.75, 0)], x, 64, "8A3CFF", scale=15)
+        t.poly([(0, 1), (0.75, 0), (0, -1), (-0.75, 0)], x, 64, "FFD21F", scale=7)
+        t.disc(x + 16, 64, 3.2, "FFFFFF")
+    edges(t, "FFFFFF", w=3)
+
+
+@trail
+def t_shelby(t):     # turtle-shell hex plates (ten across, so the tile wraps) with a few golden ones
+    s = TW / (10 * math.sqrt(3))
+    for j in range(-1, 7):
+        for i in range(-1, 11):
+            x = i * s * math.sqrt(3) + (s * math.sqrt(3) / 2 if j % 2 else 0); y = j * s * 1.5 + 4
+            hexagon(t, x % TW, y, s * 0.94, "0B5A2C", rot=math.pi / 6)
+            hexagon(t, x % TW, y, s * 0.66, "FFD23A" if (i * 7 + j * 3) % 9 == 0 else "5CD87A", rot=math.pi / 6)
+    t.a[:] = np.minimum(t.a, 0.86)
+    edges(t, "FFF0A0")
+
+
+@trail
+def t_swirl(t):      # glittery snail slime: glossy sheen streaks, little swirls and sparkles
+    for (x, y) in t.scatter(5, 10, 40):
+        t.capsule(x, y, float(t.rnd.uniform(18, 34)), 2.2, "FFFFFF", a=0.55)
+    for k in range(3):
+        cx = 44 + k * TW / 3; cy = 40 if k % 2 else 88
+        pts = [(cx + (1.5 + 11.5 * i / 39) * math.cos(5.0 * math.pi * i / 39), cy + (1.5 + 11.5 * i / 39) * math.sin(5.0 * math.pi * i / 39)) for i in range(40)]
+        t.line(pts, 3.4, "FF5FA8")
+    for i, (x, y) in enumerate(t.scatter(9, 12, 22)):
+        t.star(x, y, float(t.rnd.uniform(4, 7)), 1.8, 4, "FFF06A" if i % 2 else "FFFFFF", rot=float(t.rnd.uniform(0, 0.8)))
+    edges(t, "E6FFF9")
+
+
+@trail
+def t_melon(t):      # watermelon: green rind edges with a pale band, red flesh full of seeds
+    for y0, yb in ((8, 19.5), (120, 108.5)):
+        t.box(TW / 2, y0, TW, 8, "1E9A3A")
+        for k in range(16):
+            t.capsule(8 + 16 * k, y0, 6, 2.2, "0B6A28")
+        t.box(TW / 2, yb, TW, 3.5, "E8FFD6")
+    for (x, y) in t.scatter(16, 30, 21):
+        r = float(t.rnd.uniform(0, math.pi))
+        t.ellipse(x, y, 5.2, 3.2, "1A0E10", rot=r)
+        t.disc(x + 1.5 * math.cos(r + 1.4), y + 1.5 * math.sin(r + 1.4), 1.1, "FFFFFF", a=0.8)
+
+
+@trail
+def t_toasty(t):     # toast slices with butter, jam drops and crumbs
+    for k in range(3):
+        x = 40 + k * TW / 3; y = 40 if k % 2 else 88
+        for dx in (-8, 8):
+            t.disc(x + dx, y + 12, 9, "C8782A")
+        t.box(x, y - 2, 17, 15, "C8782A", r=5)
+        for dx in (-8, 8):
+            t.disc(x + dx, y + 12, 6, "FFE3A8")
+        t.box(x, y - 2, 13, 11, "FFE3A8", r=3)
+        t.box(x + 2, y, 6, 5, "FFE14D", rot=0.35, r=1.5)
+        jx, jy = x + 42, 128 - y
+        t.disc(jx, jy, 7.5, "E8213A"); t.disc(jx - 2.5, jy + 2.5, 2.2, "FF9AAA")
+    for (x, y) in t.scatter(10, 12, 18):
+        t.box(x, y, 1.8, 1.4, "C8782A", rot=float(t.rnd.uniform(0, 3)), a=0.9)
+    edges(t, "FFFFFF")
+
+
+BASES.update(Raffi="FFD23A", Stompy="7AE65A", Flossy="FF6FAE", Lolly="FF2F5A", Shelby="0E6A36", Swirl="5FE3CF", Melon="FF3B55",
+             Toasty="5CEBDC")

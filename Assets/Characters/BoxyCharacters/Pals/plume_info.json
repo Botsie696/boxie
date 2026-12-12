@@ -1,0 +1,58 @@
+{
+  "name": "Plume",
+  "fbx": "plume.fbx",
+  "tris": 10358,
+  "verts": 5429,
+  "bones": 31,
+  "hair_chains": 6,
+  "eyes": [
+    {
+      "side": "R",
+      "centre": [
+        -0.10999999940395355,
+        -0.5400000214576721,
+        1.2899999618530273
+      ],
+      "sphere": [
+        -0.10999999940395355,
+        -0.3798750042915344,
+        1.2899999618530273
+      ],
+      "rc": 0.21512499999999998,
+      "w": 0.1,
+      "h": 0.11
+    },
+    {
+      "side": "L",
+      "centre": [
+        0.10999999940395355,
+        -0.5400000214576721,
+        1.2899999618530273
+      ],
+      "sphere": [
+        0.10999999940395355,
+        -0.3798750042915344,
+        1.2899999618530273
+      ],
+      "rc": 0.21512499999999998,
+      "w": 0.1,
+      "h": 0.11
+    }
+  ],
+  "look": {
+    "side": 0.5,
+    "up": 0.4,
+    "down": 0.35
+  },
+  "mouth_closed": null,
+  "textures": {
+    "albedo": "Textures/Plume_BaseColor.png",
+    "mask": "Textures/Plume_Mask.png",
+    "trail": "Trails/Trail_Plume.png"
+  },
+  "design": "Plume: a fluffy violet ostrich block - a body of feather puffs, a long thin seamless peachy neck that sways and\nfollows its eyes, a feather collar, a big head with huge lashy eyes and a wide sunny beak that snaps on coins, a wispy\ncrest and white tail plumes that stream in the wind, fluffy wings that flap and two chunky pink legs.",
+  "juice": {
+    "squish": 0.75
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

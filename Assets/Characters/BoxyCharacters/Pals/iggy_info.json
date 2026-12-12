@@ -1,0 +1,42 @@
+{
+  "name": "Iggy",
+  "fbx": "iggy.fbx",
+  "tris": 8260,
+  "verts": 4345,
+  "bones": 41,
+  "hair_chains": 11,
+  "eyes": [
+    {
+      "side": "C",
+      "centre": [
+        0.0,
+        -0.5127999782562256,
+        0.0
+      ],
+      "sphere": [
+        0.0,
+        0.48038285970687866,
+        0.0
+      ],
+      "rc": 1.0481828512396691,
+      "w": 0.245,
+      "h": 0.25
+    }
+  ],
+  "look": {
+    "side": 0.55,
+    "up": 0.4,
+    "down": 0.4
+  },
+  "mouth_closed": 0.3,
+  "textures": {
+    "albedo": "Textures/Iggy_BaseColor.png",
+    "mask": "Textures/Iggy_Mask.png",
+    "trail": "Trails/Trail_Iggy.png"
+  },
+  "design": "Iggy: a bubblegum-blue block with ONE enormous lashy eye that darts about, a wild hot-pink hair mop - fat springy\nstrands on hair chains (bangs over the brow, side locks, back locks and a top curl that boings) under a star clip -\nfreckles, a gap-tooth grin, stubby arms that wave and little feet.",
+  "juice": {
+    "squish": 0.85
+  },
+  "notes": "Pals kit: body round the 1x1x1 runner cube, faces Unity +Z. Bones by name drive PalJuice (Blink_/Pupil_/Brow_/Mouth/Jaw/Tongue/Flap_/Wag_/Swing_/Spin_/Punch_/Bob_/Pulse_/Jiggle_), Hair_NN_k = wind + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend + .claude/skills/blender-character-tuner/scripts/pals_*.py"
+}

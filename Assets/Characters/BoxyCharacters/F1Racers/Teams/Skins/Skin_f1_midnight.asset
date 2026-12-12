@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: Navy, red, yellow - and already gone.
   rarity: 3
   price: 120000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: cf0b46a311bf2b147ba27a524990c3ca, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 0.9529412, b: 0.76862746, a: 1}
   trailMid: {r: 1, g: 0.7607843, b: 0.101960786, a: 1}
   trailTail: {r: 0.89, g: 0.07, b: 0.17, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 46f7da2193a747a40bfe30e49ab23d06, type: 2}
   attachedParticles: {fileID: 7375491983748875121, guid: 074b0f1c6f5750445bebaebbcf10e792, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

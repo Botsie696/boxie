@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: 'Fringe benefits: none. Cuteness: max.'
   rarity: 3
   price: 120000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: d50b146bf2888cc46875daff0d72d66a, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 1, b: 1, a: 1}
   trailMid: {r: 0.37254903, g: 0.9490196, b: 0.8235294, a: 1}
   trailTail: {r: 1, g: 0.25, b: 0.64, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 60dd3661674e59c4da4ececa8b07e7f1, type: 2}
   attachedParticles: {fileID: 6340705652790054627, guid: 1433916c9a129ee4693b4dc41e8bfbc8, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

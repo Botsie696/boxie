@@ -16,7 +16,7 @@ using UnityEngine.UI;
 /// Every hook it uses is opt-in, so other scenes (3.5) keep their HUD exactly as it was.
 /// </summary>
 [DefaultExecutionOrder(900)]   // before CheckpointRunController (1000) builds FROM START beside MENU
-public class Hud36 : MonoBehaviour
+public partial class Hud36 : MonoBehaviour
 {
     public TMP_FontAsset scoreFont;
     public TMP_FontAsset labelFont;
@@ -151,6 +151,7 @@ public class Hud36 : MonoBehaviour
         bestText.characterSpacing = 8f;
         pillW = 180f;
         if (EndlessRun.Active) BuildEndlessArc();
+        BuildPct316();
     }
 
     // ENDLESS: the level's high score arched over the top of the score pill (the pill moves down to make room).
@@ -215,14 +216,15 @@ public class Hud36 : MonoBehaviour
         if (bestText != null) bestText.alpha = TutorialHud.Alpha * (bestAlpha / 0.45f);
 
         int s = gen.DisplayScore;
-        if (s != shownScore)
+        bool pctShown = UpdatePct316(dt);   // 3.16: % of the level + progress ring (Hud36.Percent316.cs)
+        if (!pctShown && s != shownScore)
         {
             if (shownScore >= 0 && s > shownScore && milestoneEvery > 0 && s % milestoneEvery == 0) punch = 1f;
             shownScore = s;
             scoreText.SetText("<mspace=0.6em>{0}</mspace>", s);
         }
         // BEST: the saved best (RunnerHUD writes it at game over), only once there is one
-        if (runner.IsGameOver || lastBestSeen < 0)
+        if (!pctShown && (runner.IsGameOver || lastBestSeen < 0))
         {
             int b = PlayerPrefs.GetInt(bestKey, 0);
             if (b != lastBestSeen) { lastBestSeen = b; best = b; if (EndlessRun.Active) { bestText.SetText(arcText != null ? "ENDLESS  ·  LEVEL {0}" : "ENDLESS  -  BEST {0}", arcText != null ? EndlessRun.Level : b); arcShown = -1; } else if (b > 0) bestText.SetText("BEST {0}", b); else bestText.text = ""; }

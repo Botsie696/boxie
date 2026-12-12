@@ -313,6 +313,29 @@ public class BossSplash : MonoBehaviour
     const int SettleFrames = 3;
     const float SettleDt = 1f / 30f, SettleMax = 0.9f;
     int calmFrames;
+    // 2026-12-08 (build 3_27; user: fresh TestFlight install "stuck at splash screen ending before heading to tutorial,
+    // stuck for like 3-4 seconds ... logo moving"): a new player's first start holds the finished logo as a NATIVE
+    // picture (LaunchFreeze.BeginAt, iPhone) that keeps zooming slowly toward the Totem's eye while Unity is busy - the game
+    // scene's activation and the phone's first shader compiles cannot draw a frame, the native zoom runs in iOS's render
+    // server anyway. The game scene is only activated once the picture is up. The splash's own screen follows the same
+    // zoom curve (HeldZoom), so the picture fades back into the live splash at the iris without a jump; the iris then opens
+    // from the eye as before (its zoom on top). The game may take longer to settle meanwhile (SettleMaxHeld): it is not
+    // seen. Editor: the same as a Unity overlay (pauses in long frames) to see the hand-back. Android: unchanged.
+    //
+    // 2026-12-08 (3_28; user: "still loads way too long ... looks like its stuck ... load the screen with more animations,
+    // find a way to start the tutorial faster"): the native picture now goes up as soon as the show ends (the whole wait is
+    // covered, not only the switch), with floating candy hearts, twinkles and bouncing loading dots drawn by iOS / Android
+    // themselves (LaunchFreeze deco 1) - alive whatever Unity is doing. Under it the tutorial's graphics are compiled on
+    // worker threads (ShaderWarmup's shipped collections, started at launch) and the game must run smooth frames before the
+    // iris opens, so the first level never opens on a stuck frame.
+    public static float HoldZoomTo = 1.18f, HoldZoomSeconds = 8f, HoldFade = 0.25f;
+    const float SettleMaxHeld = 3.5f;
+    const int SettleFramesHeld = 8;
+    const float WarmupWaitMax = 5f;   // seconds after the game is in: the background shader compile of the first level
+    const int HoldPictureMaxWait = 12;   // frames for the GPU read-back before the game is activated anyway
+    int holdPicture;                     // 0 = not asked, 1 = capturing, 2 = up (or given up)
+    int holdPictureFrame;
+    float holdShownAt = -1f, handBackAt = -1f;
     float menuAt;
     float revealK;
     ThreadPriority oldPriority;
@@ -383,7 +406,7 @@ public class BossSplash : MonoBehaviour
         if (!broken) AppOpenAds.SplashStarted();   // app-open ad between the splash and the menu (off for now, see AppOpenAds)
     }
 
-    static bool FirstRunToGame => !TutorialManager.Completed && GameLaunchRequest.PlayScene == GameLaunchRequest.BranchTestScene;
+    static bool FirstRunToGame => !TutorialManager.Completed && GameLaunchRequest.Is315Family(GameLaunchRequest.PlayScene);
 
     void OnSceneLoaded(Scene s, LoadSceneMode mode)
     {
@@ -406,6 +429,7 @@ public class BossSplash : MonoBehaviour
         Instance = null;
         SplashGate.Holding = false;
         SceneManager.sceneLoaded -= OnSceneLoaded;
+        if (holdPicture > 0) LaunchFreeze.End(0.2f);   // never left over the game
         Application.backgroundLoadingPriority = oldPriority;
         if (cam != null) cam.targetTexture = null;
         if (rt != null) { rt.Release(); Destroy(rt); }
@@ -440,18 +464,32 @@ public class BossSplash : MonoBehaviour
             }
             else
             {
-                if (!activated && op != null && op.progress >= 0.9f) { op.allowSceneActivation = true; activated = true; }
+                if (SplashGate.IntoGame && holdPicture == 0) HoldPictureReady();   // 12-08: the moving picture covers the whole wait
+                if (!activated && op != null && op.progress >= 0.9f && HoldPictureReady()) { op.allowSceneActivation = true; activated = true; }
                 // an app-open ad (if this launch earned one) shows over the held last frame; the iris opens once it is closed
                 if (menuLoaded && Time.frameCount > menuFrame + 1)
                     calmFrames = Time.unscaledDeltaTime <= SettleDt ? calmFrames + 1 : 0;
-                bool settled = calmFrames >= SettleFrames || (menuLoaded && Time.realtimeSinceStartup - menuAt >= SettleMax);
+                float settleMax = LaunchFreeze.MovesOnItsOwn ? SettleMaxHeld : SettleMax;
+                int settleFrames = LaunchFreeze.MovesOnItsOwn ? SettleFramesHeld : SettleFrames;
+                bool settled = calmFrames >= settleFrames || (menuLoaded && Time.realtimeSinceStartup - menuAt >= settleMax);
                 // 12-07: a new player's first game also waits for FirstSightWarmup (the tutorial's shaders compiled under the logo)
                 if (menuLoaded && Time.frameCount >= menuFrame + 2 && settled && T >= holdAt + minHold && !AppOpenAds.HoldsSplash()
-                    && !FirstSightWarmup.Busy) BeginReveal();
+                    && !FirstSightWarmup.Busy && !WaitingForWarmup())
+                {
+                    // 12-08: the held picture first dissolves into the live splash (same zoom, both still), then the iris opens
+                    if (handBackAt < 0f && holdPicture > 0 && (LaunchFreeze.Showing || LaunchFreeze.Pending))
+                    {
+                        LaunchFreeze.End(HoldFade);
+                        handBackAt = Time.realtimeSinceStartup + HoldFade;
+                    }
+                    else if (handBackAt < 0f || Time.realtimeSinceStartup >= handBackAt) BeginReveal();
+                }
             }
         }
 
         Animate(T, dt);
+        if (holdShownAt < 0f && holdPicture > 0 && LaunchFreeze.ShownAt >= 0f) holdShownAt = LaunchFreeze.ShownAt;
+        if (phase == Phase.Hold && holdShownAt >= 0f) irisMat.SetFloat(ZoomId, HeldZoom);   // the live splash under the picture zooms with it
         if (phase == Phase.Hold && !tune) PublishFocus();   // the game (loading under the logo) frames its runner on the eye
         if (phase == Phase.Reveal) UpdateReveal(dt);
     }
@@ -481,10 +519,50 @@ public class BossSplash : MonoBehaviour
 
     // ------------------------------------------------------------------ the iris
 
+    // A new player's first start: hold the finished logo as a moving picture before the game scene activates (see fields).
+    bool UseHoldPicture => SplashGate.IntoGame && LaunchFreeze.Enabled && (LaunchFreeze.HasNative || Application.isEditor) && irisMat != null && rt != null;
+
+    /// <summary>True once the game scene may activate: at once without the hold picture; with it, once the picture is up
+    /// (or the read-back took too long - then the old way).</summary>
+    bool HoldPictureReady()
+    {
+        if (holdPicture == 2) return true;
+        if (holdPicture == 0)
+        {
+            if (!UseHoldPicture) { holdPicture = 2; return true; }
+            PublishFocus();
+            Vector2 f = SplashGate.Focus;
+            irisMat.SetVector(CenterId, new Vector4(f.x, f.y, 0f, 0f));   // the zoom's centre: the eye (no change at zoom 1)
+            irisMat.SetFloat(ZoomId, 1f);
+            if (LaunchFreeze.BeginAt(rt, irisMat, f, HoldZoomTo, HoldZoomSeconds, 1) == null) { holdPicture = 2; return true; }
+            holdPicture = 1;
+            holdPictureFrame = frame;
+            return false;
+        }
+        if (LaunchFreeze.Showing || !LaunchFreeze.Pending || frame - holdPictureFrame > HoldPictureMaxWait)
+        {
+            holdPicture = 2;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            Debug.Log("[BossSplash] hold picture " + (LaunchFreeze.Showing ? (LaunchFreeze.MovesOnItsOwn ? "up (native)" : "up (unity)") : "not up") +
+                      " after " + (frame - holdPictureFrame) + " frames - game activates");
+#endif
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>A new player's game waits (under the moving picture) for the background compile of the tutorial's and level
+    /// 1's graphics (ShaderWarmup, worker threads) - at most WarmupWaitMax after the game is in.</summary>
+    bool WaitingForWarmup() => SplashGate.IntoGame && ShaderWarmup.Warming && Time.realtimeSinceStartup - menuAt < WarmupWaitMax;
+
+    /// <summary>The held picture's zoom now (1 without one): the splash's own screen follows it.</summary>
+    float HeldZoom => holdShownAt >= 0f ? LaunchFreeze.ZoomAt(Time.realtimeSinceStartup - holdShownAt, HoldZoomTo, HoldZoomSeconds) : 1f;
+
     void BeginReveal()
     {
         phase = Phase.Reveal;
         revealK = 0f;
+        if (holdPicture > 0) LaunchFreeze.End(0f);   // normally gone already (handBackAt)
         SplashGate.Holding = false;   // the menu's intro plays as the iris opens
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         Debug.Log("[BossSplash] reveal at " + Since.ToString("0.00") + " s (show T " + T.ToString("0.00") + ")");
@@ -503,7 +581,7 @@ public class BossSplash : MonoBehaviour
         Vector3 eye = totem.visual.TransformPoint(new Vector3(0f, 0f, 0.56f));
         Vector3 vp = cam.WorldToViewportPoint(eye);
         SplashGate.Focus = new Vector2(Mathf.Clamp01(vp.x), Mathf.Clamp01(vp.y));
-        SplashGate.FocusHeight = ScreenHeightOf(totem.visual, ref totemRends, cam);
+        SplashGate.FocusHeight = ScreenHeightOf(totem.visual, ref totemRends, cam) * HeldZoom;   // the hold's zoom is about the eye
         SplashGate.HasFocus = true;
     }
 
@@ -577,7 +655,7 @@ public class BossSplash : MonoBehaviour
         // a heart's narrowest reach from its centre is ~0.71 of its "radius" (half height): grow it that much more
         float cover = heartIris ? 1.45f : 1f;
         irisMat.SetFloat(RadiusId, (maxR + 0.06f) * cover * Mathf.Pow(k, 1.9f));   // a pupil first, then it rushes open
-        irisMat.SetFloat(ZoomId, 1f + 0.45f * k * k);
+        irisMat.SetFloat(ZoomId, HeldZoom * (1f + 0.45f * k * k));
         if (revealK >= 1f)
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

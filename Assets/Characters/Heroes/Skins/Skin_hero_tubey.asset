@@ -17,6 +17,7 @@ MonoBehaviour:
   tagline: One channel. All action.
   rarity: 1
   price: 15000
+  diamondPrice: 0
   mesh: {fileID: 0}
   material: {fileID: 2100000, guid: ea3f549093075cd4cb987d038c6e00f9, type: 2}
   keepSceneLook: 0
@@ -27,6 +28,7 @@ MonoBehaviour:
   trailHead: {r: 1, g: 0.8392157, b: 0.9411765, a: 1}
   trailMid: {r: 1, g: 0.24705882, b: 0.7058824, a: 1}
   trailTail: {r: 0.24705882, g: 0.6509804, b: 0.70980394, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 43d1c66ab4156c0499a11f46b9e19ece, type: 2}
   attachedParticles: {fileID: 7261361285221861622, guid: 75f05232741dede4ea27146dacf9efa7, type: 3}
   rollSfx: {fileID: 0}
   landingSquash: 0

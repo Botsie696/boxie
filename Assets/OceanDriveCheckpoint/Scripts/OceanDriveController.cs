@@ -20,7 +20,7 @@ using UnityEngine;
 /// Purely visual: never touches gameplay or the camera. Everything it changes is put back on disable.
 /// </summary>
 [DefaultExecutionOrder(1052)]   // after NeonLevelsController (1030)
-public class OceanDriveController : MonoBehaviour
+public class OceanDriveController : MonoBehaviour, ILevelWorld315
 {
     public const int Design = 17;
 
@@ -111,6 +111,7 @@ public class OceanDriveController : MonoBehaviour
 
     void Awake()
     {
+        LevelWorlds315.Register(this);
         if (pathGen == null) pathGen = FindFirstObjectByType<DynamicPathGenerator>();
         if (rig == null) rig = FindFirstObjectByType<CameraParentRotator>();
         if (neon == null) neon = FindFirstObjectByType<NeonLevelsController>();
@@ -124,12 +125,7 @@ public class OceanDriveController : MonoBehaviour
         cam = rig != null && rig.boomCamera != null ? rig.boomCamera : Camera.main;
         if (background != null) originalRocks = PixelCheckpointController.RockLayout.From(background);
         IslandsOn = islands;
-        BuildBackdrop();
-        if (islands)
-        {
-            BuildPropMeshes();
-            BuildCliffs();
-        }
+        // 2026-12-08: the world itself is built when its level comes (LevelWorlds315), not in the activation frame
     }
 
     void OnDisable()
@@ -150,11 +146,29 @@ public class OceanDriveController : MonoBehaviour
 
     void OnDestroy()
     {
+        LevelWorlds315.Unregister(this);
         if (backdropMesh != null) Destroy(backdropMesh);
         if (backdropRenderer != null) Destroy(backdropRenderer.gameObject);
         foreach (Mesh m in madeMeshes) if (m != null) Destroy(m);
         if (cliffRoot != null) Destroy(cliffRoot);
     }
+
+    // ------------------------------------------------------------------ lazy world (LevelWorlds315, 2026-12-08)
+
+    int worldStep;
+    public bool WorldBuilt => worldStep >= 3;
+    public bool WorldIsFor(AtmosphereLook l) =>
+        l != null && look != null && (l == look || (!string.IsNullOrEmpty(look.sourceScene) && l.sourceScene == look.sourceScene));
+    public void BuildWorldStep()
+    {
+        switch (worldStep++)
+        {
+            case 0: BuildBackdrop(); break;
+            case 1: if (islands) BuildPropMeshes(); break;
+            case 2: if (islands) BuildCliffs(); break;
+        }
+    }
+    void BuildWorldNow() { while (!WorldBuilt) BuildWorldStep(); }
 
     void LateUpdate()
     {
@@ -163,6 +177,7 @@ public class OceanDriveController : MonoBehaviour
         OnScreen = onA || onB;
         bool zone = neon != null && neon.ZoneLevel == Design;
         bool here = OnScreen || zone;
+        if (!WorldBuilt) { if (!here) return; BuildWorldNow(); }
 
         UpdateRocks(zone);
         UpdateFog(OnScreen);

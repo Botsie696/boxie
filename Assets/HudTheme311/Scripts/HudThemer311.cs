@@ -116,12 +116,44 @@ public class HudThemer311 : MonoBehaviour
         if (pathGen == null) pathGen = FindFirstObjectByType<DynamicPathGenerator>();
         if (looks == null || looks.Length == 0) looks = DefaultLooks();
         Snap(CurrentCheckpoint());
-        if (GetComponent<LevelProgressBar311>() == null) gameObject.AddComponent<LevelProgressBar311>();
+        // 3.16: the score pill's ring shows the level's progress (Hud36.Percent316), so no second bar along the bottom
+        if (GetComponent<LevelProgressBar311>() == null && !Scene316.Active) gameObject.AddComponent<LevelProgressBar311>();
     }
 
     int CurrentCheckpoint() => pathGen != null ? pathGen.PortalsTaken + 1 : 1;
 
-    HudLook LookFor(int cp) => looks[Mathf.Clamp(CheckpointSet.DesignSlot(cp) - 1, 0, looks.Length - 1)];   // moved levels keep their theme
+    HudLook LookFor(int cp)
+    {
+        int slot = CheckpointSet.DesignSlot(cp);   // moved levels keep their theme
+        // 3.16: a level past the hand-made looks gets its own from its world's palette (before, all of them wore the last look)
+        if (slot > looks.Length && Scene316.Active)
+        {
+            HudLook own = FromWorld(cp);
+            if (own != null) return own;
+        }
+        return looks[Mathf.Clamp(slot - 1, 0, looks.Length - 1)];
+    }
+
+    readonly System.Collections.Generic.Dictionary<int, HudLook> worldLooks = new System.Collections.Generic.Dictionary<int, HudLook>();
+
+    /// <summary>A HUD look from the level's ArrivalTheme (the NEW WORLD title's colours): its deep tone as the pill, its glow
+    /// as the rim, its title colour as the text - the same recipe the hand-made looks follow.</summary>
+    HudLook FromWorld(int cp)
+    {
+        if (worldLooks.TryGetValue(cp, out HudLook l)) return l;
+        CheckpointSet set = CheckpointSet.Active;
+        CheckpointProfile prof = set != null ? set.Get(cp) : null;
+        if (prof == null) return null;
+        ArrivalTheme th = ArrivalTheme.For(prof.displayName, prof);
+        Color deep = th.scrim; deep.a = th.paper ? 0.9f : 0.74f;
+        Color rim = th.glow; rim.a = 0.92f;
+        Color text = Color.Lerp(th.top, th.bottom, 0.15f); text.a = 1f;
+        l = new HudLook { name = cp + " " + prof.displayName + " (world palette)", fill = deep, rim = rim, text = text,
+                          shadow = new Color(0f, 0f, 0f, 0.45f), coinTint = Color.white, gemTint = Color.white,
+                          bars = text, rimWidth = 3f, square = false };
+        worldLooks[cp] = l;
+        return l;
+    }
 
     void Snap(int cp)
     {
