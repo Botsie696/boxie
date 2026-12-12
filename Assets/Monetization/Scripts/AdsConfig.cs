@@ -133,7 +133,8 @@ public static class AdsConfig
 
     /// <summary>No interstitial (can be an unskippable video) in the first minutes of an app session unless the quick
     /// app-open ad already showed this session: the first ad a returning player sees is the closable one, never a video.</summary>
-    public static float InterstitialSessionGraceMinutes => RemoteTuning.Float("ads_interstitialSessionGraceMinutes", 6f, 0f, 60f);
+    // 2026-12-12 (user): 3 min when the build plays 3.16 (was 6 - a short session saw no interstitial at all). 3.15 keeps 6.
+    public static float InterstitialSessionGraceMinutes => RemoteTuning.Float("ads_interstitialSessionGraceMinutes", Scene316.On ? 3f : 6f, 0f, 60f);
 
     // ---- Remove Ads purchase ----
     public const string RemoveAdsProductId = "com.botsie.boxicle.removeads";   // must match App Store Connect / Play Console
@@ -148,7 +149,9 @@ public static class AdsConfig
     public static int InterstitialFirstAfterRuns => RemoteTuning.Int("ads_interstitialFirstAfterRuns", 5, 0, 50);
     public static float InterstitialFirstAfterMinutes => RemoteTuning.Float("ads_interstitialFirstAfterMinutes", 5f, 0f, 120f);
     public static int InterstitialEveryRuns => RemoteTuning.Int("ads_interstitialEveryRuns", 3, 1, 20);
-    public static float InterstitialMinSeconds => RemoteTuning.Float("ads_interstitialMinSeconds", 120f, 30f, 900f);
+    // 2026-12-12 (user): 90 s from day 1 in 3.16 (was 120; 3.15 keeps 120). Install day (Day0MinSeconds 180), every-N-runs,
+    // the after-rewarded gap and the 6 / hour + 20 / day caps are unchanged, so the most an hour can hold is still 6.
+    public static float InterstitialMinSeconds => RemoteTuning.Float("ads_interstitialMinSeconds", Scene316.On ? 90f : 120f, 30f, 900f);
     public static int InterstitialDay0EveryRuns => RemoteTuning.Int("ads_interstitialDay0EveryRuns", 4, 1, 20);
     public static float InterstitialDay0MinSeconds => RemoteTuning.Float("ads_interstitialDay0MinSeconds", 180f, 30f, 1800f);
     public static float InterstitialAfterRewardedSeconds => RemoteTuning.Float("ads_interstitialAfterRewardedSeconds", 120f, 0f, 900f);
@@ -164,6 +167,16 @@ public static class AdsConfig
     public static bool ReviveAdOn => RemoteTuning.Bool("ads_reviveAdOn", true);
     // 2026-12-11: able to pay AND a video loaded -> this share of offers is video only (no diamond choice), the rest both.
     public static float ReviveVideoOnlyChance => RemoteTuning.Float("ads_reviveVideoOnlyChance", 0.5f, 0f, 1f);
+    // 2026-12-12 (user), 3.16 levels only (Revive312.OnDeath; endless unchanged). By how far through the level the death is:
+    //   below ReviveVideoFrom316 (25%)         no offer (an early slip just restarts)
+    //   25% .. 40%                             REVIVE FREE (video) only, ReviveEarlyChance316 of deaths; never 2 deaths in a row
+    //   40% .. ReviveSureVideoFrom316 (85%)    as 3.15 (diamonds / video / both), a higher chance: 60% -> 85%
+    //   85% and more                           REVIVE FREE (video) only, EVERY death (no roll, no "not twice in a row");
+    //                                          no video loaded -> the normal diamond offer instead (never a dead end)
+    // Still one revive per run; rewarded = opt-in, the player taps WATCH VIDEO or lets the ring run out.
+    public static float ReviveVideoFrom316 => RemoteTuning.Float("ads_reviveVideoFrom316", 0.25f, 0f, 0.4f);
+    public static float ReviveSureVideoFrom316 => RemoteTuning.Float("ads_reviveSureVideoFrom316", 0.85f, 0.4f, 1.01f);
+    public static float ReviveEarlyChance316 => RemoteTuning.Float("ads_reviveEarlyChance316", 0.5f, 0f, 1f);
     // DOUBLE COINS: the death screen's "x2 COINS" button, every run that picked up at least this many coins
     // (never when the diamond 2x COINS doubler ran - no double doubling).
     public static bool DoubleCoinsOn => RemoteTuning.Bool("ads_doubleCoinsOn", true);

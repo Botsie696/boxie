@@ -25,6 +25,8 @@ using UnityEngine.UI;
 /// 3.15 - only for a run worth saving: 40% or more through the level (or a level already cleared this run; endless: 40% of
 ///   the level's endless best, at least 20). The chance grows with how far it got - 50% at 40%, 85% near the door - and is
 ///   still a roll, and still never two deaths in a row. An early slip simply restarts (Chance315).
+/// 3.16 levels (2026-12-12): the free video more often - 25-40% video only, 40-85% a higher chance, 85%+ video only on
+///   every death (AdsConfig.ReviveVideoFrom316 / ReviveSureVideoFrom316 / ReviveEarlyChance316; endless as 3.15).
 /// Never during the one-time tutorial. Nothing allocates per frame while idle.
 /// </summary>
 [DefaultExecutionOrder(10000)]   // LateUpdate after the camera rig and its overrides (the camera blend)
@@ -36,6 +38,7 @@ public class Revive312 : MonoBehaviour
     const float CamBlendMaxSeconds = 0.85f;   // a big swing (new angle / far from the death shot)
     const float OfferChance = 1f / 3f;    // an affordable death gets the offer about 1 time in 3
     static bool offeredLastDeath;         // and never two deaths in a row
+    float progress316 = -1f;              // Chance315's how-far-through-the-level for this death (-1 = endless / unknown)
 
     // camera blend from the death shot to the live rig
     Camera blendCam;
@@ -175,12 +178,29 @@ public class Revive312 : MonoBehaviour
         bool canVideo = Scene315.Active && AdsConfig.ReviveAdOn && Ads.RewardedReady;
         if (!canPay && !canVideo) return;
         bool roll;
-        if (Scene315.Active) { float c = Chance315(); roll = c > 0f && !offeredLastDeath && Random.value < c; }
+        bool videoOnly316 = false;   // 3.16 bands that offer the free video alone (AdsConfig.ReviveVideoFrom316 ...)
+        if (Scene315.Active)
+        {
+            float c = Chance315();
+            if (Scene316.Active && progress316 >= 0f)
+            {
+                // 3.16 levels (2026-12-12, user): the free video comes more often - 25-40% video only (a roll, never twice in
+                // a row), 40-85% as 3.15 with a higher chance, 85%+ video only on EVERY death. No video loaded at 85%+ ->
+                // the normal roll below (diamonds), so a near-door death is never worse off than before.
+                float p = progress316;
+                if (p >= AdsConfig.ReviveSureVideoFrom316 && canVideo) { roll = true; videoOnly316 = true; }
+                else if (p >= 0.4f) roll = !offeredLastDeath && Random.value < Mathf.Lerp(0.6f, 0.85f, Mathf.InverseLerp(0.4f, AdsConfig.ReviveSureVideoFrom316, p));
+                else if (p >= AdsConfig.ReviveVideoFrom316 && canVideo) { roll = !offeredLastDeath && Random.value < AdsConfig.ReviveEarlyChance316; videoOnly316 = true; }
+                else roll = false;
+            }
+            else roll = c > 0f && !offeredLastDeath && Random.value < c;
+        }
         else roll = !offeredLastDeath && Random.value < OfferChance;
         if (DebugAlways) roll = true;
         offeredLastDeath = roll;
         if (!roll) return;
         pay = !canPay ? Pay.Video : canVideo ? Pay.Both : Pay.Diamonds;
+        if (videoOnly316) pay = Pay.Video;
         // able to pay + a video loaded: sometimes video only (AdsConfig.ReviveVideoOnlyChance, 50%), else both (12-11)
         if (pay == Pay.Both && Random.value < AdsConfig.ReviveVideoOnlyChance) pay = Pay.Video;
         if (DebugPay == 1 && canVideo) pay = Pay.Video;
@@ -194,6 +214,7 @@ public class Revive312 : MonoBehaviour
     /// <summary>3.15: the offer's chance for this death, or -1 when the run did not get far enough to be worth saving.</summary>
     float Chance315()
     {
+        progress316 = -1f;
         int sc = gen.Score;
         if (EndlessRun.Active)
         {
@@ -214,6 +235,7 @@ public class Revive312 : MonoBehaviour
         if (level < set.Count) { int a = set.NominalLeg(level), b = set.NominalLeg(level + 1); p = (sc - a) / (float)Mathf.Max(1, b - a); }
         else p = (sc - set.NominalLeg(level)) / (float)Mathf.Max(10, JourneyStars.LevelLength(set, level));
         if (runStartScore >= 0 && LevelAt(runStartScore) < level) p = Mathf.Max(p, 0.6f);   // a door passed this run
+        progress316 = p;
         if (p < 0.4f) return -1f;
         return Mathf.Lerp(0.5f, 0.85f, Mathf.InverseLerp(0.4f, 0.95f, p));
     }

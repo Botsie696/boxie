@@ -192,6 +192,17 @@ Tools > Ads > Editor: Use Google Plugin Placeholders. Every number below is a Re
 No banners. Analytics: every placement logs `ad_offer` (placement, action: shown / accepted / earned / closed_early ...)
 via `Ads.Offer`; video characters log `skin_unlocked_by_video`.
 Run-start BOOST (coins) and 2x COINS (diamonds) cards: NO video there (user 2026-12-05) - coins / diamonds only.
+**3.16 changes 2026-12-12 (user: "more ads, not annoying, stay safe"; gated by Scene316, 3.15 unchanged; not play-tested):**
+- Revive, 3.16 levels (endless as 3.15): < 25% no offer; 25-40% REVIVE FREE video only, 50% roll, never two deaths in a
+  row; 40-85% as before (diamonds / video / both) with a 60% -> 85% chance; >= 85% video only on EVERY death (no roll,
+  no "not twice in a row"); no video loaded at >= 85% -> the normal diamond roll. Still 1 revive per run.
+  Keys `ads_reviveVideoFrom316` 0.25, `ads_reviveSureVideoFrom316` 0.85 (1.01 = off), `ads_reviveEarlyChance316` 0.5.
+- Interstitial session-start block `ads_interstitialSessionGraceMinutes` 6 -> 3 min (3.16 built-in).
+- Interstitial gap from day 1 `ads_interstitialMinSeconds` 120 -> 90 s (3.16 built-in). Day 0 180 s, every 3 runs (day 0: 4),
+  120 s after a rewarded, 6 / hour, 20 / day, honeymoon 5 runs + 5 min - all unchanged, so the hourly ceiling is still 6.
+- Rollback without an update: `node RemoteConfig/rc.mjs set ads_interstitialMinSeconds 120` (etc.).
+Watch after release: D1/D7 retention, `ad_offer` revive shown/accepted, interstitials per DAU.
+
 **Review 2026-12-05 (play-tested in the editor with the fake backend, all passed):** video character 0->1->2 videos =
 unlocked + equipped; shop FREE COINS +1000, 4 left, 5 min cooldown (button stays, grey, with the clock); daily x2 paid
 +250 coins +5 diamonds once; revive by video revived, early close back to the card; death x2 paid exactly the run's coins;
