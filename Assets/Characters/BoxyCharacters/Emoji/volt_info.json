@@ -1,0 +1,27 @@
+{
+  "name": "Volt",
+  "fbx": "volt.fbx",
+  "tris": 7030,
+  "verts": 3581,
+  "bones": 16,
+  "hair_chains": 0,
+  "eye_bones": [
+    "Eye"
+  ],
+  "swivel": "EyeSwivel",
+  "lid_bones": [
+    "Lid_Lower",
+    "Lid_Upper"
+  ],
+  "eye_look_max_deg": {
+    "side": 10,
+    "up": 7,
+    "down": 8
+  },
+  "textures": {
+    "albedo": "Textures/Volt_BaseColor.png",
+    "mask": "Textures/Volt_Mask.png"
+  },
+  "design": "SUPER RARE. A gold storm-cube: a crown of lightning bolts, an electric slit-eye, black gloves and crackling sparks.",
+  "notes": "Body around the 1x1x1 runner cube, centred, faces Unity +Z. EyeSwivel carries eyeball + lids and is turned toward the camera by LivelyEye; Hair_NN_1..3 = wind (CubeCharacterControl) + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend, .claude/skills/blender-character-tuner/scripts/lively_*.py"
+}

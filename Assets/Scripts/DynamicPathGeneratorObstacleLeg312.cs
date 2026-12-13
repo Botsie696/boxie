@@ -314,6 +314,8 @@ public partial class DynamicPathGenerator
         else if (sliderBody312 && theme312 == ObstacleTheme312.WaterTank) bodyTheme = ObstacleTheme312.LTrainCar;   // Chicago (3.15)
         else if (sliderBody312 && theme312 == ObstacleTheme312.TyreStack) bodyTheme = ObstacleTheme312.F1Car;      // Las Vegas (3.15)
         else if (sliderBody312 && theme312 == ObstacleTheme312.ConeTower) bodyTheme = ObstacleTheme312.DriftCoupe; // Smoke Show (3.15)
+        else if (sliderBody312 && theme312 == ObstacleTheme312.BrickTower) bodyTheme = ObstacleTheme312.ToyCar;    // Toy Kingdom (3.15)
+        else if (sliderBody312 && theme312 == ObstacleTheme312.BlockStack) bodyTheme = ObstacleTheme312.BlockSlider; // Block Rain (3.15)
         // Ocean Drive: the standing obstacles (not the L, not the moving / spinning ones) are palms - a design and an
         // angle of their own each, swaying in the wind.
         bool palm = !sliderBody312 && palmStanding312 && bodyTheme == ObstacleTheme312.LifeguardTower;

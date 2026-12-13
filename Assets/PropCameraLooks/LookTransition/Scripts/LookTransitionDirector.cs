@@ -175,7 +175,7 @@ public class LookTransitionDirector : MonoBehaviour
         FindRefs();
         // Start-level A/B group B (3.15): the set without level 1 - level 2 is the first level, so the run starts in its look.
         checkpoints = StartLevelAB.Map(checkpoints);
-        if (StartLevelAB.IsShiftedSet(checkpoints) && baseLookOverride == null && checkpoints.Get(1) != null && checkpoints.Get(1).look != null)
+        if (StartLevelAB.IsShiftedSet(checkpoints) && StartLevelAB.SkipsLevelOne && baseLookOverride == null && checkpoints.Get(1) != null && checkpoints.Get(1).look != null)
             baseLookOverride = checkpoints.Get(1).look;
         if (checkpoints != null)
         {

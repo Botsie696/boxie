@@ -48,6 +48,7 @@ public class PalStretch : MonoBehaviour
     readonly List<Seg> segs = new List<Seg>();
     readonly List<Slide> slides = new List<Slide>();
     CubeRailRunner runner;
+    RunStandIn standIn;   // a run without CubeRailRunner (the curve side quests): the same run moves
     CoinCollector coins;
     DynamicPathGenerator gen;
     bool inited, hooked, hasYaw, wasOver;
@@ -104,7 +105,12 @@ public class PalStretch : MonoBehaviour
     void Start()
     {
         runner = GetComponentInParent<CubeRailRunner>();
-        if (runner == null) return;
+        if (runner == null)
+        {
+            standIn = GetComponentInParent<RunStandIn>();
+            if (standIn != null) { standIn.Landed += OnLanded; standIn.Tapped += OnTap; standIn.CoinTaken += OnCoin; }
+            return;
+        }
         coins = runner.GetComponent<CoinCollector>();
         gen = FindFirstObjectByType<DynamicPathGenerator>();
         runner.Landed += OnLanded;
@@ -116,6 +122,7 @@ public class PalStretch : MonoBehaviour
 
     void OnDestroy()
     {
+        if (standIn != null) { standIn.Landed -= OnLanded; standIn.Tapped -= OnTap; standIn.CoinTaken -= OnCoin; }
         if (!hooked) return;
         if (runner != null) { runner.Landed -= OnLanded; runner.TapTaken -= OnTap; }
         if (coins != null) coins.CoinCollected -= OnCoin;
@@ -163,12 +170,13 @@ public class PalStretch : MonoBehaviour
     {
         float dt = Mathf.Min(Time.deltaTime, 0.05f);
         if (dt <= 0f || jelly == null) return;
-        bool inRun = runner != null;
-        bool running = inRun && runner.IsRunning && !runner.IsGameOver;
-        bool over = inRun && runner.IsGameOver;
+        bool inRun = runner != null || standIn != null;
+        bool running = runner != null ? runner.IsRunning && !runner.IsGameOver : standIn != null && standIn.IsRunning && !standIn.IsGameOver;
+        bool over = runner != null ? runner.IsGameOver : standIn != null && standIn.IsGameOver;
+        float runSpeed = runner != null ? runner.forwardSpeed : standIn != null ? standIn.forwardSpeed : 0f;
         if (over && !wasOver) foreach (Seg s in segs) s.vel.x += 120f * s.W;
         wasOver = over;
-        float speed01 = running ? Mathf.Clamp01(runner.forwardSpeed / 28f) : 0f;
+        float speed01 = running ? Mathf.Clamp01(runSpeed / 28f) : 0f;
         float t = Time.time;
 
         // the body's turn this frame (corners, the turret turning to the camera): the neck keeps going the old way

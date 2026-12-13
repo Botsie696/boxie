@@ -25,6 +25,18 @@ namespace CurveLevel
         public TrailRenderer trail;
         [Tooltip("Height of the body's centre above the face it rides.")]
         public float hover = 0.36f;
+        [Tooltip("A worn shop character's size against the beam, in its own 1-unit-cube units: 1 = the regular levels' ratio (the " +
+                 "runner cube is exactly as wide as a leg).")]
+        public float wornScale = 1f;
+        [Tooltip("The built-in Totem's size against the beam: 1 = the regular levels' Totem (a 1-unit cube exactly as wide as a leg). " +
+                 "The scenes were built with a 0.7 body; Awake applies this and lifts the body so it still stands on the face.")]
+        public float totemScale = 1f;
+        [Tooltip("Every runner (the Totem and worn characters) is drawn this share of the beam wide. 1 = exactly the beam; on a " +
+                 "curve the runner often rides the face turned to the camera and sticks straight out at it, so a full-width cube " +
+                 "reads bigger than the beam. 0.9 keeps the beam's edges just showing round it, as the regular levels' cube " +
+                 "reads on its leg (user 12-12).")]
+        public float beamFit = 0.9f;
+        Transform builtInEye;
 
         [Header("Feel")]
         public float rollSeconds = 0.13f;
@@ -61,11 +73,28 @@ namespace CurveLevel
         public Action<Coin> CoinTaken;
         public Action<Leg> LegCleared;
         public Action<int> Rolled;
+        /// <summary>A roll (or a flip) has settled on its new face: the worn character's landing (squash, hair flick).</summary>
+        public Action RollLanded;
+        public Action<Pickup> PickupTaken;
+
+        [Header("Rescue quest")]
+        [Tooltip("Bot: >= 0 = ride this face whatever the arrows say (the finale lap on the sky face, with godMode).")]
+        public int forceFace = -1;
+        [Tooltip("Bot: also rolls onto every risky detour (letters, diamonds, coin runs) and back - tests their fair windows.")]
+        public bool greedy;
+        [Tooltip("Bot (tests): > 0 = plays like a human - waits this share of T_human after every new decision (landing on a leg, passing a station) before it rolls, and never pre-taps in a bend. 0 = instant.")]
+        [System.NonSerialized] public float humanReact;
+        int botLeg = -1;
+        double botSince;
+        /// <summary>Tests: where (S) the human bot's current decision began, and where its last roll started.</summary>
+        [System.NonSerialized] public float BotDecisionS, BotRollS, BotWait, BotWaited;
 
         int face;
         bool rolling;
         int rollFrom, rollTo;
-        float rollT, rollDur, phiFrom, phiTo, rollStartTime, clock;
+        float rollT, rollDur, phiFrom, phiTo;
+        // run time, double and reset each run: a float that keeps counting loses whole milliseconds per step after a few hours
+        double rollStartTime, clock;
         int rollRaw;
         bool flipping;
         readonly Queue<int> queue = new Queue<int>();
@@ -88,11 +117,23 @@ namespace CurveLevel
             block = new MaterialPropertyBlock();
             if (pupil != null) pupilBase = pupil.localPosition;
             blinkAt = Time.time + 2f;
+            // As the regular levels (2026-12-12): the built-in Totem is a 1-unit cube as wide as the beam. The scenes were built
+            // with a 0.7 body riding 0.36 above the face - 30% smaller than the Totem players see in every regular level.
+            if (body != null && totemScale > 0f)
+            {
+                float ts = totemScale * Mathf.Clamp(beamFit, 0.5f, 1.2f);
+                body.localScale = Vector3.one * ts;
+                hover = 0.5f * ts + 0.01f;
+            }
+            builtInEye = eyeRoot;
         }
 
         public void ResetRunner(float startS)
         {
             S = startS;
+            clock = 0.0;
+            rollStartTime = -1.0;
+            botLeg = -1;
             face = Faces.Top;
             rolling = false;
             flipping = false;
@@ -239,6 +280,7 @@ namespace CurveLevel
                     rolling = false;
                     flipping = false;
                     face = rollTo;
+                    RollLanded?.Invoke();
                     if (queue.Count > 0) StartRoll(queue.Dequeue());
                 }
             }
@@ -261,7 +303,7 @@ namespace CurveLevel
                     if (hz.face == hf && S + hitHalfLength > hz.s0 && S - hitHalfLength < hz.s1)
                     {
                         Piece hp = track.PieceAt(S);
-                        DeathDetail = $"{(hz.blade ? "blade" : "fin")} face {hz.face} [{hz.s0:F1}..{hz.s1:F1}] runner face {face} rolling {rolling} ({rollFrom}->{rollTo} t {rollT:F2}) on {(hp != null && hp.isBend ? "bend" : "straight")} leg {hp?.leg}";
+                        DeathDetail = $"{(hz.station ? "barrier" : hz.blade ? "blade" : "fin")} face {hz.face} [{hz.s0:F1}..{hz.s1:F1}] runner face {face} rolling {rolling} ({rollFrom}->{rollTo} t {rollT:F2}) on {(hp != null && hp.isBend ? "bend" : "straight")} leg {hp?.leg}";
                         Crash(); return;
                     }
                 }
@@ -277,6 +319,17 @@ namespace CurveLevel
                 if (!onIt) continue;
                 track.TakeCoinAt(c);
                 CoinTaken?.Invoke(c);
+            }
+
+            // quest pickups: letters + diamonds (sorted by distance)
+            foreach (Pickup pk in track.pickups)
+            {
+                if (pk.s > S + coinReach) break;
+                if (pk.taken || Mathf.Abs(pk.s - S) > coinReach) continue;
+                bool onIt = pk.face == logical || (rolling && (rollTo == pk.face || rollFrom == pk.face));
+                if (!onIt) continue;
+                track.TakePickupAt(pk);
+                PickupTaken?.Invoke(pk);
             }
 
             // legs cleared (score)
@@ -307,21 +360,46 @@ namespace CurveLevel
 
         void Bot(Piece p)
         {
-            if (rolling || queue.Count > 0 || held.Count > 0) return;
             Leg leg = track.LegOf(p);
             if (leg == null) return;
+            if (humanReact > 0f)
+            {
+                // a human's reaction clock starts when the decision appears - landing on the leg, passing its barrier -
+                // even if the last roll's animation is still finishing
+                int phase = leg.stationS1 > 0f ? (!p.isBend && S < leg.stationS1 + hitHalfLength + 0.05f ? 1 : 2) : 0;
+                int key = leg.serial * 4 + phase;
+                if (key != botLeg) { botLeg = key; botSince = clock; BotDecisionS = S; }
+            }
+            if (rolling || queue.Count > 0 || held.Count > 0) return;
             int target = leg.Inner;
-            if (p.isBend)
+            float share = 1f;   // the human bot's wait: a share of T_human (a station is seen coming: the detour share)
+            if (forceFace >= 0) target = forceFace;
+            else if (!p.isBend && leg.stationS1 > 0f && S < leg.stationS1 + hitHalfLength + 0.05f)
+            {
+                // an obstacle station ahead: ride past it on a free face (stay if this one is free), the arrow face after it
+                target = StationFace(leg);
+                share = track.detourArriveShare;
+            }
+            else if (greedy && !p.isBend && leg.detourFace >= 0 && S < leg.detourEndS) target = leg.detourFace;
+            else if (p.isBend && humanReact <= 0f)
             {
                 Leg next = track.LegAt(p.S1 + 0.01f);
-                if (next != null && next != leg) target = next.Inner;   // tapped in the bend: held till it ends
+                if (next != null && next != leg) target = next.stationS1 > 0f ? StationFace(next) : next.Inner;   // tapped in the bend: held till it ends
             }
             int d = Faces.Wrap(target - face);
+            if (humanReact > 0f)
+            {
+                BotWait = humanReact * share * track.difficulty.THuman(d == 2 ? 2 : 1, leg.serial);
+                if (d != 0 && clock - botSince < BotWait) return;
+                if (d != 0) { BotRollS = S; BotWaited = (float)(clock - botSince); }
+            }
             if (d == 0) return;
             if (d == 1) Tap(1);
             else if (d == 3) Tap(-1);
             else { Tap(1); Tap(1); }
         }
+
+        int StationFace(Leg leg) => (leg.stationMask & (1 << face)) == 0 ? face : leg.stationOpen;
 
         static float Smooth(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }
 
@@ -396,10 +474,68 @@ namespace CurveLevel
             if (shards != null) shards.Burst(transform.position, impulse);
         }
 
+        // ------------------------------------------------------------------ the player's character
+
+        /// <summary>
+        /// Wear a shop character instead of the built-in Totem, mounted as the main game mounts it on its runner cube: the
+        /// prefab at its own scale and origin (built for a 1-unit cube, feet at -0.5) inside the body, which IS the Totem's
+        /// cube here - so every character keeps its size next to the Totem and to the leg. It rolls, flies off and
+        /// shatters exactly like the Totem did.
+        /// </summary>
+        /// <summary>Back to the built-in Totem (probe / tests): the worn character goes, the Totem body and its eye come back.</summary>
+        public void WearTotem()
+        {
+            if (body != null)
+                foreach (Transform c in body)
+                    if (c.name.StartsWith("Worn_")) { c.gameObject.SetActive(false); Destroy(c.gameObject); }
+            if (bodyRenderer != null) bodyRenderer.enabled = true;
+            if (builtInEye != null) { builtInEye.gameObject.SetActive(true); eyeRoot = builtInEye; }
+        }
+
+        public void Wear(GameObject character)
+        {
+            if (character == null || body == null) return;
+            if (bodyRenderer != null) bodyRenderer.enabled = false;
+            if (eyeRoot != null) eyeRoot.gameObject.SetActive(false);
+            eyeRoot = null;   // the Totem eye logic stops (the character has its own face)
+            // As the regular levels: the character's 1-unit cube as wide as the leg (the body is the 0.7 Totem: undo that),
+            // its feet (-0.5) on the face it rides, not sunk into the beam (the body's centre is `hover` above the face).
+            float bs = Mathf.Max(0.01f, body.localScale.x);
+            float ws = wornScale * Mathf.Clamp(beamFit, 0.5f, 1.2f);
+            float k = ws / bs;
+            Transform t = character.transform;
+            t.SetParent(body, false);
+            t.localPosition = new Vector3(0f, (0.5f * ws - hover) / bs, 0f);
+            t.localRotation = Quaternion.identity;
+            t.localScale = Vector3.one * k;
+            int layer = body.gameObject.layer;
+            foreach (Transform c in character.GetComponentsInChildren<Transform>(true)) c.gameObject.layer = layer;
+            foreach (Renderer r in character.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            // the run its scripts read (speed, landings, the next turn), then wake it (SpawnRunner hands it over asleep)
+            if (character.GetComponent<RunStandIn>() == null) character.AddComponent<CurveRunStandIn>();
+            character.SetActive(true);
+        }
+
         // ------------------------------------------------------------------ the eye (as PlayerTotem: on the face most turned to the camera)
+
+        static readonly int RunnerUpId = Shader.PropertyToID("_RunnerUp");
+
+        /// <summary>The characters' flat tone (top brightest, camera-lit side, shade side, bottom darkest) is worked out
+        /// from world up in their shaders (ShadeUp.hlsl). The runner rides every face of the beam - on a side or the
+        /// underside world up made it shade sideways / upside down (dark, "off"). While it rides, the face it rides on is
+        /// the characters' up; zero (world up) everywhere else.</summary>
+        void PushShadeUp()
+        {
+            Vector3 u = transform.up;
+            Shader.SetGlobalVector(RunnerUpId, Alive ? new Vector4(u.x, u.y, u.z, 1f) : Vector4.zero);
+        }
+
+        void OnDisable() => Shader.SetGlobalVector(RunnerUpId, Vector4.zero);
+        void OnDestroy() => Shader.SetGlobalVector(RunnerUpId, Vector4.zero);
 
         void LateUpdate()
         {
+            PushShadeUp();
             Camera cam = Camera.main;
             if (cam == null || body == null || eyeRoot == null || !body.gameObject.activeInHierarchy) return;
             Vector3 toCam = -cam.transform.forward;

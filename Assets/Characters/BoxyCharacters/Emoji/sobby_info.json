@@ -1,0 +1,27 @@
+{
+  "name": "Sobby",
+  "fbx": "sobby.fbx",
+  "tris": 5464,
+  "verts": 2774,
+  "bones": 14,
+  "hair_chains": 0,
+  "eye_bones": [
+    "Eye"
+  ],
+  "swivel": "EyeSwivel",
+  "lid_bones": [
+    "Lid_Lower",
+    "Lid_Upper"
+  ],
+  "eye_look_max_deg": {
+    "side": 10,
+    "up": 7,
+    "down": 8
+  },
+  "textures": {
+    "albedo": "Textures/Sobby_BaseColor.png",
+    "mask": "Textures/Sobby_Mask.png"
+  },
+  "design": "a big softie: a wobbly upside-down mouth, a sad brow and a waterfall of tears.",
+  "notes": "Body around the 1x1x1 runner cube, centred, faces Unity +Z. EyeSwivel carries eyeball + lids and is turned toward the camera by LivelyEye; Hair_NN_1..3 = wind (CubeCharacterControl) + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend, .claude/skills/blender-character-tuner/scripts/lively_*.py"
+}

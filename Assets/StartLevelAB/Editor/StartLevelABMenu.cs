@@ -73,7 +73,7 @@ public static class StartLevelABMenu
             for (int i = 1; i <= S.Count; i++)
             {
                 checks += 2;
-                CheckpointProfile p = set.Get(i + 1);
+                CheckpointProfile p = set.Get(StartLevelAB.OriginalAt('B', i));
                 if (p == null) continue;
                 int slot = p.designSlot > 0 ? p.designSlot : p.index;
                 if (CheckpointSet.DesignSlot(i) != slot) Fail($"B DesignSlot({i}) = {CheckpointSet.DesignSlot(i)}, want {slot} ({p.displayName})");
@@ -152,7 +152,7 @@ public static class StartLevelABMenu
             for (int i = 1; i <= S.Count; i++)
             {
                 checks += 4;
-                CheckpointProfile q = S.Get(i), p = set.Get(i + 1);
+                CheckpointProfile q = S.Get(i), p = set.Get(StartLevelAB.OriginalAt('B', i));
                 if (q == null || p == null) { Fail($"set level {i} missing"); continue; }
                 if (q.displayName != p.displayName) Fail($"set level {i}: {q.displayName} vs {p.displayName}");
                 if (q.look != p.look) Fail($"set level {i}: look {q.look} vs {p.look}");
@@ -163,11 +163,50 @@ public static class StartLevelABMenu
             CheckpointLookSequence seq = S.BuildRuntimeSequence();
             checks += 2;
             if (seq.baseLook != set.Get(2).look) Fail("runtime sequence base look is not level 2's");
-            if (seq.entries.Count < 1 || seq.Find(1) == null || seq.Find(1).look != set.Get(3).look) Fail("portal 1 of B should lead to A's level 3");
+            if (seq.entries.Count < 1 || seq.Find(1) == null || seq.Find(1).look != set.Get(StartLevelAB.OriginalAt('B', 2)).look) Fail("portal 1 of B should lead to real level " + StartLevelAB.OriginalAt('B', 2));
             UnityEngine.Object.DestroyImmediate(seq);
             var names = new StringBuilder();
             for (int i = 1; i <= Mathf.Min(5, S.Count); i++) names.Append(i).Append(' ').Append(S.Get(i).displayName).Append(", ");
             sb.AppendLine($"  set: {S.Count} levels: {names}...");
+
+            // 4a. the inserted level (Toy Kingdom, 2026-12-12): every group plays it right after Crimson, nothing lost or twice
+            int ins = StartLevelAB.NoteInsert(set);
+            sb.AppendLine(ins > 0 ? $"  inserted: {StartLevelAB.InsertName} (disk index {ins}) after Crimson" : "  no inserted level in the set");
+            foreach (char g in new[] { 'A', 'B', 'C' })
+            {
+                CheckpointSet G = StartLevelAB.ReorderedCopy(set, set.scheduleProfile, g);
+                try
+                {
+                    checks += 3;
+                    int want = g == 'A' ? set.Count : set.Count - 1;
+                    if (G.Count != want) Fail($"{g} copy has {G.Count} levels, want {want}");
+                    var seenG = new System.Collections.Generic.HashSet<string>();
+                    int crimsonAtG = -1, insAt = -1, mooAtG = -1, brAtG = -1;
+                    for (int i = 1; i <= G.Count; i++)
+                    {
+                        CheckpointProfile q = G.Get(i);
+                        if (q == null) { Fail($"{g} level {i} missing"); continue; }
+                        if (!seenG.Add(q.displayName)) Fail($"{g} level {i}: {q.displayName} twice");
+                        if (q.displayName == "Crimson") crimsonAtG = i;
+                        if (q.displayName == StartLevelAB.InsertName) insAt = i;
+                        if (q.displayName == StartLevelAB.Insert2AfterName) mooAtG = i;
+                        if (q.displayName == StartLevelAB.Insert2Name) brAtG = i;
+                    }
+                    if (ins > 0 && (insAt < 0 || insAt != crimsonAtG + 1)) Fail($"{g}: {StartLevelAB.InsertName} at {insAt}, Crimson at {crimsonAtG}");
+                    // 4a+. Block Rain (2026-12-12): right after The Mooooo in every group
+                    checks++;
+                    if (StartLevelAB.InsertedAt(StartLevelAB.Insert2Name) > 0 && (brAtG < 0 || brAtG != mooAtG + 1)) Fail($"{g}: {StartLevelAB.Insert2Name} at {brAtG}, {StartLevelAB.Insert2AfterName} at {mooAtG}");
+                    sb.AppendLine($"  {g}: {StartLevelAB.Insert2Name} at {brAtG} (after {StartLevelAB.Insert2AfterName} at {mooAtG})");
+                    var gn = new StringBuilder();
+                    for (int i = 1; i <= Mathf.Min(6, G.Count); i++) gn.Append(i).Append(' ').Append(G.Get(i).displayName).Append(", ");
+                    sb.AppendLine($"  {g} order: {G.Count} levels: {gn}...");
+                }
+                finally
+                {
+                    foreach (CheckpointProfile q in G.checkpoints) if (q != null) UnityEngine.Object.DestroyImmediate(q);
+                    UnityEngine.Object.DestroyImmediate(G);
+                }
+            }
 
             // 4b. group C's order (2026-12-07): Overgrown, Verdant, Storybook, Crimson, Blossom ... Ocean Drive
             CheckpointSet C = StartLevelAB.ReorderedCopy(set, set.scheduleProfile, 'C');

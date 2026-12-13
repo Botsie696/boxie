@@ -3,7 +3,8 @@
     "rootNamespace": "CurveLevel",
     "references": [
         "Unity.TextMeshPro",
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "CurveQuest"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

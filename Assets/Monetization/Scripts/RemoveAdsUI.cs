@@ -130,6 +130,17 @@ public static class RemoveAdsSheet
         float y = top - 110f;
         titleY = y;
 
+        // X (user 12-12): a round frosted close in the card's top-right corner, as Settings has (NOT NOW and the dim still work)
+        Image xBack = MainMenuController.NewImage(card, "CloseX", MenuIcons.Round, new Color(1f, 1f, 1f, 0.12f));
+        MonoUI.At(xBack.rectTransform, new Vector2(450f - 72f, top - 72f), new Vector2(86f, 86f));
+        xBack.raycastTarget = true;
+        var xBtn = xBack.gameObject.AddComponent<Button>();
+        xBtn.transition = Selectable.Transition.None;
+        xBtn.onClick.AddListener(() => { GameAudio.Play(Sfx.UiBack); Close(); });
+        Image xIcon = MainMenuController.NewImage(xBack.rectTransform, "X", JourneyIcons.Close, new Color(1f, 1f, 1f, 0.92f));
+        MonoUI.At(xIcon.rectTransform, Vector2.zero, new Vector2(38f, 38f));
+        xIcon.raycastTarget = false;
+
         crown = MainMenuController.NewImage(card, "Crown", JourneyIcons.Crown, MonoUI.Gold);
         MonoUI.At(crown.rectTransform, new Vector2(0f, top - 50f), new Vector2(84f, 84f));
         crown.raycastTarget = false;

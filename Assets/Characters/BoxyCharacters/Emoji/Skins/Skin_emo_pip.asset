@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_emo_pip
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: emo_pip
+  displayName: Pip
+  tagline: Specs on. Sprouts up.
+  rarity: 2
+  price: 78000
+  diamondPrice: 0
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 8ea005a3dafcbde449fda1f4cce2a525, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.43137255, g: 0.90588236, b: 0.7176471, a: 1}
+  characterPrefab: {fileID: 5553827958574974857, guid: 7ed22e6481fef1546809fb6c2cabd9dc, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 0.78431374, g: 0.96862745, b: 0.8666667, a: 1}
+  trailMid: {r: 0.20392157, g: 0.827451, b: 0.6, a: 1}
+  trailTail: {r: 0.12156863, g: 0.6156863, b: 0.33333334, a: 0}
+  trailMaterial: {fileID: 2100000, guid: cd068f859076bb04b9698593106208f6, type: 2}
+  attachedParticles: {fileID: 7023178634251794487, guid: 3927f032f8ae47248969a4f49cc7ca82, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3661600417227964206, guid: 118afd41ef7176d458d2b4adb8474945, type: 3}

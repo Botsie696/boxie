@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_emo_imp
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: emo_imp
+  displayName: Imp
+  tagline: A little bit of trouble.
+  rarity: 3
+  price: 90000
+  diamondPrice: 0
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: dd0f02fb6be4d6846802378b61cbb644, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.8980392, g: 0.2, b: 0.29411766, a: 1}
+  characterPrefab: {fileID: 6411589173511144993, guid: 18fa1c4b635ee9148a2ec473863def5c, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 0.7529412, b: 0.84705883, a: 1}
+  trailMid: {r: 0.78431374, g: 0.11764706, b: 0.2901961, a: 1}
+  trailTail: {r: 0.23921569, g: 0.039215688, b: 0.2901961, a: 0}
+  trailMaterial: {fileID: 2100000, guid: db30501524851634298133ca616f2511, type: 2}
+  attachedParticles: {fileID: 8711436647806106562, guid: 093ef98a04c691740a2a13d59a127996, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 705251440335051181, guid: 2854113eda0db5d42bc2bd777f96e7db, type: 3}

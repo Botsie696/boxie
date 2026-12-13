@@ -2,7 +2,7 @@
 // The two-design leg variants Android builds: every door of the 3.16 scene's level orders (start groups A, B, C).
 public static class LegSplitPairs316
 {
-    public static readonly string[] Pairs = { "NL10+NL11", "NL10+NL12", "NL11+NL18", "NL13+NL14", "NL13+NL18", "NL17+NL19", "PC+SP", "SB+FL", "SB+NL15", "SP+SR", "SR+NL12", };
+    public static readonly string[] Pairs = { "FL+NL21", "NL10+NL12", "NL10+NL22", "NL11+NL18", "NL11+NL22", "NL13+NL14", "NL13+NL18", "NL17+NL19", "PC+SP", "SB+FL", "SB+NL15", "SP+SR", "SR+NL12", };
 
     /// <summary>a, b: LegDesignKeywords316.Options names, a before b in that list.</summary>
     public static bool Has(string a, string b)

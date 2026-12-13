@@ -38,6 +38,7 @@ public class LivelyEye : MonoBehaviour
     Vector3 upAxis, rightAxis;
     float yaw, yawVel, pitch, pitchVel, nextGlance, glanceLeft, lastBlink = -10f;
     CubeRailRunner runner;
+    RunStandIn standIn;   // a run without CubeRailRunner (the curve side quests)
     bool ready;
 
     void Awake() { Init(); }
@@ -55,7 +56,7 @@ public class LivelyEye : MonoBehaviour
         nextGlance = Random.Range(glanceEvery.x, glanceEvery.y);
     }
 
-    void Start() { runner = GetComponentInParent<CubeRailRunner>(); }
+    void Start() { runner = GetComponentInParent<CubeRailRunner>(); if (runner == null) standIn = GetComponentInParent<RunStandIn>(); }
 
     void LateUpdate()
     {
@@ -68,11 +69,12 @@ public class LivelyEye : MonoBehaviour
         {
             Vector3 toCam = cam.orthographic ? -cam.transform.forward : (cam.transform.position - swivel.position).normalized;
             Vector3 c = transform.InverseTransformDirection(toCam);
-            tYaw = Mathf.Atan2(c.x, c.z) * Mathf.Rad2Deg * camShare;
+            // toward the camera, but never back over the shoulder (HeroCharacter.LookYaw: free in front, shrinking behind)
+            tYaw = HeroCharacter.LookYaw(Mathf.Atan2(c.x, c.z) * Mathf.Rad2Deg, camShare, fullTurn ? 180f : maxYaw);
             tPitch = Mathf.Asin(Mathf.Clamp(c.y, -1f, 1f)) * Mathf.Rad2Deg * camShare;
         }
         // a glance down the track now and then (only while running)
-        bool running = runner != null && runner.IsRunning && !runner.IsGameOver;
+        bool running = runner != null ? runner.IsRunning && !runner.IsGameOver : standIn != null && standIn.IsRunning && !standIn.IsGameOver;
         if (running && glanceEvery.y > 0f)
         {
             if (glanceLeft > 0f) glanceLeft -= dt;
@@ -82,8 +84,7 @@ public class LivelyEye : MonoBehaviour
         float t = Time.time;
         tYaw += (Mathf.PerlinNoise(t * 0.45f, 3.7f) - 0.5f) * 2f * wander;
         tPitch += (Mathf.PerlinNoise(8.2f, t * 0.4f) - 0.5f) * wander;
-        if (!fullTurn && Mathf.Abs(tYaw) > maxYaw)
-            tYaw = (Mathf.Abs(yaw) > 1f ? Mathf.Sign(yaw) : Mathf.Sign(tYaw)) * maxYaw;   // straight behind: stay on the side it is on
+        tYaw = Mathf.Clamp(tYaw, -Mathf.Min(maxYaw, HeroCharacter.LookBackLimit), Mathf.Min(maxYaw, HeroCharacter.LookBackLimit));
         tPitch = Mathf.Clamp(tPitch, -maxDown, maxUp);
 
         if (Mathf.Abs(Mathf.DeltaAngle(yaw, tYaw)) > blinkOnSwing && control != null && t - lastBlink > 0.8f)
@@ -100,8 +101,7 @@ public class LivelyEye : MonoBehaviour
     {
         Init();
         Vector3 c = transform.InverseTransformDirection(toCamWorld.normalized);
-        yaw = Mathf.Atan2(c.x, c.z) * Mathf.Rad2Deg * camShare;
-        if (!fullTurn) yaw = Mathf.Clamp(yaw, -maxYaw, maxYaw);
+        yaw = HeroCharacter.LookYaw(Mathf.Atan2(c.x, c.z) * Mathf.Rad2Deg, camShare, fullTurn ? 180f : maxYaw);
         pitch = Mathf.Clamp(Mathf.Asin(Mathf.Clamp(c.y, -1f, 1f)) * Mathf.Rad2Deg * camShare, -maxDown, maxUp);
         yawVel = pitchVel = 0f;
         swivel.localRotation = Quaternion.AngleAxis(yaw, upAxis) * Quaternion.AngleAxis(-pitch, rightAxis) * rest;

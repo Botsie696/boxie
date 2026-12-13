@@ -52,8 +52,14 @@
 #ifndef LEGF_NL19
 #define LEGF_NL19 1
 #endif
+#ifndef LEGF_NL21
+#define LEGF_NL21 1
+#endif
 #ifndef LEGF_NL20
 #define LEGF_NL20 1
+#endif
+#ifndef LEGF_NL22
+#define LEGF_NL22 1
 #endif
 
 #include "Assets/NeonCheckpoints/Shaders/NeonCommon.hlsl"
@@ -70,6 +76,8 @@
 #include "Assets/ChicagoCheckpoint/Shaders/ChLeg.hlsl"  // 18 = "Chicago" (the elevated L railway: riveted girders, station signs, ink edges)
 #include "Assets/SmokeShowCheckpoint/Shaders/SmLeg.hlsl"  // 20 = "Smoke Show" (drift track: skid marks, M kerbs, drift walls, tyre barriers)
 #include "Assets/VegasCheckpoint/Shaders/VgLeg.hlsl"  // 19 = "Las Vegas Grand Prix" (F1 street circuit: kerbs, LED boards, catch fences)
+#include "Assets/ToyKingdomCheckpoint/Shaders/TkLeg.hlsl"  // 21 = "Toy Kingdom" (toy-brick legs: a colour each, studded rims, two walls, studded corner blocks)
+#include "Assets/BlockRainCheckpoint/Shaders/BrLeg.hlsl"  // 22 = "Block Rain" (legs of fitted falling-block pieces: bevelled jewel blocks, gold corner blocks)
 
 half NlTrail(float serial, float3 wp)
 {
@@ -491,6 +499,8 @@ half3 NlLegColor(float level, float3 posOS, float3 nOS, float3 nWS, float3 wp, h
     if (LEGF_NL18 && L == 18) return ChLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Chicago
     if (LEGF_NL19 && L == 19) return VgLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Las Vegas
     if (LEGF_NL20 && L == 20) return SmLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Smoke Show
+    if (LEGF_NL21 && L == 21) return TkLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Toy Kingdom
+    if (LEGF_NL22 && L == 22) return BrLegColor(posOS, nOS, nWS, wp, col, lLeft, lRight, tint, leg);  // Block Rain
     if (!LEGF_NLC) return col;   // classic levels 1-7 not in this variant (never reached: the keywords follow the globals)
     half tintMax = max(max(tint.r, tint.g), max(tint.b, 1e-3h));
     float aa = max(length(fwidth(wp)) * 0.75, 1e-4);

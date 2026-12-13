@@ -169,7 +169,9 @@ public class NeonLevelsController : MonoBehaviour
         UpdateRocks(ZoneLevel > 0 && !(ZoneLevel == TsukiyoController.Design && TsukiyoController.VillageOn)
                     && !(ZoneLevel == OceanDriveController.Design && OceanDriveController.IslandsOn)    // Tsukiyo (village) and Ocean Drive (palm islands) keep their rocks
                     && !(ZoneLevel == ChicagoController.Design && ChicagoController.BlocksOn)        // ... and Chicago (city blocks below the track)
-                    && !(ZoneLevel == VegasController.Design && VegasController.BlocksOn));          // ... and Las Vegas (casino blocks)
+                    && !(ZoneLevel == VegasController.Design && VegasController.BlocksOn)           // ... and Las Vegas (casino blocks)
+                    && !(ZoneLevel == ToyKingdomController.Design && ToyKingdomController.IslandsOn)   // ... and Toy Kingdom (brick islands)
+                    && !(ZoneLevel == BlockRainController.Design && BlockRainController.IslandsOn));  // ... and Block Rain (block islands)
         UpdateFog(onScreen);
         UpdateGuide(onScreen ? (runnerLevel > 0 ? runnerLevel : Mathf.Max(a, b)) : 0);
         SwapRunner(runnerLevel > 0);

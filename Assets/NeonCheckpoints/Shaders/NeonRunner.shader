@@ -332,6 +332,42 @@ Shader "NeonCheckpoints/Runner"
                             e += half3(0.55h, 0.8h, 1.0h) * SrFill(vz, aa) * SrFill(abs(sl - 0.5) - 0.04, aa * 1.5) * 0.9h;
                         }
                     }
+                    else if (L == 21)
+                    {
+                        // toy brick (Toy Kingdom): glossy gold brick, four studs on top with their highlights, the sides built
+                        // of three plates (thin seams) with a little printed star
+                        col = half3(1.0h, 0.8h, 0.16h);
+                        if (topF)
+                        {
+                            float2 sq = abs(p) - 0.22;
+                            float r = length(sq);
+                            col = lerp(col, col * 0.72h, SrFill(length(sq + float2(-0.035, 0.035)) - 0.15, aa));   // stud shadow
+                            col = lerp(col, half3(1.0h, 0.86h, 0.3h), SrFill(r - 0.15, aa));
+                            col = lerp(col, col * 0.82h, SrLine(r - 0.15, 0.01, aa));
+                            e += half3(1.0h, 0.95h, 0.8h) * SrFill(length(sq - float2(-0.05, 0.05)) - 0.04, aa) * 0.45h;
+                        }
+                        else
+                        {
+                            col = lerp(col, col * 0.78h, SrLine(abs(p.y) - 0.167, 0.008, aa));
+                            float2 q = p - float2(0.0, 0.0);
+                            float a = atan2(q.y, q.x), s = length(q) - 0.1 * (0.62 + 0.38 * cos(a * 5.0 + 1.5708));
+                            col = lerp(col, half3(0.9h, 0.15h, 0.18h), SrFill(s, aa) * (half)step(abs(p.y), 0.16));
+                            col *= 0.96h + 0.08h * (half)saturate(0.5 + p.y);
+                        }
+                    }
+                    else if (L == 22)
+                    {
+                        // a jewel block (Block Rain): glossy aqua, a lit bevel round every face, a raised inner square and a
+                        // gloss streak across its top left
+                        col = half3(0.2h, 0.86h, 0.82h);
+                        float2 f = saturate(p + 0.5);
+                        float ed = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
+                        half litSide = (half)saturate(((1.0 - f.x) + f.y - 1.0) * 6.0 + 0.5);
+                        half3 bev = lerp(col * 0.62h, min(col * 1.3h + 0.08h, 1.0h), litSide);
+                        col = lerp(bev, col, (half)smoothstep(0.0, 0.12 + aa, ed));
+                        col = lerp(col, min(col * 1.18h + 0.05h, 1.0h), SrLine(max(abs(p.x), abs(p.y)) - 0.24, 0.012, aa) * 0.6h);
+                        e += half3(1.0h, 1.0h, 1.0h) * (half)(1.0 - smoothstep(0.0, 0.08 + aa, abs(f.x + (1.0 - f.y) - 0.42) - 0.05)) * (half)step(0.1, ed) * 0.25h;
+                    }
                     else if (L == 17)
                     {
                         // beach cruiser (Ocean Drive): warm gold, a teal Hawaiian shirt with pink hibiscus round its middle,

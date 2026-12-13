@@ -12,7 +12,28 @@ EditorBuildSettings:
     path: Assets/JourneyMenu/JourneyMenu.unity
     guid: b0d2548f0bb84384e84f66b0639b0bd6
   - enabled: 1
+    path: Assets/CurveQuestMenu/Loading/CurveLoading.unity
+    guid: 5a2e38aba704ccc43add896f8347b261
+  - enabled: 1
     path: Assets/MainScene prop camera 3.16.unity
     guid: e00f046aff2632c4fa9c438b35bb3e61
+  - enabled: 1
+    path: Assets/CurveLevel/CurveScene.unity
+    guid: ac51435ed9774754c9e1a0c17fb61315
+  - enabled: 1
+    path: Assets/CurveLevel/CurveBricks.unity
+    guid: 548b9bce5d05a1d45b03a661c4c97d8f
+  - enabled: 1
+    path: Assets/CurveLevel/CurveDonut.unity
+    guid: 0789dca79683d5b43ab42dd9272ffa7b
+  - enabled: 1
+    path: Assets/CurveLevel/CurveNoel.unity
+    guid: 4da2f476cc0e8dc4a80fa12c797de4e4
+  - enabled: 1
+    path: Assets/CurveLevel/CurveBlocks.unity
+    guid: 105bd6cee75c2174eacd9ccee4892b74
+  - enabled: 1
+    path: Assets/CurveLevel/CurvePaper.unity
+    guid: 17ffec5811de1e14f92ff1d1e97359a5
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

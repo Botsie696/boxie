@@ -454,6 +454,104 @@
    "head": "FFFFFF",
    "mid": "FF6FA8",
    "glow": 0.5
+  },
+  {
+   "id": "emo_grinny",
+   "base": "FFC21A",
+   "head": "FFFFFF",
+   "mid": "FFE07A",
+   "glow": 0.3
+  },
+  {
+   "id": "emo_giggles",
+   "base": "FFC93C",
+   "head": "FFFFFF",
+   "mid": "FFE58A",
+   "glow": 0.3
+  },
+  {
+   "id": "emo_fury",
+   "base": "E8352B",
+   "head": "FFD0A0",
+   "mid": "FF7A4D",
+   "glow": 0.4
+  },
+  {
+   "id": "emo_sobby",
+   "base": "6DBBFF",
+   "head": "E6F6FF",
+   "mid": "B8E3FF",
+   "glow": 0.3
+  },
+  {
+   "id": "emo_zany",
+   "base": "FF9F1C",
+   "head": "FFFFFF",
+   "mid": "FFD08A",
+   "glow": 0.35
+  },
+  {
+   "id": "emo_partyo",
+   "base": "8B5CF6",
+   "head": "FFE14D",
+   "mid": "C4B5FD",
+   "glow": 0.4
+  },
+  {
+   "id": "emo_howdy",
+   "base": "C9792F",
+   "head": "FFFFFF",
+   "mid": "E8B06A",
+   "glow": 0.25
+  },
+  {
+   "id": "emo_imp",
+   "base": "C81E4A",
+   "head": "FFC0D8",
+   "mid": "FF5C8A",
+   "glow": 0.4
+  },
+  {
+   "id": "emo_starry",
+   "base": "FFB703",
+   "head": "FFFFFF",
+   "mid": "FFE066",
+   "glow": 0.5
+  },
+  {
+   "id": "emo_bling",
+   "base": "1F9D55",
+   "head": "FFE14D",
+   "mid": "6EE7A0",
+   "glow": 0.45
+  },
+  {
+   "id": "emo_volt",
+   "base": "FFCF2E",
+   "head": "7DF9FF",
+   "mid": "FFF08A",
+   "glow": 0.6
+  },
+  {
+   "id": "emo_pip",
+   "base": "34D399",
+   "head": "FFFFFF",
+   "mid": "A7F3D0",
+   "glow": 0.3
+  },
+  {
+   "id": "emo_nib",
+   "base": "A78BFA",
+   "head": "FFD166",
+   "mid": "DDD6FE",
+   "glow": 0.35
+  },
+  {
+   "id": "emo_tock",
+   "base": "FF8A65",
+   "head": "7DD3FC",
+   "mid": "FFC2AD",
+   "glow": 0.3
   }
  ]
 }

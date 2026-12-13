@@ -89,7 +89,7 @@ public static class GameAssetPreload
     {
         if (!Enabled || lowMemory || request != null || held != null) return;
         if (Application.isEditor && !InEditor) return;
-        if (GameLaunchRequest.Pending || MenuLoader.Busy) return;   // a scene load already started: it would queue behind it
+        if (GameLaunchRequest.Pending || MenuLoader.Busy || CurveLoader.Busy) return;   // a scene load already started: it would queue behind it
         SavePriority();
         Application.backgroundLoadingPriority = ThreadPriority.Low;   // 2 ms of main-thread integration a frame: the menu stays smooth
         startedAt = Time.realtimeSinceStartup;

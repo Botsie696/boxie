@@ -86,6 +86,9 @@ public static class StartLevelAB
     {
         group = '\0'; forced = false;
         sceneHandle = -1;
+        for (int i = 0; i < Inserts; i++) { insertAt[i] = 0; insertAfter[i] = 0; }
+        anyInsert = false;
+        baseCount = 0;
         DropCopies(true);
     }
 
@@ -178,7 +181,7 @@ public static class StartLevelAB
     {
         get
         {
-            if (Group != 'B' && Group != 'C') return 0;
+            if (Group != 'B' && Group != 'C' && !(anyInsert && Application.isPlaying)) return 0;
             Scene s = SceneManager.GetActiveScene();
             if (s.handle != sceneHandle)
             {
@@ -196,10 +199,29 @@ public static class StartLevelAB
     public static int ArtLevel(int level) => level >= 1 && Shift != 0 ? OriginalAt(Group, level) : level;
 
     /// <summary>The real 3.15 level (its index in CheckpointSet_3_15) that group g plays at position pos (1-based).
-    ///   A: pos.  B: pos + 1 (Start skipped).  C: 3, 4, ..., Storybook Keep (5), then Crimson (2), then 6, 7, ...</summary>
+    ///   A: pos.  B: pos + 1 (Start skipped).  C: 3, 4, ..., Storybook Keep (5), then Crimson (2), then 6, 7, ...
+    /// The INSERTED levels (the set's last indices) each play right after their anchor level in every group, the levels
+    /// after them later: Toy Kingdom (20) after Crimson, Block Rain (21) after The Mooooo -
+    /// A 1, 2, 20, 3 ... 12, 21, 13 ...  B 2, 20, 3 ... 12, 21, 13 ...  C 3, 4, 5, 2, 20, 6 ... 12, 21, 13 ...  Past the end: 0.</summary>
     public static int OriginalAt(char g, int pos)
     {
         if (pos < 1) return pos;
+        if (!anyInsert) return BaseAt(g, pos);
+        int n = 0;
+        for (int k = 1; k <= 256; k++)
+        {
+            int o = BaseAt(g, k);
+            if (o < 1 || o > baseCount) return 0;
+            if (++n == pos) return o;
+            for (int i = 0; i < Inserts; i++)
+                if (insertAt[i] > 0 && insertAfter[i] == o && ++n == pos) return insertAt[i];
+        }
+        return 0;
+    }
+
+    /// <summary>OriginalAt without the inserted level (the order the groups were made with).</summary>
+    static int BaseAt(char g, int pos)
+    {
         switch (g)
         {
             case 'B': return pos + 1;
@@ -212,6 +234,73 @@ public static class StartLevelAB
         }
     }
 
+    // ------------------------------------------------------------------ the inserted level (2026-12-12)
+
+    /// <summary>2026-12-12 user: a new level "after crimson, so just before overgrown ruins". Toy Kingdom is APPENDED to
+    /// CheckpointSet_3_15 on disk (its last index, so no other level's index, look table or file moves) and every group
+    /// plays it right after Crimson (OriginalAt): A level 3, B level 2, C after Crimson. Difficulty stays by position
+    /// (it plays level 3's numbers in A). Its look tables are kept by its designSlot (ToyKingdomBuilder), its art files by
+    /// its disk index (ArtLevel: Level_20). Off by itself when the set has no such level at its end.
+    /// 2026-12-12 user, later: a falling-block level "just after The moo" - Block Rain (BlockRainBuilder), appended after
+    /// Toy Kingdom the same way and played right after The Mooooo (A level 14). Every inserted level sits in the set's TAIL
+    /// (any order there) and follows its anchor (found by name among the levels before the tail).</summary>
+    public const string InsertName = "Toy Kingdom";
+    /// <summary>The real level the first inserted one follows (Crimson).</summary>
+    public const int InsertAfterOriginal = 2;
+    /// <summary>The second inserted level and the level it follows.</summary>
+    public const string Insert2Name = "Block Rain", Insert2AfterName = "The Mooooo";
+    const int Inserts = 2;
+    static readonly string[] insertNames = { InsertName, Insert2Name };
+    static readonly string[] insertAfterNames = { "Crimson", Insert2AfterName };
+    static readonly int[] insertAt = new int[Inserts];      // its index in the 3.15 set; 0 = not in the set (or not looked yet)
+    static readonly int[] insertAfter = new int[Inserts];   // its anchor's index
+    static int baseCount;                                   // the set's levels before the inserted tail
+    static bool anyInsert;
+
+    /// <summary>Toy Kingdom's index in the 3.15 set (0 = none, or not seen yet this session).</summary>
+    public static int InsertOriginal => insertAt[0];
+    /// <summary>Any inserted level is in play (the set has been read this session and carries one).</summary>
+    public static bool AnyInsert => anyInsert;
+    /// <summary>An inserted level's index in the 3.15 set by display name (0 = not inserted / not seen yet).</summary>
+    public static int InsertedAt(string displayName)
+    {
+        for (int i = 0; i < Inserts; i++) if (insertNames[i] == displayName) return insertAt[i];
+        return 0;
+    }
+
+    /// <summary>Looks the inserted levels up in the 3.15 set (as saved on disk, not a copy): they count only in the set's
+    /// tail, each after an anchor found before the tail. Map and ReorderedCopy call it. Returns Toy Kingdom's index.</summary>
+    public static int NoteInsert(CheckpointSet set)
+    {
+        if (set == null || set.name != SetName || set == setCopy) return InsertOriginal;
+        for (int i = 0; i < Inserts; i++) { insertAt[i] = 0; insertAfter[i] = 0; }
+        int count = set.Count, tail = 0;
+        for (int idx = count; idx >= 1; idx--)
+        {
+            CheckpointProfile p = set.Get(idx);
+            int which = -1;
+            if (p != null) for (int i = 0; i < Inserts; i++) if (p.displayName == insertNames[i] && insertAt[i] == 0) which = i;
+            if (which < 0) break;
+            insertAt[which] = idx;
+            tail++;
+        }
+        baseCount = count - tail;
+        anyInsert = false;
+        for (int i = 0; i < Inserts; i++)
+        {
+            if (insertAt[i] == 0) continue;
+            for (int idx = 1; idx <= baseCount; idx++)
+            {
+                CheckpointProfile p = set.Get(idx);
+                if (p != null && p.displayName == insertAfterNames[i]) { insertAfter[i] = idx; break; }
+            }
+            if (insertAfter[i] == 0) insertAt[i] = 0;   // its anchor is not in the set: not played
+            else anyInsert = true;
+        }
+        if (!anyInsert) baseCount = count;
+        return InsertOriginal;
+    }
+
     // ------------------------------------------------------------------ the shifted checkpoint set
 
     /// <summary>Group B / C: the 3.15 checkpoint set in that group's order, without Start (a run-time copy; every level at
@@ -221,7 +310,9 @@ public static class StartLevelAB
     {
         if (set == null || !Application.isPlaying) return set;
         if (set == setCopy) return set;
-        if ((Group != 'B' && Group != 'C') || set.name != SetName) return set;
+        if (set.name != SetName) return set;
+        NoteInsert(set);
+        if (Group != 'B' && Group != 'C' && !anyInsert) return set;   // A / not in the test: the set as it is, unless a level is inserted
         if (setCopy == null || setSource != set) BuildSetCopy(set);
         return setCopy;
     }
@@ -251,6 +342,7 @@ public static class StartLevelAB
     /// first finds Crimson's place from the set (after CrimsonAfterName).</summary>
     public static CheckpointSet ReorderedCopy(CheckpointSet src, DifficultyProfile schedule, char g)
     {
+        NoteInsert(src);
         if (g == 'C')
         {
             crimsonAfter = CrimsonAfterDefault;
@@ -332,6 +424,10 @@ public static class StartLevelAB
         string what = g == 'B' ? "B: level 1 = Crimson's world (level 1's difficulty)"
                     : g == 'C' ? "C: level 1 = Overgrown Ruins' world, Crimson after " + CrimsonAfterName
                     : g == 'A' ? "A: level 1 = Start" : "not in the test";
-        return "start A/B/C " + what + (Forced ? " [forced]" : "") + (g == 'B' || g == 'C' ? ", remapped here " + (Shift != 0) : "");
+        string ins = "";
+        for (int i = 0; i < Inserts; i++)
+            if (insertAt[i] > 0) ins += ", " + insertNames[i] + " (" + insertAt[i] + ") after " + insertAfterNames[i];
+        return "start A/B/C " + what + (Forced ? " [forced]" : "") + ins
+               + (g == 'B' || g == 'C' || anyInsert ? ", remapped here " + (Shift != 0) : "");
     }
 }

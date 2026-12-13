@@ -17,8 +17,11 @@ public static class GameCenter315
 {
     public const string BoardBestRun = "bloop_best_run";
     public const string BoardFurthestLevel = "bloop_furthest_level";
+    /// <summary>Rescue quest (curve scene): most coins picked up in one run. Create it in App Store Connect (Integer, high to low).</summary>
+    public const string BoardCurveCoins = "bloop_curve_coins";
 
     const string BestRunKey = "GC.BestRun", SentRunKey = "GC.SentRun", BestLevelKey = "GC.BestLevel", SentLevelKey = "GC.SentLevel";
+    const string BestCurveKey = "GC.BestCurve", SentCurveKey = "GC.SentCurve";
 
     static bool tried, signingIn, sending;
 
@@ -72,12 +75,21 @@ public static class GameCenter315
         Flush();
     }
 
+    /// <summary>Rescue quest: the best coins of one curve run (sends only new bests; queued until signed in).</summary>
+    public static void ReportCurveCoins(int coins)
+    {
+        if (!Available) return;
+        if (coins > PlayerPrefs.GetInt(BestCurveKey, 0)) { PlayerPrefs.SetInt(BestCurveKey, coins); PlayerPrefs.Save(); }
+        Flush();
+    }
+
     static void Flush()
     {
         if (!SignedIn || sending) return;
-        int run = PlayerPrefs.GetInt(BestRunKey, 0), level = PlayerPrefs.GetInt(BestLevelKey, 0);
+        int run = PlayerPrefs.GetInt(BestRunKey, 0), level = PlayerPrefs.GetInt(BestLevelKey, 0), curve = PlayerPrefs.GetInt(BestCurveKey, 0);
         if (run > PlayerPrefs.GetInt(SentRunKey, 0)) Send(BoardBestRun, run, SentRunKey);
-        if (level > PlayerPrefs.GetInt(SentLevelKey, 0)) Send(BoardFurthestLevel, level, SentLevelKey);
+        else if (level > PlayerPrefs.GetInt(SentLevelKey, 0)) Send(BoardFurthestLevel, level, SentLevelKey);
+        else if (curve > PlayerPrefs.GetInt(SentCurveKey, 0)) Send(BoardCurveCoins, curve, SentCurveKey);
     }
 
     static void Send(string board, int value, string sentKey)
@@ -86,7 +98,7 @@ public static class GameCenter315
         Social.ReportScore(value, board, ok =>
         {
             sending = false;
-            if (ok) { PlayerPrefs.SetInt(sentKey, Mathf.Max(value, PlayerPrefs.GetInt(sentKey, 0))); PlayerPrefs.Save(); }
+            if (ok) { PlayerPrefs.SetInt(sentKey, Mathf.Max(value, PlayerPrefs.GetInt(sentKey, 0))); PlayerPrefs.Save(); Flush(); }
             else Debug.LogWarning("[GameCenter] ReportScore " + board + " = " + value + " failed (leaderboard missing in App Store Connect?)");
         });
     }

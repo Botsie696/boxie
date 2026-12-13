@@ -14,9 +14,9 @@ using UnityEngine.Rendering;
 public sealed class LegDesignKeywords316 : MonoBehaviour
 {
     public const string SplitKeyword = "LEGSPLIT_ON";
-    /// <summary>The designs that have a slot keyword; index 0 = none. NLC = classic neon levels 1-7, NL8..NL20 = _NlLook level.</summary>
+    /// <summary>The designs that have a slot keyword; index 0 = none. NLC = classic neon levels 1-7, NL8..NL22 = _NlLook level.</summary>
     public static readonly string[] Options =
-        { "", "SB", "FL", "PC", "SP", "SR", "NLC", "NL8", "NL9", "NL10", "NL11", "NL12", "NL13", "NL14", "NL15", "NL16", "NL17", "NL18", "NL19", "NL20" };
+        { "", "SB", "FL", "PC", "SP", "SR", "NLC", "NL8", "NL9", "NL10", "NL11", "NL12", "NL13", "NL14", "NL15", "NL16", "NL17", "NL18", "NL19", "NL20", "NL21", "NL22" };
 
     /// <summary>Editor / test: drive the split variants outside Android too.</summary>
     public static bool ForceOn;
@@ -40,8 +40,24 @@ public sealed class LegDesignKeywords316 : MonoBehaviour
     static bool Wanted =>
 #if UNITY_ANDROID && !UNITY_EDITOR
         true;
+#elif UNITY_EDITOR
+        ForceOn || EditorFast;
 #else
         ForceOn;
+#endif
+
+    /// <summary>EDITOR PLAY (2026-12-12): the split variants instead of the full program. The full program is every level's
+    /// leg design in one fragment; on Windows the editor compiles it with FXC (D3D11), whose optimiser needs 3-4 minutes
+    /// after any leg-include edit - and every domain reload (a script change, pressing Play) waits for that compile
+    /// ("Reloading Domain" for minutes, CreateAndSetChildDomain ~200 s in Editor.log). FXC cannot skip optimising it
+    /// (X4505: over 4096 temp registers). A split variant (base + the two designs on screen) compiles in seconds and draws
+    /// the same pixels (it is what Android phones run). Tools > Mobile Perf > Editor Play: Fast Leg Shader toggles it
+    /// (EditorPrefs; off = the full program, as iPhone draws it).</summary>
+    public const string EditorFastPref = "LegSplit.EditorFast";
+#if UNITY_EDITOR
+    public static bool EditorFast => UnityEditor.EditorPrefs.GetBool(EditorFastPref, true);
+#else
+    public static bool EditorFast => false;
 #endif
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -118,7 +134,7 @@ public sealed class LegDesignKeywords316 : MonoBehaviour
     {
         int L = (int)(level + 0.5f);
         if (L < 1) return 0;
-        if (L >= 8 && L <= 20) return 7 + (L - 8);   // "NL8" is Options[7]
+        if (L >= 8 && L <= 22) return 7 + (L - 8);   // "NL8" is Options[7]
         return 6;                                    // classic neon code (levels 1-7, anything else it would draw)
     }
 

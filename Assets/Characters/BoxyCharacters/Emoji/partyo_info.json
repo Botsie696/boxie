@@ -1,0 +1,27 @@
+{
+  "name": "Partyo",
+  "fbx": "partyo.fbx",
+  "tris": 6916,
+  "verts": 3502,
+  "bones": 14,
+  "hair_chains": 0,
+  "eye_bones": [
+    "Eye"
+  ],
+  "swivel": "EyeSwivel",
+  "lid_bones": [
+    "Lid_Lower",
+    "Lid_Upper"
+  ],
+  "eye_look_max_deg": {
+    "side": 10,
+    "up": 7,
+    "down": 8
+  },
+  "textures": {
+    "albedo": "Textures/Partyo_BaseColor.png",
+    "mask": "Textures/Partyo_Mask.png"
+  },
+  "design": "party animal: a striped party hat, a horn that unrolls with every toot, confetti hands up.",
+  "notes": "Body around the 1x1x1 runner cube, centred, faces Unity +Z. EyeSwivel carries eyeball + lids and is turned toward the camera by LivelyEye; Hair_NN_1..3 = wind (CubeCharacterControl) + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend, .claude/skills/blender-character-tuner/scripts/lively_*.py"
+}

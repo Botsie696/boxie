@@ -1,3 +1,4 @@
+using CurveLevel.Quest;
 using UnityEngine;
 
 namespace CurveLevel
@@ -10,7 +11,7 @@ namespace CurveLevel
     /// </summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(-50)]
-    public class CurveGame : MonoBehaviour
+    public partial class CurveGame : MonoBehaviour
     {
         public CurveTrack track;
         public CurveRunner runner;
@@ -68,7 +69,8 @@ namespace CurveLevel
         {
             Application.targetFrameRate = 60;
             Difficulty.mode = CurveDifficulty.LoadMode();
-            best = PlayerPrefs.GetInt(BestKey, 0);
+            if (questMode) { QuestAwake(); QuestFastStart(); }
+            best =PlayerPrefs.GetInt(BestKey, 0);
             runner.Died += OnDied;
             runner.CoinTaken += OnCoin;
             runner.LegCleared += OnLegCleared;
@@ -78,6 +80,7 @@ namespace CurveLevel
         void Start()
         {
             runSeed = System.Environment.TickCount;
+            if (questMode) { QuestStart(); return; }
             NewRun();
             hud.ShowReady(best);
             hud.ShowDifficulty(Difficulty.mode);
@@ -138,6 +141,7 @@ namespace CurveLevel
         void Update()
         {
             if (Simulating) return;
+            if (questMode) { QuestUpdate(); return; }
             float dt = Mathf.Min(Time.deltaTime, 1f / 20f);
             int tap = ReadTap(out Vector2 tapPos, out bool pointer);
             bool go = tap != 0 || Input.GetKeyDown(KeyCode.Space);
@@ -198,7 +202,7 @@ namespace CurveLevel
         {
             Shader.SetGlobalFloat(RunnerSId, runner.S);
             Shader.SetGlobalFloat(RefYId, runner.transform.position.y);
-            Shader.SetGlobalVector(RevealId, new Vector4(revealAhead, revealLength, fadeBehind, fadeBehindLength));
+            Shader.SetGlobalVector(RevealId, new Vector4(revealAhead + revealExtra, revealLength, fadeBehind + fadeExtra, fadeBehindLength));
             Color lin = fogColour.linear;
             Shader.SetGlobalVector(FogColourId, new Vector4(lin.r, lin.g, lin.b, fogMax));
             Shader.SetGlobalVector(FogId, new Vector4(fogStart, fogEnd, 0f, 0f));
@@ -235,6 +239,7 @@ namespace CurveLevel
         void OnLegCleared(Leg leg)
         {
             if (Simulating) return;
+            if (questMode) { if (!leg.finale) { score++; CurveQuestHost.HapticSelection?.Invoke(); } return; }
             score++;
             hud.SetScore(score);
             if (score > best) { best = score; newBest = true; PlayerPrefs.SetInt(BestKey, best); }
@@ -244,6 +249,16 @@ namespace CurveLevel
         {
             if (Simulating) return;
             coins++;
+            if (questMode)
+            {
+                // like the regular levels: the coin bursts on the track and flies into the counter, counted when it lands
+                Camera cam = cameraRig != null ? cameraRig.cam : null;
+                Vector3 sp = cam != null ? cam.WorldToScreenPoint(c.view != null ? c.view.position : c.basePos) : new Vector3(0f, 0f, -1f);
+                if (sp.z > 0f) questHud.FlyCoin(sp, coins); else questHud.SetCoins(coins);
+                if (sound != null) sound.Coin();
+                CurveQuestHost.HapticLight?.Invoke();
+                return;
+            }
             hud.SetCoins(coins);
             if (sound != null) sound.Coin();
         }
@@ -258,7 +273,9 @@ namespace CurveLevel
         {
             if (Simulating) return;
             if (sound != null) sound.Death();
+            if (questMode) CurveQuestHost.HapticDeath?.Invoke();
             cameraRig.Shake(cause == "obstacle" ? 0.35f : 0.15f);
+            if (questMode) QuestDied(cause);
             PlayerPrefs.Save();
         }
     }

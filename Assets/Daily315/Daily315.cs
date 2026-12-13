@@ -266,6 +266,7 @@ public static class Daily315
             int p = sk.Price;
             if (p <= 0 || p > LowEndMaxPrice || SaveSystem.ReallyOwns(sk.id)) continue;
             if (StarterGift315.Reserved(sk.id)) continue;   // kept for a level gift card (the gift ladder)
+            if (sk.id.StartsWith("emo_")) continue;          // curve RESCUE finds: only ever from a cage
             pool.Add(sk);
         }
         if (pool.Count == 0) return null;

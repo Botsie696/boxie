@@ -214,6 +214,214 @@ namespace CurveLevel
             return Finish("CurveSpikes", false, true);
         }
 
+        /// <summary>
+        /// A mid-leg barrier (the quests' obstacle legs): a chunky block standing on a face of a STRAIGHT from sA to sB, almost
+        /// the face's width, hazard stripes across its front (the side the runner meets) and along its top, a glowing top rim.
+        /// </summary>
+        public static Mesh Barrier(CurveTrack track, int face, float sA, float sB, Color body, float height = 0.56f)
+        {
+            Begin();
+            BarrierBody(track, face, sA, sB, body, height);
+            return Finish("CurveBarrier", false, true);
+        }
+
+        static void BarrierBody(CurveTrack track, int face, float sA, float sB, Color body, float height)
+        {
+            float k = track.halfWidth / 0.5f, w = 0.43f * k, h = height * k, mid = (sA + sB) * 0.5f;
+            track.Eval(sA, out Vector3 pa, out Quaternion rot);
+            track.Eval(sB, out Vector3 pb, out _);
+            Vector3 n = rot * Faces.Normal(face), ac = rot * Faces.Across(face);
+            Vector3 a0 = pa + n * track.halfWidth, b0 = pb + n * track.halfWidth;
+            Vector3 inside = (a0 + b0) * 0.5f + n * (h * 0.5f);
+            Color bc = new Color(body.r, body.g, body.b, 0.08f), dark = new Color(body.r * 0.7f, body.g * 0.7f, body.b * 0.7f, 0.04f);
+            Color stripe = new Color(1f, 1f, 1f, 0.72f), rim = new Color(body.r, body.g, body.b, 0.9f);
+            Vector3 P(Vector3 at, float x, float y) => at + ac * x + n * y;
+            void Q(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, Color c, float s) { Tri(p0, p1, p2, c, c, c, inside, s); Tri(p0, p2, p3, c, c, c, inside, s); }
+
+            // front: stripes across (alternating body / white), the face the runner rides into
+            const int across = 5;
+            for (int i = 0; i < across; i++)
+            {
+                float x0 = Mathf.Lerp(-w, w, i / (float)across), x1 = Mathf.Lerp(-w, w, (i + 1) / (float)across);
+                Q(P(a0, x0, 0f), P(a0, x1, 0f), P(a0, x1, h), P(a0, x0, h), i % 2 == 0 ? stripe : bc, sA);
+            }
+            // top: stripes along the track, a bright rim on the front edge
+            int along = Mathf.Max(2, Mathf.RoundToInt((sB - sA) / 0.28f));
+            for (int i = 0; i < along; i++)
+            {
+                Vector3 c0 = Vector3.Lerp(a0, b0, i / (float)along), c1 = Vector3.Lerp(a0, b0, (i + 1) / (float)along);
+                Q(P(c0, -w, h), P(c0, w, h), P(c1, w, h), P(c1, -w, h), i == 0 ? rim : i % 2 == 0 ? bc : stripe, mid);
+            }
+            // sides + back: plain body (the sides take the hazard shader's face tones)
+            Q(P(a0, -w, 0f), P(a0, -w, h), P(b0, -w, h), P(b0, -w, 0f), dark, mid);
+            Q(P(a0, w, 0f), P(b0, w, 0f), P(b0, w, h), P(a0, w, h), dark, mid);
+            Q(P(b0, -w, 0f), P(b0, -w, h), P(b0, w, h), P(b0, w, 0f), bc, sB);
+        }
+
+        /// <summary>Themes of the mid-leg station tower (one per quest world, picked by scene name in CurveTrack).</summary>
+        public enum TowerStyle { Neon, Bricks, Donut, Noel, Blocks, Paper }
+
+        public static TowerStyle TowerStyleFor(string scene)
+        {
+            switch (scene)
+            {
+                case "CurveBricks": return TowerStyle.Bricks;
+                case "CurveDonut": return TowerStyle.Donut;
+                case "CurveNoel": return TowerStyle.Noel;
+                case "CurveBlocks": return TowerStyle.Blocks;
+                case "CurvePaper": return TowerStyle.Paper;
+                default: return TowerStyle.Neon;
+            }
+        }
+
+        static Color Lin(string hex, float glow)
+        {
+            ColorUtility.TryParseHtmlString("#" + hex, out Color c);
+            c = c.linear;
+            c.a = glow;
+            return c;
+        }
+
+        /// <summary>
+        /// A mid-leg station obstacle as a tall themed TOWER (12-12, user: "more lighthouse shaped and taller like the regular
+        /// levels, so it is seen when the camera is at a weird angle, under the leg or on the other side"): a low striped plinth
+        /// over the whole blocked stretch (the part that kills - same faces and span as before) with a ~2 leg-widths tall
+        /// tower standing out of it along the face normal, so it pokes past the beam's outline from any side. Themes: Neon
+        /// lighthouse (glowing rings + lamp), Bricks (stacked toy bricks with studs), Donut (candy stripes, frosting, cherry),
+        /// Noel (candy-cane lighthouse, warm lamp, gold ball), Blocks (stacked falling-block cubes, top one glowing), Paper
+        /// (a paper rocket with fins and a porthole). Vertex rgb = colour (linear), alpha = glow - the hazard shader as is.
+        /// </summary>
+        /// <summary>Vertical stretch of the station towers (1 = about 2.5 leg widths tall).</summary>
+        public const float TowerHeight = 1.3f;
+
+        public static Mesh Tower(CurveTrack track, int face, float sA, float sB, Color body, TowerStyle style)
+        {
+            Begin();
+            float k = track.halfWidth / 0.5f;
+            BarrierBody(track, face, sA, sB, body, 0.16f);
+            float mid = (sA + sB) * 0.5f;
+            track.Eval(mid, out Vector3 pm, out Quaternion rot);
+            Vector3 n = rot * Faces.Normal(face), right = rot * Faces.Across(face), fw = Vector3.Cross(right, n).normalized;
+            Vector3 b = pm + n * (track.halfWidth + 0.16f * k);
+            Vector3 up = n * TowerHeight;   // heights below are in leg widths, stretched by TowerHeight
+            Color white = Lin("FFFFFF", 0f);
+            Color bodyGlow = new Color(body.r, body.g, body.b, 0.05f);
+            switch (style)
+            {
+                case TowerStyle.Bricks:
+                {
+                    Color[] bricks = { Lin("E53935", 0f), Lin("FDD835", 0f), Lin("1E88E5", 0f), Lin("43A047", 0f) };
+                    float y = 0f;
+                    for (int i = 0; i < 6; i++)
+                    {
+                        float hw = Mathf.Lerp(0.4f, 0.3f, i / 5f) * k, bh = 0.32f * k;
+                        Frustum(b, up, right, fw, y, y + bh, hw, hw, 4, bricks[i % 4], mid, true, i == 0);
+                        y += bh;
+                    }
+                    float st = 0.13f * k;
+                    for (int i = 0; i < 4; i++)
+                        Frustum(b + right * ((i & 1) == 0 ? -st : st) + fw * ((i & 2) == 0 ? -st : st), up, right, fw, y, y + 0.09f * k, 0.075f * k, 0.075f * k, 8, bricks[1], mid, true, false);
+                    break;
+                }
+                case TowerStyle.Blocks:
+                {
+                    Color[] blocks = { Lin("00BCD4", 0f), Lin("FFEB3B", 0f), Lin("9C27B0", 0f), Lin("FF9800", 0f), Lin("4CAF50", 0.55f) };
+                    float y = 0f, bh = 0.4f * k;
+                    for (int i = 0; i < 5; i++)
+                    {
+                        Vector3 off = right * (((i * 37) % 3 - 1) * 0.04f * k);
+                        Frustum(b + off, up, right, fw, y + 0.015f * k, y + bh - 0.015f * k, 0.36f * k, 0.36f * k, 4, blocks[i], mid, true, true);
+                        y += bh;
+                    }
+                    break;
+                }
+                case TowerStyle.Donut:
+                {
+                    Color pink = Lin("F48FB1", 0f), cream = Lin("FFF3E0", 0f);
+                    Bands(b, up, right, fw, 0f, 1.85f * k, 0.4f * k, 0.28f * k, 7, pink, cream, 12, mid);
+                    Frustum(b, up, right, fw, 1.85f * k, 2.0f * k, 0.37f * k, 0.33f * k, 12, Lin("EC407A", 0.08f), mid, true, true);
+                    Ball(b + up * (2.2f * k), up, right, fw, 0.2f * k, Lin("D81B60", 0.35f), mid);
+                    break;
+                }
+                case TowerStyle.Paper:
+                {
+                    Color paper = Lin("F5F3EC", 0f), red = Lin("E53935", 0f);
+                    Frustum(b, up, right, fw, 0f, 0.3f * k, 0.3f * k, 0.32f * k, 10, red, mid, false, true);
+                    Frustum(b, up, right, fw, 0.3f * k, 1.25f * k, 0.32f * k, 0.32f * k, 10, paper, mid, false, false);
+                    Frustum(b, up, right, fw, 1.25f * k, 1.45f * k, 0.32f * k, 0.32f * k, 10, Lin("4FC3F7", 0.8f), mid, false, false);
+                    Frustum(b, up, right, fw, 1.45f * k, 1.8f * k, 0.32f * k, 0.3f * k, 10, paper, mid, true, false);
+                    Frustum(b, up, right, fw, 1.8f * k, 2.55f * k, 0.3f * k, 0f, 10, red, mid, false, false);
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float a = (45f + 90f * i) * Mathf.Deg2Rad;
+                        Vector3 d = right * Mathf.Cos(a) + fw * Mathf.Sin(a);
+                        Vector3 p0 = b + d * (0.28f * k), p1 = b + d * (0.62f * k), p2 = b + d * (0.28f * k) + up * (0.7f * k);
+                        Vector3 side = Vector3.Cross(n, d) * (0.02f * k);
+                        Tri(p0 + side, p1 + side, p2 + side, red, red, red, p0 - side, mid);
+                        Tri(p0 - side, p1 - side, p2 - side, red, red, red, p0 + side, mid);
+                    }
+                    break;
+                }
+                default:   // Neon + Noel: a lighthouse
+                {
+                    bool noel = style == TowerStyle.Noel;
+                    Color a = noel ? Lin("D32F2F", 0f) : bodyGlow;
+                    Color stripe = noel ? white : new Color(1f, 1f, 1f, 0.55f);
+                    Color roof = noel ? Lin("2E7D32", 0f) : new Color(body.r, body.g, body.b, 0.2f);
+                    Bands(b, up, right, fw, 0f, 1.7f * k, 0.4f * k, 0.26f * k, 6, a, stripe, 12, mid);
+                    Frustum(b, up, right, fw, 1.7f * k, 1.78f * k, 0.36f * k, 0.36f * k, 12, roof, mid, true, true);
+                    Frustum(b, up, right, fw, 1.78f * k, 2.12f * k, 0.2f * k, 0.2f * k, 12, new Color(1f, 0.97f, 0.85f, 1f), mid, false, false);
+                    Frustum(b, up, right, fw, 2.12f * k, 2.42f * k, 0.28f * k, 0f, 12, roof, mid, false, true);
+                    if (noel) Ball(b + up * (2.5f * k), up, right, fw, 0.09f * k, Lin("FFD54F", 0.8f), mid);
+                    break;
+                }
+            }
+            return Finish("CurveTower", false, true);
+        }
+
+        // stripes up a tapered round tower: n bands, alternating colours
+        static void Bands(Vector3 b, Vector3 up, Vector3 right, Vector3 fw, float h0, float h1, float r0, float r1, int n, Color c0, Color c1, int sides, float s)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                float t0 = i / (float)n, t1 = (i + 1) / (float)n;
+                Frustum(b, up, right, fw, Mathf.Lerp(h0, h1, t0), Mathf.Lerp(h0, h1, t1), Mathf.Lerp(r0, r1, t0), Mathf.Lerp(r0, r1, t1), sides, i % 2 == 0 ? c0 : c1, s, false, i == 0);
+            }
+        }
+
+        static void Ball(Vector3 centre, Vector3 up, Vector3 right, Vector3 fw, float r, Color c, float s)
+        {
+            const int rings = 6;
+            for (int i = 0; i < rings; i++)
+            {
+                float p0 = Mathf.Lerp(-90f, 90f, i / (float)rings) * Mathf.Deg2Rad, p1 = Mathf.Lerp(-90f, 90f, (i + 1) / (float)rings) * Mathf.Deg2Rad;
+                Frustum(centre, up, right, fw, r * Mathf.Sin(p0), r * Mathf.Sin(p1), r * Mathf.Cos(p0), r * Mathf.Cos(p1), 8, c, s, false, false);
+            }
+        }
+
+        /// <summary>A flat-shaded frustum along the up axis from height h0 to h1 (radius r0 to r1; 4 sides = a box, half-width r).</summary>
+        static void Frustum(Vector3 b, Vector3 up, Vector3 right, Vector3 fw, float h0, float h1, float r0, float r1, int sides, Color c, float s, bool capTop, bool capBottom)
+        {
+            float off = sides == 4 ? 45f : 0f, sq = sides == 4 ? 1.41421f : 1f;
+            Vector3 axisMid = b + up * ((h0 + h1) * 0.5f);
+            for (int i = 0; i < sides; i++)
+            {
+                Vector3 a0 = Ring3(b, up, right, fw, h0, r0 * sq, off, i, sides), a1 = Ring3(b, up, right, fw, h0, r0 * sq, off, i + 1, sides);
+                Vector3 c0 = Ring3(b, up, right, fw, h1, r1 * sq, off, i, sides), c1 = Ring3(b, up, right, fw, h1, r1 * sq, off, i + 1, sides);
+                if (r0 > 1e-4f) Tri(a0, a1, c1, c, c, c, axisMid, s);
+                if (r1 > 1e-4f) Tri(a0, c1, c0, c, c, c, axisMid, s);
+                else Tri(a0, a1, c0, c, c, c, axisMid, s);
+                if (capTop && r1 > 1e-4f) Tri(b + up * h1, c0, c1, c, c, c, b + up * (h1 - 1f), s);
+                if (capBottom && r0 > 1e-4f) Tri(b + up * h0, a0, a1, c, c, c, b + up * (h0 + 1f), s);
+            }
+        }
+
+        static Vector3 Ring3(Vector3 b, Vector3 up, Vector3 right, Vector3 fw, float h, float r, float offDeg, int i, int sides)
+        {
+            float a = (offDeg + 360f * i / sides) * Mathf.Deg2Rad;
+            return b + up * h + (right * Mathf.Cos(a) + fw * Mathf.Sin(a)) * r;
+        }
+
         /// <summary>A saw blade: a toothed half disc standing across a face at track distance s, glowing teeth.</summary>
         public static Mesh Blade(CurveTrack track, int face, float s, float radius, float thickness, Color body)
         {
@@ -271,6 +479,89 @@ namespace CurveLevel
                 else { T.Add(i0); T.Add(i0 + 2); T.Add(i0 + 1); T.Add(i0); T.Add(i0 + 3); T.Add(i0 + 2); }
             }
             return Finish("CurveShard", false, true);
+        }
+
+
+        // ---------------------------------------------------------------- rescue quest
+
+        /// <summary>A faceted gem (stretched octahedron with a girdle), flat shaded. Vertex alpha = glow share.</summary>
+        public static Mesh Gem(Color body, Color top)
+        {
+            Begin();
+            const int sides = 6;
+            var ring = new Vector3[sides];
+            for (int i = 0; i < sides; i++)
+            {
+                float a = i * Mathf.PI * 2f / sides;
+                ring[i] = new Vector3(Mathf.Cos(a) * 0.5f, 0.12f, Mathf.Sin(a) * 0.5f);
+            }
+            Vector3 crown = new Vector3(0f, 0.42f, 0f), tip = new Vector3(0f, -0.55f, 0f);
+            for (int i = 0; i < sides; i++)
+            {
+                Vector3 a = ring[i], b = ring[(i + 1) % sides];
+                Tri(crown, b, a, top);
+                Tri(tip, a, b, body);
+            }
+            return Finish("CurveGem", false, true);
+        }
+
+        /// <summary>
+        /// A brilliant-cut diamond, point down, 1 unit across: an octagonal table on top, crown facets (kite + star) down
+        /// to the girdle, a deep pavilion to the tip. Facet colours alternate (that is the sparkle under flat tones);
+        /// vertex alpha = glow for CurveLevel/Hazard (table brightest, crown bright, pavilion soft).
+        /// </summary>
+        public static Mesh Brilliant(Color light, Color dark, Color table)
+        {
+            Begin();
+            const int n = 8;
+            var tab = new Vector3[n];
+            var gir = new Vector3[n];
+            var mid = new Vector3[n];   // girdle points half way between the main ones (star facets)
+            for (int i = 0; i < n; i++)
+            {
+                float a = i * Mathf.PI * 2f / n, am = (i + 0.5f) * Mathf.PI * 2f / n;
+                tab[i] = new Vector3(Mathf.Cos(am) * 0.27f, 0.3f, Mathf.Sin(am) * 0.27f);
+                gir[i] = new Vector3(Mathf.Cos(a) * 0.5f, 0.06f, Mathf.Sin(a) * 0.5f);
+                mid[i] = new Vector3(Mathf.Cos(am) * 0.5f, 0.06f, Mathf.Sin(am) * 0.5f);
+            }
+            Vector3 top = new Vector3(0f, 0.3f, 0f), tip = new Vector3(0f, -0.62f, 0f);
+            Color tg = table; tg.a = 1f;
+            for (int i = 0; i < n; i++)
+            {
+                int j = (i + 1) % n;
+                Color cl = light; cl.a = 0.75f;
+                Color cd = dark; cd.a = 0.5f;
+                Color pl = light; pl.a = 0.3f;
+                Color pd = dark; pd.a = 0.12f;
+                Tri(top, tab[i], tab[j], tg);                          // the table
+                Tri(tab[i], tab[j], gir[j], i % 2 == 0 ? cl : cd);    // crown: star facet down to the main girdle point
+                Tri(tab[i], gir[j], mid[i], cd);                       // crown: upper girdle halves
+                Tri(tab[j], mid[j], gir[j], cl);
+                Tri(tip, gir[i], mid[i], i % 2 == 0 ? pl : pd);       // pavilion halves
+                Tri(tip, mid[i], gir[j], i % 2 == 0 ? pd : pl);
+            }
+            return Finish("CurveBrilliant", false, true);
+        }
+
+        static void Tri(Vector3 a, Vector3 b, Vector3 c, Color col)
+        {
+            Vector3 n = Vector3.Cross(b - a, c - a).normalized;
+            if (Vector3.Dot(n, (a + b + c) / 3f) < 0f) { Vector3 t = b; b = c; c = t; n = -n; }   // face away from the centre
+            int i0 = V.Count;
+            V.Add(a); V.Add(b); V.Add(c);
+            for (int k = 0; k < 3; k++) { N.Add(n); C.Add(col); U0.Add(Vector2.zero); }
+            T.Add(i0); T.Add(i0 + 1); T.Add(i0 + 2);
+        }
+
+        /// <summary>A unit quad in the xy plane facing -z (towards a camera looking along +z), uv 0..1, white.</summary>
+        public static Mesh Quad01()
+        {
+            Begin();
+            V.Add(new Vector3(-0.5f, -0.5f, 0f)); V.Add(new Vector3(0.5f, -0.5f, 0f)); V.Add(new Vector3(0.5f, 0.5f, 0f)); V.Add(new Vector3(-0.5f, 0.5f, 0f));
+            U0.Add(new Vector2(0f, 0f)); U0.Add(new Vector2(1f, 0f)); U0.Add(new Vector2(1f, 1f)); U0.Add(new Vector2(0f, 1f));
+            for (int k = 0; k < 4; k++) { N.Add(Vector3.back); C.Add(Color.white); }
+            T.Add(0); T.Add(2); T.Add(1); T.Add(0); T.Add(3); T.Add(2);
+            return Finish("CurveQuad", false, true);
         }
 
         // ---------------------------------------------------------------- background squiggles

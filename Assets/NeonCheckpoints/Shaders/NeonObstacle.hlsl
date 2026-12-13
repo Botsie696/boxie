@@ -24,6 +24,8 @@
 #include "Assets/ChicagoCheckpoint/Shaders/ChLeg.hlsl"  // Chicago: red railroad crossbuck blocks
 #include "Assets/VegasCheckpoint/Shaders/VgLeg.hlsl"  // Las Vegas: red start-light blocks
 #include "Assets/SmokeShowCheckpoint/Shaders/SmLeg.hlsl"  // Smoke Show: red hazard-chevron blocks
+#include "Assets/ToyKingdomCheckpoint/Shaders/TkLeg.hlsl"  // Toy Kingdom: red toy bricks with studs
+#include "Assets/BlockRainCheckpoint/Shaders/BrLeg.hlsl"  // Block Rain: hot red bevelled blocks with a white band
 
 half3 NlObstacle(int L, int block, float3 d, float3 n)
 {
@@ -40,6 +42,8 @@ half3 NlObstacle(int L, int block, float3 d, float3 n)
     if (L == 18) return ChObstacle(block, d, n);  // Chicago
     if (L == 19) return VgObstacle(block, d, n);  // Las Vegas
     if (L == 20) return SmObstacle(block, d, n);  // Smoke Show
+    if (L == 21) return TkObstacle(block, d, n);  // Toy Kingdom
+    if (L == 22) return BrObstacle(block, d, n);  // Block Rain
     float t = _NlBackdrop.y;
     bool top = n.y > 0.7, bottom = n.y < -0.7;
     float3 right = normalize(cross(abs(n.y) > 0.7 ? float3(0, 0, 1) : n, float3(0, 1, 0)));

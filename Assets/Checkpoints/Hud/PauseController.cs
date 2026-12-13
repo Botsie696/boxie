@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -18,6 +19,9 @@ using UnityEngine.UI;
 ///               (checked in dev builds). Pausing again during the countdown pauses cleanly.
 /// One time owner (the mixer) means a hit-stop or slow-mo elsewhere can never leave time wrong; the close-call hit-stop
 /// is skipped while the pause owns time (CloseCallFX.TimeLocked). Everything is prebuilt; nothing allocates per frame.
+///
+/// External (CreateExternal): the same pause, button and screen for a scene without a CubeRailRunner (the curve quests) -
+/// the scene's <see cref="External"/> says when a pause may happen and what RESTART / MENU do.
 /// </summary>
 public class PauseController : MonoBehaviour
 {
@@ -48,8 +52,68 @@ public class PauseController : MonoBehaviour
 
     public State Current => state;
 
+    // ------------------------------------------------------------------ external (a scene without the main game's runner)
+
+    /// <summary>What a scene without a CubeRailRunner tells the pause (the curve quests, through CurveQuestHostSetup).</summary>
+    public class External
+    {
+        public System.Func<bool> canPause, showButton, runOver, canRestart;
+        public System.Func<string> restartNote;
+        /// <summary>true at the pause (time stopped, input off); false at TAP TO CONTINUE (the slowed 3-2-1 starts, input live).</summary>
+        public System.Action<bool> paused;
+        /// <summary>RESTART (time already normal); MENU (bank the run - the pause then goes through MenuLoader as the game's MENU).</summary>
+        public System.Action restart, menu;
+    }
+
+    External ext;
+    Canvas buttonCanvas;
+    RectTransform extButton;
+
+    /// <summary>
+    /// The regular pause - the Hud36 pause button, PAUSED / TAP TO CONTINUE / RESTART / MENU, the music + sound toggles, the
+    /// slowed 3-2-1 - for a scene that has no CubeRailRunner. Lives in the active scene and goes with it.
+    /// </summary>
+    public static PauseController CreateExternal(External host, TMP_FontAsset big, TMP_FontAsset label)
+    {
+        TimeScaleMixer.ResetAll();   // a scene of its own: never a frozen or slowed time carried over (the mixer is static)
+        var go = new GameObject("Pause (regular)");
+        go.SetActive(false);
+        var pc = go.AddComponent<PauseController>();
+        pc.ext = host;
+        if (big != null) pc.bigFont = big;
+        if (label != null) pc.labelFont = label;
+        go.SetActive(true);   // Awake builds it at once (Pause() may come this frame)
+        return pc;
+    }
+
+    /// <summary>TAP TO CONTINUE (tests).</summary>
+    public void ContinueRun() => Continue();
+
+    void Awake()
+    {
+        if (ext == null) return;
+        Build();
+        if (FindFirstObjectByType<EventSystem>() == null) new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+        // the pause button exactly as Hud36 draws it (Hud36 defaults), on its own canvas under the pause screen
+        var go = new GameObject("PauseButtonCanvas", typeof(RectTransform));
+        buttonCanvas = go.AddComponent<Canvas>();
+        buttonCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        buttonCanvas.sortingOrder = 102;
+        var scaler = go.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1080, 1920);
+        scaler.matchWidthOrHeight = 0.5f;
+        go.AddComponent<GraphicRaycaster>();
+        RectTransform safe = MainMenuController.NewRect(go.transform, "SafeArea");
+        MainMenuController.Stretch(safe);
+        safe.gameObject.AddComponent<SafeArea>();
+        extButton = Hud36.BuildPauseButton(safe, 40f, 110f, 140f, new Color(0.04f, 0.05f, 0.09f, 0.45f), OnPauseButton, out _);
+        extButton.gameObject.SetActive(false);
+    }
+
     void Start()
     {
+        if (ext != null) return;
         runner = FindFirstObjectByType<CubeRailRunner>();
         ctl = FindFirstObjectByType<CheckpointRunController>();
         hud = GetComponent<Hud36>();
@@ -68,11 +132,16 @@ public class PauseController : MonoBehaviour
         CloseCallFX.TimeLocked = null;
         CoinCounterUI.FreezeFlights = false;
         if (canvas != null) Destroy(canvas.gameObject);
+        if (buttonCanvas != null) Destroy(buttonCanvas.gameObject);
     }
 
-    bool BlocksTouch(Vector2 screenPos)
+    /// <summary>The touch belongs to the pause (the screen is up, or it is on the pause button): the runner ignores it.</summary>
+    public bool BlocksTouch(Vector2 screenPos)
     {
         if (state == State.Paused) return true;
+        if (ext != null)
+            return extButton != null && extButton.gameObject.activeInHierarchy
+                   && RectTransformUtility.RectangleContainsScreenPoint(extButton, screenPos, null);
         return hud != null && hud.PauseHitRect != null && hud.PauseVisible
                && RectTransformUtility.RectangleContainsScreenPoint(hud.PauseHitRect, screenPos, null);
     }
@@ -80,8 +149,9 @@ public class PauseController : MonoBehaviour
     bool TimeIsLocked() => state != State.Playing;
 
     /// <summary>Pausing is allowed only while the runner is really running (not a death, rebuild or checkpoint door exit).</summary>
-    public bool CanPause => runner != null && runner.IsRunning && !runner.IsGameOver && !runner.IsRebuilding
-                            && (ctl == null || !ctl.InCheckpointEntrance);
+    public bool CanPause => ext != null ? ext.canPause != null && ext.canPause()
+                            : runner != null && runner.IsRunning && !runner.IsGameOver && !runner.IsRebuilding
+                              && (ctl == null || !ctl.InCheckpointEntrance);
 
     // ------------------------------------------------------------------ UI
 
@@ -236,13 +306,22 @@ public class PauseController : MonoBehaviour
         }
         state = State.Paused;
         TimeScaleMixer.Set(TimeScaleMixer.Source.Pause, 0f);
-        runner.pauseInput = true;
+        if (runner != null) runner.pauseInput = true;
         CoinCounterUI.FreezeFlights = true;
         countText.gameObject.SetActive(false);
         goT = -1f;
-        if (ctl != null && ctl.IsCheckpointRun) restartSub.SetText("CHECKPOINT {0}", ctl.StartCheckpoint);
-        else restartSub.text = "";
-        if (restartButton != null) restartButton.SetActive(!TutorialManager.Running);
+        if (ext != null)
+        {
+            restartSub.text = ext.restartNote != null ? ext.restartNote() : "";
+            if (restartButton != null) restartButton.SetActive(ext.canRestart == null || ext.canRestart());
+            ext.paused?.Invoke(true);
+        }
+        else
+        {
+            if (ctl != null && ctl.IsCheckpointRun) restartSub.SetText("CHECKPOINT {0}", ctl.StartCheckpoint);
+            else restartSub.text = "";
+            if (restartButton != null) restartButton.SetActive(!TutorialManager.Running);
+        }
         pauseRoot.gameObject.SetActive(true);
         overlayShown = true;
         MenuFeedback.Light();
@@ -259,10 +338,11 @@ public class PauseController : MonoBehaviour
         t = 0f;
         lastShown = -1;
         overlayShown = false;
-        runner.pauseInput = false;
+        if (runner != null) runner.pauseInput = false;
         CoinCounterUI.FreezeFlights = false;
         TimeScaleMixer.Set(TimeScaleMixer.Source.Pause, resumeStartScale);
         countText.gameObject.SetActive(true);
+        ext?.paused?.Invoke(false);
     }
 
     /// <summary>
@@ -290,6 +370,15 @@ public class PauseController : MonoBehaviour
     void Restart()
     {
         if (state != State.Paused) return;
+        if (ext != null)
+        {
+            if (ext.canRestart != null && !ext.canRestart()) return;
+            GameAudio.Play(Sfx.UiTap);
+            RestoreTime(false);
+            HideAll();
+            ext.restart?.Invoke();
+            return;
+        }
         if (TutorialManager.Running) return;   // the tutorial is played once, never restarted
         GameAudio.Play(Sfx.UiTap);
         if (ctl != null) ctl.BankCoins();
@@ -302,11 +391,17 @@ public class PauseController : MonoBehaviour
     {
         if (state != State.Paused || MenuLoader.Busy) return;
         GameAudio.Play(Sfx.UiBack);
-        if (ctl != null) ctl.BankCoins();
+        if (ext != null) ext.menu?.Invoke();
+        else if (ctl != null) ctl.BankCoins();
         SaveSystem.Flush();
         // Mobile perf (MenuLoader): fade to black while the menu loads in the background, the game still paused under
         // the black; time comes back and the pause screen goes only when the menu is switched on (no frozen frame).
-        MenuLoader.Go(() => { RestoreTime(false); HideAll(); });
+        if (!MenuLoader.Go(() => { RestoreTime(false); HideAll(); }) && ext != null)
+        {
+            RestoreTime(false);
+            HideAll();
+            SceneManager.LoadScene(GameLaunchRequest.MenuScene);
+        }
     }
 
     void HideAll()
@@ -324,7 +419,7 @@ public class PauseController : MonoBehaviour
         TimeScaleMixer.Set(TimeScaleMixer.Source.Pause, 1f);
         state = State.Playing;
         GameAudio.SetPaused(false);
-        runner.pauseInput = false;
+        if (runner != null) runner.pauseInput = false;
         CoinCounterUI.FreezeFlights = false;
         if (!check || !(Debug.isDebugBuild || Application.isEditor)) return;
         float others = TimeScaleMixer.ProductWithout(TimeScaleMixer.Source.Pause);
@@ -340,9 +435,15 @@ public class PauseController : MonoBehaviour
         if (MenuLoader.Busy) return;   // going to the menu: nothing may pause, continue or restart under the fade
         float dt = Time.unscaledDeltaTime;
 
+        if (extButton != null)
+        {
+            bool show = state != State.Playing || (ext.showButton != null && ext.showButton());
+            if (extButton.gameObject.activeSelf != show) extButton.gameObject.SetActive(show);
+        }
+
         if (pendingUntil > 0f)
         {
-            if (state != State.Playing || runner.IsGameOver || Time.unscaledTime > pendingUntil) pendingUntil = -1f;
+            if (state != State.Playing || runner == null || runner.IsGameOver || Time.unscaledTime > pendingUntil) pendingUntil = -1f;
             else if (CanPause) { pendingUntil = -1f; Pause(); }
         }
 
@@ -368,7 +469,7 @@ public class PauseController : MonoBehaviour
 
         if (state == State.Resuming)
         {
-            if (runner.IsGameOver || runner.IsRebuilding)
+            if (ext != null ? ext.runOver != null && ext.runOver() : runner.IsGameOver || runner.IsRebuilding)
             {
                 RestoreTime(false);
                 countText.gameObject.SetActive(false);

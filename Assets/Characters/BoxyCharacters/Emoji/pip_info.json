@@ -1,0 +1,27 @@
+{
+  "name": "Pip",
+  "fbx": "pip.fbx",
+  "tris": 7368,
+  "verts": 3742,
+  "bones": 18,
+  "hair_chains": 2,
+  "eye_bones": [
+    "Eye"
+  ],
+  "swivel": "EyeSwivel",
+  "lid_bones": [
+    "Lid_Lower",
+    "Lid_Upper"
+  ],
+  "eye_look_max_deg": {
+    "side": 10,
+    "up": 7,
+    "down": 8
+  },
+  "textures": {
+    "albedo": "Textures/Pip_BaseColor.png",
+    "mask": "Textures/Pip_Mask.png"
+  },
+  "design": "crew: a mint cube with a HUGE eye behind round tortoiseshell specs, two leafy sprouts and a red bow tie.",
+  "notes": "Body around the 1x1x1 runner cube, centred, faces Unity +Z. EyeSwivel carries eyeball + lids and is turned toward the camera by LivelyEye; Hair_NN_1..3 = wind (CubeCharacterControl) + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend, .claude/skills/blender-character-tuner/scripts/lively_*.py"
+}

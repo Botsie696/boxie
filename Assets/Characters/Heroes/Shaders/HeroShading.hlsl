@@ -9,15 +9,16 @@ float4 _DCRunnerP;   // xyz point on the ridden face, w contact strength
 float4 _DCRunnerN;   // xyz ridden face normal
 float4 _DCContact;   // rgb contact colour (linear)
 float4 _DCPlayer;    // x = +1 the camera's right side is the lit one, -1 the left
+#include "Assets/Characters/Heroes/Shaders/ShadeUp.hlsl"
 
 half HeroTone(float3 n, half topShade, half litShade, half shadeShade, half bottomShade, half sharp, half soft)
 {
-    float3 camRight = normalize(UNITY_MATRIX_V[0].xyz);
-    float3 flat = n - float3(0, n.y, 0);
-    float side = dot(flat, camRight) / max(length(flat), 1e-4) * (_DCPlayer.x < 0 ? -1.0 : 1.0);
+    float3 upAxis = ShadeUp();   // world up; the ridden face's normal on a curve level
+    float side = ShadeSideOf(n, upAxis) * (_DCPlayer.x < 0 ? -1.0 : 1.0);
     half sideTone = lerp(shadeShade, litShade, smoothstep(-soft, soft, side));
-    half up = pow(saturate(n.y), sharp);
-    half down = pow(saturate(-n.y), sharp);
+    float ny = dot(n, upAxis);
+    half up = pow(saturate(ny), sharp);
+    half down = pow(saturate(-ny), sharp);
     return lerp(lerp(sideTone, topShade, up), bottomShade, down);
 }
 

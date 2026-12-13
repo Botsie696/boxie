@@ -183,9 +183,13 @@ public partial class GameAudio : MonoBehaviour   // + GameAudio.Modes.cs: boost 
         return src;
     }
 
+    /// <summary>A scene with its own audio (the curve level): the game's music fades out while it is open.</summary>
+    bool silentScene;
+
     void OnScene(Scene s)
     {
         inMenu = IsMenuScene(s.name);
+        silentScene = !IsAudioScene(s.name);
         gamePaused = false;
         runner = inMenu ? null : FindFirstObjectByType<CubeRailRunner>();
         gen = inMenu ? null : FindFirstObjectByType<DynamicPathGenerator>();
@@ -409,6 +413,7 @@ public partial class GameAudio : MonoBehaviour   // + GameAudio.Modes.cs: boost 
         target *= 1f - CurrentDuck();
         // A cold start: nothing starts under the BOSS GAMES splash - the music comes in as it opens, on its closing note.
         if (SplashGate.Holding && (cur == null || !cur.playing)) target = 0f;
+        if (silentScene) target = 0f;
 
         // which level's track: switch once the wanted level has held for a moment (no flicker during a restart)
         if (target > 0.0001f)

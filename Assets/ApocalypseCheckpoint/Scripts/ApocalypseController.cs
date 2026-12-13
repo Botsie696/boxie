@@ -391,7 +391,7 @@ public class ApocalypseController : MonoBehaviour
 
     void Release(Inst i)
     {
-        if (i == null) return;
+        if (i == null || i.go == null) return;   // the scene is unloading (OnDisable after its objects were destroyed)
         i.go.SetActive(false);
         pool.Push(i);
     }

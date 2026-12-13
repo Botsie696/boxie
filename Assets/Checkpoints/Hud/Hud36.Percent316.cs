@@ -41,7 +41,7 @@ public partial class Hud36
         ring316 = go.GetComponent<PillRing316>();
         ring316.raycastTarget = false;
         MainMenuController.Stretch(ring316.rectTransform);
-        ring316.stroke = 6f;
+        ring316.stroke = 9f;   // the bigger % pill (Hud36.PctPillGrow)
         themer316 = FindFirstObjectByType<HudThemer311>();
         bestText.text = "";
     }

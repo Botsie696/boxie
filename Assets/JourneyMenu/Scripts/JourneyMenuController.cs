@@ -351,6 +351,126 @@ public class JourneyMenuController : MainMenuController
             GoFor);
     }
 
+    // ------------------------------------------------------------------ the side quests' islands on the map (curve scenes)
+
+    // One floating island per side quest (CurveQuest.Quests, one every ~3 levels: 2, 5, 8, 11, 14), out toward the map's
+    // edge beside its level on a dotted spur: the world's emblem, a mystery bubble, its name, three ticket stubs. Each
+    // opens once its level is cleared.
+    void BuildRescueStop()
+    {
+        if (!CurveQuestMapNode.Allowed || count < 2) return;
+        placedQuests.Clear();
+        questSpots.Clear();
+        foreach (CurveLevel.Quest.QuestDef d in CurveLevel.Quest.CurveQuest.Quests)
+        {
+            // a quest named after its level (Crimson, Toy Kingdom: their place moves with the start-level A/B) follows it there
+            int idx = d.afterLevel - 1;
+            if (!string.IsNullOrEmpty(d.host))
+                for (int i = 0; i < count; i++)
+                    if (nodes[i].profile != null && nodes[i].profile.displayName != null && nodes[i].profile.displayName.ToUpperInvariant().Contains(d.host)) { idx = i; break; }
+            if (idx < 0 || idx >= count) continue;
+            d.afterLevel = idx + 1;   // opens once that level is cleared
+            Node host = nodes[idx];
+            Vector2 spot = RescueSpot(host);
+            placedQuests.Add(spot);
+            questSpots[d.id] = spot;
+            CurveQuestMapNode.Create(nodeLayer, d, spot, host.pos, currentNodeSize * 0.5f, titleFont,
+                () => busy || going || Suspended || sheet.gameObject.activeSelf || settingsRt.gameObject.activeSelf || ChallengesPopup.IsOpen
+                      || DifficultyPanel312.IsOpen || CharacterReveal315.IsOpen || ReminderPrompt315.IsOpen || DailyHub315.IsOpen);
+        }
+    }
+
+    /// <summary>The clearest place beside a level for the rescue stop: away from the trail, the level's own label and
+    /// pill, its reward chip and the neighbouring levels, inside the map's margins (the journey rail is on the right).</summary>
+    readonly System.Collections.Generic.List<Vector2> placedQuests = new System.Collections.Generic.List<Vector2>();
+    readonly System.Collections.Generic.Dictionary<string, Vector2> questSpots = new System.Collections.Generic.Dictionary<string, Vector2>();
+
+    Vector2 RescueSpot(Node n)
+    {
+        const float hw = 108f, hh = 128f;   // the island stop's half size
+        var road = new System.Collections.Generic.List<Vector2>();
+        for (int i = 0; i < count; i++)
+        {
+            if (i > 0 && bendPos != null && i < bendPos.Length) road.Add(bendPos[i]);
+            road.Add(nodes[i].pos);
+        }
+        float half = currentNodeSize * 0.5f + 30f;
+        // every level's name label (the island must not cover any of them, nor any level's circle)
+        var labels = new Rect[count];
+        for (int k = 0; k < count; k++)
+        {
+            Node m = nodes[k];
+            labels[k] = m.labelLeft ? new Rect(m.pos.x - half - 350f, m.pos.y - 115f, 350f, 175f) : new Rect(m.pos.x + half, m.pos.y - 115f, 350f, 175f);
+        }
+        Vector2 best = n.pos + new Vector2(n.labelLeft ? 250f : -250f, 0f);
+        float bestScore = float.MinValue;
+        // the whole width of the map (a level on the far right can still get its island on the far left), +-290 around its height
+        float x0 = margin + hw, x1 = W - margin - 80f - hw;   // the journey rail + its level number on the right
+        int nx = Mathf.Max(1, Mathf.CeilToInt((x1 - x0) / 30f));
+        for (int ix = 0; ix <= nx; ix++)
+            for (int iy = -9; iy <= 9; iy++)
+            {
+                Vector2 p = new Vector2(Mathf.Lerp(x0, x1, ix / (float)nx), n.pos.y + iy * 32f);
+                float d = 9999f;
+                for (int k = 1; k < road.Count; k++) d = Mathf.Min(d, SegDist(p, road[k - 1], road[k]) - hw * 0.8f);
+                for (int k = 0; k < count; k++)
+                {
+                    // the island's box against each level's circle
+                    float bx = Mathf.Max(Mathf.Abs(p.x - nodes[k].pos.x) - hw, 0f), by = Mathf.Max(Mathf.Abs(p.y - nodes[k].pos.y) - hh, 0f);
+                    d = Mathf.Min(d, Mathf.Sqrt(bx * bx + by * by) - currentNodeSize * 0.6f);
+                    // its little infinity chip beside the number tag
+                    if (nodes[k].endless != null)
+                    {
+                        Vector2 e = nodes[k].pos + nodes[k].endlessHome;
+                        float ex = Mathf.Max(Mathf.Abs(p.x - e.x) - hw, 0f), ey = Mathf.Max(Mathf.Abs(p.y - e.y) - hh, 0f);
+                        d = Mathf.Min(d, Mathf.Sqrt(ex * ex + ey * ey) - 44f);
+                    }
+                    // and each level's label box (grown by the island's size)
+                    Rect label = labels[k];
+                    if (Mathf.Abs(label.center.y - p.y) > 600f) continue;
+                    float lx = Mathf.Max(label.xMin - hw - p.x, p.x - label.xMax - hw), ly = Mathf.Max(label.yMin - hh - p.y, p.y - label.yMax - hh);
+                    d = Mathf.Min(d, Mathf.Max(lx, ly));
+                    if (nodes[k].reward != null) d = Mathf.Min(d, Vector2.Distance(p, nodes[k].pos + nodes[k].rewardHome) - 120f - hw * 0.5f);
+                }
+                // never on top of another quest's island (two quests can hang off neighbouring levels)
+                foreach (Vector2 q in placedQuests) d = Mathf.Min(d, Mathf.Max(Mathf.Abs(p.x - q.x) - hw * 2f, Mathf.Abs(p.y - q.y) - hh * 2f));
+                // out toward the map's edge (a side trip off the road), not crowding the trail
+                // a clean spot (nothing covered) always beats a crowded one; among clean ones: near its level's height
+                float dy = Mathf.Abs(iy * 32f);
+                float score = d >= 0f ? 1000f + Mathf.Min(d, 120f) - dy * 0.3f + Mathf.Abs(p.x - W * 0.5f) * 0.12f
+                                      : d * 2f - dy * 0.15f;
+                // the dotted spur from the level to the island should not run through another level or a label
+                if (d >= 0f && SpurCrosses(n, p, labels)) score -= 500f;
+                if (d >= 0f) score -= Vector2.Distance(p, n.pos) * 0.08f;   // a short spur reads as "this level's"
+                if (score > bestScore) { bestScore = score; best = p; }
+            }
+        return best;
+    }
+
+    bool SpurCrosses(Node host, Vector2 p, Rect[] labels)
+    {
+        for (int s = 2; s <= 8; s++)
+        {
+            Vector2 q = Vector2.Lerp(host.pos, p, s / 10f);
+            for (int k = 0; k < count; k++)
+            {
+                if (nodes[k] != host && Vector2.Distance(q, nodes[k].pos) < currentNodeSize * 0.55f) return true;
+                if (nodes[k].endless != null && Vector2.Distance(q, nodes[k].pos + nodes[k].endlessHome) < 46f) return true;
+                Rect r = labels[k];
+                r.xMin += 20f; r.xMax -= 20f; r.yMin += 15f; r.yMax -= 15f;
+                if (r.Contains(q)) return true;
+            }
+        }
+        return false;
+    }
+
+    static float SegDist(Vector2 p, Vector2 a, Vector2 b)
+    {
+        Vector2 ab = b - a;
+        float t = ab.sqrMagnitude > 0.01f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude) : 0f;
+        return Vector2.Distance(p, a + ab * t);
+    }
+
     void Report315()
     {
         if (!Scene315.InBuild || checkpoints == null) return;
@@ -658,6 +778,7 @@ public class JourneyMenuController : MainMenuController
         labelLayer = Layer("Labels");
         BuildSummit();
         for (int i = 0; i < count; i++) BuildNode(nodes[i]);
+        BuildRescueStop();
         pinLayer = Layer("Pin");
         BuildFlag();
         BuildPin();
@@ -2256,7 +2377,7 @@ public class JourneyMenuController : MainMenuController
         bool dbg = DevBuild.On;
         RectTransform sheetRt = NewRect(settingsRt, "Card");
         bool rem = Scene315.InBuild;   // + REMINDERS (rows a little closer)
-        float cardH = (dbg ? 1660f : 1180f) + (rem ? 86f : 0f) + PrivacyFootH;   // + the small privacy pills at the foot
+        float cardH = (dbg ? 1660f + QuestDebugRowH : 1180f) + (rem ? 86f : 0f) + PrivacyFootH;   // + the small privacy pills at the foot
         Place(sheetRt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, cardH), new Vector2(0.5f, 0.5f));
         if (rem)
         {
@@ -2333,10 +2454,24 @@ public class JourneyMenuController : MainMenuController
             Place(rRt, new Vector2(0.5f, 1f), new Vector2(190f, y), new Vector2(340f, 110f), new Vector2(0.5f, 0.5f));
             var rl = NewText(rRt, "L", bodyFont, 28f, Color.white, TextAlignmentOptions.Center); Stretch(rl.rectTransform); rl.text = "REPLAY UNLOCK";
             r.onClick.AddListener(DebugReplayUnlock);
+            // side quests (curve scenes): tickets back to full / progress back to the start (characters already freed stay)
+            y -= QuestDebugRowH;
+            DebugPill(sheetRt, "QuestTickets", "QUEST TICKETS", -190f, y, new Color(0.95f, 0.45f, 0.75f, 0.25f), () => { CurveLevel.Quest.CurveQuest.DebugRefillAll(); Reload(); });
+            DebugPill(sheetRt, "QuestReset", "QUESTS RESET", 190f, y, new Color(1f, 1f, 1f, 0.12f), () => { CurveLevel.Quest.CurveQuest.DebugResetAll(); Reload(); });
         }
         PrivacyRow(sheetRt);
         BuildResetConfirm();
         settingsRt.gameObject.SetActive(false);
+    }
+
+    const float QuestDebugRowH = 130f;
+
+    void DebugPill(RectTransform parent, string name, string label, float x, float y, Color fill, System.Action tap)
+    {
+        Button b = NewButton(parent, name, MenuIcons.Pill, fill, out RectTransform rt);
+        Place(rt, new Vector2(0.5f, 1f), new Vector2(x, y), new Vector2(340f, 110f), new Vector2(0.5f, 0.5f));
+        var l = NewText(rt, "L", bodyFont, 28f, Color.white, TextAlignmentOptions.Center); Stretch(l.rectTransform); l.text = label;
+        b.onClick.AddListener(() => { MenuFeedback.Selection(); GameAudio.Play(Sfx.UiTap); tap(); });
     }
 
     // PRIVACY (2026-12-05): two small, quiet pills at the card's foot - not a daily thing. PRIVACY POLICY always opens the
@@ -3063,6 +3198,10 @@ public class JourneyMenuController : MainMenuController
         pinAt = PinSpot(NodeOf(from));
         homeScroll = ScrollYFor(YOf(frontier), focusHeight);
         JumpTo(YOf(from + (from < frontier ? 0.5f : 0f)), focusHeight);
+        // back from a side quest: the map opens on its island (BACK TO MAP lands where you left)
+        string fromQuest = CurveLevel.Quest.CurveQuest.ReturnFrom;
+        CurveLevel.Quest.CurveQuest.ReturnFrom = null;
+        if (fromQuest != null && questSpots.TryGetValue(fromQuest, out Vector2 qSpot)) JumpTo(qSpot.y, 0.5f);
         RefreshDock();
 
         // a cold start: the BOSS GAMES splash still covers the screen - the intro plays as it opens (BossSplash)

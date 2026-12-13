@@ -43,6 +43,7 @@ Shader "Heroes/HeroCape"
             half _TopShade, _LitShade, _ShadeShade, _BottomShade, _ShoulderShade, _Brightness;
         CBUFFER_END
         float4 _DCPlayer;   // x = +1 the camera's right side is lit, -1 the left (DepthCueController)
+        #include "Assets/Characters/Heroes/Shaders/ShadeUp.hlsl"
 
         float HeroHash(float x) { return frac(sin(x * 127.1) * 43758.5453); }
 
@@ -153,12 +154,12 @@ Shader "Heroes/HeroCape"
                 }
                 else col = _LiningColor.rgb;
 
-                float3 camRight = normalize(UNITY_MATRIX_V[0].xyz);
-                float3 flat = n - float3(0, n.y, 0);
-                float side = dot(flat, camRight) / max(length(flat), 1e-4) * (_DCPlayer.x < 0 ? -1.0 : 1.0);
+                float3 upAxis = ShadeUp();   // world up; the ridden face's normal on a curve level
+                float side = ShadeSideOf(n, upAxis) * (_DCPlayer.x < 0 ? -1.0 : 1.0);
                 half sideTone = lerp(_ShadeShade, _LitShade, smoothstep(-0.35, 0.35, side));
-                half up = smoothstep(0.2, 0.9, n.y);
-                half down = smoothstep(0.2, 0.9, -n.y);
+                float ny = dot(n, upAxis);
+                half up = smoothstep(0.2, 0.9, ny);
+                half down = smoothstep(0.2, 0.9, -ny);
                 half tone = lerp(lerp(sideTone, _TopShade, up), _BottomShade, down);
                 tone *= 1.0 - _ShoulderShade * (1.0 - smoothstep(0.0, 0.35, i.uv.y));
                 return half4(col * tone * _Brightness * (1.0 + glow), 1);

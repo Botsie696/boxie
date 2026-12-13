@@ -22,6 +22,11 @@ public partial class Hud36 : MonoBehaviour
     public TMP_FontAsset labelFont;
     public float margin = 40f;
     public float pillHeight = 120f;
+    // 12-12: in 3.16's level % mode the % is as big as the curve quests' (124 px): the score pill grows, its number more
+    // (the clockwise ring stays round the pill); endless / older scenes keep the leg-count pill as it was
+    const float PctPillGrow = 1.75f, PctTextGrow = 2.5f;
+    static bool PctMode => Scene316.Active && !EndlessRun.Active;
+    float ScorePillH => PctMode ? pillHeight * PctPillGrow : pillHeight;
     public float pauseSize = 110f;
     public float pauseHitSize = 140f;
     [Tooltip("3.11: also open pause from the raw touch / click when the EventSystem did not deliver the press (blocked by another canvas, a held second finger). Off = as 3.6-3.10.")]
@@ -114,40 +119,21 @@ public partial class Hud36 : MonoBehaviour
         safe.gameObject.AddComponent<SafeArea>();
 
         // pause: padded invisible hit area, the visible rounded square inside it
-        Image hit = MainMenuController.NewImage(safe, "PauseHit", null, new Color(0f, 0f, 0f, 0f));
-        pauseHit = hit.rectTransform;
-        float pad = (pauseHitSize - pauseSize) * 0.5f;
-        MainMenuController.Place(pauseHit, new Vector2(0f, 1f), new Vector2(margin - pad, -(margin - pad)), new Vector2(pauseHitSize, pauseHitSize), new Vector2(0f, 1f));
-        var press = hit.gameObject.AddComponent<PauseButtonInput>();
-        press.down = () => PausePressed?.Invoke();
-        Image vis = MainMenuController.NewImage(pauseHit, "Visual", MenuIcons.Pill, pillColor);
-        vis.type = Image.Type.Sliced;
-        vis.pixelsPerUnitMultiplier = 32f / 30f;   // corner radius ~ 30
-        vis.raycastTarget = false;
-        pauseVisual = vis.rectTransform;
-        MainMenuController.Place(pauseVisual, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(pauseSize, pauseSize), new Vector2(0.5f, 0.5f));
-        for (int i = 0; i < 2; i++)
-        {
-            Image bar = MainMenuController.NewImage(pauseVisual, "Bar", MenuIcons.Pill, Color.white);
-            bar.type = Image.Type.Sliced;
-            bar.pixelsPerUnitMultiplier = 32f / 6f;
-            bar.raycastTarget = false;
-            MainMenuController.Place(bar.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(i == 0 ? -13f : 13f, 0f), new Vector2(14f, 46f), new Vector2(0.5f, 0.5f));
-        }
+        pauseHit = BuildPauseButton(safe, margin, pauseSize, pauseHitSize, pillColor, () => PausePressed?.Invoke(), out pauseVisual);
 
         // score pill, top centre
         Image pill = MainMenuController.NewImage(safe, "ScorePill", MenuIcons.Pill, pillColor);
         pill.type = Image.Type.Sliced;
-        pill.pixelsPerUnitMultiplier = 32f / (pillHeight * 0.5f);
+        pill.pixelsPerUnitMultiplier = 32f / (ScorePillH * 0.5f);
         pill.raycastTarget = false;
         scorePill = pill.rectTransform;
-        MainMenuController.Place(scorePill, new Vector2(0.5f, 1f), new Vector2(0f, -margin), new Vector2(180f, pillHeight), new Vector2(0.5f, 1f));
-        scoreText = NewText(scorePill, "Score", scoreFont, 62f * hudTextScale / Mathf.Max(0.5f, hudScale), Color.white);
+        MainMenuController.Place(scorePill, new Vector2(0.5f, 1f), new Vector2(0f, -margin), new Vector2(180f, ScorePillH), new Vector2(0.5f, 1f));
+        scoreText = NewText(scorePill, "Score", scoreFont, 62f * (PctMode ? PctTextGrow : 1f) * hudTextScale / Mathf.Max(0.5f, hudScale), Color.white);
         scoreRt = scoreText.rectTransform;
         MainMenuController.Stretch(scoreRt);
         scoreRt.offsetMin = new Vector2(0f, 4f);
         bestText = NewText(safe, "Best", labelFont, 26f * hudTextScale, new Color(1f, 1f, 1f, bestAlpha));
-        MainMenuController.Place(bestText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -(margin + pillHeight + 6f)), new Vector2(300f, 36f), new Vector2(0.5f, 1f));
+        MainMenuController.Place(bestText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -(margin + ScorePillH + 6f)), new Vector2(300f, 36f), new Vector2(0.5f, 1f));
         bestText.characterSpacing = 8f;
         pillW = 180f;
         if (EndlessRun.Active) BuildEndlessArc();
@@ -163,7 +149,7 @@ public partial class Hud36 : MonoBehaviour
     void BuildEndlessArc()
     {
         scorePill.anchoredPosition = new Vector2(0f, -(margin + ArcDrop));
-        bestText.rectTransform.anchoredPosition = new Vector2(0f, -(margin + ArcDrop + pillHeight + 6f));
+        bestText.rectTransform.anchoredPosition = new Vector2(0f, -(margin + ArcDrop + ScorePillH + 6f));
         arcText = NewText(safe, "EndlessHighScore", scoreFont, 40f * hudTextScale, new Color(1f, 0.82f, 0.32f, 0.95f));
         MainMenuController.Place(arcText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -(margin - 8f)), new Vector2(640f, 56f), new Vector2(0.5f, 1f));
         arcText.characterSpacing = 5f;
@@ -231,9 +217,9 @@ public partial class Hud36 : MonoBehaviour
         }
 
         UpdateEndlessArc(s);
-        float target = Mathf.Max(170f, scoreText.preferredWidth + 88f);
+        float target = Mathf.Max(PctMode ? 250f : 170f, scoreText.preferredWidth + (PctMode ? 120f : 88f));
         pillW = Mathf.Lerp(pillW, target, 1f - Mathf.Exp(-dt * 14f));
-        scorePill.sizeDelta = new Vector2(pillW, pillHeight);
+        scorePill.sizeDelta = new Vector2(pillW, ScorePillH);
         punch = Mathf.MoveTowards(punch, 0f, dt / 0.2f);
         float p = 1f + 0.1f * Mathf.Sin(punch * Mathf.PI);
         scorePill.localScale = new Vector3(p * scale, p * scale, 1f);
@@ -278,6 +264,35 @@ public partial class Hud36 : MonoBehaviour
         if (newFingerOnPause) { PausePressed?.Invoke(); return; }
         if (Input.touchCount == 0 && Input.GetMouseButtonDown(0)
             && RectTransformUtility.RectangleContainsScreenPoint(pauseHit, Input.mousePosition, null)) PausePressed?.Invoke();
+    }
+
+    /// <summary>
+    /// The game's pause button (top left of the safe area): a padded invisible hit area firing on press, the visible rounded
+    /// square with two bars inside it. Also used by PauseController.CreateExternal (the curve quests get the same button).
+    /// </summary>
+    public static RectTransform BuildPauseButton(RectTransform safe, float margin, float size, float hitSize, Color pillColor, System.Action down, out RectTransform visual)
+    {
+        Image hit = MainMenuController.NewImage(safe, "PauseHit", null, new Color(0f, 0f, 0f, 0f));
+        RectTransform hitRt = hit.rectTransform;
+        float pad = (hitSize - size) * 0.5f;
+        MainMenuController.Place(hitRt, new Vector2(0f, 1f), new Vector2(margin - pad, -(margin - pad)), new Vector2(hitSize, hitSize), new Vector2(0f, 1f));
+        var press = hit.gameObject.AddComponent<PauseButtonInput>();
+        press.down = down;
+        Image vis = MainMenuController.NewImage(hitRt, "Visual", MenuIcons.Pill, pillColor);
+        vis.type = Image.Type.Sliced;
+        vis.pixelsPerUnitMultiplier = 32f / 30f;   // corner radius ~ 30
+        vis.raycastTarget = false;
+        visual = vis.rectTransform;
+        MainMenuController.Place(visual, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size), new Vector2(0.5f, 0.5f));
+        for (int i = 0; i < 2; i++)
+        {
+            Image bar = MainMenuController.NewImage(visual, "Bar", MenuIcons.Pill, Color.white);
+            bar.type = Image.Type.Sliced;
+            bar.pixelsPerUnitMultiplier = 32f / 6f;
+            bar.raycastTarget = false;
+            MainMenuController.Place(bar.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(i == 0 ? -13f : 13f, 0f), new Vector2(14f, 46f), new Vector2(0.5f, 0.5f));
+        }
+        return hitRt;
     }
 
     // The bar shrinks together when the pills would collide; the power-up row follows the pills.

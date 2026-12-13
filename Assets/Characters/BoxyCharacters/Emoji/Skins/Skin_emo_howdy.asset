@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_emo_howdy
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: emo_howdy
+  displayName: Howdy
+  tagline: Yeehaw at top speed.
+  rarity: 2
+  price: 76000
+  diamondPrice: 0
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 71a39a298e1251b47b52ce9bb0b6a52c, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.7882353, g: 0.4745098, b: 0.18431373, a: 1}
+  characterPrefab: {fileID: 2727455926991957720, guid: 2493ac4c5065a774f9059ba16171f48e, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 0.9490196, g: 0.827451, b: 0.627451, a: 1}
+  trailMid: {r: 0.7882353, g: 0.4745098, b: 0.18431373, a: 1}
+  trailTail: {r: 0.5411765, g: 0.2901961, b: 0.09411765, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 24c5649c495ff84439f5c5e634b27e85, type: 2}
+  attachedParticles: {fileID: 3943328929133832111, guid: 99ad4f8fced597e49afb22d0b98cb524, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3598900390000395159, guid: 8cb8c070291119d4e8db921e0f19fad4, type: 3}

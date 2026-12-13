@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_emo_partyo
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: emo_partyo
+  displayName: Partyo
+  tagline: Every run is a party.
+  rarity: 2
+  price: 74000
+  diamondPrice: 0
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 57bece0bab30d064bb197660a91b1cc6, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.70980394, g: 0.48235294, b: 1, a: 1}
+  characterPrefab: {fileID: 8602433839085529470, guid: 62f814f3155be624389af0c16bb673d6, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 0.88235295, b: 0.3019608, a: 1}
+  trailMid: {r: 0.54509807, g: 0.36078432, b: 0.9647059, a: 1}
+  trailTail: {r: 1, g: 0.30980393, b: 0.6392157, a: 0}
+  trailMaterial: {fileID: 2100000, guid: d757f8c1b64c8d746834fbf170b78dd4, type: 2}
+  attachedParticles: {fileID: 5560760002887894174, guid: 292eba1ff401f1940b87ffe8f1f5eb88, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3700590478552783114, guid: 63d8a78c49282924499570e09059a8c1, type: 3}

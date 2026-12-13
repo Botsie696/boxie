@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_emo_nib
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: emo_nib
+  displayName: Nib
+  tagline: Fixes anything. Breaks everything.
+  rarity: 2
+  price: 80000
+  diamondPrice: 0
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: bee372b19ea832f4f87c9c14b72bef09, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.7254902, g: 0.64705884, b: 1, a: 1}
+  characterPrefab: {fileID: 7426321883535342399, guid: ec4d57b8b69f0c04c9cd76d78ef7ec4d, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 0.81960785, b: 0.4, a: 1}
+  trailMid: {r: 0.654902, g: 0.54509807, b: 0.98039216, a: 1}
+  trailTail: {r: 0.41960785, g: 0.35686275, b: 0.6901961, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 9793b7622c9b78243a10ee559cab4f00, type: 2}
+  attachedParticles: {fileID: 8457377754227760910, guid: b330a69e27d93774e848b9919ce7550d, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3661600417227964206, guid: 118afd41ef7176d458d2b4adb8474945, type: 3}

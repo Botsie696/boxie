@@ -38,11 +38,24 @@ namespace CurveLevel
         public float trendLead = 16f;
         public float holdAfterDeath = 0.25f;
 
+        [Header("Rescue finale (set by CurveGame)")]
+        [System.NonSerialized] public float overrideBlend;
+        [System.NonSerialized] public Vector3 overrideFocus;
+        [System.NonSerialized] public float overrideSize = 20f;
+        [Tooltip("The size override's own weight (-1 = use overrideBlend): the lap zooms in while the normal follow leads.")]
+        [System.NonSerialized] public float overrideSizeBlend = -1f;
+        [Tooltip("Set the size this frame without easing (the finale's camera punch).")]
+        [System.NonSerialized] public bool sizeSnap;
+        [Tooltip("Follow in real time (slow motion should not freeze the camera).")]
+        [System.NonSerialized] public bool unscaled;
+
         Vector3 focus, focusVel;
         float yaw, yawVel;
         float shake;
 
         public float Yaw => yaw;
+        /// <summary>The shot's focus without the shake (CurveRegularCamera reads the shake off it).</summary>
+        public Vector3 Focus => focus;
 
         public void Snap()
         {
@@ -64,6 +77,12 @@ namespace CurveLevel
             return Mathf.Atan2(t.x, t.z) * Mathf.Rad2Deg;
         }
 
+        Vector3 CentreAt(float s)
+        {
+            track.Eval(Mathf.Max(s, track.pieces.Count > 0 ? track.pieces[0].s0 : s), out Vector3 p, out _);
+            return p;
+        }
+
         Vector3 TargetFocus()
         {
             float la = Mathf.Clamp(runner.Speed * lookAheadSeconds, minLookAhead, maxLookAhead);
@@ -78,7 +97,9 @@ namespace CurveLevel
                 sum += p * w;
                 wsum += w;
             }
-            Vector3 r = runner.transform.position;
+            // the beam's centre line under the runner, not its body: a side switch swings the body ~1 u round the beam in
+            // 0.13 s and the shot followed it - a nudge on every roll (12-12, user: "camera shakes when switching sides")
+            Vector3 r = runner.Alive ? CentreAt(runner.S) : runner.transform.position;
             float size = cam != null ? cam.orthographicSize : baseSize;
             float aspect = cam != null ? cam.aspect : 0.5f;
             Vector3 f = Vector3.Lerp(r, sum / wsum, aheadShare) + transform.up * (size * runnerDrop);
@@ -95,16 +116,23 @@ namespace CurveLevel
         void LateUpdate()
         {
             if (runner == null || track == null) return;
-            float dt = Time.deltaTime;
+            float dt = unscaled ? Time.unscaledDeltaTime : Time.deltaTime;
             bool follow = runner.Alive || Time.time - runner.DeadTime < holdAfterDeath;
             if (follow)
             {
-                yaw = Mathf.SmoothDampAngle(yaw, TargetYaw(), ref yawVel, yawSmooth);
+                yaw = Mathf.SmoothDampAngle(yaw, TargetYaw(), ref yawVel, yawSmooth, Mathf.Infinity, dt);
                 transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
-                focus = Vector3.SmoothDamp(focus, TargetFocus(), ref focusVel, followSmooth);
+                Vector3 target = TargetFocus();
+                if (overrideBlend > 0f) target = Vector3.Lerp(target, overrideFocus, overrideBlend);
+                focus = Vector3.SmoothDamp(focus, target, ref focusVel, Mathf.Lerp(followSmooth, 0.35f, overrideBlend), Mathf.Infinity, dt);
             }
             if (cam != null && game != null)
-                cam.orthographicSize = Mathf.Lerp(cam.orthographicSize, Mathf.Lerp(baseSize, fastSize, game.SpeedT), 1f - Mathf.Exp(-2f * dt));
+            {
+                float size = Mathf.Lerp(baseSize, fastSize, game.SpeedT);
+                float sb = overrideSizeBlend >= 0f ? overrideSizeBlend : overrideBlend;
+                if (sb > 0f) size = Mathf.Lerp(size, overrideSize, sb);
+                cam.orthographicSize = sizeSnap ? size : Mathf.Lerp(cam.orthographicSize, size, 1f - Mathf.Exp(-(sb > 0f ? 3.5f : 2f) * dt));
+            }
 
             Vector3 jitter = Vector3.zero;
             if (shake > 0.001f)

@@ -1,0 +1,27 @@
+{
+  "name": "Imp",
+  "fbx": "imp.fbx",
+  "tris": 4462,
+  "verts": 2253,
+  "bones": 11,
+  "hair_chains": 0,
+  "eye_bones": [
+    "Eye"
+  ],
+  "swivel": "EyeSwivel",
+  "lid_bones": [
+    "Lid_Lower",
+    "Lid_Upper"
+  ],
+  "eye_look_max_deg": {
+    "side": 10,
+    "up": 7,
+    "down": 8
+  },
+  "textures": {
+    "albedo": "Textures/Imp_BaseColor.png",
+    "mask": "Textures/Imp_Mask.png"
+  },
+  "design": "a little devil: red, horned, a sly smirk with one fang and a scheming brow.",
+  "notes": "Body around the 1x1x1 runner cube, centred, faces Unity +Z. EyeSwivel carries eyeball + lids and is turned toward the camera by LivelyEye; Hair_NN_1..3 = wind (CubeCharacterControl) + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend, .claude/skills/blender-character-tuner/scripts/lively_*.py"
+}

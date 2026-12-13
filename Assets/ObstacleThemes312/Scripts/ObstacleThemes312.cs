@@ -7,7 +7,7 @@ public enum ObstacleTheme312
 {
     Totem, RuinColumn, CoralTower, CastleTurret, Tulip, VoxelTree, Pencil, Rocket, Minaret,
     LanternStack, Cairn, BookStack, NeonPagoda, BarnSilo, OvergrownTree, Tram, LampTower, NeonBollard, HoverTruck, SeaMines, Submarine, DomePod, JellyStack, LifeguardTower, CruiserCar,
-    WaterTank, LTrainCar, TyreStack, F1Car, ConeTower, DriftCoupe,
+    WaterTank, LTrainCar, TyreStack, F1Car, ConeTower, DriftCoupe, BrickTower, ToyCar, BlockStack, BlockSlider,
 }
 
 /// <summary>
@@ -69,6 +69,8 @@ public static class ObstacleThemes312
         if (s.Contains("chicago")) return ObstacleTheme312.WaterTank;
         if (s.Contains("vegas") || s.Contains("grand prix")) return ObstacleTheme312.TyreStack;
         if (s.Contains("smoke show")) return ObstacleTheme312.ConeTower;
+        if (s.Contains("toy kingdom")) return ObstacleTheme312.BrickTower;
+        if (s.Contains("block rain")) return ObstacleTheme312.BlockStack;
         return ObstacleTheme312.Totem;
     }
 
@@ -129,6 +131,10 @@ public static class ObstacleThemes312
             case ObstacleTheme312.F1Car: F1Car(b); break;
             case ObstacleTheme312.ConeTower: ConeTower(b); break;
             case ObstacleTheme312.DriftCoupe: DriftCoupe(b); break;
+            case ObstacleTheme312.BrickTower: BrickTower(b); break;
+            case ObstacleTheme312.ToyCar: ToyCar(b); break;
+            case ObstacleTheme312.BlockStack: BlockStack(b); break;
+            case ObstacleTheme312.BlockSlider: BlockSlider(b); break;
         }
         m = b.ToMesh("ObstacleTheme312_" + t);
         bodies[t] = m;
@@ -1134,6 +1140,130 @@ public static class ObstacleThemes312
         foreach (float sx in new[] { -0.3f, 0.3f }) b.Box(new Vector3(sx, 0.47f, hl + 0.01f), new Vector3(0.2f, 0.07f, 0.04f));
         b.Paint(tail, 0f, 1f);
         b.Box(new Vector3(0f, 0.5f, -hl - 0.01f), new Vector3(hw * 1.7f, 0.05f, 0.04f));                            // full-width tail bar
+    }
+
+    // 21 Toy Kingdom (3.15), the STANDING obstacles: a tower of red toy bricks (2x2, studs on every course's open edge),
+    // white plates between them, a dark-red base plate, four studs on top and a glowing yellow round brick crowning it.
+    static void BrickTower(MB b)
+    {
+        Color red = Hex(0xE3242B), redD = Hex(0xB01A22), white = Hex(0xF8F6F0), dark = Hex(0x6A1016), amber = Hex(0xFFC81F);
+        b.Paint(dark, 0f);
+        b.Box(new Vector3(0f, 0.06f, 0f), new Vector3(0.92f, 0.12f, 0.92f));                                           // base plate
+        float y = 0.12f;
+        const float bh = 0.56f, ph = 0.1f, w = 0.84f;
+        for (int k = 0; k < 5; k++)
+        {
+            float ww = k % 2 == 0 ? w : w * 0.94f;
+            b.Paint(k % 2 == 0 ? red : redD, 0f);
+            b.Box(new Vector3(0f, y + bh * 0.5f, 0f), new Vector3(ww, bh, ww));
+            y += bh;
+            if (k < 4)
+            {
+                b.Paint(white, 0f);
+                b.Box(new Vector3(0f, y + ph * 0.5f, 0f), new Vector3(ww * 0.9f, ph, ww * 0.9f));                      // plate seam
+                y += ph;
+            }
+        }
+        b.Paint(red, 0f);
+        foreach (float sx in new[] { -0.21f, 0.21f })
+            foreach (float sz in new[] { -0.21f, 0.21f })
+                b.Lathe(new Vector3(sx, y, sz), new[] { 0f, 0.1f }, new[] { 0.14f, 0.14f }, 10);                       // studs
+        b.Paint(amber, 0f, 0.9f);
+        b.Lathe(new Vector3(0f, y + 0.1f, 0f), new[] { 0f, 0.26f }, new[] { 0.2f, 0.2f }, 12);                        // round brick
+        b.Lathe(new Vector3(0f, y + 0.36f, 0f), new[] { 0f, 0.06f }, new[] { 0.11f, 0.11f }, 10);                     // its stud
+    }
+
+    // 21 Toy Kingdom (3.15), the MOVING obstacles: a red TOY CAR built of bricks sliding down the face - a chassis plate,
+    // big black wheels with grey hubs, a red body brick, a clear blue windscreen, a yellow roof plate with studs, glowing
+    // headlights and tail lights.
+    static void ToyCar(MB b)
+    {
+        Color red = Hex(0xE3242B), redD = Hex(0xB01A22), yellow = Hex(0xFFCB1F), tyre = Hex(0x1A1A1E), hub = Hex(0xC8CCD4),
+              glass = Hex(0x5EB8F0), grey = Hex(0x8A8F98), head = Hex(0xFFF6D8), tail = Hex(0xFF3040);
+        const float hl = 0.9f, hw = 0.46f;
+        b.Paint(grey, 0f);
+        b.Box(new Vector3(0f, 0.24f, 0f), new Vector3(hw * 1.7f, 0.1f, hl * 2f));                                     // chassis plate
+        foreach (float sx in new[] { -1f, 1f })
+            foreach (float sz in new[] { -0.58f, 0.58f })
+            {
+                b.Paint(tyre, 0f);
+                b.Box(new Vector3(sx * (hw - 0.06f), 0.22f, sz), new Vector3(0.2f, 0.42f, 0.42f));
+                b.Box(new Vector3(sx * (hw - 0.06f), 0.22f, sz), new Vector3(0.2f, 0.3f, 0.48f));
+                b.Box(new Vector3(sx * (hw - 0.06f), 0.22f, sz), new Vector3(0.2f, 0.48f, 0.3f));
+                b.Paint(hub, 0f, 0.1f);
+                b.Box(new Vector3(sx * (hw + 0.045f), 0.22f, sz), new Vector3(0.02f, 0.18f, 0.18f));
+            }
+        b.Paint(red, 0f);
+        b.Box(new Vector3(0f, 0.47f, 0f), new Vector3(hw * 1.8f, 0.36f, hl * 2f));                                     // body brick
+        foreach (float sx in new[] { -0.2f, 0.2f })
+            foreach (float sz in new[] { 0.55f, 0.75f })
+                b.Lathe(new Vector3(sx, 0.65f, sz), new[] { 0f, 0.07f }, new[] { 0.1f, 0.1f }, 8);                       // bonnet studs
+        b.Paint(glass, 0f, 0.3f);
+        b.Box(new Vector3(0f, 0.85f, 0.28f), new Vector3(hw * 1.6f, 0.36f, 0.06f), Quaternion.Euler(-18f, 0f, 0f));     // windscreen
+        b.Paint(redD, 0f);
+        b.Box(new Vector3(0f, 0.83f, -0.2f), new Vector3(hw * 1.6f, 0.36f, 0.9f));                                      // cabin brick
+        b.Paint(glass, 0f, 0.3f);
+        b.Box(new Vector3(0f, 0.86f, -0.2f), new Vector3(hw * 1.64f, 0.18f, 0.7f));                                     // side windows
+        b.Paint(yellow, 0f);
+        b.Box(new Vector3(0f, 1.05f, -0.15f), new Vector3(hw * 1.7f, 0.08f, 1.06f));                                     // roof plate
+        foreach (float sx in new[] { -0.2f, 0.2f })
+            foreach (float sz in new[] { -0.45f, -0.15f, 0.15f })
+                b.Lathe(new Vector3(sx, 1.09f, sz), new[] { 0f, 0.07f }, new[] { 0.1f, 0.1f }, 8);
+        b.Paint(head, 0f, 1f);
+        foreach (float sx in new[] { -0.26f, 0.26f }) b.Box(new Vector3(sx, 0.5f, hl + 0.01f), new Vector3(0.16f, 0.12f, 0.04f));
+        b.Paint(tail, 0f, 1f);
+        foreach (float sx in new[] { -0.26f, 0.26f }) b.Box(new Vector3(sx, 0.5f, -hl - 0.01f), new Vector3(0.16f, 0.1f, 0.04f));
+    }
+
+    // 22 Block Rain (3.15), the STANDING obstacles: a column of hot red falling blocks - each a cube with a raised jewel square
+    // on every side, dark seams between them - on a dark base plate, a glowing gold T piece of small blocks on top.
+    static void BlockStack(MB b)
+    {
+        Color red = Hex(0xF0283C), coral = Hex(0xFF5A6A), dark = Hex(0x3A0E2A), gold = Hex(0xFFD23C);
+        b.Paint(dark, 0f);
+        b.Box(new Vector3(0f, 0.06f, 0f), new Vector3(0.92f, 0.12f, 0.92f));                                           // base plate
+        float y = 0.12f;
+        const float bh = 0.62f, w = 0.84f;
+        for (int k = 0; k < 5; k++)
+        {
+            Color c = k % 2 == 0 ? red : coral;
+            b.Paint(c, 0f);
+            b.Box(new Vector3(0f, y + bh * 0.5f, 0f), new Vector3(w, bh - 0.06f, w));                                    // the block
+            b.Paint(Color.Lerp(c, Color.white, 0.25f), 0f, 0.15f);
+            b.Box(new Vector3(0f, y + bh * 0.5f, 0f), new Vector3(w * 0.62f, bh * 0.6f, w + 0.04f));                    // jewel squares front / back
+            b.Box(new Vector3(0f, y + bh * 0.5f, 0f), new Vector3(w + 0.04f, bh * 0.6f, w * 0.62f));                    // ... left / right
+            if (k < 4)
+            {
+                b.Paint(dark, 0f);
+                b.Box(new Vector3(0f, y + bh - 0.03f, 0f), new Vector3(w * 0.92f, 0.06f, w * 0.92f));                    // seam
+            }
+            y += bh;
+        }
+        b.Paint(gold, 0f, 0.9f);
+        const float s = 0.3f;
+        foreach (float sx in new[] { -s, 0f, s }) b.Box(new Vector3(sx, y + s * 0.5f, 0f), Vector3.one * (s * 0.94f));   // T piece
+        b.Box(new Vector3(0f, y + s * 1.5f, 0f), Vector3.one * (s * 0.94f));
+    }
+
+    // 22 Block Rain (3.15), the MOVING obstacles: a red T PIECE sliding down the face - three bevelled blocks in a row along
+    // the leg and one on top, raised jewel squares, a glowing gold core in the top block, a dark base.
+    static void BlockSlider(MB b)
+    {
+        Color red = Hex(0xF0283C), redL = Hex(0xFF6A78), dark = Hex(0x3A0E2A), gold = Hex(0xFFD23C);
+        const float s = 0.6f;
+        b.Paint(dark, 0f);
+        b.Box(new Vector3(0f, 0.05f, 0f), new Vector3(0.86f, 0.1f, s * 3f));                                           // base
+        foreach (float sz in new[] { -s, 0f, s })
+        {
+            b.Paint(red, 0f);
+            b.Box(new Vector3(0f, 0.1f + s * 0.5f, sz), new Vector3(0.84f, s * 0.94f, s * 0.94f));
+            b.Paint(redL, 0f, 0.2f);
+            b.Box(new Vector3(0f, 0.1f + s * 0.5f, sz), new Vector3(0.88f, s * 0.56f, s * 0.56f));
+        }
+        b.Paint(red, 0f);
+        b.Box(new Vector3(0f, 0.1f + s * 1.5f, 0f), new Vector3(0.84f, s * 0.94f, s * 0.94f));
+        b.Paint(gold, 0f, 1f);
+        b.Box(new Vector3(0f, 0.1f + s * 1.5f, 0f), new Vector3(0.88f, s * 0.42f, s * 0.42f));
     }
 
     // ------------------------------------------------------------------ Ocean Drive palms

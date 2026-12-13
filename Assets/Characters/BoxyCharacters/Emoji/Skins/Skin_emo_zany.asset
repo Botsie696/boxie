@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_emo_zany
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: emo_zany
+  displayName: Zany
+  tagline: Propeller on. Brain off.
+  rarity: 2
+  price: 72000
+  diamondPrice: 0
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 65b0eabeefef84040894ab2fea60f0aa, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 1, g: 0.7137255, b: 0.15294118, a: 1}
+  characterPrefab: {fileID: 8059276487329582925, guid: 21e4ecd0059a48545934438b629f027f, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 0.8901961, b: 0.72156864, a: 1}
+  trailMid: {r: 1, g: 0.62352943, b: 0.10980392, a: 1}
+  trailTail: {r: 1, g: 0.3647059, b: 0.47843137, a: 0}
+  trailMaterial: {fileID: 2100000, guid: fcd41754be9d80345a301319f5f9a20e, type: 2}
+  attachedParticles: {fileID: 3679573040882779253, guid: dc5d5c1b8936d1b4195e27219ead6974, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3700590478552783114, guid: 63d8a78c49282924499570e09059a8c1, type: 3}

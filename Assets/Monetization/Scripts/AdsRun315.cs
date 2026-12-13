@@ -497,10 +497,23 @@ public class AdsRun315 : MonoBehaviour
                 bt.text = "AD-FREE FOREVER";
                 Transform noThanks = c.Find("NoThanks");
                 if (noThanks != null) noThanks.gameObject.SetActive(false);
+                Transform closeX = c.Find("CloseX");
+                if (closeX != null) closeX.gameObject.SetActive(false);
                 Haptics.MediumImpact(); GameAudio.Play(Sfx.Unlock, 0.7f);
                 AdsRunner.After(1.8f, () => done = true);
             });
         });
+
+        // X (user 12-12): a round frosted close in the card's top-right corner, as Settings has
+        Image xBack = AdStyle.Img(c, "CloseX", MenuIcons.Round, new Color(1f, 1f, 1f, 0.12f));
+        AdStyle.Place(xBack.rectTransform, new Vector2(430f - 74f, 380f - 74f), new Vector2(86f, 86f));
+        xBack.raycastTarget = true;
+        Image xIcon = AdStyle.Img(xBack.rectTransform, "X", JourneyIcons.Close, new Color(1f, 1f, 1f, 0.92f));
+        AdStyle.Place(xIcon.rectTransform, Vector2.zero, new Vector2(38f, 38f));
+        xIcon.raycastTarget = false;
+        var xb = xBack.gameObject.AddComponent<Button>();
+        xb.transition = Selectable.Transition.None;
+        xb.onClick.AddListener(() => { if (Ads.Removed) return; Ads.Offer("remove_ads_prompt", "declined"); GameAudio.Play(Sfx.UiBack); done = true; });
 
         var no = AdStyle.Text(c, "NoThanks", fBody, 34f, new Color(1f, 1f, 1f, 0.6f));
         AdStyle.Place(no.rectTransform, new Vector2(0f, -300f), new Vector2(420f, 80f));

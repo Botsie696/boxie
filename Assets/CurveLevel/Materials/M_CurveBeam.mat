@@ -11,7 +11,8 @@ Material:
   m_Shader: {fileID: 4800000, guid: 2578722aad5ff0445937f4b46cef5091, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _PAT_NONE
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
@@ -29,8 +30,17 @@ Material:
     - _AheadDimDistance: 40
     - _EdgeStrength: 0.5
     - _EdgeWidth: 0.03
+    - _FaceContrast: 0
     - _Grain: 0.06
     - _GrainScale: 9
+    - _LitBottom: 0.46
+    - _LitSideA: 0.84
+    - _LitSideB: 0.64
+    - _Pat: 0
+    - _PatGlow: 0
+    - _PatScale: 1
+    - _SeamStrength: 0.45
+    - _SeamWidth: 0.045
     - _SideSoftness: 0.35
     - _TopSharpness: 6
     - _TravelledBlend: 3
@@ -38,7 +48,12 @@ Material:
     - _BottomColor: {r: 0.31372544, g: 0.15686268, b: 0.29019603, a: 1}
     - _EdgeColor: {r: 0.62, g: 0.52, b: 0.78, a: 1}
     - _LeftColor: {r: 0.5411765, g: 0.1411764, b: 0.30980387, a: 1}
+    - _PatA: {r: 1, g: 1, b: 1, a: 1}
+    - _PatB: {r: 1, g: 1, b: 1, a: 1}
+    - _PatC: {r: 1, g: 1, b: 1, a: 1}
+    - _PatD: {r: 1, g: 1, b: 1, a: 1}
     - _RightColor: {r: 0.78431374, g: 0.101960726, b: 0.3058823, a: 1}
+    - _SeamColor: {r: 0.07, g: 0.03, b: 0.09, a: 1}
     - _TopColor: {r: 0.9137255, g: 0.08627445, b: 0.30196074, a: 1}
     - _TravelledColor: {r: 0.66, g: 0.6, b: 0.78, a: 1}
   m_BuildTextureStacks: []

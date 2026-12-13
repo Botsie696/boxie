@@ -1,0 +1,27 @@
+{
+  "name": "Tock",
+  "fbx": "tock.fbx",
+  "tris": 8092,
+  "verts": 4100,
+  "bones": 20,
+  "hair_chains": 3,
+  "eye_bones": [
+    "Eye"
+  ],
+  "swivel": "EyeSwivel",
+  "lid_bones": [
+    "Lid_Lower",
+    "Lid_Upper"
+  ],
+  "eye_look_max_deg": {
+    "side": 10,
+    "up": 7,
+    "down": 8
+  },
+  "textures": {
+    "albedo": "Textures/Tock_BaseColor.png",
+    "mask": "Textures/Tock_Mask.png"
+  },
+  "design": "crew: a coral cube with aviator goggles pushed up, a giant bare eye, two curly sprouts and a striped scarf.",
+  "notes": "Body around the 1x1x1 runner cube, centred, faces Unity +Z. EyeSwivel carries eyeball + lids and is turned toward the camera by LivelyEye; Hair_NN_1..3 = wind (CubeCharacterControl) + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend, .claude/skills/blender-character-tuner/scripts/lively_*.py"
+}

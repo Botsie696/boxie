@@ -1,0 +1,27 @@
+{
+  "name": "Giggles",
+  "fbx": "giggles.fbx",
+  "tris": 7292,
+  "verts": 3714,
+  "bones": 16,
+  "hair_chains": 0,
+  "eye_bones": [
+    "Eye"
+  ],
+  "swivel": "EyeSwivel",
+  "lid_bones": [
+    "Lid_Lower",
+    "Lid_Upper"
+  ],
+  "eye_look_max_deg": {
+    "side": 10,
+    "up": 7,
+    "down": 8
+  },
+  "textures": {
+    "albedo": "Textures/Giggles_BaseColor.png",
+    "mask": "Textures/Giggles_Mask.png"
+  },
+  "design": "tears of joy: can't stop laughing, squinting, gloves clutching its sides, tears flying.",
+  "notes": "Body around the 1x1x1 runner cube, centred, faces Unity +Z. EyeSwivel carries eyeball + lids and is turned toward the camera by LivelyEye; Hair_NN_1..3 = wind (CubeCharacterControl) + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend, .claude/skills/blender-character-tuner/scripts/lively_*.py"
+}

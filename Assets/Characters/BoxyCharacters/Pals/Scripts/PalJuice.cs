@@ -74,6 +74,7 @@ public class PalJuice : MonoBehaviour
     static readonly int EmitId = Shader.PropertyToID("_EmitBoost"), FlashId = Shader.PropertyToID("_Flash");
 
     CubeRailRunner runner;
+    RunStandIn standIn;   // a run without CubeRailRunner (the curve side quests): the same run moves
     CoinCollector coins;
     DynamicPathGenerator gen;
     bool inited, hooked, wasOver;
@@ -157,7 +158,12 @@ public class PalJuice : MonoBehaviour
     void Start()
     {
         runner = GetComponentInParent<CubeRailRunner>();
-        if (runner == null) return;
+        if (runner == null)
+        {
+            standIn = GetComponentInParent<RunStandIn>();
+            if (standIn != null) { standIn.Landed += OnLanded; standIn.Tapped += OnTap; standIn.CoinTaken += OnCoin; }
+            return;
+        }
         coins = runner.GetComponent<CoinCollector>();
         gen = FindFirstObjectByType<DynamicPathGenerator>();
         runner.Landed += OnLanded;
@@ -169,6 +175,7 @@ public class PalJuice : MonoBehaviour
 
     void OnDestroy()
     {
+        if (standIn != null) { standIn.Landed -= OnLanded; standIn.Tapped -= OnTap; standIn.CoinTaken -= OnCoin; }
         if (!hooked) return;
         if (runner != null) { runner.Landed -= OnLanded; runner.TapTaken -= OnTap; }
         if (coins != null) coins.CoinCollected -= OnCoin;
@@ -234,12 +241,13 @@ public class PalJuice : MonoBehaviour
     {
         float dt = Mathf.Min(Time.deltaTime, 0.05f);
         if (dt <= 0f) return;
-        bool inRun = runner != null;
-        bool running = inRun && runner.IsRunning && !runner.IsGameOver;
-        bool over = inRun && runner.IsGameOver;
+        bool inRun = runner != null || standIn != null;
+        bool running = runner != null ? runner.IsRunning && !runner.IsGameOver : standIn != null && standIn.IsRunning && !standIn.IsGameOver;
+        bool over = runner != null ? runner.IsGameOver : standIn != null && standIn.IsGameOver;
+        float runSpeed = runner != null ? runner.forwardSpeed : standIn != null ? standIn.forwardSpeed : 0f;
         if (over && !wasOver) { sv += 4.5f; gasp = 1f; flash = 0.5f; }
         wasOver = over;
-        float speed01 = running ? Mathf.Clamp01(runner.forwardSpeed / 28f) : 0f;
+        float speed01 = running ? Mathf.Clamp01(runSpeed / 28f) : 0f;
         float t = Time.time;
 
         if (!inRun) ShopIdle(dt);
@@ -364,7 +372,7 @@ public class PalJuice : MonoBehaviour
         // ---- car wheels: roll at the run speed (capped so the hub star still reads instead of strobing) plus a rev burst
         if (wheels.Count > 0)
         {
-            float v = running ? Mathf.Max(runner.forwardSpeed, 0f) : 0f;
+            float v = running ? Mathf.Max(runSpeed, 0f) : 0f;
             wheelRev = Mathf.Max(0f, wheelRev - wheelRev * 2.2f * dt - 0.05f * dt);
             foreach (Bone b in wheels)
             {
@@ -447,9 +455,10 @@ public class PalJuice : MonoBehaviour
             {
                 Vector3 toCam = cam.orthographic ? -cam.transform.forward : (cam.transform.position - jelly.position).normalized;
                 Vector3 d = jelly.InverseTransformDirection(toCam);
-                // Gaze.x > 0 = the character's left (-x); behind the face = as far round as the eye goes
+                // Gaze.x > 0 = the character's left (-x)
                 glanceDir = new Vector2(Mathf.Clamp(-d.x * 2.2f, -1f, 1f), Mathf.Clamp(d.y * 1.8f, -0.6f, 1f));
-                if (d.z < -0.2f) glanceDir.x = Mathf.Sign(glanceDir.x + 1e-4f);
+                // camera behind (running away from it): only a small side glance, never a look back over the shoulder
+                if (d.z < 0f) glanceDir *= Mathf.Lerp(1f, 0.35f, Mathf.Clamp01(-d.z * 1.5f));
             }
             float g = Mathf.Sin(Mathf.Clamp01(glanceT / (running ? 0.9f : 1.6f)) * Mathf.PI);
             target = Vector2.Lerp(target, glanceDir, Mathf.Clamp01(g * 1.6f));

@@ -249,8 +249,8 @@ Shader "PixelCheckpoint/FlatFaceBlockPixel"
             // picks them from the same look globals the code reads, LegSplitStripper316 keeps the pairs the levels have).
             // Without LEGSPLIT_ON (iOS, editor, every other platform) the program is exactly as before. (split v2)
             #pragma multi_compile_fragment _ LEGSPLIT_ON
-            #pragma multi_compile_fragment _ LDA_SB LDA_FL LDA_PC LDA_SP LDA_SR LDA_NLC LDA_NL8 LDA_NL9 LDA_NL10 LDA_NL11 LDA_NL12 LDA_NL13 LDA_NL14 LDA_NL15 LDA_NL16 LDA_NL17 LDA_NL18 LDA_NL19 LDA_NL20
-            #pragma multi_compile_fragment _ LDB_SB LDB_FL LDB_PC LDB_SP LDB_SR LDB_NLC LDB_NL8 LDB_NL9 LDB_NL10 LDB_NL11 LDB_NL12 LDB_NL13 LDB_NL14 LDB_NL15 LDB_NL16 LDB_NL17 LDB_NL18 LDB_NL19 LDB_NL20
+            #pragma multi_compile_fragment _ LDA_SB LDA_FL LDA_PC LDA_SP LDA_SR LDA_NLC LDA_NL8 LDA_NL9 LDA_NL10 LDA_NL11 LDA_NL12 LDA_NL13 LDA_NL14 LDA_NL15 LDA_NL16 LDA_NL17 LDA_NL18 LDA_NL19 LDA_NL20 LDA_NL21 LDA_NL22
+            #pragma multi_compile_fragment _ LDB_SB LDB_FL LDB_PC LDB_SP LDB_SR LDB_NLC LDB_NL8 LDB_NL9 LDB_NL10 LDB_NL11 LDB_NL12 LDB_NL13 LDB_NL14 LDB_NL15 LDB_NL16 LDB_NL17 LDB_NL18 LDB_NL19 LDB_NL20 LDB_NL21 LDB_NL22
             #if defined(LEGSPLIT_ON)
                 #if defined(LDA_SB) || defined(LDB_SB)
                     #define LEGF_SB 1
@@ -347,7 +347,17 @@ Shader "PixelCheckpoint/FlatFaceBlockPixel"
                 #else
                     #define LEGF_NL20 0
                 #endif
-                #define LEGF_NL (LEGF_NLC || LEGF_NL8 || LEGF_NL9 || LEGF_NL10 || LEGF_NL11 || LEGF_NL12 || LEGF_NL13 || LEGF_NL14 || LEGF_NL15 || LEGF_NL16 || LEGF_NL17 || LEGF_NL18 || LEGF_NL19 || LEGF_NL20)
+                #if defined(LDA_NL21) || defined(LDB_NL21)
+                    #define LEGF_NL21 1
+                #else
+                    #define LEGF_NL21 0
+                #endif
+                #if defined(LDA_NL22) || defined(LDB_NL22)
+                    #define LEGF_NL22 1
+                #else
+                    #define LEGF_NL22 0
+                #endif
+                #define LEGF_NL (LEGF_NLC || LEGF_NL8 || LEGF_NL9 || LEGF_NL10 || LEGF_NL11 || LEGF_NL12 || LEGF_NL13 || LEGF_NL14 || LEGF_NL15 || LEGF_NL16 || LEGF_NL17 || LEGF_NL18 || LEGF_NL19 || LEGF_NL20 || LEGF_NL21 || LEGF_NL22)
             #else
                 #define LEGF_SB 1
                 #define LEGF_FL 1
@@ -368,6 +378,8 @@ Shader "PixelCheckpoint/FlatFaceBlockPixel"
                 #define LEGF_NL18 1
                 #define LEGF_NL19 1
                 #define LEGF_NL20 1
+                #define LEGF_NL21 1
+                #define LEGF_NL22 1
                 #define LEGF_NL 1
             #endif
 

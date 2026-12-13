@@ -1,0 +1,27 @@
+{
+  "name": "Bling",
+  "fbx": "bling.fbx",
+  "tris": 7184,
+  "verts": 3646,
+  "bones": 13,
+  "hair_chains": 0,
+  "eye_bones": [
+    "Eye"
+  ],
+  "swivel": "EyeSwivel",
+  "lid_bones": [
+    "Lid_Lower",
+    "Lid_Upper"
+  ],
+  "eye_look_max_deg": {
+    "side": 10,
+    "up": 7,
+    "down": 8
+  },
+  "textures": {
+    "albedo": "Textures/Bling_BaseColor.png",
+    "mask": "Textures/Bling_Mask.png"
+  },
+  "design": "money talks: a gold-banded top hat, a monocle, a gold tooth in a rich grin, white gloves.",
+  "notes": "Body around the 1x1x1 runner cube, centred, faces Unity +Z. EyeSwivel carries eyeball + lids and is turned toward the camera by LivelyEye; Hair_NN_1..3 = wind (CubeCharacterControl) + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend, .claude/skills/blender-character-tuner/scripts/lively_*.py"
+}

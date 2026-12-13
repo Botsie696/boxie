@@ -37,6 +37,7 @@ public class CubeHero : MonoBehaviour
     [Range(0.01f, 0.5f)] public float gravityLag = 0.12f;
 
     CubeRailRunner runner;
+    RunStandIn standIn;   // a run without CubeRailRunner (the curve side quests)
     readonly List<Transform> bones = new List<Transform>();
     readonly List<int> segs = new List<int>();
     Vector3 downLocal = Vector3.down, downVel;
@@ -66,9 +67,10 @@ public class CubeHero : MonoBehaviour
     {
         runner = GetComponentInParent<CubeRailRunner>();
         if (runner != null) { runner.Landed += OnLanded; hooked = true; }
+        else if ((standIn = GetComponentInParent<RunStandIn>()) != null) standIn.Landed += OnLanded;   // the curve quests
     }
 
-    void OnDestroy() { if (hooked && runner != null) runner.Landed -= OnLanded; }
+    void OnDestroy() { if (hooked && runner != null) runner.Landed -= OnLanded; if (standIn != null) standIn.Landed -= OnLanded; }
     void OnLanded() { kick = 1f; }
     void OnEnable() { downLocal = transform.InverseTransformDirection(Vector3.down); downVel = Vector3.zero; }
 
@@ -90,14 +92,12 @@ public class CubeHero : MonoBehaviour
             control.SetLook(g.x, g.y);   // Gaze.x > 0 = the viewer's right of the face = the character's left = lookX > 0
 
             // Wind: against the travel direction, in the model's own space.
-            float speed01 = runner != null
-                ? (runner.IsRunning && !runner.IsGameOver ? Mathf.Clamp01(runner.forwardSpeed / Mathf.Max(1f, fastSpeed)) : 0.1f)
-                : shopSpeed01;
+            float speed01 = RunFeel.Speed01(runner, standIn, fastSpeed, 0.1f, shopSpeed01);
             if (kick > 0f) kick = Mathf.Max(0f, kick - dt / Mathf.Max(0.05f, landingSeconds));
             float k = landingKick * Mathf.Sin(kick * Mathf.PI) * kick;
             control.windStrength = Mathf.Lerp(idleWind, runWind, speed01) * (1f + k);
             control.flutterSpeed = Mathf.Lerp(idleFlutter, runFlutter, speed01) * (1f + 0.5f * k);
-            Vector3 air = runner != null ? -runner.transform.forward : -transform.forward;
+            Vector3 air = runner != null ? -runner.transform.forward : standIn != null ? -standIn.Ahead : -transform.forward;
             control.windDirection = control.transform.InverseTransformDirection(air);
         }
         ApplyGravity(dt);

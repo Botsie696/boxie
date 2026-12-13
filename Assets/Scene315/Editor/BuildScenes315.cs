@@ -34,10 +34,20 @@ public static class BuildScenes315
     {
         "Assets/BossSplash/BossSplash.unity",
         "Assets/JourneyMenu/JourneyMenu.unity",
+        // 2026-12-12: the side quests' loading screen (CurveLoader) - loaded additively under the menu, tiny
+        "Assets/CurveQuestMenu/Loading/CurveLoading.unity",
         "Assets/MainScene prop camera 3.16.unity",
+        // 2026-12-12: the six side quests (curve scenes, CurveQuest.Quests) - opened from their islands on the map. Small:
+        // their own materials / shaders / scene (~1.3 MB); music + sounds come from the GameAudioBank the game already ships
+        "Assets/CurveLevel/CurveScene.unity",
+        "Assets/CurveLevel/CurveBricks.unity",
+        "Assets/CurveLevel/CurveDonut.unity",
+        "Assets/CurveLevel/CurveNoel.unity",
+        "Assets/CurveLevel/CurveBlocks.unity",
+        "Assets/CurveLevel/CurvePaper.unity",
     };
 
-    [MenuItem("Tools/Build Scenes/Use 3.16 Set (Splash + Journey Menu + 3.16)")]
+    [MenuItem("Tools/Build Scenes/Use 3.16 Set (Splash + Journey Menu + 3.16 + side quests)")]
     static void Use316Menu() => Debug.Log("[BuildScenes315] " + Use316());
 
     [MenuItem("Tools/Build Scenes/Use 3.15 Set (Splash + Journey Menu + 3.15)")]

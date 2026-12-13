@@ -165,7 +165,7 @@ public partial class ShopController
         for (int i = 0; i < catalog.skins.Count; i++)
         {
             CubeSkin s = catalog.skins[i];
-            if (s == null || OwnsSkin(s.id) || ForGems(s) || IsVideoSkin(s)) continue;
+            if (s == null || OwnsSkin(s.id) || ForGems(s) || IsVideoSkin(s) || IsRescue(s)) continue;
             if (s.Price < bestCost) { bestCost = s.Price; best = i; }
         }
         return best;
@@ -269,7 +269,7 @@ public partial class ShopController
         if (selected >= 0 && selected < catalog.skins.Count)
         {
             CubeSkin sk = catalog.skins[selected];
-            show = !OwnsSkin(sk.id) && !IsVideoSkin(sk);
+            show = !OwnsSkin(sk.id) && !IsVideoSkin(sk) && !IsRescue(sk);
             on = show && PinnedGoal == sk.id;
         }
         if (pinRt.gameObject.activeSelf != show) { pinRt.gameObject.SetActive(show); PlacePrimary(); }
@@ -283,7 +283,7 @@ public partial class ShopController
     {
         if (busy || selected < 0) return;
         CubeSkin sk = catalog.skins[selected];
-        if (OwnsSkin(sk.id)) return;
+        if (OwnsSkin(sk.id) || IsRescue(sk)) return;
         bool was = PinnedGoal == sk.id;
         PinnedGoal = was ? "" : sk.id;
         if (!was)

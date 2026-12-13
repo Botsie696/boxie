@@ -93,6 +93,7 @@ public class SoulCharacter : MonoBehaviour
     static readonly Vector3[] Faces = { Vector3.forward, Vector3.right, Vector3.left };
 
     CubeRailRunner runner;
+    RunStandIn standIn;   // a run without CubeRailRunner (the curve side quests): feelings on rolls, landings, coins
     DynamicPathGenerator gen;
     CoinCollector coins;
     MeshRenderer cubeRenderer;
@@ -186,7 +187,12 @@ public class SoulCharacter : MonoBehaviour
     {
         runner = GetComponentInParent<CubeRailRunner>();
         lastPos = transform.position;
-        if (runner == null) return;
+        if (runner == null)
+        {
+            standIn = GetComponentInParent<RunStandIn>();
+            if (standIn != null) { standIn.Landed += OnLanded; standIn.Tapped += OnTap; standIn.CoinTaken += OnCoin; }
+            return;
+        }
         gen = FindFirstObjectByType<DynamicPathGenerator>();
         coins = FindFirstObjectByType<CoinCollector>();
         cubeRenderer = transform.parent != null ? transform.parent.GetComponent<MeshRenderer>() : null;
@@ -234,6 +240,7 @@ public class SoulCharacter : MonoBehaviour
         if (mouthMesh != null) Destroy(mouthMesh);
         if (lipsMesh != null) Destroy(lipsMesh);
         foreach (Renderer r in hidden) if (r != null) r.forceRenderingOff = false;
+        if (standIn != null) { standIn.Landed -= OnLanded; standIn.Tapped -= OnTap; standIn.CoinTaken -= OnCoin; }
         if (!hookedUp) return;
         if (runner != null) { runner.Landed -= OnLanded; runner.TapTaken -= OnTap; }
         if (gen != null) gen.CloseCallAwarded -= OnCloseCall;
@@ -352,8 +359,9 @@ public class SoulCharacter : MonoBehaviour
 
     float BlinkClose => blinkT < 0f ? 0f : Mathf.Sin(Mathf.Clamp01(blinkT / blinkLen) * Mathf.PI);
 
-    bool Idle => runner == null || runner.IsWaitingToStart;
-    float Speed01 => runner != null && runner.IsRunning ? Mathf.InverseLerp(14f, 30f, runner.CurrentMoveSpeed) : 0f;
+    bool Idle => runner != null ? runner.IsWaitingToStart : standIn == null || !standIn.IsRunning;
+    float Speed01 => runner != null && runner.IsRunning ? Mathf.InverseLerp(14f, 30f, runner.CurrentMoveSpeed)
+        : standIn != null && standIn.IsRunning ? Mathf.InverseLerp(14f, 30f, standIn.forwardSpeed) : 0f;
 
     void UpdateEmotion(float dt)
     {
@@ -582,7 +590,7 @@ public class SoulCharacter : MonoBehaviour
         if (emotion == Emotion.Hurt && emotionT > 0.3f) leanTarget = Mathf.Sin(Time.time * 4.5f) * 7f;
         leanVel += ((leanTarget * x - lean) * 170f - leanVel * 13f) * dt;
         lean = Mathf.Clamp(lean + leanVel * dt, -14f, 14f);   // small enough that the corners never dig into the rail
-        float pitchTarget = (runner != null && runner.IsRunning ? 7f * Speed01 : 0f) * x;
+        float pitchTarget = 7f * Speed01 * x;   // Speed01 is 0 unless running (the game's runner or the curve stand-in)
         pitch = Mathf.Lerp(pitch, pitchTarget, 1f - Mathf.Exp(-dt * 6f));
         rig.localRotation = rigRot * Quaternion.Euler(pitch, 0f, lean);
     }

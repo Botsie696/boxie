@@ -1327,6 +1327,91 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 2975808951855122248, guid: c7ae5906694719b4681f30d58378d60c, type: 3}
   m_PrefabInstance: {fileID: 3706777097404869547}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &315634546
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 315634548}
+  - component: {fileID: 315634547}
+  m_Layer: 0
+  m_Name: ToyKingdomLevel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &315634547
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 315634546}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3091c6f1c2e6d864a8cc2bffab0a1c6f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ToyKingdomController
+  backdropMaterial: {fileID: 2100000, guid: 6d169b3e691b054438906b4aef4fff58, type: 2}
+  propMaterial: {fileID: 2100000, guid: 4127cabd8588b31488a89d093ed61fe3, type: 2}
+  look: {fileID: 11400000, guid: 155e4bd8fc02630478e814aa43ee10ad, type: 2}
+  islands: 1
+  tkRocks:
+    wallChance: 0.8
+    wallsPerCell: 2
+    wallWidth: {x: 12, y: 26}
+    wallTopRange: {x: -34, y: -12}
+    wallClearance: 30
+    floatingChance: 0
+    floatingPerCell: 0
+    floatingWidth: {x: 4, y: 8}
+    floatingHeightRange: {x: -20, y: -9}
+    floatingClearance: 12
+    debrisPerCell: 0
+    futureReach: 90
+    futureDrop: 26
+  houseChance: 0.75
+  treesMin: 3
+  treesMax: 6
+  ledgeMin: 2
+  ledgeMax: 5
+  sink: 0.05
+  floaters: 1
+  floatCount: 26
+  cloudCount: 6
+  floatDepth: {x: 45, y: 150}
+  floatScale: {x: 1.6, y: 3.2}
+  floatSpeed: 0.6
+  floatSpin: 9
+  trackClearance: 0.07
+  veil: 0
+  hazeMax: 0.08
+  fogEaseSeconds: 1.5
+  pathGen: {fileID: 0}
+  rig: {fileID: 0}
+  neon: {fileID: 0}
+  background: {fileID: 0}
+  director: {fileID: 0}
+  runner: {fileID: 0}
+--- !u!4 &315634548
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 315634546}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &323066874
 GameObject:
   m_ObjectHideFlags: 0
@@ -3506,6 +3591,100 @@ Transform:
   - {fileID: 686959147}
   - {fileID: 445098910}
   m_Father: {fileID: 1698272893}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1013260409
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1013260411}
+  - component: {fileID: 1013260410}
+  m_Layer: 0
+  m_Name: BlockRainLevel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1013260410
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1013260409}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95936c99b3511dc45bd9b4d10f214f53, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BlockRainController
+  backdropMaterial: {fileID: 2100000, guid: 7a0314db9ba9caa4aa2b1c0ed65a8c57, type: 2}
+  propMaterial: {fileID: 2100000, guid: 59a0933d85cd7444b9048183b226d502, type: 2}
+  look: {fileID: 11400000, guid: ab0aafa1c8b54dd44a5b2bce4f64924e, type: 2}
+  islands: 1
+  brRocks:
+    wallChance: 0.8
+    wallsPerCell: 2
+    wallWidth: {x: 12, y: 24}
+    wallTopRange: {x: -32, y: -12}
+    wallClearance: 30
+    floatingChance: 0
+    floatingPerCell: 0
+    floatingWidth: {x: 4, y: 8}
+    floatingHeightRange: {x: -20, y: -9}
+    floatingClearance: 12
+    debrisPerCell: 0
+    futureReach: 90
+    futureDrop: 26
+  towersMin: 2
+  towersMax: 4
+  treesMin: 2
+  treesMax: 4
+  houseChance: 0.6
+  sink: 0.05
+  rain: 1
+  rainCount: 10
+  rainScale: {x: 1, y: 1.35}
+  rainSpeed: {x: 1.6, y: 2.6}
+  rainHeight: {x: 16, y: 26}
+  stackClear: 3
+  floaters: 1
+  floatCount: 36
+  stackCount: 8
+  floatDepth: {x: 45, y: 150}
+  floatScale: {x: 1, y: 1.9}
+  floatSpeed: 0.55
+  floatSpin: 8
+  trackClearance: 0.07
+  rowSeconds: {x: 0.22, y: 0.14}
+  boardPeriod: 0.75
+  boardHeight: 0.32
+  veil: 0
+  hazeMax: 0.08
+  fogEaseSeconds: 1.5
+  pathGen: {fileID: 0}
+  rig: {fileID: 0}
+  neon: {fileID: 0}
+  background: {fileID: 0}
+  director: {fileID: 0}
+  runner: {fileID: 0}
+--- !u!4 &1013260411
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1013260409}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1039330186
 GameObject:
@@ -6637,6 +6816,48 @@ MonoBehaviour:
     trailIntensity: 1
     decor: 0.4
     bloomCut: 0.6
+  - name: Neon 21 Toy Kingdom
+    ladder: 0
+    litShare: 0.6
+    shadeShare: 0.35
+    bottomShare: 0.15
+    runnerLadder: 1
+    litRight: 0
+    lip: 0
+    lipWidth: 0.045
+    contactColor: {r: 0.11764706, g: 0.22745098, b: 0.47058824, a: 1}
+    contact: 0.35
+    contactSize: 0.9
+    runnerRim: 0
+    railColor: {r: 0.11764706, g: 0.22745098, b: 0.47058824, a: 1}
+    rail: 0.25
+    railWidth: 0.04
+    trailTint: {r: 1, g: 1, b: 1, a: 1}
+    trailTintAmount: 0
+    trailIntensity: 1
+    decor: 0.4
+    bloomCut: 0.6
+  - name: Neon 22 Block Rain
+    ladder: 0
+    litShare: 0.6
+    shadeShare: 0.35
+    bottomShare: 0.15
+    runnerLadder: 1
+    litRight: 0
+    lip: 0
+    lipWidth: 0.045
+    contactColor: {r: 0.101960786, g: 0.08627451, b: 0.30588236, a: 1}
+    contact: 0.35
+    contactSize: 0.9
+    runnerRim: 0
+    railColor: {r: 0.101960786, g: 0.08627451, b: 0.30588236, a: 1}
+    rail: 0.25
+    railWidth: 0.04
+    trailTint: {r: 1, g: 1, b: 1, a: 1}
+    trailTintAmount: 0
+    trailIntensity: 1
+    decor: 0.4
+    bloomCut: 0.6
   blendSeconds: 1.6
   railBehind: 0.35
   railEndBoost: 3
@@ -6917,6 +7138,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 2e0adc0d6f67fc445959769111259d28, type: 2}
   - {fileID: 11400000, guid: 77a86a4f5a50c8d4c934cbf7d7c8c45c, type: 2}
   - {fileID: 11400000, guid: ecbff31b98c02b34686c3555b9007bd9, type: 2}
+  - {fileID: 11400000, guid: 155e4bd8fc02630478e814aa43ee10ad, type: 2}
+  - {fileID: 11400000, guid: ab0aafa1c8b54dd44a5b2bce4f64924e, type: 2}
   director: {fileID: 0}
   background: {fileID: 0}
   pathGen: {fileID: 0}
@@ -6952,6 +7175,8 @@ MonoBehaviour:
   - {r: 0.3, g: 1.35, b: 2.7, a: 0.95}
   - {r: 2.6, g: 1.9, b: 0.3, a: 0.95}
   - {r: 2.6, g: 2, b: 0.25, a: 0.95}
+  - {r: 2.4, g: 2.4, b: 2.5, a: 0.95}
+  - {r: 2.4, g: 2.4, b: 2.5, a: 0.95}
 --- !u!1 &1915455556
 GameObject:
   m_ObjectHideFlags: 0
@@ -7730,6 +7955,8 @@ MonoBehaviour:
   pointSpacing: 0.08
   smoothCorners: 1
   cornerGlow: 0.6
+  fadeWithTrack: 1
+  trackFadePower: 3
 --- !u!1 &1937650165
 GameObject:
   m_ObjectHideFlags: 0
@@ -8343,6 +8570,8 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 11400000, guid: 996a5edf99e748f4dbf5726a63c66934, type: 2}
+  - {fileID: 0}
+  - {fileID: 0}
   - {fileID: 0}
   cornerPropCell: 0
   cornerPropHeight: 7
@@ -9533,3 +9762,5 @@ SceneRoots:
   - {fileID: 366121199}
   - {fileID: 175475631}
   - {fileID: 1795523630}
+  - {fileID: 315634548}
+  - {fileID: 1013260411}

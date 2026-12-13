@@ -31,6 +31,12 @@ namespace CurveLevel
         {
             Failures = 0;
             CurveMode keep = game.Difficulty.mode;
+            float keepRow = game.Difficulty.row;
+            int keepFinite = game.track.finiteLegs;
+            bool keepPickups = game.track.questPickups;
+            game.track.finiteLegs = 0;            // the endless checks run the endless track
+            game.track.questPickups = false;
+            game.Difficulty.row = -1f;
             game.Simulating = true;
             float[] dts = { 1f / 60f, 1f / 30f };
             log.AppendLine("== stress test (simulated players, real runner + track code) ==");
@@ -51,8 +57,115 @@ namespace CurveLevel
                 }
             }
             game.Difficulty.mode = keep;
+            game.Difficulty.row = keepRow;
+            game.track.finiteLegs = keepFinite;
+            game.track.questPickups = keepPickups;
+            if (keepFinite > 0) yield return QuestDetours(game, log);
             game.Simulating = false;
             log.AppendLine(Failures == 0 ? "stress: ALL OK" : $"stress: {Failures} FAILING rows");
+        }
+
+        /// <summary>
+        /// Rescue quest runs (40 legs + pickups on risky faces): a bot that rolls onto EVERY detour (letter, diamond, coin
+        /// run) as soon as it lands and back right after the last item must never die, at the four difficulty rows and at
+        /// 60 / 30 fps, and must collect every letter (the windows are real).
+        /// </summary>
+        static IEnumerator QuestDetours(CurveGame game, StringBuilder log, int runs = 6)
+        {
+            CurveTrack track = game.track;
+            CurveRunner runner = game.runner;
+            float keepRow = game.Difficulty.row;
+            float[] dts = { 1f / 60f, 1f / 30f };
+            var rng = new System.Random(777);
+            int got = 0;
+            System.Action<Pickup> counter = _ => got++;
+            runner.PickupTaken += counter;
+            log.AppendLine("== quest detours (greedy bot: every risky letter / diamond / coin run) ==");
+            for (int m = 0; m < 4; m++)
+            {
+                game.Difficulty.row = m;
+                foreach (float dt in dts)
+                {
+                    int deaths = 0, placed = 0, letters = 0, words = 0, legs = 0;
+                    got = 0;
+                    var details = new List<string>();
+                    for (int i = 0; i < runs; i++)
+                    {
+                        game.ResetRun(rng.Next());
+                        runner.autoPlay = true;
+                        runner.greedy = true;
+                        runner.godMode = false;
+                        runner.forceFace = -1;
+                        int before = got, seen = 0;
+                        var counted = new HashSet<Pickup>();
+                        int steps = 0;
+                        while (runner.Alive && steps++ < 60000 && runner.S < track.FinaleS0)
+                        {
+                            game.Simulate(dt);
+                            foreach (Pickup p in track.pickups) if (counted.Add(p)) seen++;
+                        }
+                        placed += seen;
+                        legs += track.LegsLaid;
+                        int took = got - before;
+                        if (track.Word.Length > 0) { letters += track.Word.Length; if (took >= seen && seen > 0) words++; }
+                        if (!runner.Alive) { deaths++; if (details.Count < 4) details.Add($"death {runner.DeathCause}: {runner.DeathDetail}"); }
+                        yield return null;
+                    }
+                    bool ok = deaths == 0 && got >= placed;
+                    if (!ok) Failures++;
+                    log.AppendLine($"row {m} {1f / dt:F0}fps: {runs} runs, deaths {deaths}, pickups {got}/{placed}, full words {words}/{runs} {(ok ? "OK" : "FAIL")}");
+                    foreach (string d in details) log.AppendLine("   " + d);
+                }
+            }
+            runner.PickupTaken -= counter;
+
+            // the obstacle legs at a human's pace: the bot waits the FULL T_human after every new decision (landing on a leg,
+            // passing a barrier; a barrier is seen coming, so the detour share of it) and never pre-taps in a bend - it must
+            // still never die (the stations' in / out room is real)
+            log.AppendLine("== quest obstacle legs (human bot: the full T_human per decision, holds / dodges every barrier) ==");
+            for (int m = 0; m < 4; m++)
+            {
+                game.Difficulty.row = m;
+                foreach (float dt in dts)
+                {
+                    int deaths = 0, stations = 0, legsRun = 0, doubles = 0;
+                    var details = new List<string>();
+                    for (int i = 0; i < runs; i++)
+                    {
+                        game.ResetRun(rng.Next());
+                        runner.autoPlay = true;
+                        runner.greedy = false;
+                        runner.godMode = false;
+                        runner.forceFace = -1;
+                        runner.humanReact = 1f;
+                        var counted = new HashSet<Leg>();
+                        int steps = 0;
+                        while (runner.Alive && steps++ < 60000 && runner.S < track.FinaleS0)
+                        {
+                            game.Simulate(dt);
+                            foreach (Leg l in track.legs)
+                                if (l.stationS1 > 0f && counted.Add(l)) { stations++; if ((l.stationMask & (l.stationMask - 1)) != 0) doubles++; }
+                        }
+                        legsRun += track.LegsLaid;
+                        if (!runner.Alive)
+                        {
+                            deaths++;
+                            Leg dl = track.LegAt(runner.S);
+                            string legInfo = dl == null ? "" : $" | leg {dl.serial} v {dl.speed:F1} rolls {dl.rolls} straight {dl.straight.length:F1} T_human {track.difficulty.THuman(Mathf.Max(1, dl.rolls), dl.serial):F2}" + (dl.stationS1 > 0f ? $" barrier [{dl.stationS0:F1}..{dl.stationS1:F1}] open {dl.stationOpen} mask {dl.stationMask}" : " no barrier") + $" straight [{dl.straight.s0:F1}..{dl.straight.S1:F1}] | decision at {runner.BotDecisionS:F2}, rolled at {runner.BotRollS:F2} (wait {runner.BotWait:F2} s, waited {runner.BotWaited:F3}), speed {runner.Speed:F2}";
+                            if (details.Count < 4) details.Add($"death {runner.DeathCause}: {runner.DeathDetail}{legInfo}");
+                        }
+                        yield return null;
+                    }
+                    bool ok = deaths == 0 && stations > 0;
+                    if (!ok) Failures++;
+                    log.AppendLine($"row {m} {1f / dt:F0}fps: {runs} runs, deaths {deaths}, barriers {stations} ({doubles} on two faces) {(ok ? "OK" : "FAIL")}");
+                    foreach (string d in details) log.AppendLine("   " + d);
+                }
+            }
+            runner.humanReact = 0f;
+            runner.autoPlay = false;
+            runner.greedy = false;
+            game.Difficulty.row = keepRow;
         }
 
         sealed class Result
@@ -75,6 +188,8 @@ namespace CurveLevel
             game.ResetRun(seed);
             runner.autoPlay = false;
             runner.godMode = false;
+            runner.greedy = false;
+            runner.forceFace = -1;
             var plans = new List<Plan>();
             int nextPlan = 0, prevInner = Faces.Top;
             float lastTapS = runner.S;

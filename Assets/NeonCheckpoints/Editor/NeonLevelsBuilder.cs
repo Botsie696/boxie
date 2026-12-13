@@ -148,6 +148,19 @@ public static class NeonLevelsBuilder
                   chTop = "1C4FA0", chBot = "0E1A3C", chGlow = "81C4FF", sun = "F6F8FC", sunI = 1.0f, amSky = "A8C8F0", amEq = "D8E4F4", amGround = "2A3458", bg = "1C4FA0", door = "81C4FF", plank = "4A4E5C",
                   bloomT = 0.9f, bloomI = 0.45f, sat = 12f, contrast = 12f,
                   shot = new MenuCameraPreset { motion = MenuShotMotion.HighOrbit, positionOffset = new Vector3(0f, 13f, -15f), angles = new Vector2(35f, 60f), fov = 42f, motionSpeed = 0.03f, motionAmplitude = 35f } },
+        // 20 = Toy Kingdom (3.15 / 3.16, ToyKingdomBuilder; plays level 3, right after Crimson - StartLevelAB.InsertName): a world of
+        // toy bricks in bright daylight - legs a colour each with studded rims (TkLeg), brick islands, castles, bridges, brick clouds
+        new Def { id = "ToyKingdom", display = "Toy Kingdom", top = "F6F2E8", left = "ECE6DA", right = "B4BED0", bottom = "56627A", skyTop = "2A86E6", skyMid = "6CC0F6", skyBot = "D2F0FF",
+                  chTop = "6CC0F6", chBot = "2E6CB8", chGlow = "FFE680", sun = "FFF6E2", sunI = 1.1f, amSky = "C4E6FF", amEq = "F4ECD8", amGround = "6A8A5A", bg = "6CC0F6", door = "FFCB1F", plank = "F6F2E8",
+                  bloomT = 1.0f, bloomI = 0.22f, sat = 14f, contrast = 8f,
+                  shot = new MenuCameraPreset { motion = MenuShotMotion.HighOrbit, positionOffset = new Vector3(0f, 13f, -15f), angles = new Vector2(35f, 60f), fov = 42f, motionSpeed = 0.03f, motionAmplitude = 35f } },
+        // 21 = Block Rain (3.15 / 3.16, BlockRainBuilder; plays right after The Mooooo - StartLevelAB): a twilight world built of
+        // falling blocks - legs of fitted jewel pieces (BrLeg), block islands with pieces raining onto them, a giant falling-block
+        // game played far away on the horizon, lots of floating pieces
+        new Def { id = "BlockRain", display = "Block Rain", top = "F4F0FA", left = "E8E2F2", right = "B0AED0", bottom = "4A4470", skyTop = "1A164E", skyMid = "5C3EAA", skyBot = "FFAA96",
+                  chTop = "5C3EAA", chBot = "1A164E", chGlow = "FFB48C", sun = "FFF0E4", sunI = 1.05f, amSky = "B8B0F0", amEq = "F2E0EC", amGround = "4A3E7A", bg = "5C3EAA", door = "34DCD2", plank = "F4F0FA",
+                  bloomT = 1.0f, bloomI = 0.3f, sat = 14f, contrast = 8f,
+                  shot = new MenuCameraPreset { motion = MenuShotMotion.HighOrbit, positionOffset = new Vector3(0f, 13f, -15f), angles = new Vector2(35f, 60f), fov = 42f, motionSpeed = 0.03f, motionAmplitude = 35f } },
     };
 
     [MenuItem("Tools/Neon Levels/Build Assets")]
@@ -201,7 +214,7 @@ public static class NeonLevelsBuilder
 
     /// <summary>Which designs keep their assets (look, materials, post, profile). Index = the design (Defs / the shader's level
     /// id - 1). Snow Neon (1) and Arcade 84 (3) were cut and deleted. Which of these are levels, and in what order, is Lineup.</summary>
-    public static readonly int[] Kept = { 0, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 };   // 17 Chicago, 18 Las Vegas, 19 Smoke Show: 3.15 levels (ChicagoBuilder, VegasBuilder, SmokeShowBuilder), benched here
+    public static readonly int[] Kept = { 0, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 };   // 17 Chicago, 18 Las Vegas, 19 Smoke Show, 20 Toy Kingdom, 21 Block Rain: 3.15 levels (ChicagoBuilder, VegasBuilder, SmokeShowBuilder, ToyKingdomBuilder, BlockRainBuilder), benched here
     static readonly int[] Cut = { 1, 3 };
 
     /// <summary>The 3.12 levels after the Spice Route, in order: level 11 = Lineup[0], 12 = Lineup[1], ... The last one is the
@@ -239,6 +252,8 @@ public static class NeonLevelsBuilder
             case 17: return new Color(0.3f, 1.35f, 2.7f, 0.95f);   // Chicago: pale deck, dark girders -> Chicago-flag sky blue (apart from the red obstacles)
             case 18: return new Color(2.6f, 1.9f, 0.3f, 0.95f);    // Las Vegas: dark asphalt deck, blue / white kerbs -> gold
             case 19: return new Color(2.6f, 2.0f, 0.25f, 0.95f);   // Smoke Show: asphalt deck, M blue / white kerbs, navy-blue world -> gold
+            case 20: return new Color(2.4f, 2.4f, 2.5f, 0.95f);    // Toy Kingdom: a deck in every toy colour -> white light (no colour of its own to clash)
+            case 21: return new Color(2.4f, 2.4f, 2.5f, 0.95f);    // Block Rain: a deck of jewel pieces in every colour -> white light
             default: return new Color(0.3f, 1.8f, 2.4f, 0.95f);    // anything newer: bright cyan until it gets its own
         }
     }

@@ -127,7 +127,7 @@ Shader "Characters/CurlyShiny"
                 half rim = pow(1.0h - nv, _RimPower) * _Rim;
                 // metal: darker diffuse, a soft top-lit reflection instead
                 half3 diffuse = albedo * lerp(1.0h, 0.55h, metal);
-                half sky = saturate(n.y * 0.5h + 0.5h);
+                half sky = saturate(dot(n, ShadeUp()) * 0.5h + 0.5h);
                 half3 metalRefl = albedo * (_MetalShine * metal * lerp(0.35h, 1.15h, sky));
 
                 half3 col = diffuse * tone + metalRefl * tone + (_Glow * tone) * (0.07h + 0.93h * albedo);

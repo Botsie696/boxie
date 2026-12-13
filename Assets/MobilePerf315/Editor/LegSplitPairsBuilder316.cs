@@ -58,7 +58,7 @@ public static class LegSplitPairsBuilder316
                             {
                                 var l = sp.GetArrayElementAtIndex(i).objectReferenceValue as AtmosphereLook;
                                 int L = i + 1;
-                                if (l != null) designs.Add(new KeyValuePair<AtmosphereLook, string>(l, L >= 8 && L <= 20 ? "NL" + L : "NLC"));
+                                if (l != null) designs.Add(new KeyValuePair<AtmosphereLook, string>(l, L >= 8 && L <= 22 ? "NL" + L : "NLC"));
                             }
                         }
                         else if (sp.objectReferenceValue is AtmosphereLook l) designs.Add(new KeyValuePair<AtmosphereLook, string>(l, opt));

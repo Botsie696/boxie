@@ -1,0 +1,27 @@
+{
+  "name": "Zany",
+  "fbx": "zany.fbx",
+  "tris": 5666,
+  "verts": 2867,
+  "bones": 13,
+  "hair_chains": 0,
+  "eye_bones": [
+    "Eye"
+  ],
+  "swivel": "EyeSwivel",
+  "lid_bones": [
+    "Lid_Lower",
+    "Lid_Upper"
+  ],
+  "eye_look_max_deg": {
+    "side": 10,
+    "up": 7,
+    "down": 8
+  },
+  "textures": {
+    "albedo": "Textures/Zany_BaseColor.png",
+    "mask": "Textures/Zany_Mask.png"
+  },
+  "design": "totally zany: a wild wide eye, tongue flapping out of a goofy grin, a propeller beanie spinning on top.",
+  "notes": "Body around the 1x1x1 runner cube, centred, faces Unity +Z. EyeSwivel carries eyeball + lids and is turned toward the camera by LivelyEye; Hair_NN_1..3 = wind (CubeCharacterControl) + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend, .claude/skills/blender-character-tuner/scripts/lively_*.py"
+}

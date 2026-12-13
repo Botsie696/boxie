@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
@@ -25,6 +26,8 @@ using UnityEngine.UI;
 /// Spare they do not own (none left: that step is skipped). One card per death screen at most, so a save that is already far
 /// ahead catches up one gift per death. State: SaveData.giftLevel (last ladder level given), giftSkin (its character) and
 /// starterGift (1 = card still to show, 2 = shown); old saves with Fuzzo handled count as giftLevel 2 (Migrate).
+/// 2026-12-12 ShowFreeCard: the same card for a character won anywhere else (the curve rescue quest's cage, through
+/// CurveQuestHost.ShowUnlock) - its own overlay, no death screen, no ladder state; the chip says how it was won.
 /// </summary>
 [DefaultExecutionOrder(1215)]
 public class StarterGift315 : MonoBehaviour
@@ -104,9 +107,42 @@ public class StarterGift315 : MonoBehaviour
     bool panelWas, waiting, chosen, equipChosen, noted, shownHere;
     float waitT, blockUntil;
     Stage stage;
+    // ShowFreeCard: a card on its own (no death screen, no ladder state)
+    bool standalone;
+    string soloSkin;
+    System.Action<bool> soloDone;
+    GameObject soloEvents;
+
+    /// <summary>The NEW CHARACTER card for a character won outside the death screen (the curve rescue quest's cage: the skin is
+    /// already granted). Its own overlay canvas over everything; done(true) = EQUIP was pressed (it is equipped), false = LATER.</summary>
+    public static void ShowFreeCard(string skinId, System.Action<bool> done)
+    {
+        var go = new GameObject("FreeCharacterCard");
+        var c = go.AddComponent<StarterGift315>();
+        c.standalone = true;
+        c.soloSkin = skinId;
+        c.soloDone = done;
+    }
 
     void Start()
     {
+        if (standalone)
+        {
+            // the game's fonts (loaded by any scene with the HUD); a scene without them falls back to TMP's default
+            foreach (TMP_FontAsset fa in Resources.FindObjectsOfTypeAll<TMP_FontAsset>())
+            {
+                if (fa == null) continue;
+                if (fTitle == null && fa.name.StartsWith("Sniglet-ExtraBold")) fTitle = fa;
+                else if (fBody == null && fa.name.StartsWith("VarelaRound-Regular")) fBody = fa;
+            }
+            if (fTitle == null) fTitle = TMP_Settings.defaultFontAsset;
+            if (fBody == null) fBody = fTitle;
+            if (EventSystem.current == null && FindFirstObjectByType<EventSystem>() == null)
+                soloEvents = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+            Build();
+            seq = StartCoroutine(Show());
+            return;
+        }
         runner = FindFirstObjectByType<CubeRailRunner>();
         hud = runner != null ? runner.GetComponent<RunnerHUD>() : null;
         if (hud == null) { enabled = false; return; }
@@ -121,6 +157,7 @@ public class StarterGift315 : MonoBehaviour
     void OnDestroy()
     {
         if (live == this) live = null;
+        if (soloEvents != null) Destroy(soloEvents);
         stage?.Dispose();
         stage = null;
     }
@@ -131,7 +168,7 @@ public class StarterGift315 : MonoBehaviour
         go.transform.SetParent(transform, false);
         var canvas = go.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 145;   // over the death screen (100), its cards (120-131), the level card (125) and the revive (140); under pause (300)
+        canvas.sortingOrder = standalone ? 2000 : 145;   // a free card (curve quest) sits over that scene's whole HUD   // over the death screen (100), its cards (120-131), the level card (125) and the revive (140); under pause (300)
         var scaler = go.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1080, 1920);
@@ -153,25 +190,35 @@ public class StarterGift315 : MonoBehaviour
         if (d.starterGift == 1) return true;   // granted, its card still to show
         if (!allowNew) return false;
         int high = SaveSystem.RealHighestCheckpoint;
-        SkinCatalog cat = null;
-        foreach (var step in Ladder)
+        // 2026-12-12 (user: "completing Toy Kingdom, each time I die I get a free character"): a save that is past several
+        // steps at once (a level jump, the ladder arriving on an old save) used to catch up ONE GIFT PER DEATH. Now only the
+        // newest step reached gives a character - one card - and the steps passed on the way count as handled.
+        int first = -1, last = -1;
+        for (int i = 0; i < Ladder.Length; i++)
         {
-            if (step.level <= d.giftLevel) continue;
-            if (step.level > high) return false;
-            if (cat == null) cat = SkinCatalog.Load();
-            if (cat == null) return false;
-            string skin = Pick(cat, step.skin);
-            d.giftLevel = step.level;
-            if (skin == null) { d.starterGift = 2; SaveSystem.MarkDirty(); continue; }   // owns all of them: nothing to give at this step
-            SaveSystem.GrantSkin(skin);
-            d.giftSkin = skin;
-            d.starterGift = 1;
-            SaveSystem.MarkDirty();
-            Debug.Log("[StarterGift] level " + step.level + " gift " + skin + " granted (highest level " + high + "), card due on this death screen");
-            Telemetry.Event("starter_gift", ("skin", skin), ("step", "granted"), ("level", high), ("gift_level", step.level));
-            return true;
+            if (Ladder[i].level <= d.giftLevel) continue;
+            if (Ladder[i].level > high) break;
+            if (first < 0) first = i;
+            last = i;
         }
-        return false;
+        if (last < 0) return false;
+        SkinCatalog cat = SkinCatalog.Load();
+        if (cat == null) return false;
+        var step = Ladder[last];
+        // never a character they already have (bought, won, a daily gift): the passed steps' characters first, then a spare
+        string skin = null;
+        for (int i = first; i <= last && skin == null; i++)
+            if (cat.Find(Ladder[i].skin) != null && cat.Find(Ladder[i].skin).id == Ladder[i].skin && !SaveSystem.ReallyOwns(Ladder[i].skin)) skin = Ladder[i].skin;
+        if (skin == null) skin = Pick(cat, step.skin);
+        d.giftLevel = step.level;
+        if (skin == null) { d.starterGift = 2; SaveSystem.MarkDirty(); return false; }   // owns all of them: nothing to give
+        SaveSystem.GrantSkin(skin);
+        d.giftSkin = skin;
+        d.starterGift = 1;
+        SaveSystem.MarkDirty();
+        Debug.Log("[StarterGift] level " + step.level + " gift " + skin + " granted (highest level " + high + (last > first ? ", " + (last - first) + " passed steps skipped" : "") + "), card due on this death screen");
+        Telemetry.Event("starter_gift", ("skin", skin), ("step", "granted"), ("level", high), ("gift_level", step.level));
+        return true;
     }
 
     // 2026-12-07 fix ("if they don't die in level 2 and make it to 3 or 4 it never comes"): the gift used to be decided only
@@ -227,14 +274,31 @@ public class StarterGift315 : MonoBehaviour
 
     static IEnumerator Wait(float s) { for (float x = 0f; x < s; x += Time.unscaledDeltaTime) yield return null; }
 
+    /// <summary>One line that shrinks (never below 45 %) until it is no wider than maxW.</summary>
+    static void FitLine(TextMeshProUGUI t, float maxW)
+    {
+        float w = t.GetPreferredValues(t.text).x;
+        if (w > maxW && w > 0f) t.fontSize = Mathf.Max(t.fontSize * 0.45f, t.fontSize * maxW / w);
+    }
+
     IEnumerator Show()
     {
         SkinCatalog cat = SkinCatalog.Load();
-        string gift = CardSkin;
+        string gift = standalone ? soloSkin : CardSkin;
         CubeSkin sk = cat != null ? cat.Find(gift) : null;
-        if (sk == null) { SaveSystem.Data.starterGift = 2; SaveSystem.MarkDirty(); seq = null; yield break; }   // (benched meanwhile: drop the card)
-        SaveSystem.Data.starterGift = 2;
-        SaveSystem.MarkDirty();
+        if (sk != null && sk.id != gift) sk = null;   // (Find falls back to another skin for an unknown id)
+        if (sk == null)
+        {
+            seq = null;
+            if (standalone) { soloDone?.Invoke(false); soloDone = null; Destroy(gameObject); yield break; }
+            SaveSystem.Data.starterGift = 2; SaveSystem.MarkDirty(); yield break;   // (benched meanwhile: drop the card)
+        }
+        if (!standalone)
+        {
+            SaveSystem.Data.starterGift = 2;
+            SaveSystem.MarkDirty();
+        }
+        string ev = standalone ? "curve_unlock_card" : "starter_gift";
         chosen = equipChosen = false;
 
         Color accent = sk.uiColor;
@@ -306,7 +370,13 @@ public class StarterGift315 : MonoBehaviour
         nameT.rectTransform.localScale = Vector3.zero;
         var lineT = ChUI.Text(body, "Line", fBody, 38f, new Color(1f, 1f, 1f, 0f));
         ChUI.Place(lineT.rectTransform, new Vector2(0f, -392f), new Vector2(940f, 56f));
-        lineT.text = string.IsNullOrEmpty(sk.tagline) ? "Yours to keep!" : sk.tagline;
+        lineT.text = string.IsNullOrEmpty(sk.tagline) ? (standalone ? "Freed from the cage - yours to keep!" : "Yours to keep!") : sk.tagline;
+        // a long name (STORMHAMMER) or line shrinks to what the screen shows: the 1080 body is wider than a tall phone's
+        // canvas (~980), so a 120 pt name used to run to the screen edges
+        Canvas.ForceUpdateCanvases();
+        float visW = safe.rect.width > 1f ? Mathf.Min(1080f, safe.rect.width) : 1080f;
+        FitLine(nameT, Mathf.Min(780f, visW - 200f));   // ~100 units clear of each screen edge (the outline + pop overshoot too)
+        FitLine(lineT, Mathf.Min(880f, visW - 140f));
         var chipR = ChUI.Rect(body, "Chip");
         ChUI.Place(chipR, new Vector2(0f, -478f), new Vector2(520f, 80f));
         var chipBack = ChUI.Pill(chipR, "Back", new Color(0.09f, 0.11f, 0.22f, 1f), 80f);
@@ -314,10 +384,13 @@ public class StarterGift315 : MonoBehaviour
         var chipT = ChUI.Text(chipR, "Text", fTitle, 34f, ChUI.Gold, TextAlignmentOptions.Center);
         ChUI.Place(chipT.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(480f, 70f), new Vector2(0.5f, 0.5f));
         // the coin sits right before the price (measured once the text has laid out)
-        chipT.text = "FREE  ·  WORTH      " + ChUI.N(Mathf.Max(0, sk.Price));
+        // rescue-only characters (never on sale) say so instead of a price
+        bool priced = sk.Price > 0;
+        chipT.text = !priced ? "RESCUE EXCLUSIVE" : (standalone ? "RESCUED  ·  WORTH      " : "FREE  ·  WORTH      ") + ChUI.N(Mathf.Max(0, sk.Price));
         chipT.ForceMeshUpdate();
         var chipCoin = ChUI.Img(chipR, "Coin", MenuIcons.Coin, Color.white);
         chipCoin.preserveAspect = true;
+        chipCoin.gameObject.SetActive(priced);
         float coinX = 0f;
         var ti = chipT.textInfo;
         int gap = chipT.text.IndexOf("      ", System.StringComparison.Ordinal);
@@ -394,7 +467,7 @@ public class StarterGift315 : MonoBehaviour
                     GameAudio.Play(Sfx.Unlock);
                     StartCoroutine(Confetti(body, hero, accent, 46));
                     Sparkles(body, hero, accentHi, 20, 420f);
-                    Telemetry.Event("starter_gift", ("skin", gift), ("step", "shown"));
+                    Telemetry.Event(ev, ("skin", gift), ("step", "shown"));
                 }
             }
             else
@@ -456,7 +529,7 @@ public class StarterGift315 : MonoBehaviour
             SaveSystem.Equip(gift);
             var applier = FindFirstObjectByType<SkinApplier>();
             bool now = applier != null && applier.SwitchTo(sk);
-            Telemetry.Event("starter_gift", ("skin", gift), ("step", "equip"), ("live", now ? 1 : 0), ("from", was != null ? was.id : ""));
+            Telemetry.Event(ev, ("skin", gift), ("step", "equip"), ("live", now ? 1 : 0), ("from", was != null ? was.id : ""));
             Haptics.MediumImpact();
             GameAudio.Play(Sfx.Equip);
             equipT.text = "EQUIPPED!";
@@ -477,7 +550,7 @@ public class StarterGift315 : MonoBehaviour
         }
         else
         {
-            Telemetry.Event("starter_gift", ("skin", gift), ("step", "later"));
+            Telemetry.Event(ev, ("skin", gift), ("step", "later"));
             GameAudio.Play(Sfx.UiBack);
         }
 
@@ -496,6 +569,13 @@ public class StarterGift315 : MonoBehaviour
         stage = null;
         blockUntil = Time.unscaledTime + 0.3f;   // the finger that pressed LATER / EQUIP never restarts as it lifts
         seq = null;
+        if (standalone)
+        {
+            System.Action<bool> done = soloDone;
+            soloDone = null;
+            Destroy(gameObject);
+            done?.Invoke(equipChosen);
+        }
     }
 
     /// <summary>Dev / probe: presses EQUIP (true) or LATER (false).</summary>

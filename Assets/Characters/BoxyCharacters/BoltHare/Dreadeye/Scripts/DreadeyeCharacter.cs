@@ -50,6 +50,7 @@ public class DreadeyeCharacter : MonoBehaviour
     public float turnLag = 0.06f, maxLag = 24f, lagSmooth = 0.14f;
 
     CubeRailRunner runner;
+    RunStandIn standIn;   // a run without CubeRailRunner (the curve side quests)
     int[] sBlink = new int[0], sSurprise = new int[0];
     Vector3 pupilBase;
     float kick, lag, lagVel, lastYaw;
@@ -74,11 +75,13 @@ public class DreadeyeCharacter : MonoBehaviour
     {
         runner = GetComponentInParent<CubeRailRunner>();
         if (runner != null) { runner.Landed += OnLanded; hooked = true; }
+        else if ((standIn = GetComponentInParent<RunStandIn>()) != null) standIn.Landed += OnLanded;   // the curve quests
     }
 
     void OnDestroy()
     {
         if (hooked && runner != null) runner.Landed -= OnLanded;
+        if (standIn != null) standIn.Landed -= OnLanded;
     }
 
     void OnLanded() { kick = 1f; }
@@ -130,9 +133,7 @@ public class DreadeyeCharacter : MonoBehaviour
     void UpdateHair()
     {
         float dt = Time.deltaTime;
-        float speed01 = runner != null
-            ? (runner.IsRunning && !runner.IsGameOver ? Mathf.Clamp01(runner.forwardSpeed / Mathf.Max(1f, fastSpeed)) : 0.1f)
-            : shopSpeed01;
+        float speed01 = RunFeel.Speed01(runner, standIn, fastSpeed, 0.1f, shopSpeed01);
         if (kick > 0f) kick = Mathf.Max(0f, kick - dt / Mathf.Max(0.05f, landingSeconds));
         float amount = Mathf.Lerp(idleAmount, runAmount, speed01) + landingKick * Mathf.Sin(kick * Mathf.PI) * kick;
         if (hairAnimator != null) hairAnimator.speed = Mathf.Lerp(idleTempo, runTempo, speed01) * (1f + 0.5f * kick);

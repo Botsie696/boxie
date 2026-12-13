@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_emo_starry
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: emo_starry
+  displayName: Starry
+  tagline: Star-struck. Star-quick.
+  rarity: 3
+  price: 95000
+  diamondPrice: 0
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 23fe1a66461f0e0469ee73611d084561, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 1, g: 0.83137256, b: 0.23137255, a: 1}
+  characterPrefab: {fileID: 6948504053797698618, guid: 4e535ff8aa47a7b42a7f2d40123bec47, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 1, g: 1, b: 1, a: 1}
+  trailMid: {r: 1, g: 0.7176471, b: 0.011764706, a: 1}
+  trailTail: {r: 1, g: 0.8784314, b: 0.4, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 72714483d2daf564f9f8f8ade181f2d4, type: 2}
+  attachedParticles: {fileID: 8726152749512097431, guid: c6939a6b3ee1704428f73ccc3977d0eb, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3939349353406926244, guid: bcaae0d0c06689744b0215dab3bd0efb, type: 3}

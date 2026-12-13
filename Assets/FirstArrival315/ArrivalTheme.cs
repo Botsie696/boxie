@@ -62,6 +62,8 @@ public class ArrivalTheme
             case "las vegas":        return Dark("#FFFFFF", "#FFD43C", "#141A4E", "#FFD43C", "#FF3C6E", "#141A4E", 0.45f);
             case "ocean drive":      return Dark("#FFFFFF", "#FFC0E4", "#2C1A5A", "#11D3FF", "#FF3CAC", "#2C1A5A", 0.42f);
             case "smoke show":       return Dark("#FFFFFF", "#81C4FF", "#0E1A3C", "#FF4A56", "#81C4FF", "#0E1A3C", 0.45f);
+            case "toy kingdom":      return Dark("#FFFFFF", "#FFE14A", "#1E3FA8", "#FF4A3C", "#FFCB1F", "#1E3FA8", 0.36f);
+            case "block rain":       return Dark("#FFFFFF", "#7CF4EC", "#1A164E", "#FFC43A", "#9E64FF", "#1A164E", 0.42f);
         }
         return FromLook(prof);
     }

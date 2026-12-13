@@ -88,6 +88,7 @@ public class HeroCharacter : MonoBehaviour
     static readonly int EyeFaceId = Shader.PropertyToID("_EyeFace");
 
     CubeRailRunner runner;
+    RunStandIn standIn;   // a run without CubeRailRunner (the curve side quests): look ahead + landings from it
     DynamicPathGenerator gen;
     MaterialPropertyBlock block;
     readonly List<Renderer> hidden = new List<Renderer>();
@@ -127,7 +128,12 @@ public class HeroCharacter : MonoBehaviour
     void Start()
     {
         runner = GetComponentInParent<CubeRailRunner>();
-        if (runner == null) return;
+        if (runner == null)
+        {
+            standIn = GetComponentInParent<RunStandIn>();
+            if (standIn != null) standIn.Landed += OnLanded;
+            return;
+        }
         gen = FindFirstObjectByType<DynamicPathGenerator>();
         cubeRenderer = transform.parent != null ? transform.parent.GetComponent<MeshRenderer>() : null;
         // The scene's own eye block steps aside for a hero.
@@ -146,6 +152,7 @@ public class HeroCharacter : MonoBehaviour
     {
         foreach (Renderer r in hidden) if (r != null) r.forceRenderingOff = false;
         if (runnerRim != null) runnerRim.forceRenderingOff = false;
+        if (standIn != null) standIn.Landed -= OnLanded;
         if (!hooked) return;
         if (runner != null) runner.Landed -= OnLanded;
         if (gen != null) gen.CloseCallAwarded -= OnCloseCall;
@@ -251,6 +258,15 @@ public class HeroCharacter : MonoBehaviour
     void ComputeLook(out Vector3 lookWorld, out float amount, out float corner)
     {
         lookWorld = Vector3.zero; amount = 0f; corner = 0f;
+        if (runner == null && standIn != null)
+        {
+            // the curve quests: the same look, from the stand-in's way ahead and distance to the next turn
+            if (!standIn.IsRunning || standIn.IsGameOver) return;
+            corner = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, lookAhead, standIn.ToCorner));
+            lookWorld = Vector3.Slerp(standIn.Ahead, standIn.NextAhead, corner);
+            amount = Mathf.Lerp(straightGaze, 1f, corner);
+            return;
+        }
         if (runner == null) { lookWorld = transform.forward; amount = straightGaze; return; }
         if (gen == null || !runner.IsRunning || runner.IsGameOver) return;
         var seg = gen.PlayerSegment;
@@ -282,9 +298,25 @@ public class HeroCharacter : MonoBehaviour
         if (pupil != null) pupil.localPosition = pupilBase + new Vector3(gaze.x, gaze.y, 0f);
     }
 
+    /// <summary>
+    /// The most a head / eye ever turns from the body's front (deg): a character never looks back over its shoulder at the
+    /// player (user rule 2026-12-12). Coming toward the camera it may look straight at it; moving away the turn toward the
+    /// camera shrinks, from this limit with the camera side-on to <see cref="LookBehindYaw"/> with the camera straight behind.
+    /// </summary>
+    public const float LookBackLimit = 85f, LookBehindYaw = 25f;
+
+    /// <summary>The yaw toward a camera seen at camYaw (deg from the body's front), with the look-back rule applied.</summary>
+    public static float LookYaw(float camYaw, float share, float maxYaw)
+    {
+        float y = Mathf.Clamp(camYaw * share, -maxYaw, maxYaw);
+        float behind = Mathf.InverseLerp(90f, 180f, Mathf.Abs(camYaw));   // 0 = camera in front / side-on, 1 = straight behind
+        float cap = Mathf.Lerp(LookBackLimit - 5f, LookBehindYaw, behind * (2f - behind));
+        return Mathf.Clamp(y, -cap, cap);
+    }
+
     void UpdateTurret(Vector3 toCam, Vector3 lookWorld, float corner)
     {
-        if (runner != null && turretLockedInRun)
+        if ((runner != null || standIn != null) && turretLockedInRun)
         {
             // Like the totem: no turn of its own on the leg; the eye's pupil still looks ahead.
             turretYaw = turretVel = 0f;
@@ -293,14 +325,15 @@ public class HeroCharacter : MonoBehaviour
         }
         float yawCam = 0f, yawLook = 0f;
         Vector3 c = transform.InverseTransformDirection(toCam); c.y = 0f;
-        if (c.sqrMagnitude > 1e-4f) yawCam = Mathf.Clamp(Mathf.Atan2(c.x, c.z) * Mathf.Rad2Deg, -turretMaxYaw, turretMaxYaw);
+        if (c.sqrMagnitude > 1e-4f) yawCam = LookYaw(Mathf.Atan2(c.x, c.z) * Mathf.Rad2Deg, turretCamShare, turretMaxYaw);
         if (lookWorld != Vector3.zero)
         {
             Vector3 g = transform.InverseTransformDirection(lookWorld); g.y = 0f;
             if (g.sqrMagnitude > 0.01f) yawLook = Mathf.Atan2(g.x, g.z) * Mathf.Rad2Deg;
         }
         float t = Time.time;
-        float target = Mathf.LerpAngle(yawCam * turretCamShare, yawLook, corner) + (Mathf.PerlinNoise(t * 0.4f, 7.3f) - 0.5f) * 14f;
+        float target = Mathf.LerpAngle(yawCam, yawLook, corner) + (Mathf.PerlinNoise(t * 0.4f, 7.3f) - 0.5f) * 14f;
+        target = Mathf.Clamp(target, -LookBackLimit, LookBackLimit);   // never back over the shoulder
         turretYaw = Mathf.SmoothDampAngle(turretYaw, target, ref turretVel, turretSmooth, Mathf.Infinity, Time.deltaTime);
         float nod = (Mathf.PerlinNoise(9.1f, t * 0.5f) - 0.5f) * 8f - squash * 10f;
         turret.localRotation = turretBase * Quaternion.Euler(nod, turretYaw, 0f);
@@ -334,7 +367,7 @@ public class HeroCharacter : MonoBehaviour
             squash = Mathf.Max(0f, squash - Time.deltaTime / 0.2f);
             s = landingSquash * Mathf.Sin(squash * Mathf.PI) * squash;
         }
-        else if (runner == null) s = 0.012f * Mathf.Sin(Time.time * 2.1f);
+        else if (runner == null && standIn == null) s = 0.012f * Mathf.Sin(Time.time * 2.1f);
         rig.localScale = Vector3.Scale(rigScale, new Vector3(1f + s * 0.6f, 1f - s, 1f + s * 0.6f));
         rig.localPosition = rigPos + new Vector3(0f, -0.5f * s * rigScale.y, 0f);
     }

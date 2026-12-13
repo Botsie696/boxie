@@ -1,0 +1,27 @@
+{
+  "name": "Nib",
+  "fbx": "nib.fbx",
+  "tris": 8436,
+  "verts": 4266,
+  "bones": 16,
+  "hair_chains": 1,
+  "eye_bones": [
+    "Eye"
+  ],
+  "swivel": "EyeSwivel",
+  "lid_bones": [
+    "Lid_Lower",
+    "Lid_Upper"
+  ],
+  "eye_look_max_deg": {
+    "side": 10,
+    "up": 7,
+    "down": 8
+  },
+  "textures": {
+    "albedo": "Textures/Nib_BaseColor.png",
+    "mask": "Textures/Nib_Mask.png"
+  },
+  "design": "crew: a lilac tinkerer - a big copper welding goggle, a striped knit hat with a pompom and a giggle.",
+  "notes": "Body around the 1x1x1 runner cube, centred, faces Unity +Z. EyeSwivel carries eyeball + lids and is turned toward the camera by LivelyEye; Hair_NN_1..3 = wind (CubeCharacterControl) + gravity (CubeHero). Source: BlenderFileCharacterTuner.blend, .claude/skills/blender-character-tuner/scripts/lively_*.py"
+}

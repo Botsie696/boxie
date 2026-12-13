@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a97a2e31c8dabe41b017452a6cb8e1a, type: 3}
+  m_Name: Skin_emo_sobby
+  m_EditorClassIdentifier: Assembly-CSharp::CubeSkin
+  id: emo_sobby
+  displayName: Sobby
+  tagline: Big feelings. Bigger tears.
+  rarity: 1
+  price: 64000
+  diamondPrice: 0
+  mesh: {fileID: 0}
+  material: {fileID: 2100000, guid: 1a39a4796f45aa5439bc5d6a9fa0ea33, type: 2}
+  keepSceneLook: 0
+  uiColor: {r: 0.38431373, g: 0.7764706, b: 1, a: 1}
+  characterPrefab: {fileID: 34087903471281506, guid: abb13ea8859987d4585e12c2b0ea1ffc, type: 3}
+  sceneCharacter: 0
+  overrideTrail: 1
+  trailHead: {r: 0.9019608, g: 0.9647059, b: 1, a: 1}
+  trailMid: {r: 0.38431373, g: 0.7764706, b: 1, a: 1}
+  trailTail: {r: 0.18039216, g: 0.54509807, b: 1, a: 0}
+  trailMaterial: {fileID: 2100000, guid: 5d1d78bc210aba34d8ec7279b5bd890b, type: 2}
+  attachedParticles: {fileID: 44309483564237132, guid: df94ca2924dce9a4ab2087fe248e9953, type: 3}
+  rollSfx: {fileID: 0}
+  landingSquash: 0
+  deathBurstPrefab: {fileID: 3616476338471712835, guid: 4f71f387436ff8546b5895e26eef9fe9, type: 3}

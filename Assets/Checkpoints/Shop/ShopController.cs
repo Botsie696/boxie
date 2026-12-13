@@ -704,6 +704,8 @@ public partial class ShopController : MonoBehaviour
         MainMenuController.Place(sheetLip, new Vector2(0.5f, 1f), new Vector2(0f, -12f), new Vector2(110f, 8f), new Vector2(0.5f, 1f));
 
         BuildGoalStrip();
+        BuildTabs();
+        BuildRescueBanner();
 
         // the grid: a vertical scroll view on its own canvas (scrolling re-batches the grid only)
         gridVp = MainMenuController.NewRect(sheetRt, "Grid");
@@ -733,6 +735,8 @@ public partial class ShopController : MonoBehaviour
         for (int i = 0; i < catalog.skins.Count; i++) cards.Add(MakeCard(i));
         BuildGridBar();
         BuildGoalMark();
+        RebuildOrder();
+        ApplyTabVisibility();
     }
 
     // a slim bar on the grid's right edge; its thumb is wide to grab and drags straight through the whole collection
@@ -932,7 +936,7 @@ public partial class ShopController : MonoBehaviour
             sheetShadowRt.sizeDelta = new Vector2(W + 80f, sheetTop + 220f + 30f);
             sheetLip.gameObject.SetActive(true);
             gridVp.offsetMin = new Vector2(L, 220f);
-            gridVp.offsetMax = new Vector2(-R, -SheetHead);
+            gridVp.offsetMax = new Vector2(-R, -SheetHead - HeadExtra);
             gridW = W - L - R;
             gridInset = B;
         }
@@ -948,7 +952,7 @@ public partial class ShopController : MonoBehaviour
             SetRect(sheetShadowRt, sx - 28f, sy - 28f, sw + 56f, st - sy + 56f);
             sheetLip.gameObject.SetActive(false);
             gridVp.offsetMin = new Vector2(0f, 14f);
-            gridVp.offsetMax = new Vector2(0f, -SheetHead);
+            gridVp.offsetMax = new Vector2(0f, -SheetHead - HeadExtra);
             gridW = sw;
             gridInset = 0f;
         }
@@ -978,8 +982,9 @@ public partial class ShopController : MonoBehaviour
 
         // the sheet's head: the goal strip
         float headL = wideLayout ? GridPad : L + GridPad, headR = wideLayout ? GridPad : R + GridPad, headTop = wideLayout ? 18f : 30f;
-        goalRt.offsetMin = new Vector2(headL, -headTop - GoalH);
-        goalRt.offsetMax = new Vector2(-headR, -headTop);
+        LayoutTabs(headL, headR, headTop);
+        goalRt.offsetMin = new Vector2(headL, -headTop - HeadExtra - GoalH);
+        goalRt.offsetMax = new Vector2(-headR, -headTop - HeadExtra);
 
         // the grid
         float usable = gridW - 2f * GridPad;
@@ -989,7 +994,7 @@ public partial class ShopController : MonoBehaviour
         cellH = Mathf.Round(8f * s + WindowAspect * (cellW - 16f * s) + 98f * s);
         gridPadX = (gridW - (cols * cellW + (cols - 1) * CellGap)) * 0.5f;
         gridBottomPad = gridInset + 40f;
-        int rows = (cards.Count + cols - 1) / cols;
+        int rows = (VisibleCount + cols - 1) / cols;
         gridContent.sizeDelta = new Vector2(0f, GridTopPad + rows * cellH + Mathf.Max(0, rows - 1) * CellGap + gridBottomPad);
         for (int i = 0; i < cards.Count; i++) LayoutCard(cards[i], i);
         gridBarRt.offsetMin = new Vector2(-46f, gridInset + 16f);
@@ -1000,7 +1005,8 @@ public partial class ShopController : MonoBehaviour
 
     Vector2 CellHome(int i)
     {
-        int col = i % cols, row = i / cols;
+        int slot = Mathf.Max(0, SlotOf(i));
+        int col = slot % cols, row = slot / cols;
         return new Vector2(gridPadX + col * (cellW + CellGap) + cellW * 0.5f, -(GridTopPad + row * (cellH + CellGap) + cellH * 0.5f));
     }
 
@@ -1059,6 +1065,10 @@ public partial class ShopController : MonoBehaviour
         Card c = cards[i];
         float s = cellW / 230f;
         bool owned = OwnsSkin(sk.id), equipped = SaveSystem.EquippedSkin == sk.id;
+        bool mystery = !owned && IsRescue(sk);
+        c.icon.color = mystery ? MysteryInk : Color.white;
+        c.name.text = mystery ? "???" : sk.displayName.ToUpperInvariant();
+        if (mystery) { RefreshRescueCard(c, sk, s, i); return; }
         bool video = !owned && IsVideoSkin(sk);
         bool afford = !owned && !video && CanAfford(sk);
         bool reach = owned || afford || video;
@@ -1159,7 +1169,7 @@ public partial class ShopController : MonoBehaviour
     void EnsureVisible(int i)
     {
         if (i < 0 || i >= cards.Count) return;
-        float top = GridTopPad + (i / cols) * (cellH + CellGap) - 12f, bottom = top + cellH + 24f;
+        float top = GridTopPad + (Mathf.Max(0, SlotOf(i)) / cols) * (cellH + CellGap) - 12f, bottom = top + cellH + 24f;
         float y = gridContent.anchoredPosition.y, view = gridVp.rect.height - gridInset;
         float maxY = Mathf.Max(0f, gridContent.rect.height - gridVp.rect.height);
         float target = y;
@@ -1175,7 +1185,7 @@ public partial class ShopController : MonoBehaviour
     // Opening: cell i's row a third of the way down the grid.
     void ScrollToCell(int i)
     {
-        float top = GridTopPad + (i / cols) * (cellH + CellGap);
+        float top = GridTopPad + (Mathf.Max(0, SlotOf(i)) / cols) * (cellH + CellGap);
         float maxY = Mathf.Max(0f, gridContent.rect.height - gridVp.rect.height);
         float y = Mathf.Clamp(top - (gridVp.rect.height - gridInset - cellH) * 0.3f, 0f, maxY);
         grid.StopMovement();
@@ -1191,7 +1201,9 @@ public partial class ShopController : MonoBehaviour
         int last = Mathf.FloorToInt((y + view) / (cellH + CellGap));
         for (int i = 0; i < cards.Count; i++)
         {
-            int row = i / cols, col = i % cols;
+            int slot = SlotOf(i);
+            if (slot < 0) { cards[i].delay = -1f; continue; }
+            int row = slot / cols, col = slot % cols;
             cards[i].delay = row >= first && row <= last ? 0.08f + (row - first) * 0.06f + col * 0.035f : -1f;
             if (cards[i].delay >= 0f) { cards[i].sc = cards[i].shown = 0f; cards[i].rt.localScale = Vector3.zero; }
         }
@@ -1271,6 +1283,7 @@ public partial class ShopController : MonoBehaviour
         primaryCoin.sprite = CurrencyIcon(sk);
         primaryCoin.preserveAspect = true;
         HideSkinAd();
+        if (!owned && IsRescue(sk)) { PrimaryForRescue(sk); RefreshPin(); return; }
         if (equipped)
         {
             primaryImg.color = GreenDark; primaryLabel.color = Green; primaryLabel.text = "EQUIPPED";
@@ -1352,9 +1365,12 @@ public partial class ShopController : MonoBehaviour
 
     void RefreshCollection()
     {
-        int have = 0;
-        for (int i = 0; i < catalog.skins.Count; i++) if (catalog.skins[i] != null && OwnsSkin(catalog.skins[i].id)) have++;
-        collectText.SetText("<color=#FFFFFFE0>" + have + "</color> / " + catalog.skins.Count + " OWNED");
+        int have = 0, all = 0;
+        for (int i = 0; i < catalog.skins.Count; i++)
+            if (catalog.skins[i] != null && !IsRescue(catalog.skins[i])) { all++; if (OwnsSkin(catalog.skins[i].id)) have++; }
+        collectText.SetText("<color=#FFFFFFE0>" + have + "</color> / " + all + " OWNED");
+        RefreshTabs();
+        RefreshRescueBanner();
     }
 
     void Select(int i)
@@ -1369,12 +1385,14 @@ public partial class ShopController : MonoBehaviour
         nameText.text = sk.displayName.ToUpperInvariant();
         rarityText.text = sk.rarity.ToString().ToUpperInvariant();
         rarityImg.color = sk.RarityColor;
+        if (sk.id == CurveLevel.Quest.CurveQuest.SuperRare) { rarityText.text = "SUPER RARE"; rarityImg.color = SuperRareCol; }
         rarityText.ForceMeshUpdate();
         rarityChip.sizeDelta = new Vector2(rarityText.preferredWidth + 48f, 50f);
         tagText.text = sk.tagline;
         RefreshPerk(sk);
         RefreshChips();
         ShowSkin(sk);
+        ApplyMystery(sk);
         RefreshPrimary();
         MenuFeedback.Selection();
         GameAudio.Play(Sfx.UiTap, 0.6f);
@@ -1407,6 +1425,9 @@ public partial class ShopController : MonoBehaviour
         if (open || menu.Launching) return;
         open = true;
         RenderAllIcons();   // any card icon the idle fill has not reached yet
+        tab = IsRescue(catalog.Find(SaveSystem.EquippedSkin)) ? 1 : 0;   // a rescued character on: open on its tab
+        RebuildOrder();
+        ApplyTabVisibility();
         root.gameObject.SetActive(true);
         root.SetAsLastSibling();
         Layout();           // the canvas / safe area may have changed since the last visit (rotation, fold)
@@ -1491,6 +1512,7 @@ public partial class ShopController : MonoBehaviour
         UpdateStage(dt);
         TickGrid(dt);
         TickGoal(dt);
+        TickTabs(dt);
 
         // coins: the number glides to the wallet (down while a purchase flies in)
         float target = SaveSystem.Coins;
@@ -1516,7 +1538,7 @@ public partial class ShopController : MonoBehaviour
         if (!busy && selected >= 0 && denyT <= 0f)
         {
             CubeSkin sk = catalog.skins[selected];
-            bool buyable = !OwnsSkin(sk.id) && (IsVideoSkin(sk) ? Ads.RewardedReady : CanAfford(sk));
+            bool buyable = !OwnsSkin(sk.id) && !IsRescue(sk) && (IsVideoSkin(sk) ? Ads.RewardedReady : CanAfford(sk));
             if (IsVideoSkin(sk) && !OwnsSkin(sk.id) && videoReadyShown != Ads.RewardedReady) RefreshPrimary();
             float b = buyable ? 1f + 0.025f * Mathf.Sin(stageTime * 5f) : 1f;
             primaryRt.localScale = new Vector3(b, b, 1f);
@@ -1565,6 +1587,7 @@ public partial class ShopController : MonoBehaviour
         CubeSkin sk = catalog.skins[selected];
         if (SaveSystem.EquippedSkin == sk.id) { punch = 1f; MenuFeedback.Selection(); return; }
         if (OwnsSkin(sk.id)) { EquipSelected(sk, true); return; }
+        if (IsRescue(sk)) { RescueTapped(sk); return; }
         if (IsVideoSkin(sk)) { WatchForSkin(sk); return; }
         if (!CanAfford(sk))
         {

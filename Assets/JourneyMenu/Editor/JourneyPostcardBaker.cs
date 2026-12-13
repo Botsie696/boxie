@@ -105,9 +105,12 @@ public static class JourneyPostcardBaker
                     if (cam != null) cam.targetTexture = null;
                     rt.Release();
                     Object.DestroyImmediate(rt);
-                    File.WriteAllBytes(RawPath(level), shot.EncodeToPNG());
+                    // named by the level the art was made for (StartLevelAB.ArtLevel: an inserted level keeps its disk
+                    // index, e.g. Toy Kingdom = Level_20 while it plays at position 3)
+                    int art = StartLevelAB.ArtLevel(level);
+                    File.WriteAllBytes(RawPath(art), shot.EncodeToPNG());
                     Object.DestroyImmediate(shot);
-                    Report += "L" + level + ": " + Process(level) + "\n";
+                    Report += "L" + level + (art != level ? " (art " + art + ")" : "") + ": " + Process(art) + "\n";
                     phase = 3;
                     break;
                 default:

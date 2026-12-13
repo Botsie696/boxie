@@ -52,6 +52,23 @@ namespace CurveLevel
         public float rescueSeconds = 0.06f;
 
         [NonSerialized] public CurveMode mode = CurveMode.Medium;
+        /// <summary>A continuous row between the four modes (0 = EASY .. 3 = ULTRA), or -1 to use <see cref="mode"/>. The rescue
+        /// quest sets it from the main game's D (Auto's learned level, read only) with <see cref="UseD"/>.</summary>
+        [NonSerialized] public float row = -1f;
+        /// <summary>Rescue quest extras on top of the row (2026-12-12 harder quests, CurveGame.Quest): leg seconds x, the reaction
+        /// budget + (never under the absolute floors), the obstacle budget x. 1 / 0 / 1 = the row as it is.</summary>
+        [NonSerialized] public float legSecondsX = 1f, tHumanExtra = 0f, budgetX = 1f;
+        /// <summary>Rescue quest fast start (2026-12-12, CurveGame.QuestFastStart): a run of `runLegs` legs starts at the speed the
+        /// climb had `startShare` of the way through it (0.5 = its halfway speed) and still reaches the same speed on its last leg
+        /// (the climb in between is squeezed, never steeper at the end). 0 = off (the endless level, the old quests).</summary>
+        [NonSerialized] public float startShare = 0f;
+        [NonSerialized] public int runLegs = 0;
+
+        /// <summary>Plays at difficulty D (0..10, 3.12 scale: EASY 2.5, MEDIUM 5, HARD 7.5, ULTRA 10; under 2.5 = EASY).</summary>
+        public void UseD(float d) { row = Mathf.Clamp(d / 2.5f - 1f, 0f, 3f); }
+
+        float R => row >= 0f ? Mathf.Clamp(row, 0f, 3f) : Mathf.Clamp((int)mode, 0, 3);
+        static float At(float[] a, float r) { int i = Mathf.Min(2, Mathf.FloorToInt(r)); return Mathf.Lerp(a[i], a[i + 1], r - i); }
 
         //                                         EASY   MEDIUM  HARD    ULTRA   (DifficultyCurve312 rows D 2.5 .. 10)
         static readonly float[] SpeedX = { 0.91f, 1.00f, 1.07f, 1.14f };
@@ -60,18 +77,19 @@ namespace CurveLevel
         static readonly float[] THumanAdd = { 0.07f, 0.00f, -0.025f, -0.045f };
         static readonly float[] RescueAdd = { 0.025f, 0.00f, -0.01f, -0.02f };
 
-        int M => Mathf.Clamp((int)mode, 0, 3);
-
         /// <summary>Forward speed on leg `leg` (u/s).</summary>
         public float SpeedForLeg(int leg)
         {
-            leg += Mathf.Max(0, startSpeedLeg);
-            float v = leg < holdLegs ? vStart : vStart + (vCap - vStart) * (1f - Mathf.Exp(-(leg - holdLegs) / Mathf.Max(1f, tau)));
-            return v * SpeedX[M];
+            float share = Mathf.Clamp01(startShare);
+            // fast start: run leg 0..runLegs maps onto the old climb's legs share*runLegs..runLegs (same top, higher floor)
+            float x = share > 0f && runLegs > 0 ? share * runLegs + leg * (1f - share) : leg;
+            x += Mathf.Max(0, startSpeedLeg);
+            float v = x < holdLegs ? vStart : vStart + (vCap - vStart) * (1f - Mathf.Exp(-(x - holdLegs) / Mathf.Max(1f, tau)));
+            return v * At(SpeedX, R);
         }
 
         public float StartSpeed => SpeedForLeg(0);
-        public float CapSpeed => vCap * SpeedX[M];
+        public float CapSpeed => vCap * At(SpeedX, R);
 
         /// <summary>Seconds leg `leg` lasts (straight + bend), r01 picks inside the phase's range.</summary>
         public float LegSeconds(int leg, float r01)
@@ -81,7 +99,7 @@ namespace CurveLevel
             else if (leg <= phaseLegs.y) r = Vector2.Lerp(durOnboarding, durRamp, Smooth(leg, phaseLegs.x, phaseLegs.y));
             else if (leg <= phaseLegs.z) r = Vector2.Lerp(durRamp, durMastery, Smooth(leg, phaseLegs.y, phaseLegs.z));
             else r = durFloor;
-            return Mathf.Lerp(r.x, r.y, r01) * DurX[M];
+            return Mathf.Lerp(r.x, r.y, r01) * At(DurX, R) * Mathf.Clamp(legSecondsX, 0.6f, 1.5f);
         }
 
         /// <summary>Seconds a human needs from landing on a leg to the latest roll for `rolls` rolls (0, 1 or 2).</summary>
@@ -94,11 +112,11 @@ namespace CurveLevel
             else if (leg <= phaseLegs.y) t = Mathf.Lerp(v.x, v.y, (leg - phaseLegs.x) / (float)Mathf.Max(1, phaseLegs.y - phaseLegs.x));
             else if (leg <= phaseLegs.z) t = Mathf.Lerp(v.y, v.z, (leg - phaseLegs.y) / (float)Mathf.Max(1, phaseLegs.z - phaseLegs.y));
             else t = v.w;
-            return Mathf.Max(rolls == 1 ? absoluteFloor1 : absoluteFloor2, t + THumanAdd[M]);
+            return Mathf.Max(rolls == 1 ? absoluteFloor1 : absoluteFloor2, t + At(THumanAdd, R) + tHumanExtra);
         }
 
-        public float Rescue => Mathf.Max(0.02f, rescueSeconds + RescueAdd[M]);
-        public float ObstacleBudget => BudgetX[M];
+        public float Rescue => Mathf.Max(0.02f, rescueSeconds + At(RescueAdd, R));
+        public float ObstacleBudget => At(BudgetX, R) * Mathf.Clamp(budgetX, 0.5f, 2f);
 
         static float Smooth(int leg, int a, int b)
         {

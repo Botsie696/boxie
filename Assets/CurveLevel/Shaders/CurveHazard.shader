@@ -15,6 +15,7 @@ Shader "CurveLevel/Hazard"
         _RightTone ("Tone: screen-right side", Range(0, 2)) = 0.82
         _BottomTone ("Tone: down", Range(0, 2)) = 0.42
         _UseReveal ("Fade With The Track", Range(0, 1)) = 1
+        [Enum(UnityEngine.Rendering.CompareFunction)] _ZTest ("ZTest (Always = never hidden by the track: quest pickups)", Float) = 4
     }
 
     SubShader
@@ -41,6 +42,7 @@ Shader "CurveLevel/Hazard"
             Tags { "LightMode" = "UniversalForward" }
             Cull Back
             ZWrite On
+            ZTest [_ZTest]
 
             HLSLPROGRAM
             #pragma vertex vert

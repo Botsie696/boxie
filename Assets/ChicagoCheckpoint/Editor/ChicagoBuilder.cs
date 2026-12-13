@@ -215,6 +215,7 @@ public static class ChicagoBuilder
         set.name = "CheckpointSet_3_15";
         VegasBuilder.SwapIn(list, src.legsBetweenPortals);   // Las Vegas keeps New Friend's slot in 3.15
         SmokeShowBuilder.AppendIn(list, src.legsBetweenPortals);   // Smoke Show: level 20, after Ocean Drive (3.15 only)
+        ToyKingdomBuilder.InsertIn(list, src.legsBetweenPortals);  // Toy Kingdom: the LAST index on disk, played after Crimson (StartLevelAB)
         set.checkpoints = list;
         EditorUtility.SetDirty(set);
         AssetDatabase.SaveAssets();
